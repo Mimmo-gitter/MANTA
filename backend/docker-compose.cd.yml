@@ -1,0 +1,122 @@
+services:
+  postgres:
+    mem_limit: 768m
+
+  pgbouncer:
+    mem_limit: 128m
+
+  valkey:
+    command:
+      - valkey-server
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+    mem_limit: 320m
+
+  db-init:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+
+  keycloak-realm-init:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+
+  keycloak:
+    environment:
+      JAVA_OPTS_APPEND: ${KC_JAVA_OPTS_APPEND:--Xms256m -Xmx512m}
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /health/ready HTTP/1.1\\r\\nhost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+    mem_limit: 896m
+
+  app:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+    environment:
+      - WEB_CONCURRENCY=${WEB_CONCURRENCY:-1}
+    mem_limit: 512m
+
+  sweeper:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+    mem_limit: 256m
+
+  worker:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+    mem_limit: 512m
+
+  outbox-relay:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+    mem_limit: 256m
+
+  jaeger:
+    environment:
+      - MEMORY_MAX_TRACES=${JAEGER_MEMORY_MAX_TRACES:-2000}
+    mem_limit: 256m
+
+  web:
+    image: ghcr.io/mimmo-gitter/manta-web:${IMAGE_TAG:-latest}
+    container_name: manta_web
+    environment:
+      - APP_ENV=production
+      - NODE_OPTIONS=${WEB_NODE_OPTIONS:---max-old-space-size=384}
+      - MANTA_DOMAIN=${MANTA_DOMAIN:?MANTA_DOMAIN must be set in production}
+      - PORTAL_ORIGIN=${PORTAL_ORIGIN:-}
+      - WEB_BASE_URL=${WEB_BASE_URL:?WEB_BASE_URL must be set in production}
+      - WEBHOOK_BASE_URL=${WEBHOOK_BASE_URL:?WEBHOOK_BASE_URL must be set in production}
+      - KEYCLOAK_REALM=${KEYCLOAK_REALM:-manta}
+      - NEXT_PUBLIC_APP_URL=${WEB_BASE_URL:?WEB_BASE_URL must be set in production}
+      - NEXT_PUBLIC_API_URL=${WEBHOOK_BASE_URL:?WEBHOOK_BASE_URL must be set in production}
+      - NEXT_PUBLIC_KEYCLOAK_URL=https://${KC_HOSTNAME:?KC_HOSTNAME must be set in production}
+      - NEXT_PUBLIC_KEYCLOAK_REALM=${KEYCLOAK_REALM:-manta}
+      - NEXT_PUBLIC_KEYCLOAK_CLIENT_ID=${NEXT_PUBLIC_KEYCLOAK_CLIENT_ID:-manta-portal}
+      - NEXT_PUBLIC_ENV_LABEL=${NEXT_PUBLIC_ENV_LABEL:-PRODUCTION}
+    networks:
+      - manta_net
+    restart: unless-stopped
+    mem_limit: 512m
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: manta_caddy
+    environment:
+      MANTA_DOMAIN: ${MANTA_DOMAIN:?MANTA_DOMAIN must be set in production}
+      KC_HOSTNAME: ${KC_HOSTNAME:?KC_HOSTNAME must be set in production}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - manta_net
+    depends_on:
+      web:
+        condition: service_started
+      app:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    restart: unless-stopped
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  caddy_data:
+  caddy_config:

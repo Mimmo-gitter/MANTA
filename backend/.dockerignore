@@ -11,8 +11,11 @@ htmlcov/
 .gitignore
 .dockerignore
 .env
+.env.*
 tests/
+test_*.py
 reports/
-docker-compose.yml
+docker-compose*.yml
 pytest.ini
+*.log
 *.md
