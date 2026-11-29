@@ -76,8 +76,12 @@ jobs:
     name: Deploy to Azure VM
     needs: build
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://manta.mantasolutions.me
     steps:
       - name: Deploy and verify stack over SSH
+        id: deploy_verify
         env:
           VM_HOST: ${{ secrets.VM_HOST }}
           VM_USER: ${{ secrets.VM_USER }}
@@ -235,3 +239,29 @@ jobs:
             -o ConnectTimeout=15 \
             "${VM_USER}@${VM_HOST}" \
             bash -s
+
+      - name: Report health signal to MANTA
+        if: always()
+        continue-on-error: true
+        env:
+          HEALTH_URL: ${{ vars.MANTA_HEALTH_WEBHOOK_URL }}
+          HEALTH_SECRET: ${{ secrets.MANTA_HEALTH_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HEALTH_URL:-}" ] || [ -z "${HEALTH_SECRET:-}" ]; then
+            echo "MANTA health webhook not configured; skipping health signal."
+            exit 0
+          fi
+
+          if [ "${{ steps.deploy_verify.outcome }}" = "success" ]; then
+            STATUS="PASS"
+            MSG="GitHub Actions production deploy ${GITHUB_SHA} passed verification"
+          else
+            STATUS="FAIL"
+            MSG="GitHub Actions production deploy ${GITHUB_SHA} failed verification"
+          fi
+
+          curl -fsS --max-time 15 -X POST "$HEALTH_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Webhook-Secret: $HEALTH_SECRET" \
+            -d "{\"status\":\"${STATUS}\",\"probe_source\":\"generic\",\"message\":\"${MSG}\"}"
