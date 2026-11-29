@@ -113,114 +113,118 @@ jobs:
           set -euo pipefail
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
-          cd ~/apps/manta
-          git fetch origin production
-          git checkout production
-          git reset --hard origin/production
+          deploy_main() {
+            cd ~/apps/manta
+            git fetch origin production
+            git checkout production
+            git reset --hard origin/production
 
-          if [ ! -f backend/.env.prod ]; then
-            echo "ERROR: backend/.env.prod is missing on VM." >&2
-            exit 1
-          fi
+            if [ ! -f backend/.env.prod ]; then
+              echo "ERROR: backend/.env.prod is missing on VM." >&2
+              exit 1
+            fi
 
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
-          COMPOSE=(
-            docker compose
-            --env-file backend/.env.prod
-            -f backend/docker-compose.yml
-            -f backend/docker-compose.prod.yml
-            -f backend/docker-compose.cd.yml
-          )
+            COMPOSE=(
+              docker compose
+              --env-file backend/.env.prod
+              -f backend/docker-compose.yml
+              -f backend/docker-compose.prod.yml
+              -f backend/docker-compose.cd.yml
+            )
 
-          "${COMPOSE[@]}" config > /dev/null
-          "${COMPOSE[@]}" pull
+            "${COMPOSE[@]}" config > /dev/null
+            "${COMPOSE[@]}" pull
 
-          "${COMPOSE[@]}" up -d --wait postgres valkey pgbouncer
-          "${COMPOSE[@]}" run --rm --no-deps db-init
-          "${COMPOSE[@]}" up -d --remove-orphans
+            "${COMPOSE[@]}" up -d --wait postgres valkey pgbouncer
+            "${COMPOSE[@]}" run -T --rm --no-deps db-init </dev/null
+            "${COMPOSE[@]}" up -d --remove-orphans
 
-          HEALTHY_CONTAINERS=(
-            manta_postgres
-            manta_pgbouncer
-            manta_valkey
-            manta_keycloak
-            manta_app
-            manta_worker
-            manta_sweeper
-            manta_outbox_relay
-            manta_web
-            manta_caddy
-          )
+            HEALTHY_CONTAINERS=(
+              manta_postgres
+              manta_pgbouncer
+              manta_valkey
+              manta_keycloak
+              manta_app
+              manta_worker
+              manta_sweeper
+              manta_outbox_relay
+              manta_web
+              manta_caddy
+            )
 
-          deadline=$((SECONDS + 180))
-          while true; do
-            all_ok=1
-            for cname in "${HEALTHY_CONTAINERS[@]}"; do
-              status="$(docker inspect -f '{{.State.Status}}:{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cname" 2>/dev/null || echo 'missing:none')"
-              if [ "$status" != "running:healthy" ]; then
+            deadline=$((SECONDS + 180))
+            while true; do
+              all_ok=1
+              for cname in "${HEALTHY_CONTAINERS[@]}"; do
+                status="$(docker inspect -f '{{.State.Status}}:{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cname" 2>/dev/null || echo 'missing:none')"
+                if [ "$status" != "running:healthy" ]; then
+                  all_ok=0
+                  break
+                fi
+              done
+              jaeger_status="$(docker inspect -f '{{.State.Status}}' manta_jaeger 2>/dev/null || echo 'missing')"
+              if [ "$jaeger_status" != "running" ]; then
                 all_ok=0
+              fi
+
+              if [ "$all_ok" -eq 1 ]; then
                 break
               fi
+
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "ERROR: Timed out waiting for services to become healthy." >&2
+                "${COMPOSE[@]}" ps -a
+                for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay web caddy jaeger; do
+                  echo "--- logs: $svc ---" >&2
+                  "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
+                done
+                exit 1
+              fi
+              sleep 5
             done
-            jaeger_status="$(docker inspect -f '{{.State.Status}}' manta_jaeger 2>/dev/null || echo 'missing')"
-            if [ "$jaeger_status" != "running" ]; then
-              all_ok=0
-            fi
 
-            if [ "$all_ok" -eq 1 ]; then
-              break
-            fi
-
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "ERROR: Timed out waiting for services to become healthy." >&2
-              "${COMPOSE[@]}" ps -a
-              for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay web caddy jaeger; do
-                echo "--- logs: $svc ---" >&2
-                "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
-              done
-              exit 1
-            fi
-            sleep 5
-          done
-
-          endpoint_deadline=$((SECONDS + 60))
-          while true; do
-            endpoints_ok=1
-            if ! curl -fsS --max-time 10 --resolve "api.manta.mantasolutions.me:443:127.0.0.1" "https://api.manta.mantasolutions.me/health" >/dev/null; then
-              endpoints_ok=0
-            fi
-            env_js=""
-            if [ "$endpoints_ok" -eq 1 ]; then
-              env_js="$(curl -fsS --max-time 10 --resolve "manta.mantasolutions.me:443:127.0.0.1" "https://manta.mantasolutions.me/env.js" || true)"
-              if ! printf '%s' "$env_js" | grep -q "mantasolutions\.me" || printf '%s' "$env_js" | grep -q "localhost"; then
+            endpoint_deadline=$((SECONDS + 60))
+            while true; do
+              endpoints_ok=1
+              if ! curl -fsS --max-time 10 --resolve "api.manta.mantasolutions.me:443:127.0.0.1" "https://api.manta.mantasolutions.me/health" >/dev/null; then
                 endpoints_ok=0
               fi
-            fi
-            if [ "$endpoints_ok" -eq 1 ]; then
-              if ! curl -fsS --max-time 10 --resolve "auth.manta.mantasolutions.me:443:127.0.0.1" "https://auth.manta.mantasolutions.me/realms/manta/.well-known/openid-configuration" >/dev/null; then
-                endpoints_ok=0
+              env_js=""
+              if [ "$endpoints_ok" -eq 1 ]; then
+                env_js="$(curl -fsS --max-time 10 --resolve "manta.mantasolutions.me:443:127.0.0.1" "https://manta.mantasolutions.me/env.js" || true)"
+                if ! printf '%s' "$env_js" | grep -q "mantasolutions\.me" || printf '%s' "$env_js" | grep -q "localhost"; then
+                  endpoints_ok=0
+                fi
               fi
-            fi
+              if [ "$endpoints_ok" -eq 1 ]; then
+                if ! curl -fsS --max-time 10 --resolve "auth.manta.mantasolutions.me:443:127.0.0.1" "https://auth.manta.mantasolutions.me/realms/manta/.well-known/openid-configuration" >/dev/null; then
+                  endpoints_ok=0
+                fi
+              fi
 
-            if [ "$endpoints_ok" -eq 1 ]; then
-              break
-            fi
+              if [ "$endpoints_ok" -eq 1 ]; then
+                break
+              fi
 
-            if [ "$SECONDS" -ge "$endpoint_deadline" ]; then
-              echo "ERROR: Production HTTPS endpoint verification failed." >&2
-              for svc in caddy app web keycloak; do
-                echo "--- logs: $svc ---" >&2
-                "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
-              done
-              exit 1
-            fi
-            sleep 5
-          done
+              if [ "$SECONDS" -ge "$endpoint_deadline" ]; then
+                echo "ERROR: Production HTTPS endpoint verification failed." >&2
+                for svc in caddy app web keycloak; do
+                  echo "--- logs: $svc ---" >&2
+                  "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
+                done
+                exit 1
+              fi
+              sleep 5
+            done
 
-          "${COMPOSE[@]}" ps
-          docker image prune -f
-          docker image prune -af --filter "until=72h"
+            "${COMPOSE[@]}" ps
+            docker image prune -f
+            docker image prune -af --filter "until=72h"
+          }
+
+          deploy_main </dev/null
           EOF
           } | ssh \
             -i "$SSH_KEY" \
