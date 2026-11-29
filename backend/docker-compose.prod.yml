@@ -104,7 +104,7 @@ services:
       KC_METRICS_ENABLED: "true"
       KC_HTTP_PORT: 8080
     ports: !reset []
-    volumes: !reset
+    volumes: !override
       - keycloak_rendered_realm:/opt/keycloak/data/import:ro
     depends_on:
       postgres:
@@ -147,9 +147,9 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
     ports: !reset []
-    volumes: !reset
+    volumes: !override
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
-    depends_on: !reset
+    depends_on: !override
       db-init:
         condition: service_completed_successfully
       pgbouncer:
