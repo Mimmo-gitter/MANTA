@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  X,
-  FileText,
-  GitCommit,
-  CalendarDays,
+  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
-  XCircle,
-  ShieldCheck,
-  AlertTriangle,
+  FileCode2,
+  FileText,
+  Info,
   Loader2,
+  ShieldCheck,
+  X,
+  XCircle,
 } from "lucide-react";
 
 import type { ADRQueueItem, ADRDiffResponse } from "@/types/adr-governance";
@@ -31,29 +32,66 @@ interface ADRReviewDrawerProps {
   onReject: () => void;
 }
 
-function formatDate(value: string | null | undefined) {
-  if (!value) return "Not available";
+const colors = {
+  background: "#11131f",
+  card: "#191c2a",
+  cardDark: "#0d101b",
+  border: "#292d3e",
+  text: "#e1e5ef",
+  muted: "#8992a7",
+  cyan: "#59dce5",
+  green: "#00dfa0",
+  yellow: "#f2bd62",
+  red: "#f28b91",
+};
 
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return value;
-
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+function SectionCard({ children }: { children: React.ReactNode }) {
+  return (
+    <section
+      className="border p-4"
+      style={{
+        backgroundColor: colors.card,
+        borderColor: colors.border,
+      }}
+    >
+      {children}
+    </section>
+  );
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function SectionTitle({
+  children,
+  right,
+}: {
+  children: React.ReactNode;
+  right?: React.ReactNode;
+}) {
   return (
-    <div className="min-w-0">
-      <p className="text-[9px] font-semibold tracking-wider text-[#737f94]">
-        {label}
-      </p>
-      <p className="mt-1 break-words text-xs text-[#cbd5e1]">{value}</p>
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h3 className="font-mono text-[10px] font-semibold tracking-[0.13em] text-[#929bad]">
+        {children}
+      </h3>
+      {right}
+    </div>
+  );
+}
+
+function StatusRow({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: string;
+  color: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-[#292d3e] py-3 last:border-0 last:pb-0">
+      <span className="text-[11px] text-[#929bad]">{label}</span>
+
+      <span className="text-[11px] font-medium" style={{ color }}>
+        {value}
+      </span>
     </div>
   );
 }
@@ -71,8 +109,7 @@ export function ADRReviewDrawer({
   onReject,
 }: ADRReviewDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
+  const [showDiff, setShowDiff] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -81,253 +118,494 @@ export function ADRReviewDrawer({
 
     if (open && !dialog.open) {
       dialog.showModal();
-    } else if (!open && dialog.open) {
+    }
+
+    if (!open && dialog.open) {
       dialog.close();
     }
   }, [open]);
 
-  function handleCancel(event: React.SyntheticEvent<HTMLDialogElement>) {
-    event.preventDefault();
-
-    if (!isSubmitting) {
-      onClose();
+  useEffect(() => {
+    if (!open) {
+      setShowDiff(false);
     }
-  }
-
-  function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget && !isSubmitting) {
-      onClose();
-    }
-  }
+  }, [open]);
 
   if (!item) return null;
 
-  const canPerformReview = canReview && item.status === "pending_review";
+  const categories = Object.entries(item.redaction_categories ?? {}).filter(
+    ([, count]) => Number(count) > 0,
+  );
+
+  const isPending = item.status === "pending_review";
+  const canPerformReview = canReview && isPending;
+
+  const sanitizationStatus =
+    item.status === "quarantined"
+      ? "Failed"
+      : item.status === "draft"
+        ? "Awaiting Processing"
+        : "Completed";
+
+  const reviewStatus =
+    item.status === "pending_review"
+      ? "Pending Approval"
+      : item.status === "approved"
+        ? "Approved"
+        : item.status === "rejected"
+          ? "Rejected"
+          : item.status === "quarantined"
+            ? "Blocked"
+            : "Awaiting Processing";
+
+  const isIndexed = item.is_indexed === true;
+
+  const closeDrawer = () => {
+    if (isSubmitting) return;
+
+    if (showDiff) {
+      setShowDiff(false);
+    } else {
+      onClose();
+    }
+  };
 
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      onCancel={handleCancel}
-      onClick={handleBackdropClick}
-      className="fixed inset-y-0 right-0 m-0 ml-auto h-dvh max-h-dvh w-full max-w-[760px] overflow-hidden border-l border-[#30394b] bg-[#111621] p-0 text-[#e2e8f0] shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-[2px] open:flex open:flex-col"
+      onCancel={(event) => {
+        event.preventDefault();
+        closeDrawer();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          closeDrawer();
+        }
+      }}
+      style={{
+        position: "fixed",
+        inset: "0",
+        margin: "0",
+        padding: "0",
+        width: "100vw",
+        height: "100dvh",
+        maxWidth: "100vw",
+        maxHeight: "100dvh",
+        transform: "none",
+        border: "none",
+        overflow: "hidden",
+        background: "transparent",
+      }}
+      className="
+    text-[#e1e5ef]
+    backdrop:bg-black/60
+    backdrop:backdrop-blur-[3px]
+    open:flex
+    open:justify-end
+  "
     >
-      {/* Header */}
-      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#293344] bg-[#191f2c] px-5 py-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="rounded-lg border border-[#344253] bg-[#222c3b] p-2">
-            <FileText className="h-5 w-5 text-[#00d9e5]" />
-          </div>
+      <div
+        className="
+    flex
+    h-full
+    w-[min(545px,calc(100vw-220px))]
+    flex-col
+    overflow-hidden
+    border-l
+    border-[#292d3e]
+    bg-[#11131f]
+    shadow-2xl
+    max-md:w-full
+  "
+      >
+        {/* HEADER */}
 
-          <div className="min-w-0">
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              <span className="text-[9px] font-semibold tracking-[0.14em] text-[#00d9e5]">
-                ADR GOVERNANCE
-              </span>
-
-              <span className="rounded bg-[#382c20] px-2 py-1 text-[9px] font-semibold text-[#f5b64b]">
-                {item.status.replace("_", " ").toUpperCase()}
-              </span>
+        <header
+          className="flex h-[72px] shrink-0 items-center justify-between border-b px-6"
+          style={{
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          }}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center border"
+              style={{
+                backgroundColor: "#12332f",
+                borderColor: "#244c49",
+              }}
+            >
+              {showDiff ? (
+                <FileCode2 className="h-5 w-5" color={colors.cyan} />
+              ) : (
+                <FileText className="h-5 w-5" color={colors.cyan} />
+              )}
             </div>
 
-            <h2
-              id={titleId}
-              className="break-words text-base font-semibold text-[#e2e8f0]"
-            >
-              {item.title}
-            </h2>
+            <div className="min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[9px] font-semibold tracking-[0.15em] text-[#929bad]">
+                  ADR GOVERNANCE REVIEW
+                </span>
 
-            <p
-              id={descriptionId}
-              className="mt-1 font-mono text-[10px] text-[#7c879d]"
-            >
-              ADR-{item.id.slice(0, 8).toUpperCase()}
-            </p>
+                <span
+                  className="px-2 py-1 font-mono text-[9px] font-semibold"
+                  style={{
+                    color: colors.yellow,
+                    backgroundColor: "#392e20",
+                  }}
+                >
+                  {item.status.replaceAll("_", " ").toUpperCase()}
+                </span>
+              </div>
+
+              <h2 className="truncate text-[17px] font-semibold leading-tight">
+                {showDiff ? "Side-by-Side Diff Viewer" : "ADR Review"}
+              </h2>
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isSubmitting}
-          aria-label="Close ADR review"
-          className="shrink-0 rounded-lg border border-[#343d4d] p-2 text-[#8993a7] transition hover:bg-[#293344] hover:text-white disabled:opacity-40"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={closeDrawer}
+            disabled={isSubmitting}
+            aria-label="Close ADR review"
+            className="ml-3 shrink-0 p-2 text-[#8992a7] transition hover:text-white disabled:opacity-40"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </header>
 
-      {/* Scrollable content */}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-        {/* Overview */}
-        <section className="rounded-lg border border-[#293344] bg-[#171e2b] p-4">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#e2e8f0]">
-              ADR Overview
-            </h3>
+        {/* DIFF VIEW */}
 
-            <span className="flex items-center gap-1.5 text-[10px] text-[#8993a7]">
-              {item.sanitization_verified ? (
+        {showDiff ? (
+          <>
+            <main className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+              <button
+                type="button"
+                onClick={() => setShowDiff(false)}
+                className="flex items-center gap-2 text-[11px] text-[#aeb8c9] hover:text-white"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to ADR Review
+              </button>
+
+              <div>
+                <h3 className="text-sm font-semibold">
+                  Side-by-Side Diff Review
+                </h3>
+
+                <p className="mt-1 text-[11px] text-[#8992a7]">
+                  Compare original project content with its sanitized version.
+                </p>
+              </div>
+
+              {isDiffLoading ? (
+                <div className="flex min-h-[250px] flex-col items-center justify-center border border-[#292d3e] bg-[#191c2a]">
+                  <Loader2 className="mb-3 h-6 w-6 animate-spin text-[#59dce5]" />
+                  <p className="text-xs text-[#8992a7]">Loading diff...</p>
+                </div>
+              ) : diffError ? (
+                <div className="border border-[#71343c] bg-[#2b1c25] p-4 text-xs text-[#f28b91]">
+                  {diffError}
+                </div>
+              ) : diff ? (
                 <>
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#00e599]" />
-                  Sanitization verified
+                  <ADRDiffViewer
+                    diffLines={diff.diff_lines}
+                    rawMarkdown={diff.raw_markdown}
+                    sanitizedText={diff.sanitized_text}
+                  />
+
+                  <ADRSanitizationLogs logs={diff.sanitization_logs} />
                 </>
               ) : (
-                <>
-                  <AlertTriangle className="h-3.5 w-3.5 text-[#f59e0b]" />
-                  Verification pending
-                </>
+                <div className="border border-[#292d3e] bg-[#191c2a] p-6 text-center text-xs text-[#8992a7]">
+                  Diff data is not available.
+                </div>
               )}
-            </span>
-          </div>
+            </main>
 
-          {item.decision_summary && (
-            <p className="mb-4 text-xs leading-5 text-[#aeb8c9]">
-              {item.decision_summary}
-            </p>
-          )}
+            {canPerformReview && (
+              <footer
+                className="flex shrink-0 items-center justify-between gap-3 border-t px-6 py-4"
+                style={{
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                }}
+              >
+                <span className="text-[10px] text-[#8992a7]">
+                  Review the sanitized content before approval.
+                </span>
 
-          <div className="grid grid-cols-2 gap-4 border-t border-[#293344] pt-4 sm:grid-cols-3">
-            <DetailItem
-              label="REPOSITORY"
-              value={item.repository_name || "Unknown"}
-            />
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    onClick={onReject}
+                    disabled={isSubmitting}
+                    className="flex items-center gap-2 border border-[#71343c] bg-[#2b1c25] px-4 py-2.5 text-xs font-semibold text-[#f28b91] hover:bg-[#43232d] disabled:opacity-40"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Reject
+                  </button>
 
-            <DetailItem label="VISIBILITY" value={item.visibility} />
+                  <button
+                    type="button"
+                    onClick={onApprove}
+                    disabled={isSubmitting || !diff}
+                    className="flex items-center gap-2 bg-[#00dfa0] px-4 py-2.5 text-xs font-semibold text-[#071b17] hover:bg-[#20efb0] disabled:opacity-40"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Approve
+                  </button>
+                </div>
+              </footer>
+            )}
+          </>
+        ) : (
+          <>
+            {/* MAIN REVIEW CONTENT */}
 
-            <DetailItem
-              label="REDACTIONS"
-              value={String(item.redaction_count)}
-            />
+            <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+              {/* ADR SUMMARY */}
 
-            <DetailItem label="CREATED" value={formatDate(item.created_at)} />
+              <SectionCard>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span
+                    className="font-mono text-[10px] font-semibold tracking-wide"
+                    style={{ color: colors.cyan }}
+                  >
+                    ADR-{item.id.slice(0, 8).toUpperCase()}
+                  </span>
 
-            <DetailItem label="UPDATED" value={formatDate(item.updated_at)} />
+                  <span
+                    className="shrink-0 px-3 py-1.5 font-mono text-[10px]"
+                    style={{
+                      color: colors.cyan,
+                      backgroundColor: "#12313a",
+                    }}
+                  >
+                    {item.redaction_count} Redactions
+                  </span>
+                </div>
 
-            <DetailItem
-              label="INDEXED"
-              value={item.is_indexed ? "Yes" : "No"}
-            />
-          </div>
+                <h3 className="text-[17px] font-semibold leading-6">
+                  {item.title}
+                </h3>
 
-          {item.source_commit_sha && (
-            <div className="mt-4 flex items-center gap-2 border-t border-[#293344] pt-3">
-              <GitCommit className="h-3.5 w-3.5 text-[#7c879d]" />
-              <span className="font-mono text-[10px] text-[#8993a7]">
-                {item.source_commit_sha}
-              </span>
-            </div>
-          )}
+                {item.architecture_pattern && (
+                  <p className="mt-1 text-[11px] text-[#b3bac9]">
+                    {item.architecture_pattern}
+                  </p>
+                )}
 
-          {item.architecture_pattern && (
-            <div className="mt-4 border-t border-[#293344] pt-3">
-              <p className="mb-1 text-[9px] font-semibold tracking-wider text-[#737f94]">
-                ARCHITECTURE PATTERN
-              </p>
-              <p className="text-xs leading-5 text-[#cbd5e1]">
-                {item.architecture_pattern}
-              </p>
-            </div>
-          )}
-        </section>
+                <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#292d3e] pt-3">
+                  <div className="min-w-0">
+                    <p className="mb-1 font-mono text-[9px] tracking-[0.12em] text-[#8992a7]">
+                      REPOSITORY
+                    </p>
 
-        {/* Diff viewer */}
-        <section>
-          {isDiffLoading ? (
-            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-lg border border-[#293344] bg-[#171e2b]">
-              <Loader2 className="mb-3 h-6 w-6 animate-spin text-[#00d9e5]" />
-              <p className="text-xs text-[#8993a7]">Loading ADR diff...</p>
-            </div>
-          ) : diffError ? (
-            <div className="rounded-lg border border-[#71343c] bg-[#2b1c25] p-4">
-              <div className="flex items-center gap-2 text-[#fca5a5]">
-                <AlertTriangle className="h-4 w-4" />
-                <p className="text-xs font-semibold">Failed to load ADR diff</p>
+                    <p className="flex items-start gap-2 break-all text-[11px] leading-4 text-[#d0d5e0]">
+                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8992a7]" />
+                      {item.repository_name || "Not specified"}
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="mb-1 font-mono text-[9px] tracking-[0.12em] text-[#8992a7]">
+                      SOURCE FILE
+                    </p>
+
+                    <p className="break-all text-[11px] leading-4 text-[#d0d5e0]">
+                      {item.file_path || "Not specified"}
+                    </p>
+                  </div>
+                </div>
+              </SectionCard>
+
+              {/* INFORMATION */}
+
+              <div
+                className="flex min-h-[56px] items-center gap-3 border px-4 py-3"
+                style={{
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                }}
+              >
+                <Info className="h-[17px] w-[17px] shrink-0" color="#65dcbf" />
+
+                <p className="text-[11px] leading-5 text-[#b3bac9]">
+                  Review the sanitized architectural decision before approval
+                  and indexing.
+                </p>
               </div>
-              <p className="mt-2 break-words text-xs text-[#c49ba3]">
-                {diffError}
-              </p>
-            </div>
-          ) : diff ? (
-            <ADRDiffViewer
-              diffLines={diff.diff_lines}
-              rawMarkdown={diff.raw_markdown}
-              sanitizedText={diff.sanitized_text}
-            />
-          ) : (
-            <div className="rounded-lg border border-[#293344] bg-[#171e2b] p-5 text-center">
-              <FileText className="mx-auto mb-2 h-5 w-5 text-[#657087]" />
-              <p className="text-xs text-[#8993a7]">No diff data available.</p>
-            </div>
-          )}
-        </section>
 
-        {/* Sanitization logs */}
-        {diff && <ADRSanitizationLogs logs={diff.sanitization_logs} />}
+              {/* SANITIZATION */}
 
-        {/* Review information */}
-        {diff && (
-          <section className="rounded-lg border border-[#293344] bg-[#171e2b] p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-[#00d9e5]" />
-              <h3 className="text-xs font-semibold text-[#e2e8f0]">
-                Review Information
-              </h3>
-            </div>
+              <SectionCard>
+                <SectionTitle
+                  right={
+                    <span className="bg-[#10382e] px-3 py-1.5 text-[10px] font-semibold text-[#65e6b6]">
+                      Microsoft Presidio
+                    </span>
+                  }
+                >
+                  SANITIZATION
+                </SectionTitle>
 
-            <div className="grid grid-cols-2 gap-4">
-              <DetailItem
-                label="SANITIZATION"
-                value={diff.sanitization_verified ? "Verified" : "Not verified"}
-              />
+                <p className="mb-3 font-mono text-[9px] tracking-[0.1em] text-[#929bad]">
+                  DETECTED &amp; SANITIZED CATEGORIES ({categories.length})
+                </p>
 
-              <DetailItem
-                label="REDACTIONS"
-                value={String(diff.redaction_count)}
-              />
+                {categories.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {categories.map(([category, count]) => (
+                      <div
+                        key={category}
+                        className="flex min-h-[34px] items-center justify-between gap-2 border px-3 py-2"
+                        style={{
+                          backgroundColor: colors.cardDark,
+                          borderColor: "#30364a",
+                        }}
+                      >
+                        <span className="text-[10px] text-[#d0d5e0]">
+                          {category.replaceAll("_", " ")}
+                        </span>
 
-              <DetailItem
-                label="SOURCE FILE"
-                value={diff.file_path || "Not available"}
-              />
+                        <span
+                          className="shrink-0 font-mono text-[10px]"
+                          style={{ color: colors.cyan }}
+                        >
+                          {count} detected
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="border border-[#30364a] bg-[#0d101b] px-3 py-3 text-[10px] text-[#8992a7]">
+                    No redaction categories reported.
+                  </div>
+                )}
+              </SectionCard>
 
-              <DetailItem label="PROJECT ID" value={diff.project_id} />
-            </div>
-          </section>
-        )}
-      </div>
+              {/* PROCESSING STATUS */}
 
-      {/* Footer actions */}
-      <div className="flex shrink-0 flex-col gap-3 border-t border-[#293344] bg-[#191f2c] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-[10px] leading-4 text-[#7c879d]">
-          {canPerformReview
-            ? "Review the sanitized content before making a decision."
-            : "You can inspect this ADR but do not have permission to approve or reject it."}
-        </div>
+              <SectionCard>
+                <SectionTitle>PROCESSING STATUS</SectionTitle>
 
-        {canPerformReview && (
-          <div className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              onClick={onReject}
-              disabled={isSubmitting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#71343c] bg-[#2b1c25] px-3 py-2.5 text-xs font-semibold text-[#fca5a5] transition hover:bg-[#43232d] disabled:cursor-not-allowed disabled:opacity-40"
+                <StatusRow
+                  label="Sanitization:"
+                  value={sanitizationStatus}
+                  color={
+                    sanitizationStatus === "Completed"
+                      ? colors.green
+                      : colors.yellow
+                  }
+                />
+
+                <StatusRow
+                  label="Review:"
+                  value={reviewStatus}
+                  color={isPending ? colors.yellow : colors.cyan}
+                />
+
+                <StatusRow
+                  label="Vector Indexing:"
+                  value={isIndexed ? "Indexed" : "Not Indexed"}
+                  color={isIndexed ? colors.green : "#c0c6d1"}
+                />
+
+                {item.sanitization_verified && (
+                  <div className="mt-3 flex items-center gap-2 border-t border-[#292d3e] pt-3 text-[10px] text-[#65e6b6]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Sanitization verified
+                  </div>
+                )}
+              </SectionCard>
+
+              {/* REVIEW CHECKLIST */}
+
+              <SectionCard>
+                <SectionTitle
+                  right={
+                    <span className="font-mono text-[9px] text-[#929bad]">
+                      3 CHECKS
+                    </span>
+                  }
+                >
+                  REVIEW CHECKLIST
+                </SectionTitle>
+
+                <div className="space-y-3">
+                  {[
+                    {
+                      number: "01",
+                      text: "Verify that IP addresses, email addresses and API tokens have been removed.",
+                      color: colors.green,
+                    },
+                    {
+                      number: "02",
+                      text: "Verify that the architectural decision is correctly generalized.",
+                      color: colors.cyan,
+                    },
+                    {
+                      number: "03",
+                      text: "Confirm that no client-specific confidential information remains.",
+                      color: colors.yellow,
+                    },
+                  ].map((check) => (
+                    <div key={check.number} className="flex items-start gap-3">
+                      <span
+                        className="shrink-0 border px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                        style={{
+                          color: check.color,
+                          backgroundColor: colors.cardDark,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        {check.number}
+                      </span>
+
+                      <p className="text-[11px] leading-5 text-[#c3c9d5]">
+                        {check.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </SectionCard>
+            </main>
+
+            {/* FIXED FOOTER */}
+
+            <footer
+              className="flex h-[80px] shrink-0 items-center gap-5 border-t px-6"
+              style={{
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              }}
             >
-              <XCircle className="h-3.5 w-3.5" />
-              Reject
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowDiff(true)}
+                className="flex h-[46px] min-w-0 flex-1 items-center justify-center gap-2 bg-[#00dfa0] px-3 text-[11px] font-semibold text-[#071b17] shadow-[0_0_20px_rgba(0,223,160,0.12)] transition hover:bg-[#20efb0]"
+              >
+                <FileCode2 className="h-4 w-4 shrink-0" />
 
-            <button
-              type="button"
-              onClick={onApprove}
-              disabled={isSubmitting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#00d99a] px-3 py-2.5 text-xs font-semibold text-[#071b17] transition hover:bg-[#20efb0] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Approve
-            </button>
-          </div>
+                <span className="truncate">Open Side-by-Side Diff Viewer</span>
+
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="shrink-0 px-1 text-[11px] text-[#b0b7c6] transition hover:text-white disabled:opacity-40"
+              >
+                Close
+              </button>
+            </footer>
+          </>
         )}
       </div>
     </dialog>
