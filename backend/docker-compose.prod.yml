@@ -104,7 +104,7 @@ services:
       KC_METRICS_ENABLED: "true"
       KC_HTTP_PORT: 8080
     ports: !reset []
-    volumes: !reset
+    volumes: !override
       - keycloak_rendered_realm:/opt/keycloak/data/import:ro
     depends_on:
       postgres:
@@ -147,9 +147,9 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
     ports: !reset []
-    volumes: !reset
+    volumes: !override
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
-    depends_on: !reset
+    depends_on: !override
       db-init:
         condition: service_completed_successfully
       pgbouncer:
@@ -182,6 +182,11 @@ services:
       - ENCRYPTION_KEYRING_JSON=${ENCRYPTION_KEYRING_JSON:-}
       - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in production}
+      - SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-runsc}
+      - SANDBOX_ALLOW_DOCKER_FALLBACK=${SANDBOX_ALLOW_DOCKER_FALLBACK:-false}
+      - SANDBOX_IMAGE_DIGEST=${SANDBOX_IMAGE_DIGEST:-}
+      - SANDBOX_SECCOMP_PROFILE=${SANDBOX_SECCOMP_PROFILE:-/sandbox/seccomp/manta-sandbox-seccomp.json}
+      - SANDBOX_TIMEOUT_SECONDS=${SANDBOX_TIMEOUT_SECONDS:-120}
       - OTEL_ENABLED=${OTEL_ENABLED:-true}
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_WORKER:-manta-worker}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}

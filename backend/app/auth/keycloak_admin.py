@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 MAX_RETRIES = 3
 _TENANT_PROFILE_CONFIGURED = False
+_REALM_SMTP_CONFIGURED = False
 
 MANTA_SYSTEM_ROLES: frozenset[str] = frozenset(
     {
@@ -369,16 +370,86 @@ async def switch_user_tenant_context(
         return False
 
 
+async def _ensure_realm_smtp_configured(client: httpx.AsyncClient, token: str) -> None:
+    """Sync backend SMTP settings onto the Keycloak realm so execute-actions-email works."""
+    global _REALM_SMTP_CONFIGURED
+    smtp_host = (settings.SMTP_HOST or "").strip()
+    if _REALM_SMTP_CONFIGURED or not smtp_host:
+        return
+
+    realm_url = f"{settings.KEYCLOAK_URL.rstrip('/')}/admin/realms/{settings.KEYCLOAK_REALM}"
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        realm_resp = await client.get(realm_url, headers=headers)
+        if realm_resp.status_code != 200:
+            logger.warning(
+                "Unable to inspect Keycloak realm SMTP settings (%s)",
+                realm_resp.status_code,
+            )
+            return
+
+        current_smtp = realm_resp.json().get("smtpServer") or {}
+        port_num = int(settings.SMTP_PORT)
+        has_auth = bool(settings.SMTP_USER and settings.SMTP_PASSWORD)
+        smtp_cfg: dict[str, str] = {
+            "host": smtp_host,
+            "port": str(port_num),
+            "from": settings.SMTP_FROM,
+            "fromDisplayName": "MANTA Platform",
+            "ssl": "true" if port_num == 465 else "false",
+            "starttls": "true" if (settings.SMTP_START_TLS and port_num != 465) else "false",
+            "auth": "true" if has_auth else "false",
+        }
+        if has_auth:
+            smtp_cfg["user"] = settings.SMTP_USER
+            smtp_cfg["password"] = settings.SMTP_PASSWORD
+
+        keys_to_match = ("host", "port", "from", "starttls", "ssl", "auth")
+        already_synced = all(
+            str(current_smtp.get(k, "")).lower() == smtp_cfg[k].lower()
+            if k in ("starttls", "ssl", "auth")
+            else str(current_smtp.get(k, "")) == smtp_cfg[k]
+            for k in keys_to_match
+        )
+        if has_auth and str(current_smtp.get("user", "")) != settings.SMTP_USER:
+            already_synced = False
+        if already_synced:
+            _REALM_SMTP_CONFIGURED = True
+            return
+
+        put_resp = await client.put(realm_url, headers=headers, json={"smtpServer": smtp_cfg})
+        if put_resp.status_code in (200, 204):
+            _REALM_SMTP_CONFIGURED = True
+        else:
+            logger.warning(
+                "Failed to update Keycloak realm SMTP settings (%s): %s",
+                put_resp.status_code,
+                put_resp.text,
+            )
+    except Exception as exc:
+        logger.warning("Skipping Keycloak realm SMTP configuration sync: %s", exc)
+
+
 async def send_set_password_email(keycloak_user_id: str) -> None:
     """Keycloak сам надсилає лист із посиланням на встановлення пароля."""
     async with httpx.AsyncClient(timeout=10) as client:
         token = await get_admin_token(client)
+        await _ensure_realm_smtp_configured(client, token)
         response = await client.put(
             f"{_admin_users_url()}/{keycloak_user_id}/execute-actions-email",
             headers={"Authorization": f"Bearer {token}"},
+            params={
+                "client_id": "manta-portal",
+                "redirect_uri": f"{settings.WEB_BASE_URL.rstrip('/')}/login",
+            },
             json=["UPDATE_PASSWORD"],
         )
         if response.status_code != 204:
+            logger.error(
+                "Keycloak execute-actions-email failed (%s): %s",
+                response.status_code,
+                response.text,
+            )
             raise KeycloakError("Не вдалося надіслати лист для встановлення пароля")
 
 

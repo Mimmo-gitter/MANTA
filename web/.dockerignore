@@ -10,6 +10,7 @@ scripts/
 .gitignore
 .dockerignore
 .env
+.env.*
 .env.local
 .env.*.local
 tsconfig.tsbuildinfo

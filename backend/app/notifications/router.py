@@ -267,6 +267,7 @@ async def accept_invitation(body: AcceptRequest, session: AsyncSession = Depends
 
         # 2. Потім наша БД, в одній транзакції разом із used_at
         email_prefix = invitation["email"].split("@")[0]
+        now = datetime.now(timezone.utc)
         session.add(
             User(
                 id=uuid4(),
@@ -276,6 +277,8 @@ async def accept_invitation(body: AcceptRequest, session: AsyncSession = Depends
                 role=invitation["role"],
                 google_sub=keycloak_user_id,
                 is_active=True,
+                created_at=now,
+                updated_at=now,
             )
         )
         await session.commit()

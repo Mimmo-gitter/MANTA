@@ -62,6 +62,7 @@ def _construct_reset(loader: yaml.SafeLoader, node: yaml.Node) -> Any:
 
 
 _ComposeYamlLoader.add_constructor("!reset", _construct_reset)
+_ComposeYamlLoader.add_constructor("!override", _construct_reset)
 
 
 def _load_compose_yaml(path: Path) -> dict[str, Any]:

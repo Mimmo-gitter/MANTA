@@ -1,0 +1,28 @@
+manta.{$MANTA_DOMAIN:mantasolutions.me} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy web:3000
+}
+
+api.manta.{$MANTA_DOMAIN:mantasolutions.me} {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy app:8000 {
+		flush_interval -1
+	}
+}
+
+{$KC_HOSTNAME:auth.manta.mantasolutions.me} {
+	header {
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	reverse_proxy keycloak:8080
+}
