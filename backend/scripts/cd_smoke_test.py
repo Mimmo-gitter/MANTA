@@ -179,7 +179,9 @@ async def run_smoke_checks_async(
                         name=f"{method} {path} (auth gate)",
                         passed=ok,
                         status_code=resp.status_code,
-                        detail="401 Unauthorized enforced" if ok else f"Unexpected {resp.status_code}",
+                        detail="401 Unauthorized enforced"
+                        if ok
+                        else f"Unexpected {resp.status_code}",
                     )
                 )
             except Exception as exc:
