@@ -141,7 +141,10 @@ ACTION_ROUTE_MAP: dict[Permission, tuple[str, str]] = {
         "/api/v1/refactoring/projects/11111111-1111-1111-1111-111111111111/analyze",
     ),
     Permission.SEARCH_ADR: ("GET", "/api/v1/search/adrs"),
-    Permission.APPROVE_ADR_TENANT_PRIVATE: ("POST", "/api/v1/adrs/adr-1/approve"),
+    Permission.APPROVE_ADR_TENANT_PRIVATE: (
+        "POST",
+        "/api/v1/adrs/11111111-1111-1111-1111-111111111111/approve",
+    ),
     Permission.PUBLISH_GLOBAL_ADR: ("POST", "/api/v1/adrs/adr-1/publish-global"),
     Permission.MANAGE_WEBHOOK_INTEGRATIONS: ("GET", "/api/v1/integrations"),
     Permission.MANAGE_TENANT_USERS_AND_ROLES: ("GET", "/api/v1/members"),
@@ -238,6 +241,10 @@ async def test_all_12_stub_endpoints_in_openapi_schema():
         Permission.MANAGE_OWN_MOBILE_DEVICES,
         Permission.VIEW_PROJECT_DORA,
         Permission.VIEW_SPRINT_BURNDOWN_WIP,  # Task 76.2: real endpoint now
+        Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH,  # SCRUM-582: real endpoint now
+        Permission.TRIGGER_REFACTOR_ANALYSIS,  # SCRUM-585 / TASK-321-1: real endpoint now
+        Permission.APPROVE_ADR_TENANT_PRIVATE,  # SCRUM-576: real endpoint now
+        Permission.SEARCH_ADR,  # SCRUM-579: real endpoint now
     }
     stub_permissions = {p for p in Permission if p not in real_permissions}
     found_stubs: set[str] = set()
@@ -267,7 +274,7 @@ async def test_all_12_stub_endpoints_in_openapi_schema():
 
         found_stubs.add(perm.value)
 
-    assert len(found_stubs) == 9, f"Expected 9 stub endpoints, found {len(found_stubs)}"
+    assert len(found_stubs) == 5, f"Expected 5 stub endpoints, found {len(found_stubs)}"
 
 
 @pytest.mark.asyncio
@@ -314,6 +321,7 @@ async def test_all_matrix_decisions_enforced(auth_fixture):
 
     from datetime import datetime, timezone
     import uuid
+    from app.adr.schemas import ADRDecisionResponse
     from app.deployments.schemas import (
         DeploymentOutcome,
         DeploymentSignalSource,
@@ -321,6 +329,12 @@ async def test_all_matrix_decisions_enforced(auth_fixture):
     )
     from app.dora.schemas import DoraAggregates, DoraMetricsResponse
     from app.mobile.schemas import RegisterMobileDeviceResponse
+    from app.refactoring.schemas import (
+        RefactoringAnalysisResponse,
+        RepositoryAnalysisResultItem,
+    )
+    from app.refactoring.scip_service import RepositoryScipParity
+    from app.search.schemas import ADRSearchResponse
 
     mock_deploy_resp = DirectDeploymentResponse(
         id=uuid.UUID("22222222-2222-2222-2222-222222222222"),
@@ -363,6 +377,73 @@ async def test_all_matrix_decisions_enforced(auth_fixture):
         created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
+    mock_adr_decision_resp = ADRDecisionResponse(
+        id=uuid.UUID("11111111-1111-1111-1111-111111111111"),
+        tenant_id=uuid.UUID("11111111-1111-1111-1111-111111111111"),
+        status="approved",
+        sanitization_verified=True,
+        visibility="TENANT_PRIVATE",
+        approved_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        embedding_queued=True,
+        embedding_job_id="job-1",
+        target_embedding_dimensions=1536,
+        updated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    mock_search_resp = ADRSearchResponse(
+        query="",
+        items=[],
+        total=0,
+        rebuilding=False,
+        reindex_status="idle",
+        reindexed_count=0,
+        reindex_total_count=0,
+        ai_processing_mode="cloud_zdr",
+        active_embedding_dimensions=1536,
+        active_embedding_model="text-embedding-3-small",
+        available_patterns=[],
+    )
+    mock_parity_entry = RepositoryScipParity(
+        repository_id=uuid.UUID("44444444-4444-4444-4444-444444444444"),
+        project_id=uuid.UUID("11111111-1111-1111-1111-111111111111"),
+        full_name="acme/mock-repo",
+        repository_head_sha="a" * 40,
+        scip_index_metadata_sha="a" * 40,
+        scip_index_id=uuid.UUID("55555555-5555-5555-5555-555555555555"),
+        scip_storage_uri=None,
+        symbols_count=10,
+        freshness="FRESH",
+    )
+    mock_analysis_item = RepositoryAnalysisResultItem(
+        analysis_id=uuid.UUID("66666666-6666-6666-6666-666666666666"),
+        repository_id=mock_parity_entry.repository_id,
+        full_name=mock_parity_entry.full_name,
+        commit_sha="a" * 40,
+        scip_index_id=mock_parity_entry.scip_index_id,
+        scip_index_metadata_sha="a" * 40,
+        repository_head_sha="a" * 40,
+        symbols_count=10,
+        edges_count=2,
+        graph_loaded_in_ram=False,
+        tech_debt_score=2.0,
+        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    mock_analysis_resp = RefactoringAnalysisResponse(
+        analysis_id=mock_analysis_item.analysis_id,
+        project_id=mock_parity_entry.project_id,
+        repository_id=mock_parity_entry.repository_id,
+        commit_sha="a" * 40,
+        repository_head_sha="a" * 40,
+        scip_index_metadata_sha="a" * 40,
+        scip_index_id=mock_parity_entry.scip_index_id,
+        parity_verified=True,
+        status="completed",
+        symbols_count=10,
+        edges_count=2,
+        graph_loaded_in_ram=False,
+        tech_debt_score=2.0,
+        analyses=[mock_analysis_item],
+        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
 
     async def _noop_tenant_db():
         yield object()
@@ -376,6 +457,14 @@ async def test_all_matrix_decisions_enforced(auth_fixture):
         res = mock.MagicMock()
         res.all.return_value = []
         sess.execute = mock.AsyncMock(return_value=res)
+        yield sess
+
+    @asynccontextmanager
+    async def _mock_scip_db(_tenant_id):
+        sess = mock.AsyncMock()
+        scalar_res = mock.MagicMock()
+        scalar_res.first.return_value = object()
+        sess.scalars = mock.AsyncMock(return_value=scalar_res)
         yield sess
 
     app.dependency_overrides[get_tenant_db] = _noop_tenant_db
@@ -404,6 +493,30 @@ async def test_all_matrix_decisions_enforced(auth_fixture):
             mock.patch(
                 "app.projects.router.get_burndown_response",
                 mock.AsyncMock(return_value={"sprint_id": None, "sprint_name": None, "series": []}),
+            ),
+            mock.patch(
+                "app.refactoring.router.get_tenant_db_context",
+                side_effect=_mock_scip_db,
+            ),
+            mock.patch(
+                "app.refactoring.router.list_repository_scip_statuses",
+                mock.AsyncMock(return_value=[]),
+            ),
+            mock.patch(
+                "app.refactoring.router.evaluate_project_scip_parity",
+                mock.AsyncMock(return_value=[mock_parity_entry]),
+            ),
+            mock.patch(
+                "app.refactoring.router.execute_refactoring_analysis",
+                mock.AsyncMock(return_value=mock_analysis_resp),
+            ),
+            mock.patch(
+                "app.adr.router.approve_tenant_adr",
+                mock.AsyncMock(return_value=mock_adr_decision_resp),
+            ),
+            mock.patch(
+                "app.search.router.search_tenant_adrs",
+                mock.AsyncMock(return_value=mock_search_resp),
             ),
         ):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
@@ -444,6 +557,10 @@ async def test_all_matrix_decisions_enforced(auth_fixture):
                                 Permission.VIEW_PROJECT_DORA,
                                 Permission.MANAGE_OWN_MOBILE_DEVICES,
                                 Permission.VIEW_SPRINT_BURNDOWN_WIP,
+                                Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH,
+                                Permission.TRIGGER_REFACTOR_ANALYSIS,
+                                Permission.APPROVE_ADR_TENANT_PRIVATE,
+                                Permission.SEARCH_ADR,
                             ):
                                 assert resp.status_code == 200, (
                                     f"Expected 200 for [{role_id}][{action_id}], got {resp.status_code}: {resp.text}"
@@ -544,6 +661,7 @@ async def test_route_without_declared_permission_rejected_by_default(auth_fixtur
         handler_called = True
         return {"data": "sensitive"}
 
+    before_len = len(app.routes)
     app.include_router(undeclared_router)
 
     try:
@@ -560,8 +678,13 @@ async def test_route_without_declared_permission_rejected_by_default(auth_fixtur
         assert resp.json() == FORBIDDEN_RESPONSE
         assert handler_called is False, "Handler must not be executed on undeclared route"
     finally:
-        app.routes[:] = [
-            r for r in app.routes if not getattr(r, "path", "").startswith("/api/v1/undeclared")
+        app.router.routes[:] = [
+            r
+            for idx, r in enumerate(app.routes)
+            if idx < before_len
+            and r is not undeclared_router
+            and getattr(r, "original_router", None) is not undeclared_router
+            and not getattr(r, "path", "").startswith("/api/v1/undeclared")
         ]
 
 

@@ -1,0 +1,267 @@
+name: Deploy Production
+
+on:
+  push:
+    branches:
+      - production
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build & Push Production Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}
+            ghcr.io/mimmo-gitter/manta-backend:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/Mimmo-gitter/MANTA
+          cache-from: type=gha,scope=manta-backend
+          cache-to: type=gha,mode=max,scope=manta-backend
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./web
+          file: ./web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            NEXT_PUBLIC_APP_URL=https://manta.mantasolutions.me
+            NEXT_PUBLIC_API_URL=https://api.manta.mantasolutions.me
+            NEXT_PUBLIC_WS_URL=wss://api.manta.mantasolutions.me/api/v1/ws
+            NEXT_PUBLIC_KEYCLOAK_URL=https://auth.manta.mantasolutions.me
+            NEXT_PUBLIC_KEYCLOAK_REALM=manta
+            NEXT_PUBLIC_KEYCLOAK_CLIENT_ID=manta-portal
+            NEXT_PUBLIC_REDIRECT_URI=https://manta.mantasolutions.me/auth/callback
+            NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI=https://manta.mantasolutions.me/signed-out
+            NEXT_PUBLIC_ENV_LABEL=PRODUCTION
+          tags: |
+            ghcr.io/mimmo-gitter/manta-web:${{ github.sha }}
+            ghcr.io/mimmo-gitter/manta-web:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/Mimmo-gitter/MANTA
+          cache-from: type=gha,scope=manta-web
+          cache-to: type=gha,mode=max,scope=manta-web
+
+  deploy:
+    name: Deploy to Azure VM
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://manta.mantasolutions.me
+    steps:
+      - name: Deploy and verify stack over SSH
+        id: deploy_verify
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          for req in VM_HOST VM_USER SSH_PRIVATE_KEY; do
+            if [ -z "${!req}" ]; then
+              echo "Missing required secret: $req" >&2
+              exit 1
+            fi
+          done
+
+          SSH_TMPDIR="$(mktemp -d)"
+          trap 'rm -rf "$SSH_TMPDIR"' EXIT
+
+          SSH_KEY="$SSH_TMPDIR/id_ed25519"
+          KNOWN_HOSTS="$SSH_TMPDIR/known_hosts"
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_KEY"
+          chmod 600 "$SSH_KEY"
+          ssh-keyscan -H "$VM_HOST" > "$KNOWN_HOSTS" 2>/dev/null
+
+          {
+            printf 'export IMAGE_TAG=%q\n' "$IMAGE_TAG"
+            printf 'export GHCR_USER=%q\n' "$GHCR_USER"
+            printf 'export GHCR_TOKEN=%q\n' "$GHCR_TOKEN"
+            cat <<'EOF'
+          set -euo pipefail
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
+          deploy_main() {
+            cd ~/apps/manta
+            git fetch origin production
+            git checkout production
+            git reset --hard origin/production
+
+            if [ ! -f backend/.env.prod ]; then
+              echo "ERROR: backend/.env.prod is missing on VM." >&2
+              exit 1
+            fi
+
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+            COMPOSE=(
+              docker compose
+              --env-file backend/.env.prod
+              -f backend/docker-compose.yml
+              -f backend/docker-compose.prod.yml
+              -f backend/docker-compose.cd.yml
+            )
+
+            "${COMPOSE[@]}" config > /dev/null
+            "${COMPOSE[@]}" pull
+
+            "${COMPOSE[@]}" up -d --wait postgres valkey pgbouncer
+            "${COMPOSE[@]}" run -T --rm --no-deps db-init </dev/null
+            "${COMPOSE[@]}" up -d --remove-orphans
+
+            HEALTHY_CONTAINERS=(
+              manta_postgres
+              manta_pgbouncer
+              manta_valkey
+              manta_keycloak
+              manta_app
+              manta_worker
+              manta_sweeper
+              manta_outbox_relay
+              manta_web
+              manta_caddy
+            )
+
+            deadline=$((SECONDS + 180))
+            while true; do
+              all_ok=1
+              for cname in "${HEALTHY_CONTAINERS[@]}"; do
+                status="$(docker inspect -f '{{.State.Status}}:{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cname" 2>/dev/null || echo 'missing:none')"
+                if [ "$status" != "running:healthy" ]; then
+                  all_ok=0
+                  break
+                fi
+              done
+              jaeger_status="$(docker inspect -f '{{.State.Status}}' manta_jaeger 2>/dev/null || echo 'missing')"
+              if [ "$jaeger_status" != "running" ]; then
+                all_ok=0
+              fi
+
+              if [ "$all_ok" -eq 1 ]; then
+                break
+              fi
+
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "ERROR: Timed out waiting for services to become healthy." >&2
+                "${COMPOSE[@]}" ps -a
+                for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay web caddy jaeger; do
+                  echo "--- logs: $svc ---" >&2
+                  "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
+                done
+                exit 1
+              fi
+              sleep 5
+            done
+
+            endpoint_deadline=$((SECONDS + 60))
+            while true; do
+              endpoints_ok=1
+              if ! curl -fsS --max-time 10 --resolve "api.manta.mantasolutions.me:443:127.0.0.1" "https://api.manta.mantasolutions.me/health" >/dev/null; then
+                endpoints_ok=0
+              fi
+              env_js=""
+              if [ "$endpoints_ok" -eq 1 ]; then
+                env_js="$(curl -fsS --max-time 10 --resolve "manta.mantasolutions.me:443:127.0.0.1" "https://manta.mantasolutions.me/env.js" || true)"
+                if ! printf '%s' "$env_js" | grep -q "mantasolutions\.me" || printf '%s' "$env_js" | grep -q "localhost"; then
+                  endpoints_ok=0
+                fi
+              fi
+              if [ "$endpoints_ok" -eq 1 ]; then
+                if ! curl -fsS --max-time 10 --resolve "auth.manta.mantasolutions.me:443:127.0.0.1" "https://auth.manta.mantasolutions.me/realms/manta/.well-known/openid-configuration" >/dev/null; then
+                  endpoints_ok=0
+                fi
+              fi
+
+              if [ "$endpoints_ok" -eq 1 ]; then
+                break
+              fi
+
+              if [ "$SECONDS" -ge "$endpoint_deadline" ]; then
+                echo "ERROR: Production HTTPS endpoint verification failed." >&2
+                for svc in caddy app web keycloak; do
+                  echo "--- logs: $svc ---" >&2
+                  "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
+                done
+                exit 1
+              fi
+              sleep 5
+            done
+
+            "${COMPOSE[@]}" ps
+            docker image prune -f
+            docker image prune -af --filter "until=72h"
+          }
+
+          deploy_main </dev/null
+          EOF
+          } | ssh \
+            -i "$SSH_KEY" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$KNOWN_HOSTS" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            "${VM_USER}@${VM_HOST}" \
+            bash -s
+
+      - name: Report health signal to MANTA
+        if: always()
+        continue-on-error: true
+        env:
+          HEALTH_URL: ${{ vars.MANTA_HEALTH_WEBHOOK_URL }}
+          HEALTH_SECRET: ${{ secrets.MANTA_HEALTH_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HEALTH_URL:-}" ] || [ -z "${HEALTH_SECRET:-}" ]; then
+            echo "MANTA health webhook not configured; skipping health signal."
+            exit 0
+          fi
+
+          if [ "${{ steps.deploy_verify.outcome }}" = "success" ]; then
+            STATUS="PASS"
+            MSG="GitHub Actions production deploy ${GITHUB_SHA} passed verification"
+          else
+            STATUS="FAIL"
+            MSG="GitHub Actions production deploy ${GITHUB_SHA} failed verification"
+          fi
+
+          curl -fsS --max-time 15 -X POST "$HEALTH_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Webhook-Secret: $HEALTH_SECRET" \
+            -d "{\"status\":\"${STATUS}\",\"probe_source\":\"generic\",\"message\":\"${MSG}\"}"

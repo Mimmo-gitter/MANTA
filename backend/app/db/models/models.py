@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 import uuid
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -45,6 +46,9 @@ class Tenant(Base):
     max_projects: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
     ai_processing_mode: Mapped[str] = mapped_column(String(32), default="cloud_zdr", nullable=False)
     retention_days: Mapped[int] = mapped_column(Integer, default=90, nullable=False)
+    adr_deny_list: Mapped[Dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
@@ -597,6 +601,13 @@ class PullRequest(Base):
     __table_args__ = (
         Index("idx_pull_requests_tenant_id", "tenant_id"),
         Index("idx_pull_requests_merge_commit", "tenant_id", "merge_commit_sha"),
+        Index(
+            "idx_pull_requests_blocker_sweep",
+            "tenant_id",
+            "project_id",
+            "state",
+            "is_stale",
+        ),
         UniqueConstraint("repository_id", "external_pr_number", name="uq_repo_pr_number"),
     )
 
@@ -650,7 +661,15 @@ class PullRequest(Base):
 class PullRequestReview(Base):
     __tablename__ = "pull_request_reviews"
 
-    __table_args__ = (Index("idx_pull_request_reviews_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_pull_request_reviews_tenant_id", "tenant_id"),
+        Index(
+            "idx_pull_request_reviews_pr_submitted_at",
+            "tenant_id",
+            "pull_request_id",
+            "submitted_at",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -907,7 +926,20 @@ class CommunicationEvent(Base):
 class Risk(Base):
     __tablename__ = "risks"
 
-    __table_args__ = (Index("idx_risks_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_risks_tenant_id", "tenant_id"),
+        Index("idx_risks_project_type_status", "tenant_id", "project_id", "type", "status"),
+        Index(
+            "uq_risks_active_condition",
+            "tenant_id",
+            "project_id",
+            "type",
+            "subject_type",
+            "subject_id",
+            unique=True,
+            postgresql_where=text("status IN ('OPEN', 'ACKNOWLEDGED')"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -1070,7 +1102,10 @@ class DeploymentPullRequest(Base):
 class Incident(Base):
     __tablename__ = "incidents"
 
-    __table_args__ = (Index("idx_incidents_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_incidents_tenant_id", "tenant_id"),
+        Index("idx_incidents_project_started_at", "tenant_id", "project_id", "started_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -1241,23 +1276,92 @@ class MetricSnapshot(Base):
 class AnonymizedADR(Base):
     __tablename__ = "anonymized_adrs"
 
-    __table_args__ = (Index("idx_anonymized_adrs_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'pending_review', 'approved', 'quarantined', 'rejected')",
+            name="ck_anonymized_adrs_status",
+        ),
+        Index("idx_anonymized_adrs_tenant_id", "tenant_id"),
+        Index("idx_anonymized_adrs_tenant_status", "tenant_id", "status"),
+        {"postgresql_partition_by": "LIST (tenant_id)"},
+    )
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    source_repository_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    source_commit_sha: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    source_content_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     title: Mapped[str] = mapped_column(Text, nullable=False)
-    decision_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    decision_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     architecture_pattern: Mapped[Optional[str]] = mapped_column(String(128))
     visibility: Mapped[str] = mapped_column(String(32), default="TENANT_PRIVATE", nullable=False)
-    status: Mapped[str] = mapped_column(String(32), default="pending_review", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default="draft", server_default="draft", nullable=False
+    )
     sanitization_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    embedding_1536: Mapped[Optional[List[float]]] = mapped_column(Vector(1536), nullable=True)
+    embedding_384: Mapped[Optional[List[float]]] = mapped_column(Vector(384), nullable=True)
     approved_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
     approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+
+class ADRSource(Base):
+    """Tenant-only storage for raw ADR Markdown and repository paths isolated from anonymized_adrs."""
+
+    __tablename__ = "adr_sources"
+
+    __table_args__ = (
+        Index("idx_adr_sources_tenant_id", "tenant_id"),
+        Index("idx_adr_sources_tenant_adr_id", "tenant_id", "adr_id"),
+        UniqueConstraint("tenant_id", "adr_id", name="uq_adr_sources_tenant_adr"),
+        UniqueConstraint(
+            "tenant_id",
+            "repository_id",
+            "file_path",
+            name="uq_adr_sources_tenant_repo_path",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
+    )
+    repository_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False
+    )
+    adr_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    commit_sha: Mapped[str] = mapped_column(String(40), nullable=False)
+    raw_markdown: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    extracted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
     )
 
 
@@ -1366,7 +1470,10 @@ class RefactoringSuggestion(Base):
 class TestRun(Base):
     __tablename__ = "test_runs"
 
-    __table_args__ = (Index("idx_test_runs_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_test_runs_tenant_id", "tenant_id"),
+        Index("idx_test_runs_tenant_repo_created", "tenant_id", "repository_id", "created_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -1382,6 +1489,12 @@ class TestRun(Base):
     run_index: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False)
     duration_ms: Mapped[Optional[int]] = mapped_column(Integer)
+    sandbox_runtime: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    sandbox_image_digest: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    exit_code: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    failure_code: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    failure_details: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSONB, nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )

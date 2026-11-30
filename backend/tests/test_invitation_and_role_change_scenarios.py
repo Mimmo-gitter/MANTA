@@ -20,6 +20,7 @@ Automated verification of the core invitation and role-change edge cases:
 """
 
 import json
+from pathlib import Path
 import time
 from typing import Any
 import unittest.mock as mock
@@ -783,3 +784,98 @@ async def test_smtp_relay_outage_returns_502_bad_gateway(auth_fixture):
 
         assert resp.status_code == 502
         assert "Запрошення створено, але лист надіслати не вдалося" in resp.json()["detail"]
+
+
+def test_consume_invitation_migration_defines_hardened_rpc():
+    """Verify Alembic migration creates SECURITY DEFINER consume_invitation RPC."""
+    migration_path = (
+        Path(__file__).resolve().parents[1]
+        / "migrations"
+        / "versions"
+        / "a4f9c2e7b8d1_create_consume_invitation_function.py"
+    )
+    assert migration_path.is_file()
+    text = migration_path.read_text(encoding="utf-8")
+    assert 'revision: str = "a4f9c2e7b8d1"' in text
+    assert 'down_revision: Union[str, Sequence[str], None] = "f7a2c8e1b4d9"' in text
+    assert "CREATE OR REPLACE FUNCTION consume_invitation(p_token_hash VARCHAR(64))" in text
+    assert "SECURITY DEFINER" in text
+    assert "SET search_path = public, pg_temp" in text
+    assert "FOR UPDATE" in text
+    assert "REVOKE EXECUTE ON FUNCTION consume_invitation(VARCHAR) FROM PUBLIC;" in text
+    assert "GRANT EXECUTE ON FUNCTION consume_invitation(VARCHAR) TO eng_app_user;" in text
+
+
+@pytest.mark.asyncio
+async def test_send_set_password_email_syncs_realm_smtp_and_passes_redirect(monkeypatch):
+    """Verify send_set_password_email syncs SMTP onto Keycloak realm and sends redirect params."""
+    from app.auth import keycloak_admin
+
+    monkeypatch.setattr(keycloak_admin, "_REALM_SMTP_CONFIGURED", False)
+    monkeypatch.setattr(settings, "KEYCLOAK_URL", "http://keycloak:8080")
+    monkeypatch.setattr(settings, "KEYCLOAK_REALM", "manta")
+    monkeypatch.setattr(settings, "WEB_BASE_URL", "https://manta.example.com/")
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp-relay.brevo.com")
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_FROM", "noreply@example.com")
+    monkeypatch.setattr(settings, "SMTP_USER", "smtp-user")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "smtp-pass")
+    monkeypatch.setattr(settings, "SMTP_START_TLS", True)
+
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+
+    class _FakeAsyncClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> "_FakeAsyncClient":
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        async def get(self, url: str, **kwargs: Any) -> httpx.Response:
+            calls.append(("GET", url, None))
+            return httpx.Response(200, json={"realm": "manta", "smtpServer": {}})
+
+        async def put(self, url: str, **kwargs: Any) -> httpx.Response:
+            calls.append(("PUT", url, {"json": kwargs.get("json"), "params": kwargs.get("params")}))
+            return httpx.Response(204)
+
+    monkeypatch.setattr(keycloak_admin.httpx, "AsyncClient", _FakeAsyncClient)
+    monkeypatch.setattr(
+        keycloak_admin,
+        "get_admin_token",
+        mock.AsyncMock(return_value="admin-token"),
+    )
+
+    await keycloak_admin.send_set_password_email("kc-user-123")
+
+    assert keycloak_admin._REALM_SMTP_CONFIGURED is True
+    assert calls[0] == ("GET", "http://keycloak:8080/admin/realms/manta", None)
+    assert calls[1][0] == "PUT"
+    assert calls[1][1] == "http://keycloak:8080/admin/realms/manta"
+    assert calls[1][2]["json"] == {
+        "smtpServer": {
+            "host": "smtp-relay.brevo.com",
+            "port": "587",
+            "from": "noreply@example.com",
+            "fromDisplayName": "MANTA Platform",
+            "ssl": "false",
+            "starttls": "true",
+            "auth": "true",
+            "user": "smtp-user",
+            "password": "smtp-pass",
+        }
+    }
+    assert calls[2] == (
+        "PUT",
+        "http://keycloak:8080/admin/realms/manta/users/kc-user-123/execute-actions-email",
+        {
+            "json": ["UPDATE_PASSWORD"],
+            "params": {
+                "client_id": "manta-portal",
+                "redirect_uri": "https://manta.example.com/login",
+            },
+        },
+    )

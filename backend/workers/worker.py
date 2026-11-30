@@ -31,8 +31,10 @@ from unittest.mock import Mock
 import uuid
 
 try:
+    from arq import cron as arq_cron
     from arq.connections import RedisSettings
 except ImportError:  # pragma: no cover
+    arq_cron = None  # type: ignore[assignment]
 
     class RedisSettings:  # type: ignore[no-redef]
         def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -48,6 +50,33 @@ try:
     from app.config import settings
 except ImportError:  # pragma: no cover
     settings = None  # type: ignore[assignment]
+
+try:
+    from opentelemetry.trace import SpanKind
+
+    from app.observability.tracing import (
+        instrument_sqlalchemy_engine,
+        setup_opentelemetry,
+        shutdown_opentelemetry,
+        start_linked_span,
+    )
+except ImportError:  # pragma: no cover
+    from contextlib import nullcontext
+
+    SpanKind = None  # type: ignore[assignment]
+
+    def setup_opentelemetry(*_args: Any, **_kwargs: Any) -> Any:
+        return None
+
+    def shutdown_opentelemetry(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    def instrument_sqlalchemy_engine(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    def start_linked_span(*_args: Any, **_kwargs: Any) -> Any:
+        return nullcontext()
+
 
 from .fencing import (
     ACQUIRE_LEASE_LUA,
@@ -173,6 +202,9 @@ def serialize_job_payload(
     provider: str | None = None,
     attempt: int = 0,
     enqueued_at: str | None = None,
+    *,
+    traceparent: str | None = None,
+    tracestate: str | None = None,
 ) -> str:
     """
     Serializes a canonical MantaJobEnvelope into deterministic compact JSON
@@ -181,7 +213,7 @@ def serialize_job_payload(
     norm_priority = priority.strip().lower() if isinstance(priority, str) else ""
     if norm_priority not in VALID_PRIORITIES:
         raise ValueError(f"Unsupported queue priority: {priority!r} (expected 'default' or 'high')")
-    envelope = {
+    envelope: dict[str, Any] = {
         "attempt": int(attempt),
         "enqueued_at": enqueued_at or datetime.now(timezone.utc).isoformat(),
         "event_id": str(event_id) if event_id is not None else None,
@@ -193,6 +225,10 @@ def serialize_job_payload(
         "tenant_id": str(tenant_id),
         "version": 1,
     }
+    if isinstance(traceparent, str) and traceparent.strip():
+        envelope["traceparent"] = traceparent.strip()
+        if isinstance(tracestate, str) and tracestate.strip():
+            envelope["tracestate"] = tracestate.strip()
     return json.dumps(envelope, separators=(",", ":"), sort_keys=True)
 
 
@@ -901,20 +937,149 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
     """Route a queued MantaJobEnvelope payload to the registered domain processor."""
     job_type = str(parsed_payload.get("job_type") or "").strip().lower()
-    if job_type == "webhook.process" or "event_id" in parsed_payload:
-        from app.webhooks.processor import process_webhook_job
+    raw_traceparent = parsed_payload.get("traceparent")
+    raw_tracestate = parsed_payload.get("tracestate")
+    traceparent = (
+        raw_traceparent.strip()
+        if isinstance(raw_traceparent, str) and raw_traceparent.strip()
+        else None
+    )
+    tracestate = (
+        raw_tracestate.strip()
+        if isinstance(raw_tracestate, str) and raw_tracestate.strip()
+        else None
+    )
+    span_kwargs: dict[str, Any] = {
+        "traceparent": traceparent,
+        "tracestate": tracestate,
+        "attributes": {
+            "messaging.system": "redis",
+            "manta.job_type": job_type or "unknown",
+            "manta.job_id": str(parsed_payload.get("job_id") or ""),
+            "manta.tenant_id": str(parsed_payload.get("tenant_id") or ""),
+        },
+    }
+    if SpanKind is not None:
+        span_kwargs["kind"] = SpanKind.CONSUMER
 
-        return await process_webhook_job(parsed_payload)
+    with start_linked_span("arq.worker.process", **span_kwargs):
+        if job_type == "blocker.detect":
+            from .blocker_detector import run_blocker_detector_cron
 
-    logger.info("Ignoring unhandled worker job_type=%s", job_type or "unknown")
-    return f"ignored_job_type:{job_type or 'unknown'}"
+            inner = parsed_payload.get("payload")
+            ctx_arg = inner if isinstance(inner, dict) else {}
+            return await run_blocker_detector_cron(ctx_arg)
+
+        if job_type == "scip.index":
+            from app.refactoring.scip_service import process_scip_index_job
+
+            return await process_scip_index_job(parsed_payload)
+
+        if job_type == "adr.reembed":
+            from app.ai.reindex_service import process_adr_reembed_job
+
+            return await process_adr_reembed_job(parsed_payload)
+
+        if job_type == "adr.generalize":
+            from app.adr.generalizer import process_adr_generalize_job
+
+            return await process_adr_generalize_job(parsed_payload)
+
+        if job_type == "verification.sandbox":
+            from app.verification.service import process_sandbox_verification_job
+
+            return await process_sandbox_verification_job(parsed_payload)
+
+        if job_type == "webhook.process" or "event_id" in parsed_payload:
+            from app.webhooks.processor import process_webhook_job
+
+            return await process_webhook_job(parsed_payload)
+
+        logger.info("Ignoring unhandled worker job_type=%s", job_type or "unknown")
+        return f"ignored_job_type:{job_type or 'unknown'}"
 
 
 async def process_webhook_event_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
     """ARQ-compatible task wrapper delegating to process_webhook_job."""
     from app.webhooks.processor import process_webhook_job
 
-    return await process_webhook_job(parsed_payload)
+    raw_traceparent = parsed_payload.get("traceparent")
+    raw_tracestate = parsed_payload.get("tracestate")
+    span_kwargs: dict[str, Any] = {
+        "traceparent": (
+            raw_traceparent.strip()
+            if isinstance(raw_traceparent, str) and raw_traceparent.strip()
+            else None
+        ),
+        "tracestate": (
+            raw_tracestate.strip()
+            if isinstance(raw_tracestate, str) and raw_tracestate.strip()
+            else None
+        ),
+        "attributes": {
+            "messaging.system": "arq",
+            "manta.job_id": str(parsed_payload.get("job_id") or ""),
+        },
+    }
+    if SpanKind is not None:
+        span_kwargs["kind"] = SpanKind.CONSUMER
+
+    with start_linked_span("arq.worker.process", **span_kwargs):
+        return await process_webhook_job(parsed_payload)
+
+
+async def process_scip_index_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_scip_index_job."""
+    from app.refactoring.scip_service import process_scip_index_job
+
+    return await process_scip_index_job(parsed_payload)
+
+
+async def process_adr_reembed_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_adr_reembed_job."""
+    from app.ai.reindex_service import process_adr_reembed_job
+
+    return await process_adr_reembed_job(parsed_payload)
+
+
+async def process_adr_generalize_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_adr_generalize_job."""
+    from app.adr.generalizer import process_adr_generalize_job
+
+    return await process_adr_generalize_job(parsed_payload)
+
+
+async def process_sandbox_verification_arq(
+    ctx: dict[str, Any], parsed_payload: dict[str, Any]
+) -> Any:
+    """ARQ-compatible task wrapper delegating to process_sandbox_verification_job."""
+    from app.verification.service import process_sandbox_verification_job
+
+    return await process_sandbox_verification_job(parsed_payload)
+
+
+async def run_blocker_detector_arq(ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ scheduled 15-minute blocker detector cron/task entrypoint (TASK-307-1)."""
+    from .blocker_detector import run_blocker_detector_cron
+
+    return await run_blocker_detector_cron(ctx)
+
+
+def _build_default_cron_jobs() -> list[Any]:
+    """Build scheduled ARQ cron jobs (15-minute blocker detector at :00/:15/:30/:45)."""
+    if arq_cron is None:
+        return []
+    return [
+        arq_cron(
+            run_blocker_detector_arq,
+            name="blocker_detector_15m",
+            minute={0, 15, 30, 45},
+            second=0,
+            unique=True,
+            timeout=300,
+            run_at_startup=False,
+        )
+    ]
 
 
 def get_default_redis_settings() -> RedisSettings:
@@ -926,7 +1091,15 @@ def get_default_redis_settings() -> RedisSettings:
 
 
 class WorkerSettings:
-    functions: list[Any] = [process_webhook_event_arq]
+    functions: list[Any] = [
+        process_webhook_event_arq,
+        process_scip_index_arq,
+        process_adr_reembed_arq,
+        process_adr_generalize_arq,
+        process_sandbox_verification_arq,
+        run_blocker_detector_arq,
+    ]
+    cron_jobs: list[Any] = _build_default_cron_jobs()
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = get_default_redis_settings()
@@ -972,6 +1145,8 @@ async def run_worker_daemon() -> None:
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
+    setup_opentelemetry(service_name=os.getenv("OTEL_SERVICE_NAME", "manta-worker"))
+    instrument_sqlalchemy_engine(async_engine)
 
     default_metrics_port = getattr(settings, "WORKER_METRICS_PORT", 9101)
     try:
@@ -1009,6 +1184,7 @@ async def run_worker_daemon() -> None:
             signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop_event.set))
 
     heartbeat_task: asyncio.Task[None] | None = None
+    blocker_task: asyncio.Task[int] | None = None
     try:
         await record_worker_heartbeat(redis_client, worker_id)
         _write_worker_heartbeat_file(heartbeat_path)
@@ -1016,6 +1192,17 @@ async def run_worker_daemon() -> None:
         heartbeat_task = asyncio.create_task(
             _run_daemon_heartbeat(redis_client, worker_id, heartbeat_path, stop_event)
         )
+        blocker_enabled = getattr(settings, "BLOCKER_DETECTOR_ENABLED", True)
+        if blocker_enabled:
+            from .blocker_detector import run_blocker_detector_loop
+
+            blocker_task = asyncio.create_task(
+                run_blocker_detector_loop(
+                    stop_event,
+                    redis=redis_client,
+                    worker_id=worker_id,
+                )
+            )
         logger.info(
             "Worker daemon %s started (in-flight list: %s)", worker_id, get_in_flight_key(worker_id)
         )
@@ -1033,12 +1220,14 @@ async def run_worker_daemon() -> None:
             )
     finally:
         stop_event.set()
-        if heartbeat_task is not None and not heartbeat_task.done():
-            heartbeat_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await heartbeat_task
+        for bg_task in (blocker_task, heartbeat_task):
+            if bg_task is not None and not bg_task.done():
+                bg_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await bg_task
         await redis_client.aclose()
         await async_engine.dispose()
+        shutdown_opentelemetry(final=True)
         logger.info("Worker daemon %s stopped cleanly.", worker_id)
 
 
@@ -1083,9 +1272,13 @@ __all__ = [
     "get_in_flight_key",
     "get_lease_key",
     "parse_lease_value",
+    "process_adr_generalize_arq",
+    "process_adr_reembed_arq",
+    "process_sandbox_verification_arq",
     "reclaim_expired_leases",
     "release_job_lease",
     "renew_job_lease",
+    "run_blocker_detector_arq",
     "run_lease_heartbeat_loop",
     "run_supervisor_reclamation_loop",
     "run_worker_fetch_loop",
