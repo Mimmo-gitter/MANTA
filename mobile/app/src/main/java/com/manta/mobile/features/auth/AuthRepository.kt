@@ -27,7 +27,9 @@ class AuthRepository(
     private val deviceApiService: DeviceApiService? = null,
     private val authApiService: AuthApiService? = null,
     private val pushRegistrationManager: PushRegistrationManager? = null,
-    private val httpClientProvider: () -> OkHttpClient = { OkHttpClient() }
+    private val httpClientProvider: () -> OkHttpClient = {
+        RetrofitClientFactory.createOkHttpClient()
+    }
 ) {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unauthenticated)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
@@ -203,7 +205,7 @@ class AuthRepository(
         try {
             activePushRegistrationManager.registerCurrentTokenIfAuthenticated()
         } catch (e: Exception) {
-            Log.w(TAG, "Post-signin FCM registration failed: ${e.message}")
+            Log.w(TAG, "Post-sign-in FCM registration failed: ${e.message}")
         }
     }
 
@@ -278,6 +280,7 @@ class AuthRepository(
         }
 
         purgeLocalSession()
+        Log.d(TAG, "Successfully logged out the user.")
         return@withContext Result.success(Unit)
     }
 

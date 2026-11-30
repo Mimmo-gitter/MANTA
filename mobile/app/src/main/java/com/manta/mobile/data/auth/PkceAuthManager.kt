@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import com.manta.mobile.BuildConfig
 import com.manta.mobile.core.auth.PkceUtils
+import com.manta.mobile.core.network.RetrofitClientFactory
 import com.manta.mobile.features.auth.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
-import okhttp3.OkHttpClient
 import okhttp3.Request
 
 sealed interface PkceFlowState {
@@ -38,7 +38,7 @@ object PkceAuthManager {
     private const val SCOPE = "openid profile email offline_access"
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val httpClient by lazy { OkHttpClient() }
+    private val httpClient by lazy { RetrofitClientFactory.createOkHttpClient() }
 
     private var currentCodeVerifier: String? = null
 
