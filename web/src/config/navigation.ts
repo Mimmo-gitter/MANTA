@@ -330,7 +330,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         tabletLabel: "ADR Governance",
         href: "/adr-governance",
         section: "ADMINISTRATION",
-        requiredAction: "PUBLISH_GLOBAL_ADR",
+        requiredAction: "SEARCH_ADR",
         icon: "/icons/shell/00a87.svg",
         activeIcon: "/icons/shell/00a87-active.svg",
         tabletCollapsedIcon: "/icons/shell/7167b.svg",
@@ -354,7 +354,9 @@ export const ALL_NAV_ITEMS: NavItemConfig[] = NAVIGATION_SECTIONS.flatMap(
   (section) => section.items,
 );
 
-export function getNavItemByPathname(pathname: string): NavItemConfig | undefined {
+export function getNavItemByPathname(
+  pathname: string,
+): NavItemConfig | undefined {
   return ALL_NAV_ITEMS.find((item) =>
     item.href === "/"
       ? pathname === "/"
