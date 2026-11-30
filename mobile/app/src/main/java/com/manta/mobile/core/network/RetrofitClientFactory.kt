@@ -2,16 +2,30 @@ package com.manta.mobile.core.network
 
 import com.manta.mobile.BuildConfig
 import com.manta.mobile.features.auth.AuthRepository
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
+import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+
+object LocalhostFirstDns : Dns {
+    override fun lookup(hostname: String): List<InetAddress> {
+        val originalAddresses = Dns.SYSTEM.lookup(hostname)
+        if (hostname.equals("localhost", ignoreCase = true)) {
+            return originalAddresses.sortedBy { addr ->
+                if (addr.hostAddress == "127.0.0.1") 0 else 1
+            }
+        }
+        return originalAddresses
+    }
+}
 
 object RetrofitClientFactory {
     private val json = Json {
@@ -33,6 +47,7 @@ object RetrofitClientFactory {
         }
 
         val builder = OkHttpClient.Builder()
+            .dns(LocalhostFirstDns)
             .addInterceptor(loggingInterceptor)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)

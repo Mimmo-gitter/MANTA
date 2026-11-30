@@ -2,8 +2,10 @@ package com.manta.mobile.ui.cards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -108,18 +110,21 @@ fun TimeLogCard(
                     .background(BorderDivider)
             )
         }
-
         Spacer(modifier = Modifier.width(12.dp))
-
         Card(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .padding(4.dp),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = DarkSurface)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Box(
                         modifier = Modifier
                             .background(
@@ -146,8 +151,6 @@ fun TimeLogCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(6.dp))
-
                     Box(
                         modifier = Modifier
                             .background(
@@ -164,9 +167,6 @@ fun TimeLogCard(
                             fontWeight = FontWeight.Bold
                         )
                     }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
                     Box(
                         modifier = Modifier
                             .border(
@@ -185,24 +185,19 @@ fun TimeLogCard(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "$serviceName $version",
                     style = MaterialTheme.typography.titleMedium,
                     color = TextLight,
                     fontWeight = FontWeight.Bold
                 )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "🕒 Deployed • $timeAgo (Duration: $duration)",
                     style = MaterialTheme.typography.bodySmall,
                     color = GrayText
                 )
-
                 if (!errorMessage.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Box(
@@ -251,9 +246,7 @@ fun TimeLogCard(
                         fontSize = 11.sp
                     )
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
+                Spacer(modifier = Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "👤 $authorName",

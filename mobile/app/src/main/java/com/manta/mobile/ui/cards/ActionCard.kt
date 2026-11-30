@@ -5,10 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,7 +56,6 @@ enum class ActionSeverity {
     Info
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActionCard(
     modifier: Modifier = Modifier,
@@ -215,15 +215,14 @@ fun ActionCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.End
             ) {
                 if (onInspectClick != null) {
                     OutlinedButton(
                         onClick = onInspectClick,
-                        modifier = Modifier
-                            .width(120.dp)
-                            .height(48.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, SecondaryLight),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -236,7 +235,7 @@ fun ActionCard(
                             color = TextLight,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Clip
                         )
                     }
                 } else {
@@ -246,7 +245,7 @@ fun ActionCard(
                             onClick = onNudgeClick,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp),
+                                .fillMaxHeight(),
                             icon = Icons.AutoMirrored.Filled.Send
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -256,7 +255,7 @@ fun ActionCard(
                             onClick = onReassignClick,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp),
+                                .fillMaxHeight(),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, SecondaryLight),
                             colors = ButtonDefaults.outlinedButtonColors(

@@ -1,5 +1,6 @@
 package com.manta.mobile.features.projects
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,27 +90,57 @@ enum class ProjectScreenState {
 fun ProjectScreen(
     modifier: Modifier = Modifier,
     authRepository: AuthRepository? = null,
-    selectedProjectId: String = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    selectedProjectId: String = ""
 ) {
-    var screenState by remember { mutableStateOf(ProjectScreenState.LiveTelemetry) }
+    var screenState by remember { mutableStateOf(ProjectScreenState.LoadingState) }
     var selectedEnvId by remember { mutableStateOf("all") }
     var currentPage by remember { mutableIntStateOf(1) }
+    var reloadTrigger by remember { mutableIntStateOf(0) }
 
     var doraMetrics by remember { mutableStateOf<DoraMetricsResponse?>(null) }
 
-    LaunchedEffect(authRepository, selectedProjectId) {
+    LaunchedEffect(authRepository, selectedProjectId, reloadTrigger) {
         if (authRepository != null) {
+            screenState = ProjectScreenState.LoadingState
             try {
                 val service =
                     RetrofitClientFactory.createAuthenticatedService<ProjectApiService>(
                         authRepository
                     )
-                val response = service.getDoraMetrics(selectedProjectId)
-                if (response.isSuccessful && response.body() != null) {
-                    doraMetrics = response.body()
+                var targetId = selectedProjectId
+                if (targetId.isEmpty()) {
+                    val projectsResp = service.getProjects()
+                    if (projectsResp.isSuccessful && !projectsResp.body().isNullOrEmpty()) {
+                        targetId = projectsResp.body()!!.first().id
+                    }
                 }
-            } catch (_: Exception) {
+
+                if (targetId.isNotEmpty()) {
+                    Log.d("ProjectScreen", "Fetching DORA metrics for targetId: $targetId")
+                    val response = service.getDoraMetrics(targetId)
+                    Log.d(
+                        "ProjectScreen",
+                        "DORA Code: ${response.code()}, Body: ${response.body()}"
+                    )
+                    if (response.isSuccessful && response.body() != null) {
+                        doraMetrics = response.body()
+                        screenState = ProjectScreenState.LiveTelemetry
+                    } else {
+                        Log.w(
+                            "ProjectScreen",
+                            "DORA metrics unsuccessful ${response.code()}: ${response.errorBody()?.string()}"
+                        )
+                        screenState = ProjectScreenState.ErrorState
+                    }
+                } else {
+                    screenState = ProjectScreenState.EmptyState
+                }
+            } catch (e: Exception) {
+                screenState = ProjectScreenState.ErrorState
+                Log.e("ProjectScreen", "Failed to fetch DORA metrics exception", e)
             }
+        } else {
+            screenState = ProjectScreenState.LiveTelemetry
         }
     }
 
@@ -118,20 +150,22 @@ fun ProjectScreen(
         FilterPillItem("staging", "Staging")
     )
 
-    val freqValues = doraMetrics?.trend?.mapNotNull { it.deploymentFrequencyPerDay }
-        ?.ifEmpty { null } ?: listOf(1.2, 2.0, 3.4, 2.8, 3.4)
-    val leadValues = doraMetrics?.trend?.mapNotNull { it.leadTimeHours }
-        ?.ifEmpty { null } ?: listOf(28.0, 23.5, 18.0, 16.0, 14.2)
+    val freqValues = doraMetrics?.trend?.mapNotNull { it.deploymentFrequencyPerDay } ?: emptyList()
+    val leadValues = doraMetrics?.trend?.mapNotNull { it.leadTimeHours } ?: emptyList()
 
     val barProducer = remember { CartesianChartModelProducer() }
     val lineProducer = remember { CartesianChartModelProducer() }
 
     LaunchedEffect(freqValues, leadValues) {
-        barProducer.runTransaction {
-            columnModel { series(freqValues) }
+        if (freqValues.isNotEmpty()) {
+            barProducer.runTransaction {
+                columnModel { series(freqValues) }
+            }
         }
-        lineProducer.runTransaction {
-            lineModel { series(leadValues) }
+        if (leadValues.isNotEmpty()) {
+            lineProducer.runTransaction {
+                lineModel { series(leadValues) }
+            }
         }
     }
 
@@ -147,34 +181,32 @@ fun ProjectScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Deployment Status",
                         style = MaterialTheme.typography.headlineLarge,
                         color = TextLight,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Continuous Delivery & DORA Velocity metrics",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = GrayText
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GrayText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                IconButton(onClick = {
-                    screenState = when (screenState) {
-                        ProjectScreenState.LiveTelemetry -> ProjectScreenState.EmptyState
-                        ProjectScreenState.EmptyState -> ProjectScreenState.ErrorState
-                        ProjectScreenState.ErrorState -> ProjectScreenState.LoadingState
-                        ProjectScreenState.LoadingState -> ProjectScreenState.LiveTelemetry
-                    }
-                }) {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(onClick = { reloadTrigger++ }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Cycle State",
+                        contentDescription = "Reload DORA Metrics",
                         tint = TextLight
                     )
                 }
@@ -220,13 +252,7 @@ fun ProjectScreen(
                                         )
                                     }
                                     val freqVal = doraMetrics?.aggregates?.deploymentFrequencyPerDay
-                                    val freqText = if (freqVal !=
-                                        null
-                                    ) {
-                                        "$freqVal / day"
-                                    } else {
-                                        "3.4 / day"
-                                    }
+                                    val freqText = if (freqVal != null) "$freqVal / day" else "N/A"
                                     Text(
                                         text = freqText,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -249,13 +275,15 @@ fun ProjectScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    CartesianChartHost(
-                                        chart = rememberCartesianChart(
-                                            rememberColumnCartesianLayer()
-                                        ),
-                                        modelProducer = barProducer,
-                                        modifier = Modifier.fillMaxWidth().height(40.dp)
-                                    )
+                                    if (freqValues.isNotEmpty()) {
+                                        CartesianChartHost(
+                                            chart = rememberCartesianChart(
+                                                rememberColumnCartesianLayer()
+                                            ),
+                                            modelProducer = barProducer,
+                                            modifier = Modifier.fillMaxWidth().height(40.dp)
+                                        )
+                                    }
                                 }
                             }
 
@@ -287,13 +315,7 @@ fun ProjectScreen(
                                         )
                                     }
                                     val leadVal = doraMetrics?.aggregates?.leadTimeHours
-                                    val leadText = if (leadVal !=
-                                        null
-                                    ) {
-                                        "$leadVal hrs"
-                                    } else {
-                                        "14.2 hrs"
-                                    }
+                                    val leadText = if (leadVal != null) "$leadVal hrs" else "N/A"
                                     Text(
                                         text = leadText,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -316,13 +338,15 @@ fun ProjectScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    CartesianChartHost(
-                                        chart = rememberCartesianChart(
-                                            rememberLineCartesianLayer()
-                                        ),
-                                        modelProducer = lineProducer,
-                                        modifier = Modifier.fillMaxWidth().height(40.dp)
-                                    )
+                                    if (leadValues.isNotEmpty()) {
+                                        CartesianChartHost(
+                                            chart = rememberCartesianChart(
+                                                rememberLineCartesianLayer()
+                                            ),
+                                            modelProducer = lineProducer,
+                                            modifier = Modifier.fillMaxWidth().height(40.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -354,7 +378,7 @@ fun ProjectScreen(
                                         )
                                     }
                                     val failVal = doraMetrics?.aggregates?.changeFailureRatePct
-                                    val failText = if (failVal != null) "$failVal %" else "2.1 %"
+                                    val failText = if (failVal != null) "$failVal %" else "N/A"
                                     Text(
                                         text = failText,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -404,7 +428,7 @@ fun ProjectScreen(
                                         fontSize = 10.sp
                                     )
                                     val mttrVal = doraMetrics?.aggregates?.mttrHours
-                                    val mttrText = if (mttrVal != null) "$mttrVal hrs" else "32 min"
+                                    val mttrText = if (mttrVal != null) "$mttrVal hrs" else "N/A"
                                     Text(
                                         text = mttrText,
                                         style = MaterialTheme.typography.headlineSmall,
@@ -652,7 +676,7 @@ fun ProjectScreen(
 
                             PrimaryButton(
                                 text = "Refresh Deployment Logs",
-                                onClick = { screenState = ProjectScreenState.LiveTelemetry },
+                                onClick = { reloadTrigger++ },
                                 icon = Icons.Default.Refresh
                             )
 

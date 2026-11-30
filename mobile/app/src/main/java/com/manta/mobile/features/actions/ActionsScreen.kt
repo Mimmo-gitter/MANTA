@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.manta.mobile.core.security.BiometricPromptManager
@@ -49,6 +50,7 @@ import com.manta.mobile.ui.sheets.NudgeBiometricSheet
 import com.manta.mobile.ui.sheets.ReassignBiometricSheet
 import com.manta.mobile.ui.sheets.ReviewerOption
 
+@Preview
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionsScreen(
@@ -60,7 +62,7 @@ fun ActionsScreen(
     var selectedFilterId by remember { mutableStateOf("all") }
     var currentPage by remember { mutableIntStateOf(1) }
 
-    var activeSheetMode by remember { mutableStateOf<String?>(null) } // "nudge" or "reassign"
+    var activeSheetMode by remember { mutableStateOf<String?>(null) }
     var selectedPrId by remember { mutableStateOf("#1402") }
 
     val filterPills = listOf(

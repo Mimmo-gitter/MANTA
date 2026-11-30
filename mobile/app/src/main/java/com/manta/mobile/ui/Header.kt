@@ -1,5 +1,6 @@
 package com.manta.mobile.ui
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,7 +57,7 @@ import com.manta.mobile.features.auth.AuthRepository
 fun AppHeader(
     modifier: Modifier = Modifier,
     authRepository: AuthRepository? = null,
-    selectedProjectName: String = "Core Platform Squad",
+    selectedProjectName: String = "Select Project",
     onProjectSelected: (ProjectItemResponse) -> Unit = {},
     notificationCount: Int = 5
 ) {
@@ -76,33 +77,12 @@ fun AppHeader(
         )
         else -> UserSession.DEFAULT
     }
-    var projects by remember {
-        mutableStateOf(
-            listOf(
-                ProjectItemResponse(
-                    id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-                    name = "Core Platform Squad",
-                    slug = "core-platform-squad",
-                    alertCount = 5
-                ),
-                ProjectItemResponse(
-                    id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-                    name = "Auth Service",
-                    slug = "auth-service",
-                    alertCount = 2
-                ),
-                ProjectItemResponse(
-                    id = "cccccccc-cccc-cccc-cccc-cccccccccccc",
-                    name = "Payment Gateway",
-                    slug = "payment-gateway",
-                    alertCount = 1
-                )
-            )
-        )
-    }
+
+    var projects by remember { mutableStateOf<List<ProjectItemResponse>>(emptyList()) }
     var dropdownExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(authRepository) {
+        Log.d("AppHeader", "Fetching projects list...")
         if (authRepository != null) {
             try {
                 val service =
@@ -110,15 +90,30 @@ fun AppHeader(
                         authRepository
                     )
                 val response = service.getProjects()
+                Log.d(
+                    "AppHeader",
+                    "Projects API Response Code: ${response.code()}, Body: ${response.body()}"
+                )
                 if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                    projects = response.body()!!
-                    if (selectedProjectName == "Core Platform Squad") {
-                        onProjectSelected(projects.first())
+                    val fetchedProjects = response.body()!!
+                    projects = fetchedProjects
+                    if (selectedProjectName == "Select Project" ||
+                        selectedProjectName == "Core Platform Squad"
+                    ) {
+                        onProjectSelected(fetchedProjects.first())
                     }
+                } else if (!response.isSuccessful) {
+                    val errorStr = response.errorBody()?.string()
+                    Log.e("AppHeader", "Projects API HTTP ${response.code()} Error: $errorStr")
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.e("AppHeader", "Failed to fetch projects exception", e)
+            }
+        } else {
+            Log.w("AppHeader", "authRepository is null in AppHeader")
         }
     }
+
     val initials = currentSession.displayName
         .split(" ")
         .mapNotNull { it.firstOrNull()?.uppercase() }
@@ -169,38 +164,51 @@ fun AppHeader(
                     onDismissRequest = { dropdownExpanded = false },
                     modifier = Modifier.background(DarkSurface)
                 ) {
-                    projects.forEach { proj ->
+                    if (projects.isEmpty()) {
                         DropdownMenuItem(
                             text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = proj.name,
-                                        color = TextLight,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Box(
-                                        modifier = Modifier
-                                            .background(
-                                                Secondary,
-                                                shape = RoundedCornerShape(10.dp)
-                                            )
-                                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = "${proj.alertCount} risks",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = TextLight,
-                                            fontSize = 10.sp
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = "No projects loaded",
+                                    color = GrayText,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             },
-                            onClick = {
-                                dropdownExpanded = false
-                                onProjectSelected(proj)
-                            }
+                            onClick = { dropdownExpanded = false }
                         )
+                    } else {
+                        projects.forEach { proj ->
+                            DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = proj.name,
+                                            color = TextLight,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        Box(
+                                            modifier = Modifier
+                                                .background(
+                                                    Secondary,
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "${proj.alertCount} risks",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = TextLight,
+                                                fontSize = 10.sp
+                                            )
+                                        }
+                                    }
+                                },
+                                onClick = {
+                                    dropdownExpanded = false
+                                    onProjectSelected(proj)
+                                }
+                            )
+                        }
                     }
                 }
             }

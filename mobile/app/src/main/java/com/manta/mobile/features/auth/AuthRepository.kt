@@ -27,7 +27,9 @@ class AuthRepository(
     private val deviceApiService: DeviceApiService? = null,
     private val authApiService: AuthApiService? = null,
     private val pushRegistrationManager: PushRegistrationManager? = null,
-    private val httpClientProvider: () -> OkHttpClient = { OkHttpClient() }
+    private val httpClientProvider: () -> OkHttpClient = {
+        RetrofitClientFactory.createOkHttpClient()
+    }
 ) {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unauthenticated)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
