@@ -15,11 +15,12 @@ from app.dora.service import (
     get_project_dora_metrics as get_project_dora_metrics_service,
     resolve_dora_timeframe_days,
 )
-from app.projects.flow_metrics import (
-    get_burndown_response,
-    get_flow_metrics_response,
-    list_project_sprints_response,
+from app.projects.access import require_project_access
+from app.projects.dashboard_state import (
+    DashboardStateResponse,
+    get_dashboard_state_response,
 )
+from app.projects.flow_metrics import get_burndown_response, get_flow_metrics_response
 from app.projects.health_service import (
     get_project_health_config as get_project_health_config_service,
     handle_project_health_signal_http,
@@ -63,6 +64,10 @@ router = APIRouter(prefix="/api/v1/projects", tags=["Projects", "Sprint & Risk M
 #   Permission.VIEW_PROJECT_DORA allows authorized tenant roles.
 require_tenant_admin = require_permission(Permission.MANAGE_WEBHOOK_INTEGRATIONS)
 require_project_view = require_permission(Permission.VIEW_PROJECT_DORA)
+
+# ABAC (TASK-304-1): RBAC permission first, then project_members assignment (HTTP 403).
+require_project_member_dora = require_project_access(Permission.VIEW_PROJECT_DORA)
+require_project_member_flow = require_project_access(Permission.VIEW_SPRINT_BURNDOWN_WIP)
 
 
 # ==============================================================================
@@ -179,7 +184,7 @@ async def get_project_dora_metrics(
         default=None,
         include_in_schema=False,
     ),
-    user: TokenClaims = Depends(require_project_view),
+    user: TokenClaims = Depends(require_project_member_dora),
 ) -> DoraMetricsResponse:
     """Retrieve verified rolling DORA metrics for a project under tenant RLS."""
     resolved_days = resolve_dora_timeframe_days(
@@ -376,22 +381,6 @@ async def rotate_project_health_secret(
 
 
 @router.get(
-    "/{project_id}/sprints",
-    summary="List project sprints",
-    description="Returns all sprints stored for the specified project.",
-)
-async def list_project_sprints(
-    project_id: uuid.UUID,
-    user: TokenClaims = Depends(require_permission(Permission.VIEW_SPRINT_BURNDOWN_WIP)),
-) -> list[dict]:
-    """Lists all stored sprints for a project under tenant isolation."""
-    return await list_project_sprints_response(
-        user.tenant_uuid,
-        project_id,
-    )
-
-
-@router.get(
     "/{project_id}/sprints/burndown",
     summary="Sprint burndown",
     description="Daily remaining story points and ideal burndown line for a sprint.",
@@ -399,7 +388,7 @@ async def list_project_sprints(
 async def get_sprint_burndown(
     project_id: uuid.UUID,
     sprint_id: Optional[uuid.UUID] = Query(default=None),
-    user: TokenClaims = Depends(require_permission(Permission.VIEW_SPRINT_BURNDOWN_WIP)),
+    user: TokenClaims = Depends(require_project_member_flow),
 ) -> dict:
     """Daily remaining_sp and linear ideal_sp across the sprint date range."""
     return await get_burndown_response(user.tenant_uuid, project_id, sprint_id)
@@ -413,10 +402,28 @@ async def get_sprint_burndown(
 async def get_flow_metrics(
     project_id: uuid.UUID,
     sprint_id: Optional[uuid.UUID] = Query(default=None),
-    user: TokenClaims = Depends(require_permission(Permission.VIEW_SPRINT_BURNDOWN_WIP)),
+    user: TokenClaims = Depends(require_project_member_flow),
 ) -> dict:
     """Burndown series and WIP status counts versus wip_limits."""
     return await get_flow_metrics_response(user.tenant_uuid, project_id, sprint_id)
+
+
+@router.get(
+    "/{project_id}/dashboard-state",
+    response_model=DashboardStateResponse,
+    tags=["DORA & Delivery Analytics"],
+    summary="Dashboard state snapshot",
+    description=(
+        "Authoritative full-state snapshot: DORA aggregates, active risk alerts and the latest "
+        "Redis Stream last_seq. Used on first load and after REPLAY_GAP. Requires project membership."
+    ),
+)
+async def get_dashboard_state(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_project_member_dora),
+) -> DashboardStateResponse:
+    """DORA aggregates + active risks + stream last_seq under tenant RLS and project ABAC."""
+    return await get_dashboard_state_response(user.tenant_uuid, project_id)
 
 
 @router.get(
