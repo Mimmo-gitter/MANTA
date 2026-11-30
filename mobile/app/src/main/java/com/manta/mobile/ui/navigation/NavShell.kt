@@ -46,7 +46,7 @@ fun NavShell(
         topBar = {
             AppHeader(
                 authRepository = authRepository,
-                selectedProjectName = selectedProject?.name ?: "Core Platform Squad",
+                selectedProjectName = selectedProject?.name ?: "Select your project",
                 onProjectSelected = { proj ->
                     selectedProject = proj
                 }

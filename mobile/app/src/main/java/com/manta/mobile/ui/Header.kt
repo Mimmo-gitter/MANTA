@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -162,7 +163,9 @@ fun AppHeader(
                 DropdownMenu(
                     expanded = dropdownExpanded,
                     onDismissRequest = { dropdownExpanded = false },
-                    modifier = Modifier.background(DarkSurface)
+                    modifier = Modifier
+                        .background(DarkSurface)
+                        .widthIn(min = 260.dp, max = 340.dp)
                 ) {
                     if (projects.isEmpty()) {
                         DropdownMenuItem(
@@ -177,28 +180,56 @@ fun AppHeader(
                         )
                     } else {
                         projects.forEach { proj ->
+                            val isSelected = proj.name == selectedProjectName
                             DropdownMenuItem(
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    .then(
+                                        if (isSelected) {
+                                            Modifier
+                                                .border(1.dp, Secondary, RoundedCornerShape(8.dp))
+                                                .background(
+                                                    Secondary.copy(alpha = 0.12f),
+                                                    RoundedCornerShape(8.dp)
+                                                )
+                                        } else {
+                                            Modifier
+                                        }
+                                    ),
                                 text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
                                         Text(
                                             text = proj.name,
                                             color = TextLight,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = if (isSelected) {
+                                                FontWeight.Bold
+                                            } else {
+                                                FontWeight.SemiBold
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
-                                        Spacer(modifier = Modifier.weight(1f))
+                                        Spacer(modifier = Modifier.width(12.dp))
                                         Box(
                                             modifier = Modifier
                                                 .background(
                                                     Secondary,
                                                     shape = RoundedCornerShape(10.dp)
                                                 )
-                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                            contentAlignment = Alignment.Center
                                         ) {
                                             Text(
                                                 text = "${proj.alertCount} risks",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = TextLight,
-                                                fontSize = 10.sp
+                                                fontSize = 10.sp,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }
