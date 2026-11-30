@@ -101,6 +101,20 @@ def auth_fixture():
     app.state.jwks_client = original_client
 
 
+@pytest.fixture
+def restore_app_routes():
+    """Snapshot the app's routes before a test and restore them afterwards.
+
+    Tests that call ``app.include_router(...)`` on the shared app would otherwise leak
+    their temporary routes into later tests (``include_router`` adds an ``_IncludedRouter``
+    wrapper that has no ``path`` attribute, so filtering by path does not remove it).
+    """
+    original_routes = list(app.router.routes)
+    yield
+    app.router.routes[:] = original_routes
+    app.openapi_schema = None
+
+
 # ==============================================================================
 # Matrix Actions & Stub Route Mapping (SCRUM-308)
 # ==============================================================================
@@ -493,7 +507,9 @@ async def test_multi_role_composition(auth_fixture):
 
 
 @pytest.mark.asyncio
-async def test_route_without_declared_permission_rejected_by_default(auth_fixture):
+async def test_route_without_declared_permission_rejected_by_default(
+    auth_fixture, restore_app_routes
+):
     """
     AC 3: An unexempted route with NO declared permission is rejected with HTTP 403
     even when called by TENANT_ADMIN, and the route handler is never executed.
@@ -511,23 +527,18 @@ async def test_route_without_declared_permission_rejected_by_default(auth_fixtur
 
     app.include_router(undeclared_router)
 
-    try:
-        pk = auth_fixture["private_key"]
-        admin_token = make_token(pk, roles=["TENANT_ADMIN"])
+    pk = auth_fixture["private_key"]
+    admin_token = make_token(pk, roles=["TENANT_ADMIN"])
 
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            resp = await ac.get(
-                "/api/v1/undeclared/data",
-                headers={"Authorization": f"Bearer {admin_token}"},
-            )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        resp = await ac.get(
+            "/api/v1/undeclared/data",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
 
-        assert resp.status_code == 403
-        assert resp.json() == FORBIDDEN_RESPONSE
-        assert handler_called is False, "Handler must not be executed on undeclared route"
-    finally:
-        app.routes[:] = [
-            r for r in app.routes if not getattr(r, "path", "").startswith("/api/v1/undeclared")
-        ]
+    assert resp.status_code == 403
+    assert resp.json() == FORBIDDEN_RESPONSE
+    assert handler_called is False, "Handler must not be executed on undeclared route"
 
 
 # ==============================================================================
@@ -586,7 +597,7 @@ async def test_database_role_fallback_when_token_lacks_roles():
 
 
 @pytest.mark.asyncio
-async def test_require_permission_as_decorator(auth_fixture):
+async def test_require_permission_as_decorator(auth_fixture, restore_app_routes):
     """@require_permission(...) decorator directly on route enforces 200 vs 403."""
     from fastapi import APIRouter
 
@@ -599,31 +610,26 @@ async def test_require_permission_as_decorator(auth_fixture):
 
     app.include_router(dec_router)
 
-    try:
-        pk = auth_fixture["private_key"]
-        sa_token = make_token(pk, roles=["SOLUTION_ARCHITECT"])
-        dev_token = make_token(pk, roles=["DEVELOPER"])
+    pk = auth_fixture["private_key"]
+    sa_token = make_token(pk, roles=["SOLUTION_ARCHITECT"])
+    dev_token = make_token(pk, roles=["DEVELOPER"])
 
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            # SOLUTION_ARCHITECT allowed
-            resp_sa = await ac.post(
-                "/api/v1/dec-test/publish-adr",
-                headers={"Authorization": f"Bearer {sa_token}"},
-            )
-            assert resp_sa.status_code == 200
-            assert resp_sa.json() == {"published": True}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # SOLUTION_ARCHITECT allowed
+        resp_sa = await ac.post(
+            "/api/v1/dec-test/publish-adr",
+            headers={"Authorization": f"Bearer {sa_token}"},
+        )
+        assert resp_sa.status_code == 200
+        assert resp_sa.json() == {"published": True}
 
-            # DEVELOPER denied with 403
-            resp_dev = await ac.post(
-                "/api/v1/dec-test/publish-adr",
-                headers={"Authorization": f"Bearer {dev_token}"},
-            )
-            assert resp_dev.status_code == 403
-            assert resp_dev.json() == FORBIDDEN_RESPONSE
-    finally:
-        app.routes[:] = [
-            r for r in app.routes if not getattr(r, "path", "").startswith("/api/v1/dec-test")
-        ]
+        # DEVELOPER denied with 403
+        resp_dev = await ac.post(
+            "/api/v1/dec-test/publish-adr",
+            headers={"Authorization": f"Bearer {dev_token}"},
+        )
+        assert resp_dev.status_code == 403
+        assert resp_dev.json() == FORBIDDEN_RESPONSE
 
 
 def test_require_permission_validation_errors():
