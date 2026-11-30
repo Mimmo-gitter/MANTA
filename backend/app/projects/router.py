@@ -20,7 +20,11 @@ from app.projects.dashboard_state import (
     DashboardStateResponse,
     get_dashboard_state_response,
 )
-from app.projects.flow_metrics import get_burndown_response, get_flow_metrics_response
+from app.projects.flow_metrics import (
+    get_burndown_response,
+    get_flow_metrics_response,
+    list_project_sprints_response,
+)
 from app.projects.health_service import (
     get_project_health_config as get_project_health_config_service,
     handle_project_health_signal_http,
@@ -376,8 +380,24 @@ async def rotate_project_health_secret(
 
 
 # ==============================================================================
-# EXISTING STUB ENDPOINTS (PRESERVED)
+# SPRINT & FLOW ENDPOINTS
 # ==============================================================================
+
+
+@router.get(
+    "/{project_id}/sprints",
+    summary="List project sprints",
+    description="Returns all sprints stored for the specified project.",
+)
+async def list_project_sprints(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_project_member_flow),
+) -> list[dict]:
+    """Lists all stored sprints for a project under tenant isolation and project ABAC."""
+    return await list_project_sprints_response(
+        user.tenant_uuid,
+        project_id,
+    )
 
 
 @router.get(
@@ -424,6 +444,11 @@ async def get_dashboard_state(
 ) -> DashboardStateResponse:
     """DORA aggregates + active risks + stream last_seq under tenant RLS and project ABAC."""
     return await get_dashboard_state_response(user.tenant_uuid, project_id)
+
+
+# ==============================================================================
+# EXISTING STUB ENDPOINTS (PRESERVED)
+# ==============================================================================
 
 
 @router.get(
