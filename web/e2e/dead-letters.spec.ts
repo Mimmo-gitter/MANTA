@@ -555,6 +555,7 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await expect(page).toHaveURL("/dead-letters");
 
     const forbidden = page.getByTestId("dead-letters-forbidden-state");
+
     await expect(forbidden).toBeVisible({ timeout: 15000 });
     await expect(forbidden).toContainText("HTTP 403 · ACCESS RESTRICTED");
     await expect(forbidden).toContainText("Administrator access required");

@@ -15,11 +15,9 @@ function PortalAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const isUnauthorizedAdminAccess = !canAccessPortalRoute(
-    pathname,
-    can,
-    hasRole,
-  );
+  const isUnauthorizedAdminAccess =
+    pathname !== "/dead-letters" &&
+    !canAccessPortalRoute(pathname, can, hasRole);
 
   useEffect(() => {
     if (isLoading) return;
