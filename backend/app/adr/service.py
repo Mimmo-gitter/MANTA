@@ -486,7 +486,7 @@ async def reject_tenant_adr(
     client_ip: Optional[str] = None,
     user_agent: Optional[str] = None,
 ) -> ADRDecisionResponse:
-    """Reject ADR and move it to `quarantined` without creating any vector embedding."""
+    """Reject ADR and exclude it from knowledge indexing."""
     async with get_tenant_db_context(tenant_id) as db:
         adr = await db.scalar(
             select(AnonymizedADR).where(
@@ -505,7 +505,7 @@ async def reject_tenant_adr(
             "visibility": adr.visibility,
         }
 
-        adr.status = "quarantined"
+        adr.status = "rejected"
         adr.sanitization_verified = False
         adr.embedding_384 = None
         adr.embedding_1536 = None

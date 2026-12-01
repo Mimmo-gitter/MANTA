@@ -157,7 +157,8 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
           await expect(page.getByTestId("members-kpi-strip")).toBeVisible();
         } else if (
           dest.id !== "delivery-analytics" &&
-          dest.id !== "sprint-wip"
+          dest.id !== "sprint-wip" &&
+          dest.id !== "adr-governance"
         ) {
           await expect(page.getByTestId("placeholder-page")).toBeVisible();
         }

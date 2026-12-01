@@ -141,3 +141,110 @@ cd mobile
 # Build debug APKs (dev and stage flavors)
 ./gradlew assembleDebug
 ```
+
+---
+
+## 5. Continuous Delivery (CD) & Production Operations
+
+Production deployments are automated via GitHub Actions (`.github/workflows/deploy.yml`, or `.github/workflows/cd.yml` when the Trivy CVE gate workflow is active) on pushes to `production` or manual `workflow_dispatch`.
+
+### 5.1 Production CD Pipeline Architecture
+
+```
+  Push to `production` / `workflow_dispatch`
+                      │
+                      ▼
+       Build & Push Images (GHCR)
+  manta-backend:<sha> & manta-web:<sha>
+                      │
+                      ▼
+     CVE Scan Gate (CRITICAL = BLOCK)
+   `verify_cd_cve_gate.py` / Trivy scan
+                      │
+                      ▼
+       Deploy to Azure VM over SSH
+  docker compose (base + prod + cd overlays)
+  postgres/valkey/pgbouncer -> db-init -> app/web/caddy
+                      │
+                      ▼
+   Health & Endpoint Verification (<= 180s + 60s)
+  /health, /env.js (no localhost), OIDC discovery
+                      │
+           ┌──────────┴──────────┐
+           ▼                     ▼
+        [PASS]                [FAIL]
+  Prune old images     Automatic Rollback to
+  Report PASS webhook  previous image digest (<= 5m)
+```
+
+### 5.2 Live Domain Topology
+
+All external traffic terminates TLS (Let's Encrypt via Caddy 2) on ports `80/tcp` and `443/tcp` and is routed over the internal Docker bridge network `manta_net` (`infra/caddy/Caddyfile`):
+
+| Public Origin | Upstream Service | Purpose |
+| :--- | :--- | :--- |
+| `https://manta.<domain>` (`manta.mantasolutions.me`) | `web:3000` (Next.js standalone) | Web Portal UI & runtime `/env.js` configuration |
+| `https://api.manta.<domain>` (`api.manta.mantasolutions.me`) | `app:8000` (FastAPI / Uvicorn) | REST API, `/health`, `/metrics`, and webhooks |
+| `wss://api.manta.<domain>/api/v1/ws/tenants/{tenant_id}/stream` | `app:8000` (`flush_interval -1`) | Authenticated real-time WebSocket stream |
+| `https://auth.manta.<domain>` (`auth.manta.mantasolutions.me`) | `keycloak:8080` (Keycloak 24) | OIDC PKCE (`S256`) login, token refresh, and logout |
+
+### 5.3 Required GitHub Secrets & Variables
+
+Configure the following in **Repository $\rightarrow$ Settings $\rightarrow$ Secrets and variables $\rightarrow$ Actions** (scoped to the `production` environment):
+
+| Name | Type | Purpose |
+| :--- | :--- | :--- |
+| `VM_HOST` | Secret | Public IP or DNS hostname of the production Azure VM |
+| `VM_USER` | Secret | SSH deploy user on the production VM |
+| `SSH_PRIVATE_KEY` | Secret | Ed25519 private key for non-interactive SSH deployment |
+| `GITHUB_TOKEN` | Built-in | Authenticates `docker login ghcr.io` to push/pull `manta-backend` and `manta-web` |
+| `MANTA_HEALTH_WEBHOOK_URL` | Variable | Optional MANTA health signal webhook URL for deploy PASS/FAIL reporting |
+| `MANTA_HEALTH_WEBHOOK_SECRET` | Secret | HMAC/header secret (`X-Webhook-Secret`) for the health webhook |
+
+Runtime application secrets (database credentials, `ENCRYPTION_MASTER_KEY`, `OIDC_*`, `SMTP_*`, `CORS_ORIGINS`) reside in `~/apps/manta/backend/.env.prod` on the VM (see [devops-production-setup-guide.md](./devops-production-setup-guide.md)).
+
+### 5.4 VM Bootstrap & Firewall Hardening
+
+1. **Host prerequisites**: Ubuntu LTS with Docker Engine and Docker Compose `v2.24+` (required for `!reset` in `backend/docker-compose.prod.yml` and `backend/docker-compose.cd.yml`).
+2. **Application directory**: Clone repository to `~/apps/manta` on branch `production` and provision `~/apps/manta/backend/.env.prod` from `backend/.env.prod.example`.
+3. **Firewall / NSG rules**: Only ports **`22` (SSH)**, **`80` (HTTP $\rightarrow$ HTTPS redirect)**, and **`443` (HTTPS/WSS)** may be exposed externally. All internal service ports MUST remain closed:
+   - `5432` (PostgreSQL), `6432` (PgBouncer), `6379` (Valkey), `8000` (Uvicorn), `8080` (Keycloak), `9101` (Worker metrics), `1025`/`8025` (Mailpit), `16686`/`4317`/`4318` (Jaeger/OTLP).
+
+### 5.5 Rollback Runbook & Verification Commands
+
+If a deployment fails `/health` readiness or post-deploy smoke checks, roll back to the previous known-good commit SHA / image digest (`<PREVIOUS_SHA>`) within **$\le 5$ minutes**:
+
+```bash
+cd ~/apps/manta
+export IMAGE_TAG="<PREVIOUS_SHA>"
+docker compose --env-file backend/.env.prod \
+  -f backend/docker-compose.yml \
+  -f backend/docker-compose.prod.yml \
+  -f backend/docker-compose.cd.yml \
+  pull
+
+docker compose --env-file backend/.env.prod \
+  -f backend/docker-compose.yml \
+  -f backend/docker-compose.prod.yml \
+  -f backend/docker-compose.cd.yml \
+  up -d --remove-orphans
+
+# Confirm healthy API & portal
+curl -fsS --resolve "api.manta.mantasolutions.me:443:127.0.0.1" https://api.manta.mantasolutions.me/health
+```
+
+#### Automated CD & Live E2E Verification Scripts
+
+```bash
+# 1. Verify Trivy CVE gate blocks CRITICAL findings
+python backend/scripts/verify_cd_cve_gate.py --report trivy-report.json
+
+# 2. Run fault-injected /health rollback drill (SLA <= 300s)
+python backend/scripts/cd_rollback_drill.py --json
+
+# 3. Run deterministic post-deploy /health and core API smoke checks
+python backend/scripts/cd_smoke_test.py --mode http --base-url https://api.manta.mantasolutions.me
+
+# 4. Run live TLS, WSS upgrade, and external firewall port-closure check
+python backend/scripts/verify_prod_e2e.py --domain mantasolutions.me --json
+```
