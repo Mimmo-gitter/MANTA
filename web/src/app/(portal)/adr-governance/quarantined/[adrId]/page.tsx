@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -117,14 +116,14 @@ function MetricCard({
   };
 
   return (
-    <div
-      className={`min-w-0 border ${tones[tone].border} bg-[#111620] p-3`}
-    >
+    <div className={`min-w-0 border ${tones[tone].border} bg-[#111620] p-3`}>
       <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8995a9]">
         {label}
       </p>
 
-      <p className={`mt-2 break-words text-sm font-semibold ${tones[tone].value}`}>
+      <p
+        className={`mt-2 break-words text-sm font-semibold ${tones[tone].value}`}
+      >
         {value}
       </p>
 
@@ -154,11 +153,11 @@ function MetadataRow({
 
   return (
     <div className="grid grid-cols-[minmax(105px,0.8fr)_minmax(0,1.2fr)] items-center gap-3 border-b border-[#252d3b] py-3 last:border-b-0">
-      <span className="text-xs text-[#929bad]">
-        {label}
-      </span>
+      <span className="text-xs text-[#929bad]">{label}</span>
 
-      <span className={`break-words text-right text-xs font-medium ${colors[tone]}`}>
+      <span
+        className={`break-words text-right text-xs font-medium ${colors[tone]}`}
+      >
         {value}
       </span>
     </div>
@@ -218,7 +217,9 @@ function PipelineStep({
             {number}. {title}
           </h3>
 
-          <span className={`shrink-0 rounded border px-1.5 py-1 font-mono text-[10px] font-semibold ${colors[tone].status}`}>
+          <span
+            className={`shrink-0 rounded border px-1.5 py-1 font-mono text-[10px] font-semibold ${colors[tone].status}`}
+          >
             {status}
           </span>
         </div>
@@ -294,10 +295,7 @@ export default function QuarantinedADRDetailPage() {
           Back to ADR Governance
         </button>
 
-        <div
-          role="alert"
-          className="border border-[#71343c] bg-[#2b1c25] p-5"
-        >
+        <div role="alert" className="border border-[#71343c] bg-[#2b1c25] p-5">
           <p className="text-base font-semibold text-[#fca5a5]">
             Failed to load ADR details
           </p>
@@ -323,27 +321,19 @@ export default function QuarantinedADRDetailPage() {
   const logs = adr.sanitization_logs ?? [];
   const latestLog = logs[0];
 
-  const payload = asRecord(
-    latestLog?.solution_architect_diff_payload
-  );
+  const payload = asRecord(latestLog?.solution_architect_diff_payload);
 
-  const counts = asRecord(
-    latestLog?.presidio_entities_scrubbed
-  );
+  const counts = asRecord(latestLog?.presidio_entities_scrubbed);
 
   const nestedCounts = asRecord(counts.counts);
 
   const stage = readString(payload, "stage", "failed_stage");
-  const errorType = readString(
-    payload,
-    "error_type",
-    "exception_type"
-  );
+  const errorType = readString(payload, "error_type", "exception_type");
   const errorMessage = readString(
     payload,
     "error_message",
     "exception",
-    "message"
+    "message",
   );
 
   const adrCode = `ADR-${adr.id.slice(0, 8).toUpperCase()}`;
@@ -351,11 +341,7 @@ export default function QuarantinedADRDetailPage() {
   const metadataRows: [string, string, "default" | "danger" | "success"][] = [
     ["ADR Identifier", adrCode, "default"],
     ["Document Title", adr.title, "default"],
-    [
-      "Repository Context",
-      adr.repository_name ?? "Unavailable",
-      "default",
-    ],
+    ["Repository Context", adr.repository_name ?? "Unavailable", "default"],
     [
       "Ingestion Source",
       adr.source_repository_id ? "Git Repository" : "Unavailable",
@@ -367,16 +353,10 @@ export default function QuarantinedADRDetailPage() {
     ["Vector Indexing", "Blocked", "danger"],
   ];
 
-  const entityCategories = [
-    "EMAIL",
-    "API_TOKEN",
-    "IP_ADDRESS",
-    "COMPANY_NAME",
-  ];
+  const entityCategories = ["EMAIL", "API_TOKEN", "IP_ADDRESS", "COMPANY_NAME"];
 
   return (
     <main className="min-h-full bg-[#10131e] px-4 py-5 text-[#e2e8f0] sm:px-5 lg:px-6 lg:py-6">
-
       {/* Breadcrumb and top navigation */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#8b96a9]">
@@ -419,9 +399,9 @@ export default function QuarantinedADRDetailPage() {
         </div>
 
         <p className="mt-2 max-w-4xl text-sm leading-[21px] text-[#929bad]">
-          This document was isolated because the PII scanning process could
-          not be completed safely. The processing pipeline has been halted
-          to prevent data leakage in strict accordance with the applicable
+          This document was isolated because the PII scanning process could not
+          be completed safely. The processing pipeline has been halted to
+          prevent data leakage in strict accordance with the applicable
           governance requirements.
         </p>
       </header>
@@ -483,16 +463,15 @@ export default function QuarantinedADRDetailPage() {
 
         <div className="mt-4 flex items-center gap-2 border-t border-[#392b37] pt-3 text-xs leading-5 text-[#d6b66d]">
           <Info className="h-4 w-4 shrink-0" />
-          Unverified content must not proceed to downstream processing or vector indexing.
+          Unverified content must not proceed to downstream processing or vector
+          indexing.
         </div>
       </section>
 
       {/* Main two-column layout */}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-
         {/* LEFT COLUMN */}
         <div className="space-y-4">
-
           {/* Document metadata */}
           <Panel
             title="DOCUMENT METADATA & INGESTION TRACE"
@@ -551,8 +530,8 @@ export default function QuarantinedADRDetailPage() {
               <p className="text-xs leading-[19px] text-[#929bad]">
                 The unverified document remains isolated until the scanning
                 failure is addressed. Unsanitized records are strictly
-                quarantined to guarantee zero exposure to search graphs
-                or team members.
+                quarantined to guarantee zero exposure to search graphs or team
+                members.
               </p>
             </div>
           </Panel>
@@ -560,7 +539,6 @@ export default function QuarantinedADRDetailPage() {
 
         {/* RIGHT COLUMN */}
         <aside className="space-y-4">
-
           {/* Pipeline lifecycle */}
           <Panel
             title="PIPELINE LIFECYCLE BREAKDOWN"
@@ -626,10 +604,7 @@ export default function QuarantinedADRDetailPage() {
           </Panel>
 
           {/* Security protocol and actions */}
-          <Panel
-            title="SECURITY PROTOCOL & ACTIONS"
-            icon={ShieldAlert}
-          >
+          <Panel title="SECURITY PROTOCOL & ACTIONS" icon={ShieldAlert}>
             <div className="space-y-3 p-4">
               <div className="grid grid-cols-2 gap-2">
                 <MetricCard
@@ -649,10 +624,63 @@ export default function QuarantinedADRDetailPage() {
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#929bad]" />
 
                 <p className="text-xs leading-[18px] text-[#929bad]">
-                  Quarantined ADRs cannot be approved or rejected through
-                  the normal review workflow. Resolve the security failure
-                  and rerun sanitization before returning the document to review.
+                  Quarantined ADRs cannot be approved or rejected through the
+                  normal review workflow. Resolve the security failure and rerun
+                  sanitization before returning the document to review.
                 </p>
+              </div>
+
+              {/* QUARANTINE RECOVERY ACTIONS */}
+              <div className="space-y-2 border-t border-[#293142] pt-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-mono text-[10px] font-semibold tracking-wider text-[#929bad]">
+                    RECOVERY ACTIONS
+                  </h3>
+
+                  <span className="border border-[#66502d] bg-[#392e20] px-2 py-1 text-[9px] font-semibold text-[#f2bd62]">
+                    COMING SOON
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled
+                  title="Coming soon"
+                  className="flex w-full cursor-not-allowed items-center justify-between border border-[#30394b] bg-[#171d29] px-3 py-3 text-left opacity-50"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-[#c0c9d7]">
+                      Edit & Resubmit
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#929bad]">
+                      Edit the ADR and submit it for sanitization again.
+                    </p>
+                  </div>
+
+                  <span className="ml-3 shrink-0 text-[9px] font-semibold text-[#929bad]">
+                    SOON
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled
+                  title="Coming soon"
+                  className="flex w-full cursor-not-allowed items-center justify-between border border-[#30394b] bg-[#171d29] px-3 py-3 text-left opacity-50"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-[#c0c9d7]">
+                      Retry Sanitization
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#929bad]">
+                      Run the security scanning and sanitization process again.
+                    </p>
+                  </div>
+
+                  <span className="ml-3 shrink-0 text-[9px] font-semibold text-[#929bad]">
+                    SOON
+                  </span>
+                </button>
               </div>
 
               <button
@@ -730,9 +758,7 @@ export default function QuarantinedADRDetailPage() {
                                 </span>
 
                                 <span className="text-[#40dce5]">
-                                  {typeof value === "number"
-                                    ? value
-                                    : "N/A"}
+                                  {typeof value === "number" ? value : "N/A"}
                                 </span>
                               </div>
                             );
