@@ -309,7 +309,7 @@ export default function ADRGovernancePage() {
 
       <ADRStatusOverview
         counts={counts}
-        onViewQuarantined={handleViewQuarantined}
+        onViewQuarantined={() => router.push("/adr-governance/quarantined")}
       />
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">

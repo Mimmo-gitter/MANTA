@@ -24,6 +24,9 @@ import { ADRApproveModal } from "@/components/adr-governance/adr-approve-modal";
 import { ADRRejectModal } from "@/components/adr-governance/adr-reject-modal";
 import type { ADRDiffLine, ADRQueueItem } from "@/types/adr-governance";
 
+import { ADRApprovalSuccessModal } from "@/components/adr-governance/adr-approval-success-modal";
+import { ADRRejectionSuccessModal } from "@/components/adr-governance/adr-rejection-success-modal";
+
 type DiffBlock = {
   kind: "unchanged" | "change";
   rawLines: ADRDiffLine[];
@@ -391,6 +394,8 @@ export default function ADRDiffPage() {
   const [filter, setFilter] = useState("");
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [approvalSuccessOpen, setApprovalSuccessOpen] = useState(false);
+  const [rejectionSuccessOpen, setRejectionSuccessOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const item: ADRQueueItem | undefined = adrData?.items.find(
@@ -487,8 +492,9 @@ export default function ADRDiffPage() {
           sanitization_confirmed: sanitizationConfirmed,
         },
       });
+
       setApproveOpen(false);
-      router.push("/adr-governance");
+      setApprovalSuccessOpen(true);
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : "Failed to approve ADR.",
@@ -506,8 +512,9 @@ export default function ADRDiffPage() {
         adrId: item.id,
         data: { rationale },
       });
+
       setRejectOpen(false);
-      router.push("/adr-governance");
+      setRejectionSuccessOpen(true);
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : "Failed to reject ADR.",
@@ -784,6 +791,17 @@ export default function ADRDiffPage() {
           onConfirm={handleReject}
         />
       )}
+      <ADRApprovalSuccessModal
+        open={approvalSuccessOpen}
+        adrId={item.id}
+        onReturn={() => router.push("/adr-governance")}
+      />
+
+      <ADRRejectionSuccessModal
+        open={rejectionSuccessOpen}
+        adrId={item.id}
+        onReturn={() => router.push("/adr-governance")}
+      />
     </div>
   );
 }
