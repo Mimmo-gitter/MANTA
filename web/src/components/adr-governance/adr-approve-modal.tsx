@@ -82,7 +82,7 @@ export function ADRApproveModal({
               className="mt-2 max-w-full text-xs leading-5 text-[#8993a7]"
             >
               You are approving this sanitized architectural decision record for
-              your tenant's private repository.
+              your tenant&apos;s private repository.
             </p>
           </div>
 

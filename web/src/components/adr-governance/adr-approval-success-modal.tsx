@@ -48,7 +48,7 @@ export function ADRApprovalSuccessModal({
           id={descriptionId}
           className="mt-3 text-[11px] leading-5 text-[#8993a7]"
         >
-          The ADR has been approved for the tenant's private repository.
+          The ADR has been approved for the tenant&apos;s private repository.
         </p>
 
         <button
