@@ -105,7 +105,7 @@ function buildSampleDeadLetters(): DeadLetterItem[] {
       ].join("\n"),
       total_attempts: 2,
       is_resolved: true,
-      resolved_at: isoMinutesAgo(180),
+      resolved_at: new Date().toISOString(),
       quarantined_at: isoMinutesAgo(405),
     },
   ];
@@ -157,18 +157,33 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await page.goto("/dead-letters", { waitUntil: "domcontentloaded" });
 
     // 5H: Page loading skeleton and "..." sidebar badge while fetching
-    await expect(page.getByTestId("dead-letters-loading-skeleton")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId("refresh-queue-button")).toContainText("Refreshing...", { timeout: 15000 });
-    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("...", { timeout: 15000 });
+    await expect(page.getByTestId("dead-letters-loading-skeleton")).toBeVisible(
+      { timeout: 15000 },
+    );
+    await expect(page.getByTestId("refresh-queue-button")).toContainText(
+      "Refreshing...",
+      { timeout: 15000 },
+    );
+    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("...", {
+      timeout: 15000,
+    });
 
     releaseGetQueue();
 
     // 5A: Populated table & live sidebar badge
-    await expect(page.getByTestId("dead-letters-table")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("4", { timeout: 15000 });
+    await expect(page.getByTestId("dead-letters-table")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("4", {
+      timeout: 15000,
+    });
     await expect(page.getByTestId("dlq-queue-badge")).toHaveText("4");
-    await expect(page.getByTestId("dlq-unread-count")).toHaveText("4 unread quarantined");
-    await expect(page.getByTestId("dlq-redriven-today")).toHaveText("1 re-driven today");
+    await expect(page.getByTestId("dlq-unread-count")).toHaveText(
+      "4 unread quarantined",
+    );
+    await expect(page.getByTestId("dlq-redriven-today")).toHaveText(
+      "1 re-driven today",
+    );
     await expect(page.getByTestId("dead-letters-summary-strip")).toContainText(
       "GitHub (2) · Jira (1) · Slack (1)",
     );
@@ -176,11 +191,19 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     const firstId = sampleItems[0].id;
     const fifthId = sampleItems[4].id;
     await expect(page.getByTestId(`dead-letter-row-${firstId}`)).toBeVisible();
-    await expect(page.getByTestId(`dead-letter-row-${firstId}`)).toContainText("SignatureMismatchError");
-    await expect(page.getByTestId(`status-badge-${firstId}`)).toHaveText("Quarantined");
-    await expect(page.getByTestId(`status-badge-${fifthId}`)).toHaveText("Re-driven");
+    await expect(page.getByTestId(`dead-letter-row-${firstId}`)).toContainText(
+      "SignatureMismatchError",
+    );
+    await expect(page.getByTestId(`status-badge-${firstId}`)).toHaveText(
+      "Quarantined",
+    );
+    await expect(page.getByTestId(`status-badge-${fifthId}`)).toHaveText(
+      "Re-driven",
+    );
     await expect(page.getByTestId(`redrive-button-${fifthId}`)).toBeDisabled();
-    await expect(page.getByTestId(`redrive-button-${fifthId}`)).toContainText("Done");
+    await expect(page.getByTestId(`redrive-button-${fifthId}`)).toContainText(
+      "Done",
+    );
 
     // 5B: Provider filter dropdown
     await page.getByTestId("filter-provider-trigger").click();
@@ -192,12 +215,19 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await expect(providerPopover).toContainText("Slack");
     await providerPopover.getByRole("option", { name: /Jira/ }).click();
 
-    await expect(page.getByTestId(`dead-letter-row-${sampleItems[1].id}`)).toBeVisible();
-    await expect(page.getByTestId(`dead-letter-row-${firstId}`)).not.toBeVisible();
+    await expect(
+      page.getByTestId(`dead-letter-row-${sampleItems[1].id}`),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId(`dead-letter-row-${firstId}`),
+    ).not.toBeVisible();
 
     // Reset provider to All providers
     await page.getByTestId("filter-provider-trigger").click();
-    await page.getByTestId("filter-provider-popover").getByRole("option", { name: /All providers/ }).click();
+    await page
+      .getByTestId("filter-provider-popover")
+      .getByRole("option", { name: /All providers/ })
+      .click();
 
     // 5B: Status filter dropdown
     await page.getByTestId("filter-status-trigger").click();
@@ -206,12 +236,20 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await statusPopover.getByRole("option", { name: /Quarantined/ }).click();
 
     await expect(page.getByTestId(`dead-letter-row-${firstId}`)).toBeVisible();
-    await expect(page.getByTestId(`dead-letter-row-${fifthId}`)).not.toBeVisible();
+    await expect(
+      page.getByTestId(`dead-letter-row-${fifthId}`),
+    ).not.toBeVisible();
 
     // Search input
-    await page.getByTestId("dead-letters-search-input").fill("RateLimitExceededError");
-    await expect(page.getByTestId(`dead-letter-row-${sampleItems[2].id}`)).toBeVisible();
-    await expect(page.getByTestId(`dead-letter-row-${firstId}`)).not.toBeVisible();
+    await page
+      .getByTestId("dead-letters-search-input")
+      .fill("RateLimitExceededError");
+    await expect(
+      page.getByTestId(`dead-letter-row-${sampleItems[2].id}`),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId(`dead-letter-row-${firstId}`),
+    ).not.toBeVisible();
   });
 
   test("5C & 5D: opens inspector drawer with Stack Trace & JSON Payload tabs and supports Escape & light-dismiss", async ({
@@ -264,7 +302,10 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await expect(drawer).not.toBeVisible();
 
     // Re-open via clicking row non-button cell and test light-dismiss click outside dialog
-    await page.getByTestId(`dead-letter-row-${firstId}`).getByText("SignatureMismatchError").click();
+    await page
+      .getByTestId(`dead-letter-row-${firstId}`)
+      .getByText("SignatureMismatchError")
+      .click();
     await expect(drawer).toBeVisible();
     await page.mouse.click(20, 20);
     await expect(drawer).not.toBeVisible();
@@ -293,7 +334,10 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
         await fulfillCorsJson(route, 204, {});
         return;
       }
-      if (req.method() === "POST" && req.url().includes(`/${targetItem.id}/redrive`)) {
+      if (
+        req.method() === "POST" &&
+        req.url().includes(`/${targetItem.id}/redrive`)
+      ) {
         redriveRequests += 1;
         await redriveGate;
         await fulfillCorsJson(route, 200, {
@@ -329,32 +373,54 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await redriveBtn.click();
 
     // 5E: Sending / Re-driving intermediate state
-    await expect(page.getByTestId(`status-badge-${targetItem.id}`)).toHaveText("Re-driving", { timeout: 15000 });
+    await expect(page.getByTestId(`status-badge-${targetItem.id}`)).toHaveText(
+      "Re-driving",
+      { timeout: 15000 },
+    );
     await expect(redriveBtn).toBeDisabled({ timeout: 15000 });
     await expect(redriveBtn).toContainText("Sending...", { timeout: 15000 });
-    await expect(page.getByTestId("dlq-footer-status")).toContainText("Dispatching event", { timeout: 15000 });
+    await expect(page.getByTestId("dlq-footer-status")).toContainText(
+      "Dispatching event",
+      { timeout: 15000 },
+    );
 
     releaseRedrive();
 
     // 5F: Success state, Toast, updated row & decremented sidebar badge
     const toast = page.getByTestId("dead-letters-toast");
     await expect(toast).toBeVisible({ timeout: 15000 });
-    await expect(toast).toContainText("Event re-driven successfully", { timeout: 15000 });
+    await expect(toast).toContainText("Event re-driven successfully", {
+      timeout: 15000,
+    });
     expect(redriveRequests).toBe(1);
 
-    await expect(page.getByTestId(`status-badge-${targetItem.id}`)).toHaveText("Re-driven", { timeout: 15000 });
+    await expect(page.getByTestId(`status-badge-${targetItem.id}`)).toHaveText(
+      "Re-driven",
+      { timeout: 15000 },
+    );
     await expect(row).toContainText("Re-driven just now", { timeout: 15000 });
     await expect(redriveBtn).toBeDisabled({ timeout: 15000 });
     await expect(redriveBtn).toContainText("Done", { timeout: 15000 });
 
-    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("3", { timeout: 15000 });
-    await expect(page.getByTestId("dlq-queue-badge")).toHaveText("3", { timeout: 15000 });
-    await expect(page.getByTestId("dlq-unread-count")).toHaveText("3 unread quarantined");
-    await expect(page.getByTestId("dlq-redriven-today")).toHaveText("2 re-driven today");
+    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("3", {
+      timeout: 15000,
+    });
+    await expect(page.getByTestId("dlq-queue-badge")).toHaveText("3", {
+      timeout: 15000,
+    });
+    await expect(page.getByTestId("dlq-unread-count")).toHaveText(
+      "3 unread quarantined",
+    );
+    await expect(page.getByTestId("dlq-redriven-today")).toHaveText(
+      "2 re-driven today",
+    );
 
     // Switching Status filter to Quarantined removes newly resolved event
     await page.getByTestId("filter-status-trigger").click();
-    await page.getByTestId("filter-status-popover").getByRole("option", { name: /Quarantined/ }).click();
+    await page
+      .getByTestId("filter-status-popover")
+      .getByRole("option", { name: /Quarantined/ })
+      .click();
     await expect(row).not.toBeVisible();
   });
 
@@ -376,7 +442,10 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
         await fulfillCorsJson(route, 204, {});
         return;
       }
-      if (req.method() === "POST" && req.url().includes(`/${targetItem.id}/redrive`)) {
+      if (
+        req.method() === "POST" &&
+        req.url().includes(`/${targetItem.id}/redrive`)
+      ) {
         await fulfillCorsJson(route, 500, { detail: "header digest mismatch" });
         return;
       }
@@ -407,18 +476,25 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await expect(row).toContainText("6 / 5", { timeout: 15000 });
     await expect(redriveBtn).toBeEnabled({ timeout: 15000 });
     await expect(redriveBtn).toContainText("Retry", { timeout: 15000 });
-    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("4", { timeout: 15000 });
+    await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("4", {
+      timeout: 15000,
+    });
 
     const toast = page.getByTestId("dead-letters-toast");
     await expect(toast).toBeVisible({ timeout: 15000 });
-    await expect(toast).toHaveAttribute("data-toast-kind", "error", { timeout: 15000 });
+    await expect(toast).toHaveAttribute("data-toast-kind", "error", {
+      timeout: 15000,
+    });
     await expect(toast).toContainText("Re-drive failed", { timeout: 15000 });
 
     // Clicking Inspect inside the failure toast opens the inspector drawer for that event
     await page.getByTestId("toast-inspect-button").click();
     const drawer = page.getByTestId("dead-letter-drawer");
     await expect(drawer).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId("drawer-redrive-button")).toContainText("Retry Re-drive", { timeout: 15000 });
+    await expect(page.getByTestId("drawer-redrive-button")).toContainText(
+      "Retry Re-drive",
+      { timeout: 15000 },
+    );
   });
 
   test("5I: renders clean Empty State and hides sidebar count badge when zero items exist", async ({
@@ -446,11 +522,15 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
 
     await page.goto("/dead-letters");
 
-    await expect(page.getByTestId("dead-letters-empty-state")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("dead-letters-empty-state")).toBeVisible({
+      timeout: 15000,
+    });
     await expect(page.getByTestId("dead-letters-empty-state")).toContainText(
       "No dead-letter events",
     );
-    await expect(page.getByTestId("dlq-unread-count")).toHaveText("0 unread quarantined");
+    await expect(page.getByTestId("dlq-unread-count")).toHaveText(
+      "0 unread quarantined",
+    );
     await expect(page.getByTestId("dlq-queue-badge")).toHaveText("0");
     await expect(page.getByTestId("nav-dead-letters-badge")).not.toBeVisible();
   });
@@ -466,13 +546,16 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
 
     await page.goto("/");
 
-    await expect(page.getByText("ADMINISTRATION", { exact: true })).not.toBeVisible();
+    await expect(
+      page.getByText("ADMINISTRATION", { exact: true }),
+    ).not.toBeVisible();
     await expect(page.getByTestId("nav-link-dead-letters")).not.toBeVisible();
 
     await page.goto("/dead-letters");
     await expect(page).toHaveURL("/dead-letters");
 
     const forbidden = page.getByTestId("dead-letters-forbidden-state");
+
     await expect(forbidden).toBeVisible({ timeout: 15000 });
     await expect(forbidden).toContainText("HTTP 403 · ACCESS RESTRICTED");
     await expect(forbidden).toContainText("Administrator access required");
@@ -517,16 +600,24 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
 
     await page.goto("/dead-letters");
 
-    await expect(page.getByTestId("dlq-footer-status")).toContainText("Showing 1–5 of 6 events");
+    await expect(page.getByTestId("dlq-footer-status")).toContainText(
+      "Showing 1–5 of 6 events",
+    );
     await expect(page.getByTestId("pagination-prev")).toBeDisabled();
     await expect(page.getByTestId("pagination-next")).toBeEnabled();
 
     await page.getByTestId("pagination-next").click();
-    await expect(page.getByTestId("dlq-footer-status")).toContainText("Showing 6–6 of 6 events");
-    await expect(page.getByTestId(`dead-letter-row-${extra1.id}`)).toBeVisible();
+    await expect(page.getByTestId("dlq-footer-status")).toContainText(
+      "Showing 6–6 of 6 events",
+    );
+    await expect(
+      page.getByTestId(`dead-letter-row-${extra1.id}`),
+    ).toBeVisible();
     await expect(page.getByTestId("pagination-next")).toBeDisabled();
 
     await page.getByTestId("pagination-page-1").click();
-    await expect(page.getByTestId("dlq-footer-status")).toContainText("Showing 1–5 of 6 events");
+    await expect(page.getByTestId("dlq-footer-status")).toContainText(
+      "Showing 1–5 of 6 events",
+    );
   });
 });

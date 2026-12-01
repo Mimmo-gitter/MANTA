@@ -840,9 +840,18 @@ async def run_worker_fetch_loop(
                         parsed_payload,
                         lease_handle=lease_handle,
                     )
+
             except Exception as exc:
                 if not retry_on_failure or isinstance(exc, StaleFencingTokenError):
                     raise
+
+                logger.exception(
+                    "Job %s (type=%s) failed: %s",
+                    parsed_payload.get("job_id"),
+                    parsed_payload.get("job_type"),
+                    exc,
+                )
+
                 # Task 23.3: backoff retry (2^attempt s) or quarantine on 5th failure.
                 outcome = await handle_job_failure(
                     redis, db, parsed_payload, exc, max_attempts=max_attempts
