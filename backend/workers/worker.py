@@ -840,7 +840,7 @@ async def run_worker_fetch_loop(
                         parsed_payload,
                         lease_handle=lease_handle,
                     )
-            
+
             except Exception as exc:
                 if not retry_on_failure or isinstance(exc, StaleFencingTokenError):
                     raise

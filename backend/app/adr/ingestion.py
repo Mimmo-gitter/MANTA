@@ -75,7 +75,6 @@ async def _github_get(
     return result
 
 
-
 async def import_github_adrs(
     db: AsyncSession,
     *,
@@ -113,9 +112,7 @@ async def import_github_adrs(
         logger.warning("GitHub integration credentials are unavailable")
         return []
 
-    credentials_json = encryption_service.decrypt(
-        integration.api_credentials_vault_ref
-    )
+    credentials_json = encryption_service.decrypt(integration.api_credentials_vault_ref)
     credentials = json.loads(credentials_json or "{}")
     access_token = credentials.get("access_token")
 
@@ -150,16 +147,11 @@ async def import_github_adrs(
         headers=headers,
         timeout=httpx.Timeout(30.0),
     ) as client:
-        tree_url = (
-            f"{GITHUB_API}/repos/{owner}/{repo_name}"
-            f"/git/trees/{commit_sha}?recursive=1"
-        )
+        tree_url = f"{GITHUB_API}/repos/{owner}/{repo_name}/git/trees/{commit_sha}?recursive=1"
         tree_data = await _github_get(client, tree_url)
 
         if tree_data.get("truncated"):
-            raise RuntimeError(
-                f"GitHub tree for {full_name}@{commit_sha} is truncated"
-            )
+            raise RuntimeError(f"GitHub tree for {full_name}@{commit_sha} is truncated")
 
         tree = tree_data.get("tree", [])
         adr_files = [

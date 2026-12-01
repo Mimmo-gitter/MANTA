@@ -289,9 +289,7 @@ async def process_webhook_job(parsed_payload: dict[str, Any]) -> str:
     )
     tracestate = (
         raw_tracestate.strip()
-        if traceparent is not None
-        and isinstance(raw_tracestate, str)
-        and raw_tracestate.strip()
+        if traceparent is not None and isinstance(raw_tracestate, str) and raw_tracestate.strip()
         else None
     )
 
