@@ -1,9 +1,10 @@
-import { Clock3, ShieldCheck, XCircle, AlertTriangle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import type { ADRStatusCounts } from "@/types/adr-governance";
 
 interface ADRStatusOverviewProps {
   counts: ADRStatusCounts;
+  onViewQuarantined: () => void;
 }
 
 const statusCards = [
@@ -12,7 +13,6 @@ const statusCards = [
     label: "PENDING REVIEW",
     badge: "ACTION REQ",
     description: "Awaiting Solution Architect approval",
-    icon: Clock3,
     accent: "#f59e0b",
     badgeBackground: "rgba(245, 158, 11, 0.12)",
     cardBackground:
@@ -23,7 +23,6 @@ const statusCards = [
     label: "APPROVED",
     badge: "VERIFIED",
     description: "Indexed in private vector store",
-    icon: ShieldCheck,
     accent: "#00e599",
     badgeBackground: "rgba(0, 229, 153, 0.12)",
     cardBackground: "linear-gradient(135deg, #191f29 0%, #17252a 100%)",
@@ -33,7 +32,6 @@ const statusCards = [
     label: "REJECTED",
     badge: "DISMISSED",
     description: "Excluded from search indexing",
-    icon: XCircle,
     accent: "#9ca3af",
     badgeBackground: "rgba(156, 163, 175, 0.12)",
     cardBackground: "linear-gradient(135deg, #191d28 0%, #1b202b 100%)",
@@ -43,35 +41,34 @@ const statusCards = [
     label: "QUARANTINED",
     badge: "PII SCAN FAILED",
     description: "Processing halted",
-    icon: AlertTriangle,
     accent: "#f87171",
     badgeBackground: "rgba(248, 113, 113, 0.12)",
     cardBackground: "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
   },
 ] as const;
 
-export function ADRStatusOverview({ counts }: ADRStatusOverviewProps) {
+export function ADRStatusOverview({
+  counts,
+  onViewQuarantined,
+}: ADRStatusOverviewProps) {
   return (
     <section
       aria-label="ADR status overview"
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       {statusCards.map((card) => {
-        const Icon = card.icon;
         const count = counts[card.key];
 
         return (
           <div
             key={card.key}
-            className={`min-w-0 rounded-lg border p-4 transition-colors`}
+            className="min-w-0 rounded-lg border p-4 transition-colors"
             style={{ background: card.cardBackground }}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-semibold tracking-[0.12em] text-[#9ba3b5]">
-                  {card.label}
-                </span>
-              </div>
+              <span className="text-[10px] font-semibold tracking-[0.12em] text-[#9ba3b5]">
+                {card.label}
+              </span>
 
               <span
                 className="shrink-0 rounded px-2 py-1 text-[9px] font-bold tracking-wide"
@@ -102,9 +99,22 @@ export function ADRStatusOverview({ counts }: ADRStatusOverviewProps) {
               </span>
             </div>
 
-            <p className="mt-2 truncate text-[11px] text-[#9ba3b5]">
-              {card.description}
-            </p>
+            <div className="mt-2 flex min-h-[28px] items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-[11px] text-[#9ba3b5]">
+                {card.description}
+              </p>
+
+              {card.key === "quarantined" && count > 0 && (
+                <button
+                  type="button"
+                  onClick={onViewQuarantined}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#fca5a5] px-3 py-1.5 text-[11px] font-semibold text-[#35191d] transition-colors hover:bg-[#fecaca] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] focus-visible:ring-offset-2 focus-visible:ring-offset-[#211d27]"
+                >
+                  Details
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
+            </div>
           </div>
         );
       })}

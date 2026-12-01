@@ -314,8 +314,6 @@ export function ADRReviewDrawer({
                 </div>
               ) : diff ? (
                 <>
-                  
-
                   <ADRSanitizationLogs logs={diff.sanitization_logs} />
                 </>
               ) : (
@@ -434,8 +432,11 @@ export function ADRReviewDrawer({
                 <Info className="h-[17px] w-[17px] shrink-0" color="#65dcbf" />
 
                 <p className="text-[11px] leading-5 text-[#b3bac9]">
-                  Review the sanitized architectural decision before approval
-                  and indexing.
+                  {item.status === "quarantined"
+                    ? "This ADR is quarantined. Review and indexing are disabled until the security issue is resolved."
+                    : item.status === "draft"
+                      ? "This ADR is awaiting AI processing. Review will be available after sanitization is completed."
+                      : "Review the sanitized architectural decision before approval and indexing."}
                 </p>
               </div>
 

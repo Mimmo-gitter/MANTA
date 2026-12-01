@@ -152,6 +152,11 @@ export default function ADRGovernancePage() {
     canSearch,
   );
 
+  const { data: quarantinedData, refetch: refetchQuarantined } = useADRsQuery(
+    { status: "quarantined", limit: 200 },
+    canSearch && (data?.counts.quarantined ?? 0) > 0,
+  );
+
   const selectedAdrId = selectedItem?.id ?? null;
 
   const {
@@ -169,6 +174,21 @@ export default function ADRGovernancePage() {
     setSelectedItem(item);
     setIsRejectionSuccessOpen(false);
     setActionError(null);
+  }
+
+  async function handleViewQuarantined() {
+    let items = quarantinedData?.items ?? [];
+
+    if (items.length === 0) {
+      const result = await refetchQuarantined();
+      items = result.data?.items ?? [];
+    }
+
+    if (items.length > 0) {
+      handleSelect(items[0]);
+    } else {
+      setActionError("No quarantined ADR records found.");
+    }
   }
 
   function handleCloseDrawer() {
@@ -287,7 +307,10 @@ export default function ADRGovernancePage() {
         </div>
       )}
 
-      <ADRStatusOverview counts={counts} />
+      <ADRStatusOverview
+        counts={counts}
+        onViewQuarantined={handleViewQuarantined}
+      />
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* Left column: Review Queue */}
