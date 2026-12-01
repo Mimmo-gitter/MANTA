@@ -16,8 +16,8 @@ import {
 
 import type { ADRQueueItem, ADRDiffResponse } from "@/types/adr-governance";
 
-import { ADRDiffViewer } from "./adr-diff-viewer";
 import { ADRSanitizationLogs } from "./adr-sanitization-logs";
+import { useRouter } from "next/navigation";
 
 interface ADRReviewDrawerProps {
   item: ADRQueueItem | null;
@@ -30,6 +30,7 @@ interface ADRReviewDrawerProps {
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
+  onOpenDiff: () => void;
 }
 
 const colors = {
@@ -107,9 +108,11 @@ export function ADRReviewDrawer({
   onClose,
   onApprove,
   onReject,
+  onOpenDiff,
 }: ADRReviewDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [showDiff, setShowDiff] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -311,11 +314,7 @@ export function ADRReviewDrawer({
                 </div>
               ) : diff ? (
                 <>
-                  <ADRDiffViewer
-                    diffLines={diff.diff_lines}
-                    rawMarkdown={diff.raw_markdown}
-                    sanitizedText={diff.sanitized_text}
-                  />
+                  
 
                   <ADRSanitizationLogs logs={diff.sanitization_logs} />
                 </>
@@ -586,7 +585,7 @@ export function ADRReviewDrawer({
             >
               <button
                 type="button"
-                onClick={() => setShowDiff(true)}
+                onClick={onOpenDiff}
                 className="flex h-[46px] min-w-0 flex-1 items-center justify-center gap-2 bg-[#00dfa0] px-3 text-[11px] font-semibold text-[#071b17] shadow-[0_0_20px_rgba(0,223,160,0.12)] transition hover:bg-[#20efb0]"
               >
                 <FileCode2 className="h-4 w-4 shrink-0" />

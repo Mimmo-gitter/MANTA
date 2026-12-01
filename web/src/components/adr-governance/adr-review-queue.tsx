@@ -1,4 +1,3 @@
-
 "use client";
 
 import { FileText, Folder, ArrowRight, FileX2 } from "lucide-react";
@@ -16,7 +15,6 @@ export function ADRReviewQueue({
   onSelect,
   isLoading = false,
 }: ADRReviewQueueProps) {
-  // Show imported drafts as well as ADRs ready for review.
   const visibleItems = items.filter(
     (item) =>
       item.status === "pending_review" || item.status === "draft",
@@ -31,15 +29,17 @@ export function ADRReviewQueue({
   ).length;
 
   return (
-    <section className="w-full overflow-hidden rounded-lg border border-[#252d40] bg-[#111522]">
-      <div className="flex h-10 items-center gap-2.5 border-b border-[#252d40] bg-[#1b202c] px-4">
-        <FileText className="h-3.5 w-3.5 text-[#00d9e5]" />
-        <h2 className="text-sm font-semibold text-[#dce1ed]">
+    <section className="w-full overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
+      {/* Header */}
+      <div className="flex h-[50px] items-center gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5">
+        <FileText className="h-5 w-5 text-[#39d5e0]" />
+        <h2 className="text-base font-semibold text-[#e2e8f0]">
           Review Queue
         </h2>
       </div>
 
-      <div className="grid h-9 grid-cols-[minmax(0,1.5fr)_minmax(90px,0.9fr)_minmax(90px,0.9fr)_minmax(75px,0.8fr)_80px] items-center gap-2 border-b border-[#252d40] bg-[#0d111c] px-3">
+      {/* Column headings */}
+      <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)_minmax(112px,0.85fr)_minmax(90px,0.65fr)_minmax(104px,0.7fr)] items-center gap-5 border-b border-[#292e3d] bg-[#0e121e] px-5 py-4">
         {[
           "ADR TITLE & ID",
           "REPOSITORY",
@@ -49,19 +49,20 @@ export function ADRReviewQueue({
         ].map((heading) => (
           <span
             key={heading}
-            className="truncate font-mono text-[9px] font-semibold tracking-[0.12em] text-[#89978e]"
+            className="truncate font-mono text-[9px] font-semibold tracking-[0.14em] text-[#929bad]"
           >
             {heading}
           </span>
         ))}
       </div>
 
+      {/* Content */}
       {isLoading ? (
-        <div className="min-h-[310px] space-y-3 p-4">
+        <div className="space-y-2 p-3">
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="h-12 animate-pulse rounded bg-[#1b202c]"
+              className="h-28 animate-pulse rounded-lg bg-[#1b202c]"
             />
           ))}
         </div>
@@ -84,39 +85,52 @@ export function ADRReviewQueue({
           </p>
         </div>
       ) : (
-        <div className="min-h-[310px] divide-y divide-[#252d40]">
+        <div className="space-y-1.5 p-2">
           {visibleItems.map((item) => {
             const isPending = item.status === "pending_review";
 
             return (
               <div
                 key={item.id}
-                className="grid grid-cols-1 gap-3 px-3 py-3 transition hover:bg-[#191f2c] sm:grid-cols-[minmax(0,1.5fr)_minmax(90px,0.9fr)_minmax(90px,0.9fr)_minmax(75px,0.8fr)_80px] sm:items-center sm:gap-2"
+                className="grid min-h-[112px] grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)_minmax(112px,0.85fr)_minmax(90px,0.65fr)_minmax(104px,0.7fr)] items-center gap-5 rounded-lg bg-[#191e2b] px-5 py-4 transition-colors hover:bg-[#202636]"
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-[#8998b0]" />
+                {/* ADR title, ID and description */}
+                <div className="flex min-w-0 items-start gap-3">
+                  <FileText className="mt-1 h-4 w-4 shrink-0 text-[#9ba7ba]" />
 
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-[#dce1ed]">
+                    <p className="text-[13px] font-medium leading-[17px] text-[#e1e6f0]">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 font-mono text-[9px] text-[#00cfe0]">
+
+                    <p className="mt-1 font-mono text-[9px] text-[#36d5df]">
                       ADR-{item.id.slice(0, 8).toUpperCase()}
                     </p>
+
+                    {item.architecture_pattern && (
+                      <p className="mt-1.5 line-clamp-2 text-[10px] leading-[14px] text-[#a0aabc]">
+                        {item.architecture_pattern}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <Folder className="h-3 w-3 shrink-0 text-[#8998b0]" />
-                  <span className="truncate text-[10px] text-[#aeb8c9]">
+                {/* Repository */}
+                <div className="flex min-w-0 items-start gap-2">
+                  <Folder className="mt-0.5 h-4 w-4 shrink-0 text-[#8998b0]" />
+
+                  <span className="min-w-0 break-words text-[11px] leading-[16px] text-[#b3bdce]">
                     {item.repository_name || "Unknown"}
                   </span>
                 </div>
 
-                <div>
+                {/* Sanitization */}
+                <div className="flex items-center">
                   {isPending ? (
-                    <span className="text-xs text-[#00d9e5]">
-                      {item.redaction_count} redactions
+                    <span className="inline-flex min-w-[88px] items-center justify-center rounded-sm border border-[#16444c] bg-[#12313a] px-2.5 py-2 font-mono text-[9px] text-[#40dce5]">
+                      {item.redaction_count}
+                      {" "}
+                      Redactions
                     </span>
                   ) : (
                     <span className="text-[10px] text-[#8998b0]">
@@ -125,53 +139,66 @@ export function ADRReviewQueue({
                   )}
                 </div>
 
-                <div>
+                {/* Status */}
+                <div className="flex items-center">
                   <span
-                    className={`rounded px-2 py-1 text-[9px] font-semibold ${
+                    className={`inline-flex min-w-[72px] flex-col items-center justify-center rounded-sm px-2 py-2 text-center font-mono text-[8px] font-semibold leading-[11px] tracking-wide ${
                       isPending
-                        ? "bg-[#382c20] text-[#f5b64b]"
+                        ? "bg-[#382d20] text-[#f4bd58]"
                         : "bg-[#252d40] text-[#aeb8c9]"
                     }`}
                   >
-                    {isPending ? "PENDING" : "DRAFT"}
+                    {isPending ? (
+                      <>
+                        PENDING
+                        <span>REVIEW</span>
+                      </>
+                    ) : (
+                      "DRAFT"
+                    )}
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={!isPending}
-                  onClick={() => onSelect(item)}
-                  className={`inline-flex h-7 items-center justify-center gap-1 rounded px-2 text-[10px] font-semibold ${
-                    isPending
-                      ? "bg-[#00d99a] text-[#071b17] transition hover:bg-[#20efb0]"
-                      : "cursor-not-allowed bg-[#252d40] text-[#69778f]"
-                  }`}
-                >
-                  {isPending ? (
-                    <>
-                      Review
-                      <ArrowRight className="h-3 w-3" />
-                    </>
-                  ) : (
-                    "Not ready"
-                  )}
-                </button>
+                {/* Action */}
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    disabled={!isPending}
+                    onClick={() => onSelect(item)}
+                    className={`inline-flex h-[36px] w-full max-w-[104px] items-center justify-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors ${
+                      isPending
+                        ? "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]"
+                        : "cursor-not-allowed bg-[#252d40] text-[#69778f]"
+                    }`}
+                  >
+                    {isPending ? (
+                      <>
+                        Review
+                        <ArrowRight className="h-3 w-3" />
+                      </>
+                    ) : (
+                      "Not ready"
+                    )}
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
       )}
 
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 border-t border-[#252d40] bg-[#0d111c] px-4 py-2">
-        <span className="text-[11px] text-[#8998b0]">
-          Showing {visibleItems.length} records
+      {/* Footer */}
+      <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
+        <span className="text-[11px] text-[#929bad]">
+          Showing {visibleItems.length}{" "}
+          {visibleItems.length === 1 ? "record" : "records"}
         </span>
 
-        <div className="flex gap-3 font-mono text-[10px]">
-          <span className="text-[#aeb8c9]">
+        <div className="flex items-center gap-4 font-mono text-[10px]">
+          <span className="text-[#929bad]">
             Draft: {draftCount}
           </span>
-          <span className="text-[#f5b64b]">
+          <span className="text-[#f4bd58]">
             Pending: {pendingCount}
           </span>
         </div>

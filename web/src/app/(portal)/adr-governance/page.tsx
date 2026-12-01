@@ -16,6 +16,9 @@ import { ADRReviewQueue } from "@/components/adr-governance/adr-review-queue";
 import { ADRReviewDrawer } from "@/components/adr-governance/adr-review-drawer";
 import { ADRApproveModal } from "@/components/adr-governance/adr-approve-modal";
 import { ADRRejectModal } from "@/components/adr-governance/adr-reject-modal";
+import { useRouter } from "next/navigation";
+import { ADRApprovalSuccessModal } from "@/components/adr-governance/adr-approval-success-modal";
+import { ADRRejectionSuccessModal } from "@/components/adr-governance/adr-rejection-success-modal";
 
 import {
   useADRsQuery,
@@ -138,8 +141,11 @@ export default function ADRGovernancePage() {
 
   const [selectedItem, setSelectedItem] = useState<ADRQueueItem | null>(null);
   const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
+  const [isApprovalSuccessOpen, setIsApprovalSuccessOpen] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isRejectionSuccessOpen, setIsRejectionSuccessOpen] = useState(false);
+  const router = useRouter();
 
   const { data, isLoading, isError, error, refetch, isFetching } = useADRsQuery(
     { limit: 200 },
@@ -161,6 +167,7 @@ export default function ADRGovernancePage() {
 
   function handleSelect(item: ADRQueueItem) {
     setSelectedItem(item);
+    setIsRejectionSuccessOpen(false);
     setActionError(null);
   }
 
@@ -189,7 +196,7 @@ export default function ADRGovernancePage() {
       });
 
       setIsApproveModalOpen(false);
-      setSelectedItem(null);
+      setIsApprovalSuccessOpen(true);
     } catch (error) {
       setActionError(
         error instanceof Error
@@ -213,7 +220,7 @@ export default function ADRGovernancePage() {
       });
 
       setIsRejectModalOpen(false);
-      setSelectedItem(null);
+      setIsRejectionSuccessOpen(true);
     } catch (error) {
       setActionError(
         error instanceof Error
@@ -331,6 +338,11 @@ export default function ADRGovernancePage() {
         item={selectedItem}
         diff={diff ?? null}
         open={Boolean(selectedItem)}
+        onOpenDiff={() => {
+          if (selectedItem) {
+            router.push(`/adr-governance/${selectedItem.id}/diff`);
+          }
+        }}
         isDiffLoading={isDiffLoading}
         diffError={
           diffError instanceof Error
@@ -349,6 +361,7 @@ export default function ADRGovernancePage() {
       {selectedItem && isApproveModalOpen && (
         <ADRApproveModal
           open={isApproveModalOpen}
+          adrId={selectedItem.id}
           adrTitle={selectedItem.title}
           isSubmitting={approveMutation.isPending}
           onClose={() => setIsApproveModalOpen(false)}
@@ -356,13 +369,38 @@ export default function ADRGovernancePage() {
         />
       )}
 
+      {selectedItem && isApprovalSuccessOpen && (
+        <ADRApprovalSuccessModal
+          open={isApprovalSuccessOpen}
+          adrId={selectedItem.id}
+          onReturn={() => {
+            setIsApprovalSuccessOpen(false);
+            setSelectedItem(null);
+            setActionError(null);
+          }}
+        />
+      )}
+
       {selectedItem && isRejectModalOpen && (
         <ADRRejectModal
-          open={isRejectModalOpen}
+          open={true}
           adrTitle={selectedItem.title}
+          adrId={selectedItem.id}
           isSubmitting={rejectMutation.isPending}
           onClose={() => setIsRejectModalOpen(false)}
           onConfirm={handleReject}
+        />
+      )}
+
+      {selectedItem && isRejectionSuccessOpen && (
+        <ADRRejectionSuccessModal
+          open={isRejectionSuccessOpen}
+          adrId={selectedItem.id}
+          onReturn={() => {
+            setIsRejectionSuccessOpen(false);
+            setSelectedItem(null);
+            setActionError(null);
+          }}
         />
       )}
     </div>
