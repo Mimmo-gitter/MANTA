@@ -1,4 +1,4 @@
-import type { ActionId } from "@/lib/permissions";
+import type { ActionId, Role } from "@/lib/permissions";
 
 export type NavSectionId = "WORKSPACE" | "ENGINEERING" | "ADMINISTRATION";
 
@@ -22,7 +22,8 @@ export interface NavItemConfig {
   hasAlertDot?: boolean;
   description: string;
   requiredAction?: ActionId;
-  requiredRole?: string;
+  requiredRole?: Role;
+  requiredAnyRole?: Role[];
 }
 
 export interface NavSectionConfig {
@@ -331,6 +332,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         href: "/adr-governance",
         section: "ADMINISTRATION",
         requiredAction: "SEARCH_ADR",
+        requiredAnyRole: ["SOLUTION_ARCHITECT", "TENANT_ADMIN"],
         icon: "/icons/shell/00a87.svg",
         activeIcon: "/icons/shell/00a87-active.svg",
         tabletCollapsedIcon: "/icons/shell/7167b.svg",
@@ -371,14 +373,27 @@ export function getNavItemByPathname(
 export function canAccessPortalRoute(
   pathname: string,
   can: (action: ActionId) => boolean,
+  hasRole: (role: Role) => boolean,
 ): boolean {
-  if (pathname === "/dead-letters" || pathname.startsWith("/dead-letters/")) {
+  const matchedItem = getNavItemByPathname(pathname);
+
+  if (!matchedItem) {
     return true;
   }
 
-  const matchedItem = getNavItemByPathname(pathname);
-  if (matchedItem?.requiredAction) {
-    return can(matchedItem.requiredAction);
+  if (matchedItem.requiredRole && !hasRole(matchedItem.requiredRole)) {
+    return false;
+  }
+
+  if (
+    matchedItem.requiredAnyRole &&
+    !matchedItem.requiredAnyRole.some((role) => hasRole(role))
+  ) {
+    return false;
+  }
+
+  if (matchedItem.requiredAction && !can(matchedItem.requiredAction)) {
+    return false;
   }
 
   return true;

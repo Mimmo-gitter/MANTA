@@ -504,7 +504,7 @@ async def test_adr_governance_rbac_queue_diff_approve_and_reject(monkeypatch) ->
             assert approved_row is not None and approved_row.embedding_1536 is not None
             assert len(approved_row.embedding_1536) == 1536
             assert rejected_row is not None
-            assert rejected_row.status == "quarantined"
+            assert rejected_row.status == "rejected"
             assert rejected_row.embedding_1536 is None
             assert rejected_row.embedding_384 is None
 
