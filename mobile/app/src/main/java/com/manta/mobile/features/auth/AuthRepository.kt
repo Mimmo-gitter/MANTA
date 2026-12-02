@@ -209,7 +209,22 @@ class AuthRepository(
         }
     }
 
+    suspend fun getLastSeq(tenantId: String): String? {
+        if (tenantId.isBlank()) return null
+        return encryptedStorage.readString("ws_last_seq_$tenantId")
+    }
+    suspend fun saveLastSeq(tenantId: String, lastSeq: String) {
+        if (tenantId.isNotBlank() && lastSeq.isNotBlank()) {
+            encryptedStorage.writeString("ws_last_seq_$tenantId", lastSeq)
+        }
+    }
+
     suspend fun purgeLocalSession(reason: String? = null) {
+        val currentSession = (authState.value as? AuthState.Authenticated)?.session
+        val tenantId = currentSession?.tenantId
+        if (!tenantId.isNullOrBlank()) {
+            encryptedStorage.remove("ws_last_seq_$tenantId")
+        }
         encryptedStorage.remove(KEY_ACCESS_TOKEN)
         encryptedStorage.remove(KEY_REFRESH_TOKEN)
         encryptedStorage.remove(KEY_ID_TOKEN)

@@ -53,6 +53,7 @@ android {
             applicationIdSuffix = ".stage"
             versionNameSuffix = "-stage"
             buildConfigField("String", "API_URL", "\"https://stage-api.yourorg.com/api/v1/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://stage-auth.yourorg.com\"")
         }
     }
     testOptions {
