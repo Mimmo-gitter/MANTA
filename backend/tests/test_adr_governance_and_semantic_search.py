@@ -475,7 +475,7 @@ async def test_adr_governance_rbac_queue_diff_approve_and_reject(monkeypatch) ->
             assert worker_res["reindexed_count"] == 1
             assert worker_res["adr_id"] == str(adr_pending)
 
-            # POST /reject -> quarantined, no embedding, no new queue job
+            # POST /reject -> rejected, no embedding, no new queue job
             r_rej = await client.post(
                 f"/api/v1/adrs/{adr_to_reject}/reject",
                 headers={"Authorization": f"Bearer {arch_token}"},
@@ -483,7 +483,7 @@ async def test_adr_governance_rbac_queue_diff_approve_and_reject(monkeypatch) ->
             )
             assert r_rej.status_code == 200, r_rej.text
             rej_body = r_rej.json()
-            assert rej_body["status"] == "quarantined"
+            assert rej_body["status"] == "rejected"
             assert rej_body["sanitization_verified"] is False
             assert rej_body["embedding_queued"] is False
             assert len(fake_redis.lists[QUEUE_HIGH]) == 1
@@ -504,7 +504,7 @@ async def test_adr_governance_rbac_queue_diff_approve_and_reject(monkeypatch) ->
             assert approved_row is not None and approved_row.embedding_1536 is not None
             assert len(approved_row.embedding_1536) == 1536
             assert rejected_row is not None
-            assert rejected_row.status == "quarantined"
+            assert rejected_row.status == "rejected"
             assert rejected_row.embedding_1536 is None
             assert rejected_row.embedding_384 is None
 

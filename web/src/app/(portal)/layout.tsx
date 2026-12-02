@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, Suspense } from "react";
@@ -11,12 +10,14 @@ import { PortalLayout } from "@/components/layout/portal-layout";
 
 function PortalAuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
-  const { can } = usePermissions();
+  const { can, hasRole } = usePermissions();
 
   const router = useRouter();
   const pathname = usePathname();
 
-  const isUnauthorizedAdminAccess = !canAccessPortalRoute(pathname, can);
+  const isUnauthorizedAdminAccess =
+    pathname !== "/dead-letters" &&
+    !canAccessPortalRoute(pathname, can, hasRole);
 
   useEffect(() => {
     if (isLoading) return;
@@ -45,13 +46,7 @@ function PortalAuthGuard({ children }: { children: React.ReactNode }) {
     if (isUnauthorizedAdminAccess) {
       router.replace("/");
     }
-  }, [
-    isLoading,
-    isAuthenticated,
-    isUnauthorizedAdminAccess,
-    pathname,
-    router,
-  ]);
+  }, [isLoading, isAuthenticated, isUnauthorizedAdminAccess, pathname, router]);
 
   if (isLoading) {
     return null;

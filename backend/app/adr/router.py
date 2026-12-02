@@ -112,8 +112,8 @@ async def approve_adr_tenant_private(
 @router.post(
     "/{adr_id}/reject",
     response_model=ADRDecisionResponse,
-    summary="Reject and Quarantine ADR",
-    description="Reject an ADR, move it to quarantined status, and block vector embedding.",
+    summary="Reject Tenant ADR",
+    description="Reject an ADR, set its status to rejected, and block vector embedding.",
 )
 async def reject_adr_tenant_private(
     adr_id: uuid.UUID,

@@ -57,6 +57,8 @@ from app.projects.flow_metrics import (
     list_project_sprints_response,
 )
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 # ---------------------------------------------------------------------------
 # Authoritative Fixture Constants & Identifiers (Task 76.5 §3)
 # ---------------------------------------------------------------------------

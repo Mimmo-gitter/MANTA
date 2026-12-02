@@ -1,6 +1,7 @@
 """Transactional webhook processor for staged GitHub and ArgoCD deployment events (Task 25.3)."""
 
 import logging
+from app.adr.ingestion import import_github_adrs
 
 from typing import Any, Optional
 import uuid
@@ -101,6 +102,20 @@ async def process_staged_deployment_event_in_session(
         handler_result = await handle_jira_event(db, event, tenant_id)
 
     if handler_result is not None:
+        if (
+            provider == "github"
+            and event_type_clean == "push"
+            and handler_result.startswith("persisted_push:")
+            and event.integration_id is not None
+        ):
+            adr_ids = await import_github_adrs(
+                db,
+                tenant_id=tenant_id,
+                integration_id=event.integration_id,
+                payload=payload,
+            )
+            db.info.setdefault("adr_ids_to_generalize", []).extend(adr_ids)
+
         await complete_webhook_event(db, event_id, tenant_id=tenant_id)
         return handler_result
 
@@ -258,12 +273,13 @@ async def process_staged_deployment_event_in_session(
 
 async def process_webhook_job(parsed_payload: dict[str, Any]) -> str:
     """
-    Worker entrypoint invoked for queued 'webhook.process' jobs inside an isolated
-    tenant-RLS transaction so transient errors roll back cleanly and trigger Task 23.3 retries.
+    Process a webhook and enqueue ADR generalization jobs after the DB commit.
     """
     event_id, tenant_id = _extract_event_and_tenant_ids(parsed_payload)
+
     raw_traceparent = parsed_payload.get("traceparent")
     raw_tracestate = parsed_payload.get("tracestate")
+
     traceparent = (
         raw_traceparent.strip()
         if not get_current_trace_id_hex()
@@ -276,6 +292,9 @@ async def process_webhook_job(parsed_payload: dict[str, Any]) -> str:
         if traceparent is not None and isinstance(raw_tracestate, str) and raw_tracestate.strip()
         else None
     )
+
+    adr_ids: list[uuid.UUID] = []
+
     with start_linked_span(
         "webhook.processor.execute",
         traceparent=traceparent,
@@ -286,8 +305,22 @@ async def process_webhook_job(parsed_payload: dict[str, Any]) -> str:
         },
     ):
         async with get_tenant_db_context(tenant_id) as session:
-            return await process_staged_deployment_event_in_session(
+            result = await process_staged_deployment_event_in_session(
                 session,
                 event_id=event_id,
                 tenant_id=tenant_id,
             )
+            adr_ids = session.info.pop("adr_ids_to_generalize", [])
+
+        # The transaction has committed by this point.
+        if adr_ids:
+            from app.adr.generalizer import enqueue_adr_generalize_job
+
+            for adr_id in adr_ids:
+                await enqueue_adr_generalize_job(
+                    tenant_id=tenant_id,
+                    adr_id=adr_id,
+                    priority="default",
+                )
+
+        return result
