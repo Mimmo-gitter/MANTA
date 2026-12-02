@@ -185,7 +185,7 @@ export function useDashboardStream({
           );
         });
 
-        // Refresh DORA metrics after recovering the dashboard snapshot.
+        // Refresh DORA metrics after recovering the dashboard snapshot
         await Promise.all(
           snapshots.map((snapshot) =>
             queryClient.invalidateQueries({
