@@ -9,6 +9,8 @@ import { buildTenantAlertStreamUrl } from "@/lib/runtime-config";
 import { fetchDashboardState } from "@/lib/dashboard-state-api";
 import { dashboardStateQueryKeys } from "@/hooks/use-dashboard-state";
 
+import { projectDoraMetricsKeys } from "@/hooks/use-project-dora-metrics";
+
 export interface DashboardStreamEvent {
   type: "event";
   seq: string;
@@ -86,9 +88,7 @@ export function useDashboardStream({
   const queryClient = useQueryClient();
 
   const [status, setStatus] = useState<ConnectionStatus>("idle");
-  const [lastSeq, setLastSeq] = useState<string | null>(
-    initialLastSeq ?? null,
-  );
+  const [lastSeq, setLastSeq] = useState<string | null>(initialLastSeq ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const lastSeqRef = useRef<string | null>(initialLastSeq ?? null);
@@ -115,9 +115,7 @@ export function useDashboardStream({
   }, []);
 
   useEffect(() => {
-    const activeProjectIds = projectIdsKey
-      ? projectIdsKey.split("|")
-      : [];
+    const activeProjectIds = projectIdsKey ? projectIdsKey.split("|") : [];
 
     if (
       !enabled ||
@@ -173,9 +171,7 @@ export function useDashboardStream({
 
       try {
         const snapshots = await Promise.all(
-          activeProjectIds.map((projectId) =>
-            fetchDashboardState(projectId),
-          ),
+          activeProjectIds.map((projectId) => fetchDashboardState(projectId)),
         );
 
         if (disposed) {
@@ -243,15 +239,23 @@ export function useDashboardStream({
           message.project_id &&
           activeProjectIds.includes(message.project_id)
         ) {
+          // Refresh the dashboard snapshot.
           void queryClient.invalidateQueries({
-            queryKey: dashboardStateQueryKeys.project(
-              message.project_id,
-            ),
+            queryKey: dashboardStateQueryKeys.project(message.project_id),
+          });
+
+          // Refresh DORA metrics for both 14d and 30d windows.
+          void queryClient.invalidateQueries({
+            queryKey: projectDoraMetricsKeys.project(message.project_id),
           });
         } else if (!message.project_id) {
-          // A tenant-level event may affect multiple project dashboards.
+          // Tenant-wide event: refresh all dashboard snapshots and DORA metrics.
           void queryClient.invalidateQueries({
             queryKey: dashboardStateQueryKeys.all,
+          });
+
+          void queryClient.invalidateQueries({
+            queryKey: projectDoraMetricsKeys.all,
           });
         }
 
@@ -283,10 +287,7 @@ export function useDashboardStream({
 
         const accessToken = user?.access_token;
 
-        if (
-          typeof accessToken !== "string" ||
-          accessToken.length === 0
-        ) {
+        if (typeof accessToken !== "string" || accessToken.length === 0) {
           throw new Error("No valid access token available.");
         }
 
@@ -296,10 +297,7 @@ export function useDashboardStream({
 
         // Pass the token through the WebSocket subprotocol,
         // not through the URL query string.
-        const socket = new WebSocket(url, [
-          "bearer",
-          accessToken,
-        ]);
+        const socket = new WebSocket(url, ["bearer", accessToken]);
 
         currentSocket = socket;
 
