@@ -22,7 +22,7 @@ class ProjectScreenTest {
     fun projectScreen_displaysHeaderDoraMetricCardsAndLiveTimeLog() {
         composeTestRule.setContent {
             MobileTheme {
-                ProjectScreen()
+                ProjectScreen(selectedProjectId = "test-proj")
             }
         }
 
@@ -30,9 +30,9 @@ class ProjectScreenTest {
         composeTestRule.onNodeWithText(
             "Continuous Delivery & DORA Velocity metrics"
         ).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Deploy Frequency").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Lead Time").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Live Time Log").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Deployment Frequency").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Lead Time\n(Commit-to-Prod)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Recent Deployments").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("auth-service v2.4.2").performScrollTo().assertIsDisplayed()
     }
 }

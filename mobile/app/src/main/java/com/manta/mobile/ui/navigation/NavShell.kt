@@ -118,8 +118,7 @@ fun NavShell(
             composable(NavItem.Project.route) {
                 ProjectScreen(
                     authRepository = authRepository,
-                    selectedProjectId =
-                    selectedProject?.id ?: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+                    selectedProjectId = selectedProject?.id ?: ""
                 )
             }
             composable(NavItem.Actions.route) {

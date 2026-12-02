@@ -55,6 +55,10 @@ sealed interface WebSocketConnectionState {
     data class AuthError(val reason: String) : WebSocketConnectionState
 }
 
+sealed interface WebSocketControlEvent {
+    data class ReplayGap(val reason: String?, val action: String?) : WebSocketControlEvent
+}
+
 class AlertsWebSocketClient(
     val authRepository: AuthRepository,
     private val tokenProvider: suspend () -> String?,
@@ -82,6 +86,13 @@ class AlertsWebSocketClient(
     val connectionState: SharedFlow<WebSocketConnectionState> =
         _connectionState.asSharedFlow()
 
+    private val _controlEvents = MutableSharedFlow<WebSocketControlEvent>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST
+    )
+    val controlEvents: SharedFlow<WebSocketControlEvent> =
+        _controlEvents.asSharedFlow()
+
     fun connect() {
         isExplicitClose = false
         reconnectAttempt = 0
@@ -89,7 +100,15 @@ class AlertsWebSocketClient(
         initiateConnection()
     }
 
-    private fun initiateConnection() {
+    fun reconnectWithLastSeq(overrideLastSeq: String) {
+        disconnect()
+        isExplicitClose = false
+        reconnectAttempt = 0
+        hasRetriedRefresh = false
+        initiateConnection(overrideLastSeq)
+    }
+
+    private fun initiateConnection(overrideLastSeq: String? = null) {
         scope.launch {
             _connectionState.emit(WebSocketConnectionState.Connecting)
             val token = tokenProvider()
@@ -115,7 +134,7 @@ class AlertsWebSocketClient(
                 return@launch
             }
 
-            val lastSeq = lastSeqProvider(tenantId)
+            val lastSeq = overrideLastSeq ?: lastSeqProvider(tenantId)
             val wsBaseUrl = BuildConfig.API_URL
                 .replace("http://", "ws://")
                 .replace("https://", "wss://")
@@ -181,6 +200,13 @@ class AlertsWebSocketClient(
                 Log.d(TAG, "Received WebSocket message: $text")
                 try {
                     val frame = json.decodeFromString<WebSocketIncomingFrame>(text)
+                    if (frame.type == "REPLAY_GAP") {
+                        scope.launch {
+                            _controlEvents.emit(
+                                WebSocketControlEvent.ReplayGap(frame.reason, frame.action)
+                            )
+                        }
+                    }
                     scope.launch { _incomingFrames.emit(frame) }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to parse frame: ${e.message}", e)

@@ -1,5 +1,6 @@
 package com.manta.mobile.core.network
 
+import android.util.Log
 import com.manta.mobile.BuildConfig
 import com.manta.mobile.features.auth.AuthRepository
 import java.net.InetAddress
@@ -27,6 +28,32 @@ object LocalhostFirstDns : Dns {
     }
 }
 
+class RawResponseLoggingInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+        val request = chain.request()
+        val response = chain.proceed(request)
+        if (request.url.encodedPath.contains("dashboard-state")) {
+            try {
+                val responseBody = response.body
+                val source = responseBody?.source()
+                source?.request(Long.MAX_VALUE)
+                val buffer = source?.buffer
+                val bodyString = buffer?.clone()?.readString(Charsets.UTF_8) ?: ""
+
+                val maxChunkSize = 3500
+                Log.d("DashboardRawResponse", "=== RAW JSON RESPONSE START ===")
+                bodyString.chunked(maxChunkSize).forEach { chunk ->
+                    Log.d("DashboardRawResponse", chunk)
+                }
+                Log.d("DashboardRawResponse", "=== RAW JSON RESPONSE END ===")
+            } catch (e: Exception) {
+                Log.e("DashboardRawResponse", "Failed to log raw response: ${e.message}", e)
+            }
+        }
+        return response
+    }
+}
+
 object RetrofitClientFactory {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -49,6 +76,7 @@ object RetrofitClientFactory {
         val builder = OkHttpClient.Builder()
             .dns(LocalhostFirstDns)
             .addInterceptor(loggingInterceptor)
+            .addInterceptor(RawResponseLoggingInterceptor())
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)

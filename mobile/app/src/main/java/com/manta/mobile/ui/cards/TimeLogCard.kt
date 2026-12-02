@@ -59,9 +59,9 @@ fun TimeLogCard(
     modifier: Modifier = Modifier,
     status: DeploymentStatus = DeploymentStatus.Success,
     environment: String = "PRODUCTION",
-    commitHash: String = "a1b2c3d",
-    serviceName: String = "auth-service",
-    version: String = "v2.4.2",
+    commitHash: String? = null,
+    serviceName: String? = null,
+    version: String? = null,
     timeAgo: String = "14m ago",
     duration: String = "2m 14s",
     authorName: String = "Alex Vance",
@@ -167,37 +167,48 @@ fun TimeLogCard(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                BorderDivider,
-                                shape = RoundedCornerShape(4.dp)
+
+                    if (!commitHash.isNullOrBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .border(
+                                    1.dp,
+                                    BorderDivider,
+                                    shape = RoundedCornerShape(4.dp)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = commitHash,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = CyanText,
+                                maxLines = 1,
+                                fontSize = 11.sp
                             )
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = commitHash,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = CyanText,
-                            maxLines = 1,
-                            fontSize = 11.sp
-                        )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "$serviceName $version",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextLight,
-                    fontWeight = FontWeight.Bold
-                )
+
+                if (!serviceName.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = listOfNotNull(
+                            serviceName,
+                            version?.takeIf { it.isNotBlank() }
+                        ).joinToString(" "),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextLight,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "🕒 Deployed • $timeAgo (Duration: $duration)",
                     style = MaterialTheme.typography.bodySmall,
                     color = GrayText
                 )
+
                 if (!errorMessage.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Box(
@@ -220,45 +231,44 @@ fun TimeLogCard(
                             Text(
                                 text = errorMessage,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Danger,
-                                fontSize = 12.sp
+                                color = TextLight
                             )
                         }
                     }
                 }
 
-                if (inProgressPercent != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { inProgressPercent / 100f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = CyanText,
-                        trackColor = BorderDivider
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Stage: ${inProgressStage ?: "running"} $inProgressPercent%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = GrayText,
-                        fontSize = 11.sp
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "👤 $authorName",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextLight
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "🌿 $branchName",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = GrayText
-                    )
+                if (status == DeploymentStatus.InProgress) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = inProgressStage ?: "Building...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = CyanText,
+                                fontWeight = FontWeight.Medium
+                            )
+                            if (inProgressPercent != null) {
+                                Text(
+                                    text = "$inProgressPercent%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = GrayText
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { (inProgressPercent ?: 0) / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = Info,
+                            trackColor = BorderDivider
+                        )
+                    }
                 }
             }
         }
