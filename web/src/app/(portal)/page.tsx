@@ -349,6 +349,22 @@ export default function OverviewPage() {
     0,
   );
 
+  const activeRisks = dashboardQueries.flatMap((query, index) =>
+    (query.data?.active_risks ?? []).map((risk) => ({
+      ...risk,
+      projectName: projectList[index].name,
+    })),
+  );
+
+  const sortedActiveRisks = [...activeRisks].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+
+  const criticalRisks = activeRisks.filter(
+    (risk) => risk.severity.toUpperCase() === "CRITICAL",
+  ).length;
+
   return (
     <div className="relative min-h-[calc(100vh-48px)] w-full">
       <section
@@ -422,17 +438,23 @@ export default function OverviewPage() {
           </div>
           <div className="rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5">
             <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7c839b]">
-              DORA Telemetry
+              Active Risks
             </span>
-            <p className="mt-2 text-[14px] text-[#94a3b8]">
-              Configure deployment signals per project in{" "}
-              <Link
-                href="/projects"
-                className="font-medium text-[#00e599] hover:underline"
-              >
-                Projects Directory
-              </Link>
-              .
+
+            <div className="mt-2 flex items-end justify-between">
+              <p className="font-mono text-[28px] font-semibold text-[#e2e8f0]">
+                {activeRisks.length}
+              </p>
+
+              {criticalRisks > 0 && (
+                <span className="rounded-full border border-red-500/20 bg-red-500/10 px-2 py-1 text-[10px] font-medium text-red-400">
+                  {criticalRisks} Critical
+                </span>
+              )}
+            </div>
+
+            <p className="mt-1 text-[11px] text-[#7c839b]">
+              Risks requiring attention across projects
             </p>
           </div>
         </div>
@@ -529,6 +551,96 @@ export default function OverviewPage() {
               );
             })}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-semibold text-[#e2e8f0]">
+                Active Risks & Alerts
+              </h2>
+              <p className="mt-1 text-[11px] text-[#7c839b]">
+                Current risks detected across your projects
+              </p>
+            </div>
+
+            <span className="rounded-full border border-[#252b3b] bg-[#161b26] px-3 py-1 text-[11px] text-[#94a3b8]">
+              {activeRisks.length} active
+            </span>
+          </div>
+
+          {sortedActiveRisks.length === 0 ? (
+            <div className="rounded-[12px] border border-[#1f2433] bg-[#161b26] px-5 py-10 text-center">
+              <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-[rgba(0,229,153,0.08)]">
+                <span className="text-[#00e599] text-lg">✓</span>
+              </div>
+
+              <p className="text-[13px] font-medium text-[#e2e8f0]">
+                No active risks
+              </p>
+
+              <p className="mt-1 text-[11px] text-[#7c839b]">
+                All projects are currently clear of reported active risks.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-[12px] border border-[#1f2433] bg-[#161b26]">
+              {sortedActiveRisks.map((risk) => {
+                const severity = risk.severity.toUpperCase();
+
+                const severityClass =
+                  severity === "CRITICAL"
+                    ? "border-red-500/20 bg-red-500/10 text-red-400"
+                    : severity === "HIGH"
+                      ? "border-orange-500/20 bg-orange-500/10 text-orange-400"
+                      : severity === "MEDIUM"
+                        ? "border-amber-500/20 bg-amber-500/10 text-amber-400"
+                        : "border-[#374151] bg-[#252b3b] text-[#94a3b8]";
+
+                return (
+                  <div
+                    key={risk.id}
+                    className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1f2433] p-4 last:border-b-0"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <div className="mt-1 size-2 shrink-0 rounded-full bg-amber-400" />
+
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium text-[#e2e8f0]">
+                          {risk.type.replaceAll("_", " ")}
+                        </p>
+
+                        <p className="mt-1 text-[11px] text-[#7c839b]">
+                          {risk.projectName}
+                          {" · "}
+                          {risk.subject_type}: {risk.subject_id}
+                        </p>
+
+                        <p className="mt-1 text-[10px] text-[#64748b]">
+                          {new Date(risk.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={cn(
+                          "rounded-full border px-2 py-1 text-[10px] font-medium",
+                          severityClass,
+                        )}
+                      >
+                        {severity}
+                      </span>
+
+                      <span className="rounded-full border border-[#252b3b] px-2 py-1 text-[10px] text-[#94a3b8]">
+                        {risk.status}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
