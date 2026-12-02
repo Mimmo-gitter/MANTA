@@ -57,15 +57,43 @@ interface UseDashboardStreamResult {
 const RECONNECT_DELAY_MS = 3000;
 const MAX_RECONNECT_DELAY_MS = 30000;
 
-function compareStreamIds(a: string, b: string): number {
-  const [aTime, aIndex] = a.split("-").map(Number);
-  const [bTime, bIndex] = b.split("-").map(Number);
+const MAX_PROCESSED_SEQUENCES = 5000;
 
-  if (aTime !== bTime) {
-    return aTime - bTime;
+function rememberProcessedSeq(
+  seq: string,
+  processedSeqs: Set<string>,
+): boolean {
+  if (processedSeqs.has(seq)) {
+    return false;
   }
 
-  return aIndex - bIndex;
+  processedSeqs.add(seq);
+
+  // Keep the cache bounded to avoid unbounded memory growth.
+  if (processedSeqs.size > MAX_PROCESSED_SEQUENCES) {
+    const oldestSeq = processedSeqs.values().next().value;
+
+    if (oldestSeq !== undefined) {
+      processedSeqs.delete(oldestSeq);
+    }
+  }
+
+  return true;
+}
+
+function compareStreamIds(a: string, b: string): number {
+  const [aTime, aIndex] = a.split("-").map(BigInt);
+  const [bTime, bIndex] = b.split("-").map(BigInt);
+
+  if (aTime !== bTime) {
+    return aTime < bTime ? -1 : 1;
+  }
+
+  if (aIndex === bIndex) {
+    return 0;
+  }
+
+  return aIndex < bIndex ? -1 : 1;
 }
 
 function getEarliestStreamId(sequences: string[]): string | null {
@@ -94,6 +122,9 @@ export function useDashboardStream({
   const lastSeqRef = useRef<string | null>(initialLastSeq ?? null);
   const onEventRef = useRef(onEvent);
 
+  const processedSeqsRef = useRef(new Set<string>());
+  const processedTenantIdRef = useRef<string | null>(null);
+
   // A stable key prevents reconnecting when the caller creates a new array.
   const projectIdsKey = [...new Set(projectIds)].sort().join("|");
 
@@ -110,6 +141,13 @@ export function useDashboardStream({
   }, [initialLastSeq]);
 
   const updateLastSeq = useCallback((seq: string) => {
+    const currentSeq = lastSeqRef.current;
+
+    // Never move the stream cursor backwards when processing events.
+    if (currentSeq && compareStreamIds(seq, currentSeq) <= 0) {
+      return;
+    }
+
     lastSeqRef.current = seq;
     setLastSeq(seq);
   }, []);
@@ -128,6 +166,13 @@ export function useDashboardStream({
     }
 
     const activeTenantId = tenantId;
+
+    // Sequence IDs belong to a tenant stream.
+    // Do not reuse deduplication history across different tenants.
+    if (processedTenantIdRef.current !== activeTenantId) {
+      processedSeqsRef.current.clear();
+      processedTenantIdRef.current = activeTenantId;
+    }
 
     let disposed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -201,7 +246,10 @@ export function useDashboardStream({
         );
 
         if (earliestSeq) {
-          updateLastSeq(earliestSeq);
+          // A resync intentionally resets the resume cursor.
+          // This is different from processing a regular stream event.
+          lastSeqRef.current = earliestSeq;
+          setLastSeq(earliestSeq);
 
           if (currentSocket?.readyState === WebSocket.OPEN) {
             currentSocket.send(
@@ -242,7 +290,19 @@ export function useDashboardStream({
       }
 
       if (message.type === "event") {
+        // Keep the resume cursor monotonic.
         updateLastSeq(message.seq);
+
+        // Ignore events that have already been processed.
+        // This prevents duplicate UI notifications after replay/reconnect.
+        const isNewEvent = rememberProcessedSeq(
+          message.seq,
+          processedSeqsRef.current,
+        );
+
+        if (!isNewEvent) {
+          return;
+        }
 
         if (
           message.project_id &&
@@ -311,10 +371,6 @@ export function useDashboardStream({
         currentSocket = socket;
 
         socket.onopen = () => {
-          if (disposed) {
-            return;
-          }
-
           reconnectAttempts = 0;
           setStatus("connected");
           setError(null);
