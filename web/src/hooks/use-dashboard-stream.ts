@@ -185,6 +185,15 @@ export function useDashboardStream({
           );
         });
 
+        // Refresh DORA metrics after recovering the dashboard snapshot.
+        await Promise.all(
+          snapshots.map((snapshot) =>
+            queryClient.invalidateQueries({
+              queryKey: projectDoraMetricsKeys.project(snapshot.project_id),
+            }),
+          ),
+        );
+
         // Use the earliest snapshot cursor so replay cannot skip events
         // that occurred while the snapshots were being fetched.
         const earliestSeq = getEarliestStreamId(
