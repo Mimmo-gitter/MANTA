@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
 import importlib.util
+import inspect
 import ipaddress
 import logging
 import math
@@ -863,12 +864,17 @@ class ADRScrubber:
                 )
 
             if anon_results:
-                anonymized = self._anonymizer.anonymize(
-                    text=raw_text,
-                    analyzer_results=anon_results,
-                    operators=self._operators,
-                    merge_entities_with_spaces=False,
-                )
+                anonymize_kwargs: dict[str, Any] = {
+                    "text": raw_text,
+                    "analyzer_results": anon_results,
+                    "operators": self._operators,
+                }
+                if (
+                    "merge_entities_with_spaces"
+                    in inspect.signature(self._anonymizer.anonymize).parameters
+                ):
+                    anonymize_kwargs["merge_entities_with_spaces"] = False
+                anonymized = self._anonymizer.anonymize(**anonymize_kwargs)
                 scrubbed_text = anonymized.text
             else:
                 scrubbed_text = raw_text
