@@ -7,7 +7,32 @@ import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProjectsQuery } from "@/hooks/use-projects";
 import { CreateProjectModal } from "@/components/projects/create-project-modal";
+import { useDashboardStates } from "@/hooks/use-dashboard-state";
+import { useDashboardStream } from "@/hooks/use-dashboard-stream";
 import { cn } from "@/lib/utils";
+
+function getEarliestStreamSeq(
+  sequences: Array<string | undefined>,
+): string | undefined {
+  const validSequences = sequences.filter((seq): seq is string => Boolean(seq));
+
+  if (validSequences.length === 0) {
+    return undefined;
+  }
+
+  return validSequences.reduce((earliest, current) => {
+    const [earliestMs, earliestIndex] = earliest.split("-");
+    const [currentMs, currentIndex] = current.split("-");
+
+    const earliestTime = BigInt(earliestMs);
+    const currentTime = BigInt(currentMs);
+
+    if (currentTime < earliestTime) return current;
+    if (currentTime > earliestTime) return earliest;
+
+    return BigInt(currentIndex) < BigInt(earliestIndex) ? current : earliest;
+  });
+}
 
 export default function OverviewPage() {
   const { isAuthenticated, tenantName } = useAuth();
@@ -22,6 +47,29 @@ export default function OverviewPage() {
     error,
     refetch,
   } = useProjectsQuery(isAuthenticated);
+
+  const projectList = projects ?? [];
+
+  const dashboardQueries = useDashboardStates(
+    projectList.map((project) => project.id),
+    isAuthenticated && projectList.length > 0,
+  );
+
+  const dashboardSnapshotsReady =
+    projectList.length > 0 &&
+    dashboardQueries.every((query) => query.data !== undefined);
+
+  const initialLastSeq = dashboardSnapshotsReady
+    ? getEarliestStreamSeq(
+        dashboardQueries.map((query) => query.data?.last_seq),
+      )
+    : undefined;
+
+  const stream = useDashboardStream({
+    projectIds: projectList.map((project) => project.id),
+    enabled: isAuthenticated && dashboardSnapshotsReady,
+    initialLastSeq,
+  });
 
   const [errorTooltipOpen, setErrorTooltipOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -148,7 +196,10 @@ export default function OverviewPage() {
                   src="/icons/shell/91fa3.svg"
                   alt=""
                   aria-hidden="true"
-                  className={cn("size-[14px] shrink-0", isFetching && "animate-spin")}
+                  className={cn(
+                    "size-[14px] shrink-0",
+                    isFetching && "animate-spin",
+                  )}
                 />
                 <span className="font-medium text-[#e2e8f0] text-[12px] leading-[16px] text-center">
                   {isFetching ? "Retrying..." : "Retry"}
@@ -170,7 +221,7 @@ export default function OverviewPage() {
                     "border border-solid flex gap-[6px] items-center px-[13px] py-[9px] rounded-[8px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] cursor-pointer",
                     errorTooltipOpen
                       ? "bg-[rgba(31,36,51,0.8)] border-[#1f2433] text-[#e2e8f0]"
-                      : "border-transparent text-[#7c839b] hover:bg-[rgba(31,36,51,0.8)] hover:border-[#1f2433] hover:text-[#e2e8f0]"
+                      : "border-transparent text-[#7c839b] hover:bg-[rgba(31,36,51,0.8)] hover:border-[#1f2433] hover:text-[#e2e8f0]",
                   )}
                 >
                   <img
@@ -196,7 +247,7 @@ export default function OverviewPage() {
                     "absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 w-[288px] bg-[#0f131d] border border-[#1f2433] border-solid rounded-[8px] p-[13px] shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.6),0px_8px_10px_-6px_rgba(0,0,0,0.6)] z-50 text-left",
                     errorTooltipOpen
                       ? "block"
-                      : "hidden group-hover:block group-focus-within:block"
+                      : "hidden group-hover:block group-focus-within:block",
                   )}
                 >
                   <div
@@ -214,8 +265,6 @@ export default function OverviewPage() {
       </div>
     );
   }
-
-  const projectList = projects ?? [];
 
   if (projectList.length === 0) {
     return (
@@ -245,7 +294,8 @@ export default function OverviewPage() {
 
             <div className="pb-[24px] max-w-[340px] w-full text-center">
               <p className="font-normal text-[#7c839b] text-[12px] leading-[19.5px]">
-                Create a project or import an existing repository to get started.
+                Create a project or import an existing repository to get
+                started.
               </p>
             </div>
 
@@ -268,7 +318,7 @@ export default function OverviewPage() {
                 "flex items-center justify-center px-[16px] py-[8px] rounded-[6px] font-semibold text-[12px] leading-[16px] text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
                 isTenantAdmin
                   ? "bg-[#00e599] text-[#0f131d] shadow-[0px_0px_16px_0px_rgba(0,229,153,0.2)] hover:brightness-105 cursor-pointer"
-                  : "bg-[#1f2433] text-[#7c839b] border border-[#262d3d] opacity-60 cursor-not-allowed"
+                  : "bg-[#1f2433] text-[#7c839b] border border-[#262d3d] opacity-60 cursor-not-allowed",
               )}
             >
               + Create Project
@@ -345,7 +395,7 @@ export default function OverviewPage() {
                 "inline-flex h-[34px] items-center rounded-[6px] px-3.5 text-[12px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
                 isTenantAdmin
                   ? "bg-[#00e599] text-[#0f131d] hover:brightness-105 cursor-pointer"
-                  : "bg-[#1f2433] text-[#7c839b] border border-[#262d3d] opacity-60 cursor-not-allowed"
+                  : "bg-[#1f2433] text-[#7c839b] border border-[#262d3d] opacity-60 cursor-not-allowed",
               )}
             >
               + Create Project
@@ -384,6 +434,100 @@ export default function OverviewPage() {
               </Link>
               .
             </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-[#e2e8f0]">
+              Project DORA Telemetry
+            </h2>
+            <span className="text-[11px] text-[#7c839b]">
+              Live project snapshots
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {projectList.map((project, index) => {
+              const query = dashboardQueries[index];
+              const state = query.data;
+
+              const metrics = [
+                {
+                  label: "Lead Time",
+                  value: state?.dora.aggregates.lead_time_hours,
+                  suffix: "h",
+                },
+                {
+                  label: "Deployment Frequency",
+                  value: state?.dora.aggregates.deployment_frequency_per_day,
+                  suffix: "/day",
+                },
+                {
+                  label: "Change Failure Rate",
+                  value: state?.dora.aggregates.change_failure_rate_pct,
+                  suffix: "%",
+                },
+                {
+                  label: "Mean Time to Recovery",
+                  value: state?.dora.aggregates.mttr_hours,
+                  suffix: "h",
+                },
+              ];
+
+              return (
+                <div
+                  key={project.id}
+                  className="rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5"
+                >
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h3 className="text-[14px] font-semibold text-[#e2e8f0]">
+                      {project.name}
+                    </h3>
+                    <span className="text-[10px] text-[#7c839b]">
+                      {query.isLoading
+                        ? "Loading..."
+                        : query.isError
+                          ? "Unavailable"
+                          : (state?.dora.window ?? "—")}
+                    </span>
+                  </div>
+
+                  {query.isError ? (
+                    <p className="text-[12px] text-[#fca5a5]">
+                      Could not load DORA metrics for this project.
+                    </p>
+                  ) : query.isLoading ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      {[1, 2, 3, 4].map((item) => (
+                        <div
+                          key={item}
+                          className="h-[64px] animate-pulse rounded-[8px] bg-[#1f2433]"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      {metrics.map((metric) => (
+                        <div
+                          key={metric.label}
+                          className="rounded-[8px] border border-[#252b3b] bg-[#0f131d] p-3"
+                        >
+                          <p className="text-[10px] text-[#7c839b]">
+                            {metric.label}
+                          </p>
+                          <p className="mt-2 font-mono text-[18px] font-semibold text-[#e2e8f0]">
+                            {metric.value == null
+                              ? "—"
+                              : `${Number(metric.value.toFixed(2))}${metric.suffix}`}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -85,7 +85,12 @@ function installMockBrowser(
   url: string,
   runtimeConfig?: MantaRuntimeConfig,
 ): {
-  location: { href: string; origin: string; hostname: string; protocol: string };
+  location: {
+    href: string;
+    origin: string;
+    hostname: string;
+    protocol: string;
+  };
   localStorage: Storage;
   sessionStorage: Storage;
 } {
@@ -104,7 +109,9 @@ function installMockBrowser(
     localStorage,
     sessionStorage,
     dispatchEvent: () => true,
-    __MANTA_RUNTIME_CONFIG__: runtimeConfig ? Object.freeze({ ...runtimeConfig }) : undefined,
+    __MANTA_RUNTIME_CONFIG__: runtimeConfig
+      ? Object.freeze({ ...runtimeConfig })
+      : undefined,
   };
 
   Object.defineProperty(globalThis, "window", {
@@ -174,11 +181,20 @@ describe("TASK-301-6: Runtime production URL injection & /env.js endpoint", () =
     assert.equal(getKeycloakUrl(), "https://auth.manta.example.com");
     assert.equal(getKeycloakRealm(), "manta");
     assert.equal(getKeycloakClientId(), "manta-portal");
-    assert.equal(getKeycloakAuthority(), "https://auth.manta.example.com/realms/manta");
+    assert.equal(
+      getKeycloakAuthority(),
+      "https://auth.manta.example.com/realms/manta",
+    );
     assert.equal(getEnvLabel(), "PRODUCTION");
     assert.equal(getRedirectUri(), "https://manta.example.com/auth/callback");
-    assert.equal(getPostLogoutRedirectUri(), "https://manta.example.com/signed-out");
-    assert.equal(getWebSocketBaseUrl(), "wss://api.manta.example.com/api/v1/ws");
+    assert.equal(
+      getPostLogoutRedirectUri(),
+      "https://manta.example.com/signed-out",
+    );
+    assert.equal(
+      getWebSocketBaseUrl(),
+      "wss://api.manta.example.com/api/v1/ws",
+    );
     assert.equal(
       buildApiUrl("/api/v1/auth/me"),
       "https://api.manta.example.com/api/v1/auth/me",
@@ -263,8 +279,14 @@ describe("TASK-301-6: Runtime production URL injection & /env.js endpoint", () =
     assert.equal(getApiBaseUrl(), "https://api.manta.example.com");
     assert.equal(getKeycloakUrl(), "https://auth.manta.example.com");
     assert.equal(getRedirectUri(), "https://manta.example.com/auth/callback");
-    assert.equal(getPostLogoutRedirectUri(), "https://manta.example.com/signed-out");
-    assert.equal(getWebSocketBaseUrl(), "wss://api.manta.example.com/api/v1/ws");
+    assert.equal(
+      getPostLogoutRedirectUri(),
+      "https://manta.example.com/signed-out",
+    );
+    assert.equal(
+      getWebSocketBaseUrl(),
+      "wss://api.manta.example.com/api/v1/ws",
+    );
 
     // 2. Stale localhost runtime values on https://manta.<domain> are rejected & safely derived
     installMockBrowser("https://manta.example.com/projects", {
@@ -277,9 +299,15 @@ describe("TASK-301-6: Runtime production URL injection & /env.js endpoint", () =
 
     assert.equal(getApiBaseUrl(), "https://api.manta.example.com");
     assert.equal(getKeycloakUrl(), "https://auth.manta.example.com");
-    assert.equal(getWebSocketBaseUrl(), "wss://api.manta.example.com/api/v1/ws");
+    assert.equal(
+      getWebSocketBaseUrl(),
+      "wss://api.manta.example.com/api/v1/ws",
+    );
     assert.equal(getRedirectUri(), "https://manta.example.com/auth/callback");
-    assert.equal(getPostLogoutRedirectUri(), "https://manta.example.com/signed-out");
+    assert.equal(
+      getPostLogoutRedirectUri(),
+      "https://manta.example.com/signed-out",
+    );
 
     // 3. Custom non-manta public domain without explicit config fails fast (never leaks localhost)
     installMockBrowser("https://portal.customcorp.io/projects", {});
@@ -294,7 +322,10 @@ describe("TASK-301-6: Runtime production URL injection & /env.js endpoint", () =
     assert.equal(getKeycloakUrl(), "http://localhost:8080");
     assert.equal(getKeycloakAuthority(), "http://localhost:8080/realms/manta");
     assert.equal(getRedirectUri(), "http://localhost:3000/auth/callback");
-    assert.equal(getPostLogoutRedirectUri(), "http://localhost:3000/signed-out");
+    assert.equal(
+      getPostLogoutRedirectUri(),
+      "http://localhost:3000/signed-out",
+    );
     assert.equal(getWebSocketBaseUrl(), "ws://localhost:8000/api/v1/ws");
   });
 });
@@ -305,7 +336,10 @@ describe("TASK-301-6: WebSocket wss:// URL builder", () => {
       apiUrl: "https://api.manta.example.com/",
     });
 
-    assert.equal(getWebSocketBaseUrl(), "wss://api.manta.example.com/api/v1/ws");
+    assert.equal(
+      getWebSocketBaseUrl(),
+      "wss://api.manta.example.com/api/v1/ws",
+    );
     assert.equal(
       buildWebSocketUrl("/tenants/t-1/stream"),
       "wss://api.manta.example.com/api/v1/ws/tenants/t-1/stream",
@@ -316,10 +350,9 @@ describe("TASK-301-6: WebSocket wss:// URL builder", () => {
     );
     assert.equal(
       buildTenantAlertStreamUrl("11111111-1111-1111-1111-111111111111", {
-        token: "jwt.tok",
-        cursor: "17000-0",
+        lastSeq: "17000-0",
       }),
-      "wss://api.manta.example.com/api/v1/ws/tenants/11111111-1111-1111-1111-111111111111/stream?token=jwt.tok&cursor=17000-0",
+      "wss://api.manta.example.com/api/v1/ws/tenants/11111111-1111-1111-1111-111111111111/stream?last_seq=17000-0",
     );
   });
 
@@ -329,7 +362,10 @@ describe("TASK-301-6: WebSocket wss:// URL builder", () => {
       wsUrl: "ws://api.manta.example.com",
     });
 
-    assert.equal(getWebSocketBaseUrl(), "wss://api.manta.example.com/api/v1/ws");
+    assert.equal(
+      getWebSocketBaseUrl(),
+      "wss://api.manta.example.com/api/v1/ws",
+    );
     assert.equal(
       buildTenantAlertStreamUrl("tenant-alpha"),
       "wss://api.manta.example.com/api/v1/ws/tenants/tenant-alpha/stream",
@@ -346,10 +382,19 @@ describe("TASK-301-6: Auth OIDC settings, SSR fallbacks, post-logout redirect & 
     process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID = "manta-portal";
 
     const settings = getOidcSettings();
-    assert.equal(settings.authority, "https://auth.manta.example.com/realms/manta");
+    assert.equal(
+      settings.authority,
+      "https://auth.manta.example.com/realms/manta",
+    );
     assert.equal(settings.client_id, "manta-portal");
-    assert.equal(settings.redirect_uri, "https://manta.example.com/auth/callback");
-    assert.equal(settings.post_logout_redirect_uri, "https://manta.example.com/signed-out");
+    assert.equal(
+      settings.redirect_uri,
+      "https://manta.example.com/auth/callback",
+    );
+    assert.equal(
+      settings.post_logout_redirect_uri,
+      "https://manta.example.com/signed-out",
+    );
     assert.equal(
       settings.metadata?.authorization_endpoint,
       "https://auth.manta.example.com/realms/manta/protocol/openid-connect/auth",
@@ -377,7 +422,8 @@ describe("TASK-301-6: Auth OIDC settings, SSR fallbacks, post-logout redirect & 
       keycloakUrl: "https://auth.manta.example.com",
       keycloakRealm: "manta",
       keycloakClientId: "manta-portal",
-      postLogoutRedirectUri: "https://manta.example.com/signed-out?source=portal",
+      postLogoutRedirectUri:
+        "https://manta.example.com/signed-out?source=portal",
     });
 
     const manager = getUserManager();
@@ -421,19 +467,31 @@ describe("TASK-301-6: Auth OIDC settings, SSR fallbacks, post-logout redirect & 
       });
     }) as typeof fetch;
 
-    const result = await publicApiRequest<{ ok: boolean }>("/api/v1/invitations/verify");
+    const result = await publicApiRequest<{ ok: boolean }>(
+      "/api/v1/invitations/verify",
+    );
     assert.deepEqual(result, { ok: true });
-    assert.equal(requestedUrl, "https://api.manta.example.com/api/v1/invitations/verify");
+    assert.equal(
+      requestedUrl,
+      "https://api.manta.example.com/api/v1/invitations/verify",
+    );
   });
 });
 
 describe("TASK-301-6: Static web/Dockerfile & web/src localhost leak audit", () => {
-  const webRoot = process.env.MANTA_WEB_ROOT || path.resolve(__dirname, "..", "..");
+  const webRoot =
+    process.env.MANTA_WEB_ROOT || path.resolve(__dirname, "..", "..");
 
   it("web/Dockerfile wires all required NEXT_PUBLIC_* args with zero hardcoded localhost defaults", () => {
-    const dockerfile = fs.readFileSync(path.join(webRoot, "Dockerfile"), "utf-8");
+    const dockerfile = fs.readFileSync(
+      path.join(webRoot, "Dockerfile"),
+      "utf-8",
+    );
 
-    assert.equal(/localhost:8000|localhost:8080|localhost:3000/.test(dockerfile), false);
+    assert.equal(
+      /localhost:8000|localhost:8080|localhost:3000/.test(dockerfile),
+      false,
+    );
 
     for (const requiredVar of [
       "NEXT_PUBLIC_API_URL",
@@ -446,7 +504,8 @@ describe("TASK-301-6: Static web/Dockerfile & web/src localhost leak audit", () 
       "NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI",
       "NEXT_PUBLIC_ENV_LABEL",
     ]) {
-      const argMatches = dockerfile.match(new RegExp(`^ARG\\s+${requiredVar}=`, "gm")) ?? [];
+      const argMatches =
+        dockerfile.match(new RegExp(`^ARG\\s+${requiredVar}=`, "gm")) ?? [];
       assert.ok(
         argMatches.length >= 2,
         `Expected ${requiredVar} ARG in both builder and runner stages of web/Dockerfile`,
@@ -468,7 +527,9 @@ describe("TASK-301-6: Static web/Dockerfile & web/src localhost leak audit", () 
       const content = fs.readFileSync(filePath, "utf-8");
       const rel = path.relative(webRoot, filePath);
 
-      if (/localhost:(3000|8000|8080)|127\.0\.0\.1:(3000|8000|8080)/.test(content)) {
+      if (
+        /localhost:(3000|8000|8080)|127\.0\.0\.1:(3000|8000|8080)/.test(content)
+      ) {
         violations.push(`${rel}: contains hardcoded localhost port URL`);
       }
       if (
@@ -476,7 +537,9 @@ describe("TASK-301-6: Static web/Dockerfile & web/src localhost leak audit", () 
           content,
         )
       ) {
-        violations.push(`${rel}: reads NEXT_PUBLIC_* env directly instead of @/lib/runtime-config`);
+        violations.push(
+          `${rel}: reads NEXT_PUBLIC_* env directly instead of @/lib/runtime-config`,
+        );
       }
     }
 
