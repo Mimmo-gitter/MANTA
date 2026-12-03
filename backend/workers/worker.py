@@ -979,6 +979,11 @@ async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
             ctx_arg = inner if isinstance(inner, dict) else {}
             return await run_blocker_detector_cron(ctx_arg)
 
+        if job_type == "adr.extract":
+            from app.adr.extraction import process_adr_extract_job
+
+            return await process_adr_extract_job(parsed_payload)
+
         if job_type == "scip.index":
             from app.refactoring.scip_service import process_scip_index_job
 

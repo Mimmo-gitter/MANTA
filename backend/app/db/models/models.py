@@ -249,6 +249,7 @@ class Project(Base):
     )
     wip_limit_per_dev: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     pr_stale_threshold_hours: Mapped[int] = mapped_column(Integer, default=48, nullable=False)
+    slack_channel_id: Mapped[Optional[str]] = mapped_column(String(64))
     health_probe_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     health_probe_source: Mapped[str] = mapped_column(String(64), default="webhook", nullable=False)
     health_webhook_secret_hash: Mapped[Optional[str]] = mapped_column(Text)
@@ -1674,4 +1675,29 @@ class MobileDevice(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+class GithubSlackMapping(Base):
+    """TASK-306-1: tenant-scoped GitHub login -> Slack user id mapping."""
+
+    __tablename__ = "github_slack_mappings"
+    __table_args__ = (
+        Index("idx_github_slack_mappings_tenant_id", "tenant_id"),
+        UniqueConstraint("tenant_id", "github_login", name="uq_github_slack_tenant_login"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    github_login: Mapped[str] = mapped_column(String(255), nullable=False)
+    slack_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
     )

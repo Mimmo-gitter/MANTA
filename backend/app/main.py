@@ -25,6 +25,8 @@ from app.observability import (
     setup_prometheus_instrumentation,
     shutdown_opentelemetry,
 )
+from app.adr.extraction_router import router as adr_extraction_router
+from app.pull_requests import pull_requests_router
 from app.projects import projects_router
 from app.refactoring import refactoring_router
 from app.search import search_router
@@ -33,7 +35,7 @@ from app.tenants import settings_router as tenants_settings_router
 from app.webhooks import webhooks_router
 from app.mobile import mobile_router
 from app.ws import WebSocketGatewayManager, ws_router
-
+from app.slack_mappings import slack_mappings_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -88,7 +90,7 @@ app.add_middleware(
 
 # Include authentication endpoints
 app.include_router(auth_router)
-
+app.include_router(slack_mappings_router)
 # Include tenant registration and workspace settings endpoints (SCRUM-289, SCRUM-560)
 app.include_router(tenants_router)
 app.include_router(tenants_settings_router)
@@ -115,6 +117,8 @@ app.include_router(deployments_router)
 app.include_router(refactoring_router)
 app.include_router(search_router)
 app.include_router(adr_router)
+app.include_router(adr_extraction_router)
+app.include_router(pull_requests_router)
 
 # Mobile FCM token registration endpoints (SCRUM-494)
 app.include_router(mobile_router)
