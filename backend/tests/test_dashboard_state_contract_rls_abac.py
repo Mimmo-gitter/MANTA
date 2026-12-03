@@ -497,7 +497,7 @@ async def test_live_pg_dashboard_state_rls_and_project_members_abac(
                         tenant_id=tenant_a,
                         project_id=project_a,
                         user_id=dev_member,
-                        role="DEVELOPER",
+                        project_role="contributor",
                     ),
                     Risk(
                         id=risk_open_id,
