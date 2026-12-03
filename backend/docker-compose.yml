@@ -285,6 +285,37 @@ services:
       retries: 3
       start_period: 15s
 
+  notification-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: manta_notification_consumer
+    command: ["python", "-m", "workers.notification_consumer"]
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://eng_app_user:eng_app_pass_change_in_prod@pgbouncer:5432/manta_db}
+      - REDIS_URL=${REDIS_URL:-redis://valkey:6379/0}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - WEB_BASE_URL=${WEB_BASE_URL:-http://localhost:3000}
+      - FCM_PROJECT_ID=${FCM_PROJECT_ID:-}
+      - FCM_CREDENTIALS_JSON=${FCM_CREDENTIALS_JSON:-}
+      - NOTIFICATION_CONSUMER_HEARTBEAT_FILE=/tmp/notification_consumer.heartbeat
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=manta-notification-consumer
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+    networks:
+      - manta_net
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 15s
+
   # 4e. Jaeger All-in-One Collector & UI (TASK-302-2 / US-49)
   jaeger:
     image: jaegertracing/all-in-one:1.57
