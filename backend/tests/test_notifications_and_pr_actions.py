@@ -80,9 +80,7 @@ def test_alert_mapping_for_three_event_types():
     assert failed.alert_type == "DEPLOYMENT_FAILED"
     assert stale.alert_type == "STALE_PR"
     assert spike.alert_type == "INCIDENT_SPIKE"
-    assert (
-        slack_alerts.build_alert_from_message(make_message("risk.resolved", {})) is None
-    )
+    assert slack_alerts.build_alert_from_message(make_message("risk.resolved", {})) is None
 
 
 def test_block_kit_contains_project_severity_and_dashboard_link():
@@ -182,9 +180,7 @@ class _FakeSession:
 async def test_slack_handler_skips_when_project_has_no_channel():
     project = SimpleNamespace(name="P", slack_channel_id=None)
     session = _FakeSession([_ScalarResult(project)])
-    outcome = await slack_alerts.handle_slack_alert(
-        session, make_message("deployment.failed", {})
-    )
+    outcome = await slack_alerts.handle_slack_alert(session, make_message("deployment.failed", {}))
     assert outcome == "no_channel"
 
 
@@ -217,9 +213,7 @@ async def test_slack_handler_sends_block_kit_message(monkeypatch):
 
 
 def test_push_rules_for_three_triggers():
-    failed = fcm_push.build_push_from_message(
-        make_message("deployment.failed", {}), "P"
-    )
+    failed = fcm_push.build_push_from_message(make_message("deployment.failed", {}), "P")
     spike = fcm_push.build_push_from_message(
         make_message(
             "risk.detected",
@@ -280,9 +274,7 @@ async def test_fcm_handler_deactivates_dead_tokens(monkeypatch):
     monkeypatch.setattr(fcm_push, "send_push_to_tokens", fake_send)
     monkeypatch.setattr(fcm_push, "deactivate_dead_tokens", fake_deactivate)
 
-    outcome = await fcm_push.handle_fcm_push(
-        session, make_message("deployment.failed", {})
-    )
+    outcome = await fcm_push.handle_fcm_push(session, make_message("deployment.failed", {}))
     assert outcome == "sent"
     assert deactivated["tokens"] == ["tok-b"]
 
@@ -307,9 +299,7 @@ async def test_deactivate_dead_tokens_only_touches_invalid_tokens():
 async def test_fcm_handler_without_credentials_does_nothing(monkeypatch):
     session = _FakeSession([_ScalarResult(SimpleNamespace(name="P"))])
     monkeypatch.setattr(fcm_push, "ensure_firebase_app", lambda: False)
-    outcome = await fcm_push.handle_fcm_push(
-        session, make_message("deployment.failed", {})
-    )
+    outcome = await fcm_push.handle_fcm_push(session, make_message("deployment.failed", {}))
     assert outcome == "no_credentials"
 
 
@@ -450,15 +440,11 @@ async def test_nudge_with_unmapped_handle_returns_clear_error(monkeypatch):
 
     app = FastAPI()
     app.include_router(pr_router)
-    claims = TokenClaims(
-        sub=str(uuid.uuid4()), tenant_id=str(TENANT_ID), roles=["SCRUM_MASTER"]
-    )
+    claims = TokenClaims(sub=str(uuid.uuid4()), tenant_id=str(TENANT_ID), roles=["SCRUM_MASTER"])
     app.dependency_overrides[require_reviewer_actions] = lambda: claims
     app.dependency_overrides[get_tenant_db] = lambda: None
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post(
             f"/api/v1/pull-requests/{uuid.uuid4()}/nudge-slack",
             json={"reviewer_github_login": "OctoCat"},
@@ -471,9 +457,7 @@ async def test_nudge_with_unmapped_handle_returns_clear_error(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_nudge_service_makes_no_slack_call_for_unmapped_handle(monkeypatch):
-    pr = SimpleNamespace(
-        id=uuid.uuid4(), project_id=PROJECT_ID, external_pr_number=3, title="T"
-    )
+    pr = SimpleNamespace(id=uuid.uuid4(), project_id=PROJECT_ID, external_pr_number=3, title="T")
     repo = SimpleNamespace(full_name="acme/api")
 
     async def fake_context(db, tenant_id, pr_id):
@@ -653,9 +637,7 @@ async def test_fetch_adr_files_reads_only_adr_markdown():
         for path, text in contents.items():
             if f"/contents/{path}" in url:
                 encoded = base64.b64encode(text.encode()).decode()
-                return httpx.Response(
-                    200, json={"encoding": "base64", "content": encoded}
-                )
+                return httpx.Response(200, json={"encoding": "base64", "content": encoded})
         return httpx.Response(404, json={})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:

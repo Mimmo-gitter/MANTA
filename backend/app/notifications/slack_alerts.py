@@ -280,9 +280,7 @@ async def handle_slack_alert(
         )
     ).scalar_one_or_none()
     if project is None or not project.slack_channel_id:
-        logger.info(
-            "slack alert skipped: project %s has no Slack channel", alert.project_id
-        )
+        logger.info("slack alert skipped: project %s has no Slack channel", alert.project_id)
         return "no_channel"
 
     bot_token = await load_provider_credentials(
@@ -293,17 +291,11 @@ async def handle_slack_alert(
         project_id=alert.project_id,
     )
     if not bot_token:
-        logger.warning(
-            "slack alert skipped: tenant %s has no Slack bot token", msg.tenant_id
-        )
+        logger.warning("slack alert skipped: tenant %s has no Slack bot token", msg.tenant_id)
         return "no_token"
 
-    blocks = build_slack_blocks(
-        alert, project.name, build_dashboard_url(alert.project_id)
-    )
-    fallback_text = (
-        f"[{alert.severity}] {TITLE_BY_ALERT[alert.alert_type]} in {project.name}"
-    )
+    blocks = build_slack_blocks(alert, project.name, build_dashboard_url(alert.project_id))
+    fallback_text = f"[{alert.severity}] {TITLE_BY_ALERT[alert.alert_type]} in {project.name}"
     try:
         await post_slack_message(
             bot_token=bot_token,

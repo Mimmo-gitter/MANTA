@@ -53,9 +53,7 @@ async def get_pull_request_context(
 ) -> tuple[PullRequest, Repository]:
     pr = (
         await db.execute(
-            select(PullRequest).where(
-                PullRequest.id == pr_id, PullRequest.tenant_id == tenant_id
-            )
+            select(PullRequest).where(PullRequest.id == pr_id, PullRequest.tenant_id == tenant_id)
         )
     ).scalar_one_or_none()
     if pr is None:
@@ -97,9 +95,7 @@ async def reassign_reviewer(
         integration_id=pr.integration_id or repo.integration_id,
     )
     if not token:
-        raise MissingIntegrationError(
-            "No active GitHub integration with a token for this tenant."
-        )
+        raise MissingIntegrationError("No active GitHub integration with a token for this tenant.")
 
     url = f"{GITHUB_API_BASE_URL}/repos/{repo.full_name}/pulls/{pr.external_pr_number}/requested_reviewers"
     headers = {
@@ -111,9 +107,7 @@ async def reassign_reviewer(
     owns_client = http_client is None
     client = http_client or httpx.AsyncClient(timeout=GITHUB_TIMEOUT_SECONDS)
     try:
-        add_response = await client.post(
-            url, json={"reviewers": [new_reviewer]}, headers=headers
-        )
+        add_response = await client.post(url, json={"reviewers": [new_reviewer]}, headers=headers)
         if add_response.status_code >= 300:
             raise GithubApiError(
                 f"GitHub rejected the reviewer request ({add_response.status_code}).",

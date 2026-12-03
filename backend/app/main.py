@@ -37,6 +37,7 @@ from app.mobile import mobile_router
 from app.ws import WebSocketGatewayManager, ws_router
 from app.slack_mappings import slack_mappings_router
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings.assert_production_security()

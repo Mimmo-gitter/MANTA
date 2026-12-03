@@ -1677,6 +1677,7 @@ class MobileDevice(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
+
 class GithubSlackMapping(Base):
     """TASK-306-1: tenant-scoped GitHub login -> Slack user id mapping."""
 

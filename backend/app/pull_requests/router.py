@@ -48,9 +48,7 @@ async def reassign_pull_request_reviewer(
             remove_reviewer=payload.remove_reviewer_github_login,
         )
     except PullRequestNotFoundError as exc:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Pull request not found."
-        ) from exc
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Pull request not found.") from exc
     except MissingIntegrationError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except GithubApiError as exc:
@@ -76,9 +74,7 @@ async def nudge_pull_request_reviewer_in_slack(
             message=payload.message,
         )
     except PullRequestNotFoundError as exc:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Pull request not found."
-        ) from exc
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Pull request not found.") from exc
     except UnmappedGithubHandleError as exc:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,

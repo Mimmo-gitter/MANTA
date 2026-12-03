@@ -24,9 +24,7 @@ logger = logging.getLogger("workers.notification_consumer")
 
 GROUP_NAME = "notification-consumers"
 HEARTBEAT_FILE = Path(
-    os.getenv(
-        "NOTIFICATION_CONSUMER_HEARTBEAT_FILE", "/tmp/notification_consumer.heartbeat"
-    )
+    os.getenv("NOTIFICATION_CONSUMER_HEARTBEAT_FILE", "/tmp/notification_consumer.heartbeat")
 )
 POLL_INTERVAL_SECONDS = float(os.getenv("NOTIFICATION_POLL_INTERVAL_SECONDS", "0.5"))
 PENDING_RETRY_EVERY_LOOPS = 20
@@ -42,15 +40,11 @@ def write_heartbeat() -> None:
 async def discover_stream_keys(client: Any) -> list[str]:
     keys: list[str] = []
     async for raw_key in client.scan_iter(match=f"{STREAM_KEY_PREFIX}:*", count=200):
-        keys.append(
-            raw_key.decode("utf-8") if isinstance(raw_key, bytes) else str(raw_key)
-        )
+        keys.append(raw_key.decode("utf-8") if isinstance(raw_key, bytes) else str(raw_key))
     return keys
 
 
-async def drain_pending(
-    consumer: OutboxStreamConsumer, client: Any, stream_keys: list[str]
-) -> int:
+async def drain_pending(consumer: OutboxStreamConsumer, client: Any, stream_keys: list[str]) -> int:
     """Re-process entries this consumer read earlier but never acknowledged (failed deliveries)."""
     handled = 0
     for stream_key in stream_keys:
@@ -110,9 +104,7 @@ async def run_forever(stop_event: Optional[asyncio.Event] = None) -> None:
             await run_once(consumer, client)
             loops += 1
             if loops % PENDING_RETRY_EVERY_LOOPS == 0:
-                await drain_pending(
-                    consumer, client, await discover_stream_keys(client)
-                )
+                await drain_pending(consumer, client, await discover_stream_keys(client))
         except Exception as exc:
             logger.error("notification loop error: %s", exc)
         try:

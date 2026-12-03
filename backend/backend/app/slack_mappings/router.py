@@ -52,7 +52,9 @@ async def create_github_slack_mapping(
     db: AsyncSession = Depends(get_tenant_db),
 ) -> GithubSlackMappingResponse:
     try:
-        row = await create_mapping(db, user.tenant_uuid, payload.github_login, payload.slack_user_id)
+        row = await create_mapping(
+            db, user.tenant_uuid, payload.github_login, payload.slack_user_id
+        )
     except MappingConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return GithubSlackMappingResponse.model_validate(row)
@@ -70,7 +72,9 @@ async def update_github_slack_mapping(
             db, user.tenant_uuid, mapping_id, payload.github_login, payload.slack_user_id
         )
     except MappingNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mapping not found.") from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Mapping not found."
+        ) from exc
     except MappingConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return GithubSlackMappingResponse.model_validate(row)
@@ -85,7 +89,9 @@ async def delete_github_slack_mapping(
     try:
         await delete_mapping(db, user.tenant_uuid, mapping_id)
     except MappingNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mapping not found.") from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Mapping not found."
+        ) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -98,7 +104,9 @@ async def get_slack_channel_for_project(
     try:
         channel_id = await get_project_slack_channel(db, user.tenant_uuid, project_id)
     except ProjectNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.") from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
+        ) from exc
     return ProjectSlackChannelResponse(project_id=project_id, slack_channel_id=channel_id)
 
 
@@ -114,5 +122,7 @@ async def set_slack_channel_for_project(
             db, user.tenant_uuid, project_id, payload.slack_channel_id
         )
     except ProjectNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.") from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
+        ) from exc
     return ProjectSlackChannelResponse(project_id=project_id, slack_channel_id=channel_id)

@@ -27,9 +27,7 @@ class ExtractAdrResponse(BaseModel):
     status: str = "queued"
 
 
-@router.post(
-    "/extract", response_model=ExtractAdrResponse, status_code=status.HTTP_202_ACCEPTED
-)
+@router.post("/extract", response_model=ExtractAdrResponse, status_code=status.HTTP_202_ACCEPTED)
 async def trigger_adr_extraction(
     payload: ExtractAdrRequest,
     user: TokenClaims = Depends(require_adr_reviewer),

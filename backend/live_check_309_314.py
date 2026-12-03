@@ -70,13 +70,17 @@ async def check_slack(tenant_id: uuid.UUID, project_id: uuid.UUID) -> None:
             print("expected 'sent' -> check your Slack channel for the Block Kit message")
         else:
             print("expected 'permanent_failure' (Slack says invalid_auth for the fake token):")
-            print("  this proves project -> channel -> encrypted token -> HTTPS call to Slack works")
+            print(
+                "  this proves project -> channel -> encrypted token -> HTTPS call to Slack works"
+            )
     except SlackTransientError as exc:
         print("transient error:", exc)
         print("  the HTTPS call was attempted; this container just cannot reach slack.com")
     finally:
         async with get_tenant_db_context(tenant_id) as db:
-            project = (await db.execute(select(Project).where(Project.id == project_id))).scalar_one()
+            project = (
+                await db.execute(select(Project).where(Project.id == project_id))
+            ).scalar_one()
             project.slack_channel_id = old_channel
             await db.execute(
                 delete(Integration).where(
@@ -92,14 +96,18 @@ async def count_adr_rows(tenant_id: uuid.UUID, repo_id: uuid.UUID) -> tuple[int,
     async with get_tenant_db_context(tenant_id) as db:
         sources = (
             await db.execute(
-                select(func.count()).select_from(ADRSource).where(ADRSource.repository_id == repo_id)
+                select(func.count())
+                .select_from(ADRSource)
+                .where(ADRSource.repository_id == repo_id)
             )
         ).scalar_one()
         drafts = (
             await db.execute(
                 select(func.count())
                 .select_from(AnonymizedADR)
-                .where(AnonymizedADR.source_repository_id == repo_id, AnonymizedADR.status == "draft")
+                .where(
+                    AnonymizedADR.source_repository_id == repo_id, AnonymizedADR.status == "draft"
+                )
             )
         ).scalar_one()
     return sources, drafts
@@ -135,7 +143,9 @@ async def check_adr(tenant_id: uuid.UUID, project_id: uuid.UUID) -> None:
             ("run 3 (one file changed)", files_v2, "b" * 40),
         ):
             async with get_tenant_db_context(tenant_id) as db:
-                repo = (await db.execute(select(Repository).where(Repository.id == repo_id))).scalar_one()
+                repo = (
+                    await db.execute(select(Repository).where(Repository.id == repo_id))
+                ).scalar_one()
                 stats = await store_extracted_adrs(
                     db, tenant_id=tenant_id, repository=repo, commit_sha=sha, files=files
                 )
@@ -146,7 +156,9 @@ async def check_adr(tenant_id: uuid.UUID, project_id: uuid.UUID) -> None:
             titles = (
                 (
                     await db.execute(
-                        select(AnonymizedADR.title).where(AnonymizedADR.source_repository_id == repo_id)
+                        select(AnonymizedADR.title).where(
+                            AnonymizedADR.source_repository_id == repo_id
+                        )
                     )
                 )
                 .scalars()
@@ -155,7 +167,9 @@ async def check_adr(tenant_id: uuid.UUID, project_id: uuid.UUID) -> None:
         print("draft titles:", list(titles))
         leaked = [t for t in titles if "Acme" in t or "PostgreSQL" in t]
         print("raw text leaked into anonymized_adrs:", bool(leaked))
-        print("expected: run1 created=2, run2 unchanged=2, run3 updated=1, 2 sources, 2 drafts, no leak")
+        print(
+            "expected: run1 created=2, run2 unchanged=2, run3 updated=1, 2 sources, 2 drafts, no leak"
+        )
     finally:
         async with get_tenant_db_context(tenant_id) as db:
             await db.execute(
@@ -170,10 +184,16 @@ async def main() -> None:
     tenant_id = uuid.UUID(sys.argv[1])
     async with get_tenant_db_context(tenant_id) as db:
         project_id = (
-            await db.execute(
-                select(Project.id).where(Project.tenant_id == tenant_id).order_by(Project.created_at)
+            (
+                await db.execute(
+                    select(Project.id)
+                    .where(Project.tenant_id == tenant_id)
+                    .order_by(Project.created_at)
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
     if project_id is None:
         print("This tenant has no projects; create one first.")
         return

@@ -31,9 +31,7 @@ FCM_BATCH_SIZE = 500  # Firebase send_each limit per call
 STALE_PR_MIN_IDLE_HOURS = float(getattr(settings, "FCM_STALE_PR_MIN_HOURS", 48))
 
 # Firebase error codes that mean "this token will never work again".
-DEAD_TOKEN_ERROR_CODES = frozenset(
-    {"UNREGISTERED", "SENDER_ID_MISMATCH", "INVALID_ARGUMENT"}
-)
+DEAD_TOKEN_ERROR_CODES = frozenset({"UNREGISTERED", "SENDER_ID_MISMATCH", "INVALID_ARGUMENT"})
 
 
 class FcmTransientError(Exception):
@@ -66,9 +64,7 @@ def build_push_from_message(
         "event_type": msg.event_type,
         "event_id": str(msg.event_id),
         "project_id": str(project_id),
-        "dashboard_url": build_dashboard_url(uuid.UUID(str(project_id)))
-        if project_id
-        else "",
+        "dashboard_url": build_dashboard_url(uuid.UUID(str(project_id))) if project_id else "",
     }
 
     if msg.event_type == "deployment.failed":
@@ -191,9 +187,7 @@ def _send_each_blocking(tokens: list[str], push: PushNotification) -> list[PushR
     return results
 
 
-async def send_push_to_tokens(
-    tokens: list[str], push: PushNotification
-) -> list[PushResult]:
+async def send_push_to_tokens(tokens: list[str], push: PushNotification) -> list[PushResult]:
     """Send a push to many device tokens (batched, off the event loop)."""
     results: list[PushResult] = []
     for start in range(0, len(tokens), FCM_BATCH_SIZE):
@@ -214,18 +208,14 @@ async def deactivate_dead_tokens(
         return 0
     stmt = (
         update(MobileDevice)
-        .where(
-            MobileDevice.tenant_id == tenant_id, MobileDevice.fcm_token.in_(dead_tokens)
-        )
+        .where(MobileDevice.tenant_id == tenant_id, MobileDevice.fcm_token.in_(dead_tokens))
         .values(is_active=False, updated_at=datetime.now(timezone.utc))
     )
     outcome = await session.execute(stmt)
     return int(outcome.rowcount or 0)
 
 
-async def list_active_device_tokens(
-    session: AsyncSession, tenant_id: uuid.UUID
-) -> list[str]:
+async def list_active_device_tokens(session: AsyncSession, tenant_id: uuid.UUID) -> list[str]:
     """Distinct FCM tokens of active devices that belong to active users of the tenant."""
     stmt = (
         select(MobileDevice.fcm_token)
@@ -252,9 +242,9 @@ async def handle_fcm_push(session: AsyncSession, msg: OutboxStreamMessage) -> st
     if msg.event_type not in ("deployment.failed", "risk.detected"):
         return "ignored"
 
-    raw_project_id = msg.payload.get("project_id") or (
-        msg.payload.get("data") or {}
-    ).get("project_id")
+    raw_project_id = msg.payload.get("project_id") or (msg.payload.get("data") or {}).get(
+        "project_id"
+    )
     project_name = "your project"
     if raw_project_id:
         project = (
@@ -284,9 +274,7 @@ async def handle_fcm_push(session: AsyncSession, msg: OutboxStreamMessage) -> st
     deactivated = await deactivate_dead_tokens(session, msg.tenant_id, results)
 
     transient_failures = [
-        r
-        for r in results
-        if not r.success and r.error_code not in DEAD_TOKEN_ERROR_CODES
+        r for r in results if not r.success and r.error_code not in DEAD_TOKEN_ERROR_CODES
     ]
     logger.info(
         "fcm push event=%s sent=%d dead_tokens=%d transient_failures=%d",

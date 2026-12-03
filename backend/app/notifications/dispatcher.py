@@ -24,9 +24,7 @@ def _marker_key(channel: str, msg: OutboxStreamMessage) -> str:
     return f"notif:sent:{channel}:{msg.event_id}"
 
 
-async def _already_sent(
-    redis_client: Any, channel: str, msg: OutboxStreamMessage
-) -> bool:
+async def _already_sent(redis_client: Any, channel: str, msg: OutboxStreamMessage) -> bool:
     try:
         return bool(await redis_client.exists(_marker_key(channel, msg)))
     except Exception:
@@ -35,9 +33,7 @@ async def _already_sent(
 
 async def _mark_sent(redis_client: Any, channel: str, msg: OutboxStreamMessage) -> None:
     try:
-        await redis_client.set(
-            _marker_key(channel, msg), "1", ex=SENT_MARKER_TTL_SECONDS
-        )
+        await redis_client.set(_marker_key(channel, msg), "1", ex=SENT_MARKER_TTL_SECONDS)
     except Exception as exc:
         logger.warning("could not store sent marker for %s: %s", channel, exc)
 

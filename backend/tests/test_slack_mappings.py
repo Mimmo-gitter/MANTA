@@ -28,7 +28,9 @@ def test_invalid_slack_user_id_rejected():
 
 
 def test_channel_id_validation_and_unlink():
-    assert ProjectSlackChannelRequest(slack_channel_id="c01abc2def3").slack_channel_id == "C01ABC2DEF3"
+    assert (
+        ProjectSlackChannelRequest(slack_channel_id="c01abc2def3").slack_channel_id == "C01ABC2DEF3"
+    )
     assert ProjectSlackChannelRequest(slack_channel_id=None).slack_channel_id is None
     assert ProjectSlackChannelRequest(slack_channel_id="  ").slack_channel_id is None
     with pytest.raises(ValidationError):

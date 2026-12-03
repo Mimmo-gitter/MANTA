@@ -142,9 +142,7 @@ async def fetch_adr_files_from_github(
         commit = (await _github_get(client, f"{base}/commits/{branch}", headers)).json()
         head_sha = str(commit["sha"])
         tree = (
-            await _github_get(
-                client, f"{base}/git/trees/{head_sha}?recursive=1", headers
-            )
+            await _github_get(client, f"{base}/git/trees/{head_sha}?recursive=1", headers)
         ).json()
 
         adr_paths: list[str] = []
@@ -160,9 +158,7 @@ async def fetch_adr_files_from_github(
         files: list[tuple[str, str]] = []
         for path in adr_paths[:MAX_ADR_FILES_PER_RUN]:
             content = (
-                await _github_get(
-                    client, f"{base}/contents/{path}?ref={head_sha}", headers
-                )
+                await _github_get(client, f"{base}/contents/{path}?ref={head_sha}", headers)
             ).json()
             if content.get("encoding") != "base64":
                 continue
@@ -306,9 +302,7 @@ async def process_adr_extract_job(
             integration_id=repo.integration_id,
         )
         if not token:
-            logger.warning(
-                "adr.extract skipped: no GitHub token for repository %s", repository_id
-            )
+            logger.warning("adr.extract skipped: no GitHub token for repository %s", repository_id)
             return {"status": "no_github_token"}
         full_name = repo.full_name
         branch = repo.default_branch
@@ -330,7 +324,5 @@ async def process_adr_extract_job(
             db, tenant_id=tenant_id, repository=repo, commit_sha=commit_sha, files=files
         )
 
-    logger.info(
-        "adr.extract repo=%s commit=%s stats=%s", repository_id, commit_sha[:8], stats
-    )
+    logger.info("adr.extract repo=%s commit=%s stats=%s", repository_id, commit_sha[:8], stats)
     return {"status": "ok", "commit_sha": commit_sha, "files_seen": len(files), **stats}
