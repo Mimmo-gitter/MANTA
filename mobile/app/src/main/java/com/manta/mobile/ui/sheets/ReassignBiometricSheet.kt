@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 @Composable
 fun ReassignBiometricSheet(
     onDismissRequest: () -> Unit,
-    onAuthorizeClick: () -> Unit,
+    onAuthorizeClick: (targetReviewer: String) -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
     prId: String = "#1402",
@@ -26,7 +26,7 @@ fun ReassignBiometricSheet(
 ) {
     BiometricActionSheet(
         onDismissRequest = onDismissRequest,
-        onAuthorizeClick = onAuthorizeClick,
+        onAuthorizeClick = { selected -> onAuthorizeClick(selected) },
         modifier = modifier,
         sheetState = sheetState,
         prId = prId,
@@ -35,7 +35,7 @@ fun ReassignBiometricSheet(
         prTitle = prTitle,
         authorHandle = authorHandle,
         reviewerHandle = reviewerHandle,
-        impactText = "Assign @marcus_lead as co-reviewer and dispatch Slack notification.",
+        impactText = "Assign selected reviewer and dispatch Slack notification.",
         reviewers = reviewers,
         buttonText = "Authorize & Dispatch Review"
     )

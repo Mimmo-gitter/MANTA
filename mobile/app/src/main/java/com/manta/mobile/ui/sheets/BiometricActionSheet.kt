@@ -69,7 +69,7 @@ data class ReviewerOption(val handle: String, val status: String)
 @Composable
 fun BiometricActionSheet(
     onDismissRequest: () -> Unit,
-    onAuthorizeClick: () -> Unit,
+    onAuthorizeClick: (selectedReviewer: String) -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
     prId: String = "#1402",
@@ -82,7 +82,9 @@ fun BiometricActionSheet(
     reviewers: List<ReviewerOption>? = null,
     buttonText: String = "Authorize & Dispatch Slack Nudge"
 ) {
-    var selectedReviewer by remember { mutableStateOf(reviewers?.firstOrNull()?.handle) }
+    var selectedReviewer by remember {
+        mutableStateOf(reviewers?.firstOrNull()?.handle ?: reviewerHandle)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -304,7 +306,7 @@ fun BiometricActionSheet(
             Spacer(modifier = Modifier.height(20.dp))
             PrimaryButton(
                 text = buttonText,
-                onClick = onAuthorizeClick,
+                onClick = { onAuthorizeClick(selectedReviewer) },
                 icon = Icons.Default.FlashOn
             )
             Spacer(modifier = Modifier.height(8.dp))

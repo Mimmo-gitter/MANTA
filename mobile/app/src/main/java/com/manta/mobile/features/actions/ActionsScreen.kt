@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -18,9 +19,12 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.manta.mobile.core.network.PullRequestApiService
+import com.manta.mobile.core.network.RetrofitClientFactory
+import com.manta.mobile.core.network.SlackMappingsApiService
 import com.manta.mobile.core.security.BiometricPromptManager
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.Danger
@@ -56,7 +63,8 @@ import com.manta.mobile.ui.sheets.ReviewerOption
 fun ActionsScreen(
     modifier: Modifier = Modifier,
     authRepository: AuthRepository? = null,
-    biometricPromptManager: BiometricPromptManager? = null
+    biometricPromptManager: BiometricPromptManager? = null,
+    actionsViewModel: ActionsViewModel? = null
 ) {
     val context = LocalContext.current
     var selectedFilterId by remember { mutableStateOf("all") }
@@ -65,16 +73,70 @@ fun ActionsScreen(
     var activeSheetMode by remember { mutableStateOf<String?>(null) }
     var selectedPrId by remember { mutableStateOf("#1402") }
 
+    val resolvedViewModel = actionsViewModel ?: authRepository?.let { repo ->
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    val prApi = RetrofitClientFactory
+                        .createAuthenticatedService<PullRequestApiService>(repo)
+                    val slackApi = RetrofitClientFactory
+                        .createAuthenticatedService<SlackMappingsApiService>(repo)
+                    val repository = PullRequestRepository(prApi, slackApi)
+                    return ActionsViewModel(repository) as T
+                }
+            }
+        )
+    }
+
+    val executionState by (
+        resolvedViewModel?.executionState?.collectAsState()
+            ?: remember { mutableStateOf(ActionExecutionState.Idle) }
+        )
+
+    val reviewersList by (
+        resolvedViewModel?.reviewers?.collectAsState()
+            ?: remember {
+                mutableStateOf(
+                    listOf(
+                        ReviewerOption("@marcus_lead", "Active • 2 PRs in flight"),
+                        ReviewerOption("@olena_dev", "Idle • 0 PRs in flight"),
+                        ReviewerOption("@dev_kenji", "1 PR in flight • 98% Review SLA"),
+                        ReviewerOption("@sarah_infra", "3 PRs in flight")
+                    )
+                )
+            }
+        )
+
+    LaunchedEffect(resolvedViewModel) {
+        resolvedViewModel?.userMessage?.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    LaunchedEffect(biometricPromptManager) {
+        biometricPromptManager?.promptResults?.collect { result ->
+            if (result is BiometricPromptManager.BiometricResult.AuthenticationSuccess) {
+                resolvedViewModel?.executePendingActionOnBiometricSuccess()
+            } else if (result is BiometricPromptManager.BiometricResult.AuthenticationFailed) {
+                Toast.makeText(
+                    context,
+                    "Biometric authentication failed",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else if (result is BiometricPromptManager.BiometricResult.AuthenticationError) {
+                Toast.makeText(
+                    context,
+                    "Biometric error: ${result.error}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     val filterPills = listOf(
         FilterPillItem("all", "All stale PRs", 5),
         FilterPillItem("blocked", "Blocked (>48h)", 2)
-    )
-
-    val reviewersList = listOf(
-        ReviewerOption("@marcus_lead", "Active • 2 PRs in flight"),
-        ReviewerOption("@olena_dev", "Idle • 0 PRs in flight"),
-        ReviewerOption("@dev_kenji", "1 PR in flight • 98% Review SLA"),
-        ReviewerOption("@sarah_infra", "3 PRs in flight")
     )
 
     Column(
@@ -110,7 +172,7 @@ fun ActionsScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            IconButton(onClick = { }) {
+            IconButton(onClick = { resolvedViewModel?.loadReviewers() }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = "Refresh PRs",
@@ -129,6 +191,11 @@ fun ActionsScreen(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        if (executionState is ActionExecutionState.Submitting) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         FilterPillRow(
             items = filterPills,
@@ -248,8 +315,7 @@ fun ActionsScreen(
         )
     }
 
-    // Biometric Action Sheets using NudgeBiometricSheet & ReassignBiometricSheet
-    val onAuthorizeAction = {
+    val triggerBiometricOrExecute = {
         if (biometricPromptManager != null) {
             val status = biometricPromptManager.canAuthenticate()
             if (status is BiometricPromptManager.BiometricStatus.Ready) {
@@ -258,18 +324,10 @@ fun ActionsScreen(
                     description = "Confirm identity to dispatch operational action."
                 )
             } else {
-                Toast.makeText(
-                    context,
-                    "Action Authorized & Dispatched!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                resolvedViewModel?.executePendingActionOnBiometricSuccess()
             }
         } else {
-            Toast.makeText(
-                context,
-                "Action Authorized & Dispatched!",
-                Toast.LENGTH_SHORT
-            ).show()
+            resolvedViewModel?.executePendingActionOnBiometricSuccess()
         }
         activeSheetMode = null
     }
@@ -278,14 +336,28 @@ fun ActionsScreen(
         NudgeBiometricSheet(
             prId = selectedPrId,
             onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = onAuthorizeAction
+            onAuthorizeClick = { targetReviewer ->
+                resolvedViewModel?.setPendingAction(
+                    type = ActionType.Nudge,
+                    prId = selectedPrId,
+                    targetReviewer = targetReviewer
+                )
+                triggerBiometricOrExecute()
+            }
         )
     } else if (activeSheetMode == "reassign") {
         ReassignBiometricSheet(
             prId = selectedPrId,
             reviewers = reviewersList,
             onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = onAuthorizeAction
+            onAuthorizeClick = { targetReviewer ->
+                resolvedViewModel?.setPendingAction(
+                    type = ActionType.Reassign,
+                    prId = selectedPrId,
+                    targetReviewer = targetReviewer
+                )
+                triggerBiometricOrExecute()
+            }
         )
     }
 }
