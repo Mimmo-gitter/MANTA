@@ -396,6 +396,39 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         )
     }
 
+    fun reconcileFromSnapshot(
+        activeRisks: List<com.manta.mobile.core.network.DashboardRiskDto>,
+        lastSeq: String
+    ) {
+        val reconciledItems = activeRisks.map { risk ->
+            val severity = when (risk.severity.uppercase()) {
+                "CRITICAL", "HIGH", "SEV-1", "DANGER" -> ActionSeverity.Danger
+                "MEDIUM", "SEV-2", "ALERT" -> ActionSeverity.Alert
+                "LOW", "INFO" -> ActionSeverity.Info
+                else -> ActionSeverity.Alert
+            }
+            AlertItem(
+                seq = lastSeq,
+                eventId = risk.id,
+                eventType = "risk.detected",
+                tenantId = "",
+                projectId = risk.subjectId,
+                occurredAt = risk.createdAt,
+                title = "Risk: ${risk.type}",
+                description = "Active ${risk.severity} risk on ${risk.subjectType}",
+                serviceTag = risk.subjectType.lowercase(),
+                severity = severity,
+                badgeText = "⚠ ${risk.type}",
+                sourcePlatform = "System",
+                timeAgo = "Active",
+                authorHandle = "@system",
+                pingPongCycles = 0,
+                reviewerHandle = "@lead"
+            )
+        }
+        _alerts.value = reconciledItems
+    }
+
     fun refreshWebSocket() {
         Log.d(TAG, "User requested manual WebSocket refresh")
         webSocketClient.disconnect()

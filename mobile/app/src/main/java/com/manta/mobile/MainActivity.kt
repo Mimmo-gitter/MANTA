@@ -45,7 +45,7 @@ class MainActivity : FragmentActivity() {
         authRepository = AuthRepository(encryptedStorage)
         biometricPromptManager = BiometricPromptManager(this)
 
-        val isDeepLink = intent?.data?.scheme == "manta" && intent?.data?.host == "auth"
+        val isDeepLink = (intent?.data?.scheme == "manta") && (intent?.data?.host == "auth")
         if (!isDeepLink && savedInstanceState == null) {
             lifecycleScope.launch {
                 authRepository.checkInitialAuthState()
@@ -119,9 +119,18 @@ class MainActivity : FragmentActivity() {
             MobileTheme {
                 when (val state = authState) {
                     is AuthState.Unauthenticated, is AuthState.ReauthRequired -> {
-                        SignInScreen(
-                            onBiometricUnlockClick = { triggerBiometricUnlock() }
-                        )
+                        (state as? AuthState.ReauthRequired)?.reason?.let { reason ->
+                            LaunchedEffect(reason) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    reason,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                        SignInScreen {
+                            triggerBiometricUnlock()
+                        }
                     }
                     is AuthState.LockedRequiresBiometric -> {
                         LaunchedEffect(Unit) {
