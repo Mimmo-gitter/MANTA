@@ -24,7 +24,13 @@ const DEFAULT_KEYCLOAK_CLIENT_ID = "manta-portal";
 const DEFAULT_ENV_LABEL = "PRODUCTION";
 const DEFAULT_WS_PATH_PREFIX = "/api/v1/ws";
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
+const LOOPBACK_HOSTS = new Set([
+  "localhost",
+  "127.0.0.1",
+  "::1",
+  "[::1]",
+  "0.0.0.0",
+]);
 
 export function isLoopbackHostname(hostname: string): boolean {
   const normalized = hostname.trim().toLowerCase();
@@ -59,7 +65,10 @@ export function normalizeBaseUrl(raw?: string | null): string | undefined {
 function normalizeDomain(raw?: string | null): string | undefined {
   const value = normalizeValue(raw);
   if (!value) return undefined;
-  const withoutScheme = value.replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
+  const withoutScheme = value
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/.*$/, "")
+    .toLowerCase();
   if (!withoutScheme || isLoopbackHostname(withoutScheme)) return undefined;
   return withoutScheme;
 }
@@ -99,10 +108,14 @@ function getBuildTimePublicConfig(): MantaRuntimeConfig {
     wsUrl: normalizeBaseUrl(process.env.NEXT_PUBLIC_WS_URL),
     keycloakUrl: normalizeBaseUrl(process.env.NEXT_PUBLIC_KEYCLOAK_URL),
     keycloakRealm: normalizeValue(process.env.NEXT_PUBLIC_KEYCLOAK_REALM),
-    keycloakClientId: normalizeValue(process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID),
+    keycloakClientId: normalizeValue(
+      process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID,
+    ),
     appUrl: normalizeBaseUrl(process.env.NEXT_PUBLIC_APP_URL),
     redirectUri: normalizeValue(process.env.NEXT_PUBLIC_REDIRECT_URI),
-    postLogoutRedirectUri: normalizeValue(process.env.NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI),
+    postLogoutRedirectUri: normalizeValue(
+      process.env.NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI,
+    ),
     envLabel: normalizeValue(process.env.NEXT_PUBLIC_ENV_LABEL),
   };
 }
@@ -137,7 +150,9 @@ export function getServerRuntimeConfig(): MantaRuntimeConfig {
     filterBuildUrl(build.apiUrl);
 
   const keycloakUrl =
-    filterRuntimeUrl(normalizeBaseUrl(readServerEnv("NEXT_PUBLIC_KEYCLOAK_URL"))) ||
+    filterRuntimeUrl(
+      normalizeBaseUrl(readServerEnv("NEXT_PUBLIC_KEYCLOAK_URL")),
+    ) ||
     (domain ? `https://auth.manta.${domain}` : undefined) ||
     filterBuildUrl(build.keycloakUrl);
 
@@ -191,7 +206,9 @@ export function getServerRuntimeConfig(): MantaRuntimeConfig {
     filterBuildUrl(build.postLogoutRedirectUri);
 
   const envLabel =
-    readServerEnv("NEXT_PUBLIC_ENV_LABEL") || build.envLabel || DEFAULT_ENV_LABEL;
+    readServerEnv("NEXT_PUBLIC_ENV_LABEL") ||
+    build.envLabel ||
+    DEFAULT_ENV_LABEL;
 
   const config: MantaRuntimeConfig = {
     keycloakRealm,
@@ -204,7 +221,8 @@ export function getServerRuntimeConfig(): MantaRuntimeConfig {
   if (keycloakUrl) config.keycloakUrl = keycloakUrl;
   if (appUrl) config.appUrl = appUrl;
   if (redirectUri) config.redirectUri = redirectUri;
-  if (postLogoutRedirectUri) config.postLogoutRedirectUri = postLogoutRedirectUri;
+  if (postLogoutRedirectUri)
+    config.postLogoutRedirectUri = postLogoutRedirectUri;
 
   return config;
 }
@@ -213,7 +231,9 @@ export function getServerRuntimeConfig(): MantaRuntimeConfig {
  * Serializes MantaRuntimeConfig into an XSS-safe JavaScript snippet that sets
  * a frozen `window.__MANTA_RUNTIME_CONFIG__` global before React hydrates.
  */
-export function serializeRuntimeConfigScript(config: MantaRuntimeConfig): string {
+export function serializeRuntimeConfigScript(
+  config: MantaRuntimeConfig,
+): string {
   const safeJson = JSON.stringify(config)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
@@ -235,18 +255,24 @@ function getEffectiveConfig(): MantaRuntimeConfig {
     apiUrl: normalizeBaseUrl(runtime?.apiUrl) || build.apiUrl,
     wsUrl: normalizeBaseUrl(runtime?.wsUrl) || build.wsUrl,
     keycloakUrl: normalizeBaseUrl(runtime?.keycloakUrl) || build.keycloakUrl,
-    keycloakRealm: normalizeValue(runtime?.keycloakRealm) || build.keycloakRealm,
-    keycloakClientId: normalizeValue(runtime?.keycloakClientId) || build.keycloakClientId,
+    keycloakRealm:
+      normalizeValue(runtime?.keycloakRealm) || build.keycloakRealm,
+    keycloakClientId:
+      normalizeValue(runtime?.keycloakClientId) || build.keycloakClientId,
     appUrl: normalizeBaseUrl(runtime?.appUrl) || build.appUrl,
     redirectUri: normalizeValue(runtime?.redirectUri) || build.redirectUri,
     postLogoutRedirectUri:
-      normalizeValue(runtime?.postLogoutRedirectUri) || build.postLogoutRedirectUri,
+      normalizeValue(runtime?.postLogoutRedirectUri) ||
+      build.postLogoutRedirectUri,
     envLabel: normalizeValue(runtime?.envLabel) || build.envLabel,
   };
 }
 
-function deriveServiceOriginFromPortalHost(subdomainPrefix: "api" | "auth"): string | undefined {
-  if (typeof window === "undefined" || !window.location?.hostname) return undefined;
+function deriveServiceOriginFromPortalHost(
+  subdomainPrefix: "api" | "auth",
+): string | undefined {
+  if (typeof window === "undefined" || !window.location?.hostname)
+    return undefined;
   const host = window.location.hostname.toLowerCase();
   if (isLoopbackHostname(host)) return undefined;
   if (host.startsWith("manta.")) {
@@ -255,7 +281,9 @@ function deriveServiceOriginFromPortalHost(subdomainPrefix: "api" | "auth"): str
   return undefined;
 }
 
-function derivePortalOriginFromServiceUrl(serviceUrl?: string): string | undefined {
+function derivePortalOriginFromServiceUrl(
+  serviceUrl?: string,
+): string | undefined {
   if (!serviceUrl) return undefined;
   try {
     const parsed = new URL(serviceUrl);
@@ -367,7 +395,10 @@ export function getAppOrigin(): string {
 
   const cfg = getEffectiveConfig();
   const explicitAppUrl = normalizeBaseUrl(cfg.appUrl);
-  if (explicitAppUrl && (!isStrictProductionServer() || !isLoopbackUrl(explicitAppUrl))) {
+  if (
+    explicitAppUrl &&
+    (!isStrictProductionServer() || !isLoopbackUrl(explicitAppUrl))
+  ) {
     return explicitAppUrl;
   }
 
@@ -431,7 +462,8 @@ export function getRedirectUri(): string {
 
   if (explicit) {
     const rejectLoopback =
-      isBrowserOnPublicDomain() || (typeof window === "undefined" && isStrictProductionServer());
+      isBrowserOnPublicDomain() ||
+      (typeof window === "undefined" && isStrictProductionServer());
     if (!rejectLoopback || !isLoopbackUrl(explicit)) {
       return explicit;
     }
@@ -447,7 +479,8 @@ export function getPostLogoutRedirectUri(
   const explicit = normalizeValue(cfg.postLogoutRedirectUri);
 
   const rejectLoopback =
-    isBrowserOnPublicDomain() || (typeof window === "undefined" && isStrictProductionServer());
+    isBrowserOnPublicDomain() ||
+    (typeof window === "undefined" && isStrictProductionServer());
 
   const baseUri =
     explicit && (!rejectLoopback || !isLoopbackUrl(explicit))
@@ -484,7 +517,8 @@ export function getWebSocketBaseUrl(): string {
 
   if (configuredWs) {
     const rejectLoopback =
-      publicBrowser || (typeof window === "undefined" && isStrictProductionServer());
+      publicBrowser ||
+      (typeof window === "undefined" && isStrictProductionServer());
     if (!rejectLoopback || !isLoopbackUrl(configuredWs)) {
       const normalizedWs = toWebSocketProtocol(
         configuredWs,
@@ -541,10 +575,9 @@ export function buildWebSocketUrl(
  */
 export function buildTenantAlertStreamUrl(
   tenantId: string,
-  options?: { token?: string; cursor?: string },
+  options?: { lastSeq?: string },
 ): string {
   return buildWebSocketUrl(`/tenants/${encodeURIComponent(tenantId)}/stream`, {
-    token: options?.token,
-    cursor: options?.cursor,
+    last_seq: options?.lastSeq,
   });
 }

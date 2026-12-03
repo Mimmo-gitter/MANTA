@@ -124,6 +124,14 @@ async def ingest_github_push_in_session(
         await complete_webhook_event(db, event_id, tenant_id=tenant_id)
         return "noop:unlinked_repository"
 
+    # TASK-314-2: a push that adds/changes docs/adr/*.md triggers ADR extraction
+    from app.adr.extraction import enqueue_adr_extract_best_effort, push_touches_adr_files
+
+    if push_touches_adr_files(payload):
+        await enqueue_adr_extract_best_effort(
+            tenant_id=tenant_id, repository_id=repository_id, trigger="push"
+        )
+
     # Identify matching open PR on the same branch if available
     ref = str(payload.get("ref") or "").strip()
     branch_name = ref.replace("refs/heads/", "") if ref.startswith("refs/heads/") else ref

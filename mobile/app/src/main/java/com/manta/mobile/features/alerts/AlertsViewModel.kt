@@ -85,7 +85,7 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                             val alertItem = parseAlertItem(frame)
 
                             val currentList = _alerts.value.toMutableList()
-                            if (currentList.none { it.seq == seq || it.eventId == eventId }) {
+                            if (currentList.none { it.seq == seq || it.id == eventId }) {
                                 currentList.add(0, alertItem)
                                 _alerts.value = currentList
 
@@ -377,22 +377,15 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             ?: "production"
 
         return AlertItem(
+            id = frame.eventId ?: d.str("event_id", rawFallback) ?: frame.seq ?: "",
             seq = frame.seq ?: "",
-            eventId = frame.eventId ?: d.str("event_id", rawFallback) ?: frame.seq ?: "",
             eventType = eventType,
-            tenantId = frame.tenantId ?: d.str("tenant_id", rawFallback) ?: "",
-            projectId = resolvedProjectId ?: frame.projectId ?: "",
-            occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: "",
             title = finalTitle,
-            description = finalDesc,
-            serviceTag = serviceTag,
-            severity = severity,
-            badgeText = badgeText,
-            sourcePlatform = sourcePlatform,
-            timeAgo = d.str("time_ago", rawFallback) ?: "Just now",
-            authorHandle = authorHandle,
-            pingPongCycles = pingPong,
-            reviewerHandle = reviewerHandle
+            summary = finalDesc,
+            severity = severityStr ?: "INFO",
+            projectId = resolvedProjectId ?: frame.projectId,
+            tenantId = frame.tenantId ?: d.str("tenant_id", rawFallback) ?: "",
+            occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: ""
         )
     }
 
@@ -401,29 +394,16 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         lastSeq: String
     ) {
         val reconciledItems = activeRisks.map { risk ->
-            val severity = when (risk.severity.uppercase()) {
-                "CRITICAL", "HIGH", "SEV-1", "DANGER" -> ActionSeverity.Danger
-                "MEDIUM", "SEV-2", "ALERT" -> ActionSeverity.Alert
-                "LOW", "INFO" -> ActionSeverity.Info
-                else -> ActionSeverity.Alert
-            }
             AlertItem(
+                id = risk.id,
                 seq = lastSeq,
-                eventId = risk.id,
                 eventType = "risk.detected",
-                tenantId = "",
-                projectId = risk.subjectId,
-                occurredAt = risk.createdAt,
                 title = "Risk: ${risk.type}",
-                description = "Active ${risk.severity} risk on ${risk.subjectType}",
-                serviceTag = risk.subjectType.lowercase(),
-                severity = severity,
-                badgeText = "⚠ ${risk.type}",
-                sourcePlatform = "System",
-                timeAgo = "Active",
-                authorHandle = "@system",
-                pingPongCycles = 0,
-                reviewerHandle = "@lead"
+                summary = "Active ${risk.severity} risk on ${risk.subjectType}",
+                severity = risk.severity,
+                projectId = risk.subjectId,
+                tenantId = "",
+                occurredAt = risk.createdAt
             )
         }
         _alerts.value = reconciledItems
@@ -444,22 +424,3 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         private const val TAG = "AlertsViewModel"
     }
 }
-
-data class AlertItem(
-    val seq: String,
-    val eventId: String,
-    val eventType: String,
-    val tenantId: String,
-    val projectId: String,
-    val occurredAt: String,
-    val title: String,
-    val description: String,
-    val serviceTag: String,
-    val severity: ActionSeverity,
-    val badgeText: String,
-    val sourcePlatform: String,
-    val timeAgo: String,
-    val authorHandle: String,
-    val pingPongCycles: Int,
-    val reviewerHandle: String
-)

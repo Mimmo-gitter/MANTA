@@ -15,6 +15,8 @@ import {
   type DoraMetricsWindow,
 } from "@/hooks/use-project-dora-metrics";
 import { useDoraSignal, useNow } from "@/hooks/use-dora-dashboard";
+import { useDashboardState } from "@/hooks/use-dashboard-state";
+import { useDashboardStream } from "@/hooks/use-dashboard-stream";
 import {
   buildEmptyDashboard,
   classifyTelemetry,
@@ -81,6 +83,23 @@ export default function DeliveryAnalyticsPage() {
   const selectedProject =
     projects.find((p) => p.id === requestedProjectId) ?? projects[0] ?? null;
   const projectId = selectedProject?.id ?? null;
+
+  // Load the initial dashboard snapshot for the selected project.
+  const dashboardStateQuery = useDashboardState({
+    projectId,
+    enabled: isAuthenticated && canView,
+  });
+
+  // Subscribe to tenant events starting from the snapshot cursor.
+  useDashboardStream({
+    projectIds: projectId ? [projectId] : [],
+    enabled:
+      isAuthenticated &&
+      canView &&
+      Boolean(projectId) &&
+      dashboardStateQuery.isSuccess,
+    initialLastSeq: dashboardStateQuery.data?.last_seq,
+  });
 
   const queryClient = useQueryClient();
 
