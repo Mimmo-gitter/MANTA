@@ -1042,6 +1042,13 @@ async def process_webhook_event_arq(ctx: dict[str, Any], parsed_payload: dict[st
         return await process_webhook_job(parsed_payload)
 
 
+async def process_adr_extract_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_adr_extract_job (TASK-314-2)."""
+    from app.adr.extraction import process_adr_extract_job
+
+    return await process_adr_extract_job(parsed_payload)
+
+
 async def process_scip_index_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
     """ARQ-compatible task wrapper delegating to process_scip_index_job."""
     from app.refactoring.scip_service import process_scip_index_job
@@ -1107,6 +1114,7 @@ def get_default_redis_settings() -> RedisSettings:
 class WorkerSettings:
     functions: list[Any] = [
         process_webhook_event_arq,
+        process_adr_extract_arq,
         process_scip_index_arq,
         process_adr_reembed_arq,
         process_adr_generalize_arq,
@@ -1286,6 +1294,7 @@ __all__ = [
     "get_in_flight_key",
     "get_lease_key",
     "parse_lease_value",
+    "process_adr_extract_arq",
     "process_adr_generalize_arq",
     "process_adr_reembed_arq",
     "process_sandbox_verification_arq",
