@@ -6,6 +6,11 @@ import type {
   RepositoryItem,
 } from "../../src/types/project";
 import type { TenantSettingsResponse } from "../../src/types/tenant-settings";
+import type {
+  GithubSlackMappingItem,
+  SlackChannelItem,
+  SlackUserItem,
+} from "../../src/types/slack-mappings";
 
 export interface MockMemberRow {
   id: string;
@@ -1168,6 +1173,348 @@ export async function setupStatefulTenantSettingsApi(
     getGetCount: () => getCount,
     setReindexState: (next) => {
       state = { ...state, ...next };
+    },
+  };
+}
+
+export interface StatefulSlackMappingsOptions {
+  connected?: boolean;
+  workspaceName?: string;
+  initialChannelId?: string | null;
+  initialMappings?: GithubSlackMappingItem[];
+  channels?: SlackChannelItem[];
+  users?: SlackUserItem[];
+  channelsScopeWarning?: string | null;
+  usersScopeWarning?: string | null;
+  failTestAlertMessage?: string | null;
+  isAdmin?: boolean;
+}
+
+export const DEFAULT_MOCK_SLACK_CHANNELS: SlackChannelItem[] = [
+  {
+    id: "C07PAY91K2",
+    name: "alerts-payments",
+    is_private: false,
+    is_member: true,
+    num_members: 28,
+  },
+  {
+    id: "C07ENG42M9",
+    name: "eng-deployments",
+    is_private: false,
+    is_member: true,
+    num_members: 42,
+  },
+  {
+    id: "G01SEC88Z1",
+    name: "sec-incidents",
+    is_private: true,
+    is_member: true,
+    num_members: 9,
+  },
+  {
+    id: "C07OPS31A4",
+    name: "platform-ops",
+    is_private: false,
+    is_member: false,
+    num_members: 16,
+  },
+];
+
+export const DEFAULT_MOCK_SLACK_USERS: SlackUserItem[] = [
+  {
+    id: "U04K892QA",
+    username: "olenak",
+    real_name: "Olena Kovalenko",
+    display_name: "Olena Kovalenko",
+    email: "olena.kovalenko@acme.dev",
+  },
+  {
+    id: "U04M318LP",
+    username: "dmoroz",
+    real_name: "Dmytro Moroz",
+    display_name: "Dmytro Moroz",
+    email: "dmytro.moroz@acme.dev",
+  },
+  {
+    id: "U04S771BX",
+    username: "ishev",
+    real_name: "Ihor Shevchenko",
+    display_name: "Ihor Shevchenko",
+    email: "ihor.shevchenko@acme.dev",
+  },
+  {
+    id: "U04M992KX",
+    username: "mlysenko",
+    real_name: "Max Lysenko",
+    display_name: "Max Lysenko",
+    email: "max.lysenko@acme.dev",
+  },
+  {
+    id: "U04P112ZX",
+    username: "pzhuk",
+    real_name: "Pavlo Zhuk",
+    display_name: "Pavlo Zhuk",
+    email: "pavlo.zhuk@acme.dev",
+  },
+];
+
+export async function setupStatefulSlackMappingsApi(
+  page: Page,
+  projectId: string,
+  options: StatefulSlackMappingsOptions = {},
+) {
+  const connected = options.connected ?? true;
+  const isAdmin = options.isAdmin ?? true;
+  const workspaceName = options.workspaceName ?? "Acme Consulting";
+  let projectChannelId: string | null = options.initialChannelId ?? null;
+  let mappings: GithubSlackMappingItem[] = (options.initialMappings ?? []).map(
+    (item) => ({ ...item }),
+  );
+  let channelsList: SlackChannelItem[] = (
+    options.channels ?? DEFAULT_MOCK_SLACK_CHANNELS
+  ).map((ch) => ({ ...ch }));
+  const usersList: SlackUserItem[] = (
+    options.users ?? DEFAULT_MOCK_SLACK_USERS
+  ).map((user) => ({ ...user }));
+  let mappingCounter = mappings.length + 1;
+  let slackApiRequestCount = 0;
+
+  // Override /api/v1/integrations so connected vs not-connected states reflect options.connected
+  await page.route(
+    (url) => url.pathname === "/api/v1/integrations",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method === "GET") {
+        const list: MockIntegrationRow[] = [
+          {
+            id: "int-gh-1",
+            provider: "github",
+            external_account_id: "acme-consulting",
+            webhook_url: "https://api.manta.local/api/v1/webhooks/github",
+            webhook_secret_masked: "****1234",
+            is_active: true,
+            created_at: "2026-10-01T10:00:00Z",
+          },
+          ...(connected
+            ? [
+                {
+                  id: "int-slack-1",
+                  provider: "slack",
+                  external_account_id: workspaceName,
+                  webhook_url: "https://api.manta.local/api/v1/webhooks/slack",
+                  webhook_secret_masked: "****9999",
+                  is_active: true,
+                  created_at: "2026-10-02T10:00:00Z",
+                },
+              ]
+            : []),
+        ];
+        await fulfillCorsJson(route, 200, list);
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  await page.route(
+    (url) => url.pathname.startsWith("/api/v1/slack/"),
+    async (route) => {
+      const request = route.request();
+      const method = request.method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+
+      slackApiRequestCount += 1;
+      if (!isAdmin) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: requires MANAGE_WEBHOOK_INTEGRATIONS permission",
+        });
+        return;
+      }
+
+      const url = new URL(request.url());
+      const path = url.pathname;
+
+      if (path === "/api/v1/slack/channels" && method === "GET") {
+        await fulfillCorsJson(route, 200, {
+          connected,
+          channels: connected && !options.channelsScopeWarning ? channelsList : [],
+          scope_warning: options.channelsScopeWarning ?? null,
+        });
+        return;
+      }
+
+      if (path === "/api/v1/slack/users" && method === "GET") {
+        await fulfillCorsJson(route, 200, {
+          connected,
+          users: connected && !options.usersScopeWarning ? usersList : [],
+          scope_warning: options.usersScopeWarning ?? null,
+        });
+        return;
+      }
+
+      if (path === `/api/v1/slack/projects/${projectId}/channel`) {
+        if (method === "GET") {
+          await fulfillCorsJson(route, 200, {
+            project_id: projectId,
+            slack_channel_id: projectChannelId,
+          });
+          return;
+        }
+        if (method === "PUT") {
+          const body = (request.postDataJSON() ?? {}) as {
+            slack_channel_id?: string | null;
+          };
+          const nextChannel = body.slack_channel_id
+            ? String(body.slack_channel_id).trim().toUpperCase()
+            : null;
+          projectChannelId = nextChannel;
+          await fulfillCorsJson(route, 200, {
+            project_id: projectId,
+            slack_channel_id: projectChannelId,
+          });
+          return;
+        }
+      }
+
+      if (
+        path === `/api/v1/slack/projects/${projectId}/test-alert` &&
+        method === "POST"
+      ) {
+        if (!connected) {
+          await fulfillCorsJson(route, 400, {
+            detail: "Slack workspace integration is not connected.",
+          });
+          return;
+        }
+        if (options.failTestAlertMessage) {
+          await fulfillCorsJson(route, 502, {
+            detail: options.failTestAlertMessage,
+          });
+          return;
+        }
+        const body = (request.postDataJSON() ?? {}) as {
+          slack_channel_id?: string | null;
+        };
+        const targetChannel =
+          (body.slack_channel_id
+            ? String(body.slack_channel_id).trim().toUpperCase()
+            : null) || projectChannelId;
+        if (!targetChannel) {
+          await fulfillCorsJson(route, 400, {
+            detail: "No Slack alert channel is configured for this project.",
+          });
+          return;
+        }
+        await fulfillCorsJson(route, 200, {
+          ok: true,
+          project_id: projectId,
+          slack_channel_id: targetChannel,
+          message_ts: "1733300000.123456",
+          latency_ms: 210,
+        });
+        return;
+      }
+
+      if (path === "/api/v1/slack/mappings") {
+        if (method === "GET") {
+          await fulfillCorsJson(route, 200, mappings);
+          return;
+        }
+        if (method === "POST") {
+          const body = (request.postDataJSON() ?? {}) as {
+            github_login?: string;
+            slack_user_id?: string;
+          };
+          const gh = String(body.github_login ?? "")
+            .trim()
+            .replace(/^@+/, "")
+            .toLowerCase();
+          const sl = String(body.slack_user_id ?? "").trim().toUpperCase();
+          if (mappings.some((item) => item.github_login === gh)) {
+            await fulfillCorsJson(route, 409, {
+              detail: `GitHub user '${gh}' already has a Slack mapping.`,
+            });
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const created: GithubSlackMappingItem = {
+            id: `00000000-0000-4000-8000-0000000001${String(mappingCounter++).padStart(2, "0")}`,
+            github_login: gh,
+            slack_user_id: sl,
+            created_at: nowIso,
+            updated_at: nowIso,
+          };
+          mappings = [...mappings, created];
+          await fulfillCorsJson(route, 201, created);
+          return;
+        }
+      }
+
+      const mappingMatch = path.match(/^\/api\/v1\/slack\/mappings\/([^/]+)$/);
+      if (mappingMatch) {
+        const mappingId = decodeURIComponent(mappingMatch[1]);
+        const idx = mappings.findIndex((item) => item.id === mappingId);
+        if (idx === -1) {
+          await fulfillCorsJson(route, 404, {
+            detail: "GitHub-to-Slack mapping not found.",
+          });
+          return;
+        }
+        if (method === "PUT") {
+          const body = (request.postDataJSON() ?? {}) as {
+            github_login?: string;
+            slack_user_id?: string;
+          };
+          const gh = String(body.github_login ?? "")
+            .trim()
+            .replace(/^@+/, "")
+            .toLowerCase();
+          const sl = String(body.slack_user_id ?? "").trim().toUpperCase();
+          if (
+            mappings.some(
+              (item) => item.id !== mappingId && item.github_login === gh,
+            )
+          ) {
+            await fulfillCorsJson(route, 409, {
+              detail: `GitHub user '${gh}' already has a Slack mapping.`,
+            });
+            return;
+          }
+          const updated: GithubSlackMappingItem = {
+            ...mappings[idx],
+            github_login: gh,
+            slack_user_id: sl,
+            updated_at: new Date().toISOString(),
+          };
+          mappings = mappings.map((item, i) => (i === idx ? updated : item));
+          await fulfillCorsJson(route, 200, updated);
+          return;
+        }
+        if (method === "DELETE") {
+          mappings = mappings.filter((item) => item.id !== mappingId);
+          await fulfillCorsJson(route, 204);
+          return;
+        }
+      }
+
+      await route.fallback();
+    },
+  );
+
+  return {
+    getChannelId: () => projectChannelId,
+    getMappings: () => mappings,
+    getSlackApiRequestCount: () => slackApiRequestCount,
+    setChannels: (next: SlackChannelItem[]) => {
+      channelsList = next;
     },
   };
 }
