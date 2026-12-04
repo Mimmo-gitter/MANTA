@@ -951,6 +951,12 @@ export function makeMockTenantSettings(
     max_projects: 25,
     ai_processing_mode: mode,
     retention_days: 90,
+    adr_deny_list: {
+      version: 1,
+      auto_include_tenant_identity: true,
+      terms: [],
+      entries: [],
+    },
     active_embedding_dimensions: isLocal ? 384 : 1536,
     active_embedding_model: isLocal
       ? "bge-small-en-v1.5"
@@ -1071,6 +1077,7 @@ export async function setupStatefulTenantSettingsApi(
           "industry",
           "ai_processing_mode",
           "retention_days",
+          "adr_deny_list",
         ]);
         for (const key of Object.keys(body)) {
           if (!allowedKeys.has(key)) {
@@ -1079,6 +1086,103 @@ export async function setupStatefulTenantSettingsApi(
             });
             return;
           }
+        }
+
+        if ("adr_deny_list" in body && body.adr_deny_list === null) {
+          await fulfillCorsJson(route, 422, {
+            detail: "Field 'adr_deny_list' cannot be null",
+          });
+          return;
+        }
+
+        let nextDenyList = state.adr_deny_list;
+        if ("adr_deny_list" in body && body.adr_deny_list !== undefined) {
+          if (
+            typeof body.adr_deny_list !== "object" ||
+            Array.isArray(body.adr_deny_list)
+          ) {
+            await fulfillCorsJson(route, 422, {
+              detail: "adr_deny_list must be a configuration object",
+            });
+            return;
+          }
+          const rawDeny = body.adr_deny_list as Record<string, unknown>;
+          const rawTerms = Array.isArray(rawDeny.terms) ? rawDeny.terms : [];
+          const seenTerms = new Set<string>();
+          const normalizedTerms: string[] = [];
+          for (const rawTerm of rawTerms) {
+            const cleaned = String(rawTerm ?? "").trim();
+            if (cleaned.length < 2 || cleaned.length > 256) {
+              await fulfillCorsJson(route, 422, {
+                detail:
+                  "Each deny-list term must be between 2 and 256 characters",
+              });
+              return;
+            }
+            const key = cleaned.toLowerCase();
+            if (!seenTerms.has(key)) {
+              seenTerms.add(key);
+              normalizedTerms.push(cleaned);
+            }
+          }
+
+          const rawEntries = Array.isArray(rawDeny.entries)
+            ? rawDeny.entries
+            : [];
+          const normalizedEntries: Array<{
+            pattern: string;
+            match_mode: "literal" | "regex";
+            redaction_class: "EMAIL" | "IP_ADDRESS" | "API_TOKEN" | "COMPANY_NAME";
+            case_sensitive: boolean;
+          }> = [];
+          for (const item of rawEntries) {
+            if (!item || typeof item !== "object") continue;
+            const entryObj = item as Record<string, unknown>;
+            const pattern = String(entryObj.pattern ?? "").trim();
+            const match_mode =
+              entryObj.match_mode === "regex" ? "regex" : "literal";
+            const redaction_class =
+              entryObj.redaction_class === "EMAIL" ||
+              entryObj.redaction_class === "IP_ADDRESS" ||
+              entryObj.redaction_class === "API_TOKEN"
+                ? entryObj.redaction_class
+                : "COMPANY_NAME";
+            const case_sensitive = Boolean(entryObj.case_sensitive);
+            if (pattern.length < 2 || pattern.length > 256) {
+              await fulfillCorsJson(route, 422, {
+                detail:
+                  "Deny-list pattern must be between 2 and 256 non-whitespace characters",
+              });
+              return;
+            }
+            if (
+              match_mode === "regex" &&
+              /\([^)]*(?:\+|\*|\{\d+,?\d*\})[^)]*\)(?:\+|\*|\{\d+,?\d*\})/.test(
+                pattern,
+              )
+            ) {
+              await fulfillCorsJson(route, 422, {
+                detail: "Unsafe nested quantifier detected in deny-list regex pattern",
+              });
+              return;
+            }
+            normalizedEntries.push({
+              pattern,
+              match_mode,
+              redaction_class,
+              case_sensitive,
+            });
+          }
+
+          nextDenyList = {
+            version: 1,
+            auto_include_tenant_identity:
+              typeof rawDeny.auto_include_tenant_identity === "boolean"
+                ? rawDeny.auto_include_tenant_identity
+                : true,
+            terms: normalizedTerms,
+            entries: normalizedEntries,
+          };
         }
 
         if (
@@ -1133,6 +1237,7 @@ export async function setupStatefulTenantSettingsApi(
             typeof body.retention_days === "number"
               ? body.retention_days
               : state.retention_days,
+          adr_deny_list: nextDenyList,
           ai_processing_mode: nextMode,
           active_embedding_dimensions: nextMode === "local_only" ? 384 : 1536,
           active_embedding_model:

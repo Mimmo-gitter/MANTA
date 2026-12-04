@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { AdrDenyListPanel } from "@/components/workspace-settings/adr-deny-list-panel";
 import { ReindexStatusBanner } from "@/components/workspace-settings/reindex-status-banner";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
@@ -26,9 +27,11 @@ import { isApiHttpError } from "@/lib/api-client";
 import { getPrimaryRoleLabel } from "@/lib/permissions";
 import { formatRelativeTime } from "@/lib/projects-api";
 import {
+  DEFAULT_TENANT_ADR_DENY_LIST,
   TENANT_RETENTION_MAX_DAYS,
   TENANT_RETENTION_MIN_DAYS,
   TENANT_RETENTION_PRESETS,
+  areDenyListsEqual,
   buildTenantSettingsPatch,
   createDraftFromSettings,
   formatRetentionDuration,
@@ -36,6 +39,8 @@ import {
   getEditableSettingsSignature,
   hasTenantSettingsChanges,
   isReindexActive,
+  normalizeAllowedDomain,
+  normalizeTenantDenyList,
   parseRetentionDaysInput,
   validateTenantSettingsDraft,
 } from "@/lib/tenant-settings-api";
@@ -64,6 +69,7 @@ const EMPTY_DRAFT: TenantSettingsDraft = {
   industry: "",
   ai_processing_mode: "cloud_zdr",
   retention_days_input: "90",
+  adr_deny_list: DEFAULT_TENANT_ADR_DENY_LIST,
 };
 
 const RETENTION_SCALE_TICKS = ["7d", "90d", "180d", "1y", "10y"] as const;
@@ -117,8 +123,8 @@ function WorkspaceSettingsHeader({
           Workspace Settings
         </h1>
         <p className="mt-[3px] text-[11.5px] leading-[15px] text-[#7c839b]">
-          Configure AI compliance processing, live ADR vector indexing, and
-          tenant retention policies.
+          Configure AI compliance processing, live ADR vector indexing, ADR
+          scrubbing deny-lists, and tenant retention policies.
         </p>
       </div>
       {action}
@@ -409,6 +415,9 @@ export function WorkspaceSettingsView() {
     }
 
     const switchingMode = patch.ai_processing_mode !== undefined;
+    const updatedDenyList = patch.adr_deny_list !== undefined;
+    const onlyDenyListChanged =
+      updatedDenyList && Object.keys(patch).length === 1;
 
     try {
       const updated = await updateMutation.mutateAsync(patch);
@@ -431,9 +440,20 @@ export function WorkspaceSettingsView() {
         setToastPaused(false);
         setLiveAnnouncement(message);
         announceWithAriaNotify(`AI compliance mode updated. ${message}`);
-      } else {
+      } else if (onlyDenyListChanged) {
         const message =
-          "Workspace retention and profile settings have been saved and recorded in the audit log.";
+          "Tenant ADR scrubbing rules and custom deny-list have been persisted and recorded in the audit log.";
+        setToast({
+          title: "ADR deny-list saved",
+          description: message,
+        });
+        setToastPaused(false);
+        setLiveAnnouncement(message);
+        announceWithAriaNotify(`ADR deny-list saved. ${message}`);
+      } else {
+        const message = updatedDenyList
+          ? "Workspace retention, profile, and ADR deny-list settings have been saved and recorded in the audit log."
+          : "Workspace retention and profile settings have been saved and recorded in the audit log.";
         setToast({
           title: "Workspace settings saved",
           description: message,
@@ -567,6 +587,20 @@ export function WorkspaceSettingsView() {
   const reindexFailed =
     settings?.reindex_status.trim().toLowerCase() === "failed";
 
+  const denyListChanged =
+    settings !== undefined &&
+    !areDenyListsEqual(draft.adr_deny_list, settings.adr_deny_list);
+  const onlyDenyListDirty =
+    Boolean(settings) &&
+    denyListChanged &&
+    draft.ai_processing_mode === settings?.ai_processing_mode &&
+    draft.name.trim() === settings?.name &&
+    normalizeAllowedDomain(draft.allowed_domain) ===
+      normalizeAllowedDomain(settings?.allowed_domain) &&
+    (draft.industry.trim() || null) === (settings?.industry?.trim() || null) &&
+    draft.retention_days_input.trim() ===
+      String(settings?.retention_days ?? "");
+
   const footerStatus = (() => {
     if (updateMutation.isPending) {
       return {
@@ -611,7 +645,9 @@ export function WorkspaceSettingsView() {
       return {
         dotClass: "bg-[#f59e0b]",
         textClass: "text-[#fbbf24]",
-        label: "Unsaved workspace setting changes",
+        label: onlyDenyListDirty
+          ? "Unsaved ADR deny-list changes"
+          : "Unsaved workspace setting changes",
       };
     }
     if (reindexCurrentlyActive && settings) {
@@ -1200,21 +1236,27 @@ export function WorkspaceSettingsView() {
                       </span>
                     </div>
 
-                    {retentionHasError && (
-                      <div className="flex items-center gap-[5px]">
-                        <AlertTriangle
-                          className="size-[11px] shrink-0 text-[#f87171]"
-                          aria-hidden="true"
-                        />
-                        <p
-                          id={retentionErrorId}
-                          data-testid="retention-days-error"
-                          className="text-[10.5px] font-medium leading-[13px] text-[#fca5a5]"
-                        >
-                          {allValidationErrors.retention_days}
-                        </p>
-                      </div>
-                    )}
+                    <div className="flex min-h-[14px] items-center gap-[5px]">
+                      {retentionHasError ? (
+                        <>
+                          <AlertTriangle
+                            className="size-[11px] shrink-0 text-[#f87171]"
+                            aria-hidden="true"
+                          />
+                          <p
+                            id={retentionErrorId}
+                            data-testid="retention-days-error"
+                            className="text-[10.5px] font-medium leading-[13px] text-[#fca5a5]"
+                          >
+                            {allValidationErrors.retention_days}
+                          </p>
+                        </>
+                      ) : (
+                        <span className="text-[10.5px] leading-[13px] text-[#64748b]">
+                          Whole integer days (default 90 days)
+                        </span>
+                      )}
+                    </div>
 
                     {/* Visual Retention Scale + Ticks */}
                     <div className="space-y-[4px]">
@@ -1518,6 +1560,21 @@ export function WorkspaceSettingsView() {
                   </section>
                 </div>
               </div>
+
+              {/* ADR Scrubbing & Custom Deny-List Panel */}
+              <AdrDenyListPanel
+                value={draft.adr_deny_list}
+                baseline={normalizeTenantDenyList(settings.adr_deny_list)}
+                tenantName={draft.name}
+                tenantSlug={settings.slug}
+                allowedDomain={normalizeAllowedDomain(draft.allowed_domain)}
+                disabled={!canManageSettings || updateMutation.isPending}
+                onChange={(nextDenyList) => {
+                  setDraft((prev) => ({ ...prev, adr_deny_list: nextDenyList }));
+                  setSubmitError(null);
+                }}
+                onAnnounce={(message) => setLiveAnnouncement(message)}
+              />
 
               {/* Non-WAN Server Error Banner (fallback above footer) */}
               {submitError && !isWanPolicyError && (
