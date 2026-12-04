@@ -232,3 +232,42 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+.manta-disclosure > summary {
+  list-style: none;
+}
+
+.manta-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.manta-disclosure .manta-disclosure-chevron {
+  transition: rotate 0.18s ease;
+}
+
+.manta-disclosure[open] .manta-disclosure-chevron {
+  rotate: 90deg;
+}
+
+.manta-disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.manta-disclosure:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .manta-disclosure::details-content {
+    transition: block-size 0.24s ease-in-out, content-visibility 0.24s ease-in-out, display 0.24s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manta-disclosure .manta-disclosure-chevron {
+    transition: none;
+  }
+}
