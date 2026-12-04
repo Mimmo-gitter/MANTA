@@ -7,6 +7,10 @@ import type {
 } from "../../src/types/project";
 import type { TenantSettingsResponse } from "../../src/types/tenant-settings";
 import type {
+  ADRSearchResponse,
+  ADRSearchResultItem,
+} from "../../src/types/adr-search";
+import type {
   GithubSlackMappingItem,
   SlackChannelItem,
   SlackUserItem,
@@ -342,6 +346,35 @@ export async function mockAuthenticatedSession(
             name: activeTenantName,
           }),
         );
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/search/adrs",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method === "GET") {
+        const emptyResponse: ADRSearchResponse = {
+          query: new URL(route.request().url()).searchParams.get("q") ?? "",
+          items: [],
+          total: 0,
+          rebuilding: false,
+          reindex_status: "idle",
+          reindexed_count: 0,
+          reindex_total_count: 0,
+          ai_processing_mode: "local_only",
+          active_embedding_dimensions: 384,
+          active_embedding_model: "bge-small-en-v1.5",
+          available_patterns: [],
+        };
+        await fulfillCorsJson(route, 200, emptyResponse);
         return;
       }
       await route.fallback();
@@ -1620,6 +1653,163 @@ export async function setupStatefulSlackMappingsApi(
     getSlackApiRequestCount: () => slackApiRequestCount,
     setChannels: (next: SlackChannelItem[]) => {
       channelsList = next;
+    },
+  };
+}
+
+export interface StatefulAdrSearchOptions {
+  items: ADRSearchResultItem[];
+  aiProcessingMode?: string;
+  activeEmbeddingDimensions?: number;
+  activeEmbeddingModel?: string;
+  reindexProgression?: Array<{
+    rebuilding: boolean;
+    reindex_status: string;
+    reindexed_count: number;
+    reindex_total_count: number;
+  }>;
+  failWith503?: boolean;
+}
+
+export async function setupStatefulAdrSearchApi(
+  page: Page,
+  options: StatefulAdrSearchOptions,
+) {
+  let fail503 = Boolean(options.failWith503);
+  let pollIndex = 0;
+  const progression = options.reindexProgression ?? [];
+  const recordedRequests: Array<{
+    q: string;
+    pattern: string;
+    visibility: string;
+    projectId: string;
+    minSimilarity: number;
+  }> = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/search/adrs",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const q = (url.searchParams.get("q") ?? url.searchParams.get("query") ?? "").trim();
+      const pattern = (url.searchParams.get("architecture_pattern") ?? "").trim();
+      const visibility = (url.searchParams.get("visibility") ?? "").trim().toUpperCase();
+      const projectId = (url.searchParams.get("project_id") ?? "").trim();
+      const minSimilarity = Number(url.searchParams.get("min_similarity") ?? "0") || 0;
+      const limit = Number(url.searchParams.get("limit") ?? "10") || 10;
+
+      recordedRequests.push({
+        q,
+        pattern,
+        visibility,
+        projectId,
+        minSimilarity,
+      });
+
+      if (fail503 && q.length > 0) {
+        await fulfillCorsJson(route, 503, {
+          detail: `AI embedding service unavailable for mode '${options.aiProcessingMode ?? "local_only"}': Connection refused`,
+        });
+        return;
+      }
+
+      const availablePatterns = Array.from(
+        new Set(
+          options.items
+            .filter((item) => item.status === "approved" && item.sanitization_verified)
+            .map((item) => item.architecture_pattern)
+            .filter((p): p is string => Boolean(p)),
+        ),
+      ).sort();
+
+      const filtered = options.items
+        .filter((item) => {
+          if (item.status !== "approved" || !item.sanitization_verified) {
+            return false;
+          }
+          if (pattern && item.architecture_pattern !== pattern) {
+            return false;
+          }
+          if (visibility && item.visibility.toUpperCase() !== visibility) {
+            return false;
+          }
+          if (projectId && item.project_id !== projectId) {
+            return false;
+          }
+          if (q.length > 0) {
+            const sim = item.similarity ?? 0;
+            const hay = `${item.title} ${item.decision_summary ?? ""} ${item.architecture_pattern ?? ""}`.toLowerCase();
+            const qTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+            const hasTokenOverlap = qTokens.some((token) => hay.includes(token));
+            const effectiveSimilarity = hasTokenOverlap ? sim : Math.min(sim, 0.18);
+            return effectiveSimilarity >= minSimilarity;
+          }
+          return true;
+        })
+        .map((item) => {
+          if (q.length === 0) {
+            return { ...item, similarity: null };
+          }
+          const hay = `${item.title} ${item.decision_summary ?? ""} ${item.architecture_pattern ?? ""}`.toLowerCase();
+          const qTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+          const hasTokenOverlap = qTokens.some((token) => hay.includes(token));
+          const computedSim = hasTokenOverlap
+            ? (item.similarity ?? 0.85)
+            : Math.min(item.similarity ?? 0.18, 0.18);
+          return { ...item, similarity: computedSim };
+        })
+        .sort((a, b) => {
+          if (q.length > 0) {
+            return (b.similarity ?? 0) - (a.similarity ?? 0);
+          }
+          return (
+            new Date(b.approved_at ?? b.created_at).getTime() -
+            new Date(a.approved_at ?? a.created_at).getTime()
+          );
+        })
+        .slice(0, limit);
+
+      const rebuildStage =
+        progression.length > 0
+          ? progression[Math.min(pollIndex++, progression.length - 1)]
+          : {
+              rebuilding: false,
+              reindex_status: "idle",
+              reindexed_count: 0,
+              reindex_total_count: 0,
+            };
+
+      const payload: ADRSearchResponse = {
+        query: q,
+        items: filtered,
+        total: filtered.length,
+        rebuilding: rebuildStage.rebuilding,
+        reindex_status: rebuildStage.reindex_status,
+        reindexed_count: rebuildStage.reindexed_count,
+        reindex_total_count: rebuildStage.reindex_total_count,
+        ai_processing_mode: options.aiProcessingMode ?? "local_only",
+        active_embedding_dimensions: options.activeEmbeddingDimensions ?? 384,
+        active_embedding_model: options.activeEmbeddingModel ?? "bge-small-en-v1.5",
+        available_patterns: availablePatterns,
+      };
+
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  return {
+    getRequests: () => recordedRequests,
+    setFail503: (next: boolean) => {
+      fail503 = next;
     },
   };
 }
