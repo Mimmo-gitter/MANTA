@@ -161,6 +161,10 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
           ).toBeVisible();
         } else if (dest.id === "semantic-search") {
           await expect(page.getByTestId("semantic-search-view")).toBeVisible();
+        } else if (dest.id === "refactoring-verification") {
+          await expect(
+            page.getByTestId("refactoring-verification-view"),
+          ).toBeVisible();
         } else if (
           dest.id !== "delivery-analytics" &&
           dest.id !== "sprint-wip" &&

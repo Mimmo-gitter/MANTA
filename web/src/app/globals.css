@@ -271,3 +271,61 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+.manta-scip-table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.manta-scip-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.manta-scip-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: #070a12;
+}
+
+@container (width < 720px) {
+  .manta-scip-table,
+  .manta-scip-table thead,
+  .manta-scip-table tbody,
+  .manta-scip-table tr,
+  .manta-scip-table th,
+  .manta-scip-table td {
+    display: block;
+  }
+
+  .manta-scip-table thead {
+    display: none;
+  }
+
+  .manta-scip-table tbody tr {
+    margin-block-end: 0.75rem;
+    border-bottom: 1px solid #1e2636;
+    padding: 0.75rem;
+  }
+
+  .manta-scip-table tbody th,
+  .manta-scip-table tbody td {
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .manta-scip-table tbody td[data-label]::before {
+    content: attr(data-label) ": ";
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+}

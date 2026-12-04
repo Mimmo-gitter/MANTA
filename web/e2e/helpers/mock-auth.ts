@@ -11,6 +11,12 @@ import type {
   ADRSearchResultItem,
 } from "../../src/types/adr-search";
 import type {
+  ScipIndexStatusListResponse,
+  ScipRepositoryStatusItem,
+  TriggerScipIndexRequest,
+  TriggerScipIndexResponse,
+} from "../../src/types/scip-index";
+import type {
   GithubSlackMappingItem,
   SlackChannelItem,
   SlackUserItem,
@@ -375,6 +381,37 @@ export async function mockAuthenticatedSession(
           available_patterns: [],
         };
         await fulfillCorsJson(route, 200, emptyResponse);
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  const canViewScip = roles.some((r) =>
+    ["DEVELOPER", "SOLUTION_ARCHITECT", "TENANT_ADMIN"].includes(
+      r.trim().toUpperCase(),
+    ),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/v1/refactoring/scip-indexes",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canViewScip) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing VIEW_TECH_DEBT_AND_SCIP_GRAPH",
+        });
+        return;
+      }
+      if (method === "GET") {
+        const emptyList: ScipIndexStatusListResponse = {
+          repositories: [],
+          total: 0,
+        };
+        await fulfillCorsJson(route, 200, emptyList);
         return;
       }
       await route.fallback();
@@ -1811,5 +1848,143 @@ export async function setupStatefulAdrSearchApi(
     setFail503: (next: boolean) => {
       fail503 = next;
     },
+  };
+}
+
+export interface StatefulScipIndexOptions {
+  repositories: ScipRepositoryStatusItem[];
+  canView?: boolean;
+  canTrigger?: boolean;
+  completeAfterPolls?: number;
+}
+
+export async function setupStatefulScipIndexApi(
+  page: Page,
+  options: StatefulScipIndexOptions,
+) {
+  const repos = options.repositories.map((item) => ({ ...item }));
+  const canView = options.canView ?? true;
+  const canTrigger = options.canTrigger ?? true;
+  const completeAfterPolls = options.completeAfterPolls ?? 1;
+  let jobCounter = 1;
+  const triggeredPayloads: Array<{
+    repositoryId: string;
+    payload: TriggerScipIndexRequest;
+  }> = [];
+  const pendingCompletions = new Map<
+    string,
+    { commitSha: string; remainingPolls: number }
+  >();
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/refactoring/scip-indexes",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_TECH_DEBT_AND_SCIP_GRAPH",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      for (const [repoId, pending] of pendingCompletions.entries()) {
+        if (pending.remainingPolls <= 0) {
+          const target = repos.find((r) => r.repository_id === repoId);
+          if (target) {
+            target.commit_sha = pending.commitSha;
+            target.latest_commit_sha = pending.commitSha;
+            target.freshness = "FRESH";
+            target.symbols_count = Math.max(target.symbols_count, 18240);
+            target.indexer_version = target.indexer_version ?? "scip-ts 0.3.14";
+            target.indexed_at = new Date().toISOString();
+            target.graph_loaded_in_ram = true;
+            target.scip_protobuf_storage_uri = `s3://manta-scip/tenants/alpha/${pending.commitSha.slice(0, 7)}.scip`;
+          }
+          pendingCompletions.delete(repoId);
+        } else {
+          pending.remainingPolls -= 1;
+        }
+      }
+
+      const url = new URL(route.request().url());
+      const projectId = (url.searchParams.get("project_id") ?? "").trim();
+      const filtered = projectId
+        ? repos.filter((r) => r.project_id === projectId)
+        : repos;
+
+      const payload: ScipIndexStatusListResponse = {
+        repositories: filtered,
+        total: filtered.length,
+      };
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/api\/v1\/refactoring\/repositories\/[^/]+\/scip-index$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canTrigger) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission TRIGGER_REFACTOR_ANALYSIS",
+        });
+        return;
+      }
+      if (method !== "POST") {
+        await route.fallback();
+        return;
+      }
+
+      const match = new URL(route.request().url()).pathname.match(
+        /^\/api\/v1\/refactoring\/repositories\/([^/]+)\/scip-index$/,
+      );
+      const repoId = match ? decodeURIComponent(match[1]) : "";
+      const target = repos.find((r) => r.repository_id === repoId);
+      if (!target) {
+        await fulfillCorsJson(route, 404, {
+          detail: `Repository ${repoId} not found`,
+        });
+        return;
+      }
+
+      const body = (route.request().postDataJSON() ?? {}) as TriggerScipIndexRequest;
+      const priority = body.priority === "high" ? "high" : "default";
+      const resolvedSha =
+        body.commit_sha?.trim() ||
+        target.latest_commit_sha ||
+        "0000000000000000000000000000000000000000";
+
+      triggeredPayloads.push({ repositoryId: repoId, payload: body });
+      pendingCompletions.set(repoId, {
+        commitSha: resolvedSha,
+        remainingPolls: completeAfterPolls,
+      });
+
+      const response: TriggerScipIndexResponse = {
+        job_id: `scip-94a2c81${jobCounter++}`,
+        repository_id: repoId,
+        commit_sha: resolvedSha,
+        priority,
+        queue: priority === "high" ? "arq:queue:high" : "arq:queue:default",
+        status: "queued",
+      };
+      await fulfillCorsJson(route, 202, response);
+    },
+  );
+
+  return {
+    getTriggeredPayloads: () => triggeredPayloads,
   };
 }
