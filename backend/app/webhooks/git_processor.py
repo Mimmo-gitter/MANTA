@@ -39,7 +39,7 @@ from app.blockers.service import (
     resolve_active_blocker_risks,
 )
 from app.contributors.service import resolve_or_create_contributor_pseudonym
-from app.db.models.models import Commit, PullRequest
+from app.db.models.models import Commit, PullRequest, Repository
 from app.deployments.service import resolve_github_project
 from app.webhooks.sweeper import complete_webhook_event
 
@@ -124,13 +124,33 @@ async def ingest_github_push_in_session(
         await complete_webhook_event(db, event_id, tenant_id=tenant_id)
         return "noop:unlinked_repository"
 
-    # TASK-314-2: a push that adds/changes docs/adr/*.md triggers ADR extraction
-    from app.adr.extraction import enqueue_adr_extract_best_effort, push_touches_adr_files
+    # TASK-314-2: a push on default branch that adds/changes docs/adr/*.md triggers ADR extraction
+    from app.adr.extraction import (
+        enqueue_adr_extract_best_effort,
+        extract_push_metadata,
+        push_touches_adr_files,
+    )
 
     if push_touches_adr_files(payload):
-        await enqueue_adr_extract_best_effort(
-            tenant_id=tenant_id, repository_id=repository_id, trigger="push"
-        )
+        push_branch, push_commit_sha = extract_push_metadata(payload)
+        repo_default_branch = (
+            await db.execute(
+                select(Repository.default_branch).where(
+                    Repository.id == repository_id,
+                    Repository.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if push_branch is None or repo_default_branch is None or push_branch == repo_default_branch:
+            await enqueue_adr_extract_best_effort(
+                tenant_id=tenant_id,
+                repository_id=repository_id,
+                trigger="push",
+                commit_sha=push_commit_sha,
+                branch=push_branch or repo_default_branch,
+                integration_id=integration_id,
+                enqueue_generalize=True,
+            )
 
     # Identify matching open PR on the same branch if available
     ref = str(payload.get("ref") or "").strip()
