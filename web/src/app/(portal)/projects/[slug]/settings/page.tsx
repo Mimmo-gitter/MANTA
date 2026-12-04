@@ -20,13 +20,20 @@ import { ArchiveProjectModal } from "@/components/projects/archive-project-modal
 import { LinkedRepositoriesTab } from "@/components/projects/linked-repositories-tab";
 import { DeploymentSignalTab } from "@/components/projects/deployment-signal-tab";
 import { HealthSourcesTab } from "@/components/projects/health-sources-tab";
+import { SlackAlertsTab } from "@/components/projects/slack-alerts-tab";
 
-type SettingsTabId = "repositories" | "deployment-signal" | "health-sources" | "general";
+type SettingsTabId =
+  | "repositories"
+  | "deployment-signal"
+  | "health-sources"
+  | "slack-alerts"
+  | "general";
 
 const TAB_LABELS: Record<SettingsTabId, string> = {
   repositories: "Linked Repositories",
   "deployment-signal": "Deployment Signal",
   "health-sources": "Health Sources",
+  "slack-alerts": "Slack Alerts",
   general: "General Settings",
 };
 
@@ -37,6 +44,8 @@ const TAB_SUBTITLES: Record<SettingsTabId, string> = {
     "Configure which authoritative signal defines production deployments for DORA calculation.",
   "health-sources":
     "Configure project health webhooks, HMAC verification & failure recovery tracking.",
+  "slack-alerts":
+    "Configure Slack alert channel routing and map GitHub contributors to Slack members.",
   general:
     "Edit project metadata, SLA thresholds, and workspace lifecycle.",
 };
@@ -46,6 +55,7 @@ function parseSettingsTab(rawTab: string | null): SettingsTabId {
     rawTab === "repositories" ||
     rawTab === "deployment-signal" ||
     rawTab === "health-sources" ||
+    rawTab === "slack-alerts" ||
     rawTab === "general"
   ) {
     return rawTab;
@@ -344,6 +354,7 @@ function ProjectSettingsContent() {
             },
             { id: "deployment-signal", label: "Deployment Signal" },
             { id: "health-sources", label: "Health Sources" },
+            { id: "slack-alerts", label: "Slack Alerts" },
             { id: "general", label: "General Settings" },
           ] as const
         ).map((tab) => {
@@ -390,6 +401,10 @@ function ProjectSettingsContent() {
 
       {activeTab === "health-sources" && (
         <HealthSourcesTab project={project} />
+      )}
+
+      {activeTab === "slack-alerts" && (
+        <SlackAlertsTab project={project} />
       )}
 
       {activeTab === "general" && (

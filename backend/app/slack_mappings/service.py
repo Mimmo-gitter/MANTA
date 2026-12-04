@@ -121,3 +121,10 @@ async def set_project_slack_channel(
     project.slack_channel_id = channel_id
     await db.flush()
     return project.slack_channel_id
+
+
+async def get_project_for_slack(
+    db: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID
+) -> Project:
+    """Return active tenant-scoped project for Slack alert test delivery."""
+    return await _get_project(db, tenant_id, project_id)
