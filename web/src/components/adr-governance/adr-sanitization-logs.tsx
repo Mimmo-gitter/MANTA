@@ -5,7 +5,6 @@ import {
   Clock3,
   FileSearch,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import type { ADRSanitizationLogItem } from "@/types/adr-governance";
@@ -141,7 +140,6 @@ export function ADRSanitizationLogs({
 
                   <div className="rounded-md border border-[#293344] bg-[#111722] p-3">
                     <div className="mb-2 flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-[#b69aff]" />
                       <span className="text-[9px] font-semibold tracking-wider text-[#8993a7]">
                         LLM ABSTRACTION
                       </span>

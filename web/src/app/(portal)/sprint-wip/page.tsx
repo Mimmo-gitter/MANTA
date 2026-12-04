@@ -29,7 +29,6 @@ import {
   RefreshCw,
   ChevronsUpDown,
   Rocket,
-  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
