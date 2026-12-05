@@ -155,6 +155,16 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
           ).not.toBeAttached();
         } else if (dest.id === "access-roles") {
           await expect(page.getByTestId("members-kpi-strip")).toBeVisible();
+        } else if (dest.id === "adr-knowledge-base") {
+          await expect(
+            page.getByTestId("adr-knowledge-base-view"),
+          ).toBeVisible();
+        } else if (dest.id === "semantic-search") {
+          await expect(page.getByTestId("semantic-search-view")).toBeVisible();
+        } else if (dest.id === "refactoring-verification") {
+          await expect(
+            page.getByTestId("refactoring-verification-view"),
+          ).toBeVisible();
         } else if (dest.id === "risks-alerts") {
           await expect(page.getByTestId("risks-alerts-page")).toBeVisible();
           await expect(page.getByTestId("placeholder-page")).not.toBeAttached();

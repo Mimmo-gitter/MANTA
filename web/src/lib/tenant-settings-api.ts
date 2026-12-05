@@ -1,6 +1,9 @@
 import { apiRequest } from "@/lib/api-client";
 import type {
+  ADRRedactionClass,
   AIProcessingMode,
+  TenantADRDenyListConfig,
+  TenantADRDenyListEntry,
   TenantSettingsDraft,
   TenantSettingsResponse,
   TenantSettingsUpdatePayload,
@@ -9,6 +12,50 @@ import type {
 
 export const TENANT_RETENTION_MIN_DAYS = 7;
 export const TENANT_RETENTION_MAX_DAYS = 3650;
+
+export const ADR_DENY_LIST_MIN_LENGTH = 2;
+export const ADR_DENY_LIST_MAX_LENGTH = 256;
+export const ADR_DENY_LIST_MAX_TERMS = 500;
+export const ADR_DENY_LIST_MAX_ENTRIES = 500;
+
+export const NESTED_QUANTIFIER_PATTERN =
+  /\([^)]*(?:\+|\*|\{\d+,?\d*\})[^)]*\)(?:\+|\*|\{\d+,?\d*\})/;
+
+export const DEFAULT_TENANT_ADR_DENY_LIST: TenantADRDenyListConfig = {
+  version: 1,
+  auto_include_tenant_identity: true,
+  terms: [],
+  entries: [],
+};
+
+export interface RedactionClassOption {
+  value: ADRRedactionClass;
+  label: string;
+  placeholder: string;
+}
+
+export const ADR_REDACTION_CLASS_OPTIONS: readonly RedactionClassOption[] = [
+  {
+    value: "COMPANY_NAME",
+    label: "Company / Internal Term",
+    placeholder: "[REDACTED_COMPANY_NAME]",
+  },
+  {
+    value: "API_TOKEN",
+    label: "Secret / Token",
+    placeholder: "[REDACTED_API_TOKEN]",
+  },
+  {
+    value: "EMAIL",
+    label: "Email Address",
+    placeholder: "[REDACTED_EMAIL]",
+  },
+  {
+    value: "IP_ADDRESS",
+    label: "IP Address",
+    placeholder: "[REDACTED_IP_ADDRESS]",
+  },
+] as const;
 
 export interface RetentionPresetOption {
   days: number;
@@ -68,6 +115,152 @@ export function parseRetentionDaysInput(raw: string): number | null {
   return parsed;
 }
 
+export function normalizeTenantDenyList(
+  raw?: Partial<TenantADRDenyListConfig> | null,
+): TenantADRDenyListConfig {
+  const seenTerms = new Set<string>();
+  const terms: string[] = [];
+
+  for (const item of raw?.terms ?? []) {
+    if (typeof item !== "string") continue;
+    const cleaned = item.trim();
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seenTerms.has(key)) continue;
+    seenTerms.add(key);
+    terms.push(cleaned);
+  }
+
+  const seenEntries = new Set<string>();
+  const entries: TenantADRDenyListEntry[] = [];
+
+  for (const entry of raw?.entries ?? []) {
+    if (!entry || typeof entry.pattern !== "string") continue;
+    const pattern = entry.pattern.trim();
+    if (!pattern) continue;
+    const match_mode = entry.match_mode === "regex" ? "regex" : "literal";
+    const redaction_class: ADRRedactionClass =
+      entry.redaction_class === "EMAIL" ||
+      entry.redaction_class === "IP_ADDRESS" ||
+      entry.redaction_class === "API_TOKEN" ||
+      entry.redaction_class === "COMPANY_NAME"
+        ? entry.redaction_class
+        : "COMPANY_NAME";
+    const case_sensitive = Boolean(entry.case_sensitive);
+    const dedupKey = JSON.stringify([
+      case_sensitive ? pattern : pattern.toLowerCase(),
+      match_mode,
+      redaction_class,
+      case_sensitive,
+    ]);
+    if (seenEntries.has(dedupKey)) continue;
+    seenEntries.add(dedupKey);
+    entries.push({
+      pattern,
+      match_mode,
+      redaction_class,
+      case_sensitive,
+    });
+  }
+
+  return {
+    version: 1,
+    auto_include_tenant_identity: raw?.auto_include_tenant_identity ?? true,
+    terms,
+    entries,
+  };
+}
+
+export function validateDenyListTermInput(
+  rawTerm: string,
+  existingTerms: readonly string[],
+): string | null {
+  const cleaned = rawTerm.trim();
+  if (cleaned.length === 0) {
+    return "Enter a custom term (2–256 characters) to add to the deny-list.";
+  }
+  if (cleaned.length < ADR_DENY_LIST_MIN_LENGTH) {
+    return `Deny-list term must be at least ${ADR_DENY_LIST_MIN_LENGTH} non-whitespace characters.`;
+  }
+  if (cleaned.length > ADR_DENY_LIST_MAX_LENGTH) {
+    return `Deny-list term must be ${ADR_DENY_LIST_MAX_LENGTH} characters or fewer.`;
+  }
+  if (existingTerms.length >= ADR_DENY_LIST_MAX_TERMS) {
+    return `Maximum of ${ADR_DENY_LIST_MAX_TERMS} custom deny-list terms reached.`;
+  }
+  const normalizedKey = cleaned.toLowerCase();
+  if (existingTerms.some((t) => t.trim().toLowerCase() === normalizedKey)) {
+    return `Term "${cleaned}" is already in the deny-list.`;
+  }
+  return null;
+}
+
+export function validateDenyListEntryInput(
+  entry: TenantADRDenyListEntry,
+  existingEntries: readonly TenantADRDenyListEntry[],
+): string | null {
+  const cleaned = entry.pattern.trim();
+  if (cleaned.length === 0) {
+    return "Enter a pattern (2–256 characters) before adding a rule.";
+  }
+  if (cleaned.length < ADR_DENY_LIST_MIN_LENGTH) {
+    return `Pattern must be at least ${ADR_DENY_LIST_MIN_LENGTH} non-whitespace characters.`;
+  }
+  if (cleaned.length > ADR_DENY_LIST_MAX_LENGTH) {
+    return `Pattern must be ${ADR_DENY_LIST_MAX_LENGTH} characters or fewer.`;
+  }
+  if (existingEntries.length >= ADR_DENY_LIST_MAX_ENTRIES) {
+    return `Maximum of ${ADR_DENY_LIST_MAX_ENTRIES} advanced rules reached.`;
+  }
+
+  if (entry.match_mode === "regex") {
+    if (NESTED_QUANTIFIER_PATTERN.test(cleaned)) {
+      return "Unsafe nested quantifier detected in regex pattern (e.g. (a+)+). Simplify the expression.";
+    }
+    try {
+      const compiled = new RegExp(cleaned, entry.case_sensitive ? "" : "i");
+      if (compiled.test("")) {
+        return "Regex pattern must not match empty strings.";
+      }
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Syntax error";
+      return `Invalid regex pattern: ${detail}`;
+    }
+  }
+
+  const candidateKey = JSON.stringify([
+    entry.case_sensitive ? cleaned : cleaned.toLowerCase(),
+    entry.match_mode,
+    entry.redaction_class,
+    entry.case_sensitive,
+  ]);
+  const duplicate = existingEntries.some(
+    (item) =>
+      JSON.stringify([
+        item.case_sensitive
+          ? item.pattern.trim()
+          : item.pattern.trim().toLowerCase(),
+        item.match_mode,
+        item.redaction_class,
+        item.case_sensitive,
+      ]) === candidateKey,
+  );
+  if (duplicate) {
+    return "An identical deny-list rule already exists.";
+  }
+
+  return null;
+}
+
+export function areDenyListsEqual(
+  a?: Partial<TenantADRDenyListConfig> | null,
+  b?: Partial<TenantADRDenyListConfig> | null,
+): boolean {
+  const normA = normalizeTenantDenyList(a);
+  const normB = normalizeTenantDenyList(b);
+  return JSON.stringify(normA) === JSON.stringify(normB);
+}
+
 export function createDraftFromSettings(
   settings: TenantSettingsResponse,
 ): TenantSettingsDraft {
@@ -77,13 +270,19 @@ export function createDraftFromSettings(
     industry: settings.industry ?? "",
     ai_processing_mode: settings.ai_processing_mode,
     retention_days_input: String(settings.retention_days),
+    adr_deny_list: normalizeTenantDenyList(settings.adr_deny_list),
   };
 }
 
 export function getEditableSettingsSignature(
   settings: Pick<
     TenantSettingsResponse,
-    "name" | "allowed_domain" | "industry" | "ai_processing_mode" | "retention_days"
+    | "name"
+    | "allowed_domain"
+    | "industry"
+    | "ai_processing_mode"
+    | "retention_days"
+    | "adr_deny_list"
   >,
 ): string {
   return JSON.stringify({
@@ -92,6 +291,7 @@ export function getEditableSettingsSignature(
     industry: normalizeOptionalText(settings.industry),
     ai_processing_mode: settings.ai_processing_mode,
     retention_days: settings.retention_days,
+    adr_deny_list: normalizeTenantDenyList(settings.adr_deny_list),
   });
 }
 
@@ -132,6 +332,32 @@ export function validateTenantSettingsDraft(
     parsedRetention > TENANT_RETENTION_MAX_DAYS
   ) {
     errors.retention_days = `Retention period must be between ${TENANT_RETENTION_MIN_DAYS} and ${TENANT_RETENTION_MAX_DAYS} days.`;
+  }
+
+  const normalizedDenyList = normalizeTenantDenyList(draft.adr_deny_list);
+  if (normalizedDenyList.terms.length > ADR_DENY_LIST_MAX_TERMS) {
+    errors.adr_deny_list = `Maximum of ${ADR_DENY_LIST_MAX_TERMS} deny-list terms exceeded.`;
+  } else if (normalizedDenyList.entries.length > ADR_DENY_LIST_MAX_ENTRIES) {
+    errors.adr_deny_list = `Maximum of ${ADR_DENY_LIST_MAX_ENTRIES} deny-list rules exceeded.`;
+  } else {
+    for (const term of normalizedDenyList.terms) {
+      if (
+        term.length < ADR_DENY_LIST_MIN_LENGTH ||
+        term.length > ADR_DENY_LIST_MAX_LENGTH
+      ) {
+        errors.adr_deny_list = `Each deny-list term must be between ${ADR_DENY_LIST_MIN_LENGTH} and ${ADR_DENY_LIST_MAX_LENGTH} characters.`;
+        break;
+      }
+    }
+    if (!errors.adr_deny_list) {
+      for (const entry of normalizedDenyList.entries) {
+        const entryErr = validateDenyListEntryInput(entry, []);
+        if (entryErr) {
+          errors.adr_deny_list = entryErr;
+          break;
+        }
+      }
+    }
   }
 
   return errors;
@@ -179,6 +405,12 @@ export function buildTenantSettingsPatch(
     patch.retention_days = parsedRetention;
   }
 
+  const nextDenyList = normalizeTenantDenyList(draft.adr_deny_list);
+  const currentDenyList = normalizeTenantDenyList(current.adr_deny_list);
+  if (!areDenyListsEqual(nextDenyList, currentDenyList)) {
+    patch.adr_deny_list = nextDenyList;
+  }
+
   return patch;
 }
 
@@ -201,6 +433,9 @@ export function hasTenantSettingsChanges(
     return true;
   }
   if (draft.ai_processing_mode !== current.ai_processing_mode) return true;
+  if (!areDenyListsEqual(draft.adr_deny_list, current.adr_deny_list)) {
+    return true;
+  }
 
   const parsedRetention = parseRetentionDaysInput(draft.retention_days_input);
   if (parsedRetention === null) {

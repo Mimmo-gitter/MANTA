@@ -334,4 +334,198 @@ test.describe("Workspace Settings — AI Compliance, Live Re-Index & Retention (
     );
     expect(overflow).toBeLessThanOrEqual(1);
   });
+
+  test("7. Tenant Admin adds, validates, saves, reloads, and removes custom ADR deny-list terms and regex rules", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["TENANT_ADMIN"],
+      tenantName: "Acme Core",
+    });
+
+    const api = await setupStatefulTenantSettingsApi(page, {
+      name: "Acme Core",
+      slug: "acme-core",
+      allowed_domain: "acme.com",
+      industry: "FinTech",
+      ai_processing_mode: "cloud_zdr",
+      retention_days: 90,
+      adr_deny_list: {
+        version: 1,
+        auto_include_tenant_identity: true,
+        terms: [],
+        entries: [],
+      },
+    });
+
+    await page.goto("/workspace-settings");
+
+    await expect(page.getByTestId("adr-deny-list-panel")).toBeVisible();
+    await expect(page.getByTestId("deny-list-terms-empty")).toBeVisible();
+    await expect(page.getByTestId("deny-list-counts-badge")).toHaveText(
+      "0 terms · 0 rules",
+    );
+
+    const termInput = page.getByTestId("deny-list-term-input");
+    const addTermButton = page.getByTestId("deny-list-add-term-button");
+    const saveButton = page.getByTestId("workspace-settings-save-button");
+
+    // Client validation blocks too-short terms with accessible aria-invalid feedback
+    await termInput.fill("X");
+    await addTermButton.click();
+    await expect(page.getByTestId("deny-list-term-error")).toContainText(
+      "at least 2 non-whitespace characters",
+    );
+    await expect(termInput).toHaveAttribute("aria-invalid", "true");
+
+    // Add first term via Enter (must NOT submit page form) and second via button
+    await termInput.fill("Project Phoenix");
+    await termInput.press("Enter");
+    expect(api.getPatchPayloads()).toHaveLength(0);
+
+    await termInput.fill("Acme Vault");
+    await addTermButton.click();
+
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(2);
+    await expect(page.getByTestId("deny-list-counts-badge")).toHaveText(
+      "2 terms · 0 rules",
+    );
+
+    // Duplicate case-insensitive term is rejected
+    await termInput.fill("project phoenix");
+    await addTermButton.click();
+    await expect(page.getByTestId("deny-list-term-error")).toContainText(
+      "already in the deny-list",
+    );
+    await termInput.fill("");
+
+    // Toggle auto_include_tenant_identity off
+    const autoSwitch = page.getByTestId("deny-list-auto-identity-switch");
+    await expect(autoSwitch).toBeChecked();
+    await autoSwitch.click();
+    await expect(autoSwitch).not.toBeChecked();
+
+    // Expand native <details> advanced rules section
+    await page.getByTestId("deny-list-advanced-summary").click();
+    await expect(
+      page.getByTestId("deny-list-entry-pattern-input"),
+    ).toBeVisible();
+
+    // Reject unsafe ReDoS pattern
+    await page.getByTestId("deny-list-entry-mode-select").selectOption("regex");
+    await page.getByTestId("deny-list-entry-pattern-input").fill("(a+)+");
+    await page.getByTestId("deny-list-add-entry-button").click();
+    await expect(page.getByTestId("deny-list-entry-error")).toContainText(
+      "Unsafe nested quantifier",
+    );
+
+    // Add valid typed regex rule
+    await page.getByTestId("deny-list-entry-pattern-input").fill("ACME-[0-9]{4}");
+    await page
+      .getByTestId("deny-list-entry-class-select")
+      .selectOption("API_TOKEN");
+    await page.getByTestId("deny-list-add-entry-button").click();
+
+    await expect(page.getByTestId("deny-list-entry-row")).toHaveCount(1);
+    await expect(page.getByTestId("deny-list-entries-table")).toContainText(
+      "[REDACTED_API_TOKEN]",
+    );
+    await expect(page.getByTestId("deny-list-status-pill")).toHaveText(
+      "Pending Save",
+    );
+
+    // Save -> diff-only PATCH with adr_deny_list only (no re-index)
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+
+    await expect.poll(() => api.getPatchPayloads().length).toBe(1);
+    expect(api.getPatchPayloads()[0]).toEqual({
+      adr_deny_list: {
+        version: 1,
+        auto_include_tenant_identity: false,
+        terms: ["Project Phoenix", "Acme Vault"],
+        entries: [
+          {
+            pattern: "ACME-[0-9]{4}",
+            match_mode: "regex",
+            redaction_class: "API_TOKEN",
+            case_sensitive: false,
+          },
+        ],
+      },
+    });
+    await expect(page.getByTestId("reindex-status-banner")).not.toBeVisible();
+    await expect(page.getByTestId("workspace-settings-toast")).toContainText(
+      "ADR deny-list saved",
+    );
+
+    // Reload page -> persisted from backend
+    await page.reload();
+    await expect(page.getByTestId("deny-list-auto-identity-switch")).not.toBeChecked();
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(2);
+    await expect(page.getByTestId("deny-list-entry-row")).toHaveCount(1);
+
+    // Search filter narrows visible term chips
+    await page.getByTestId("deny-list-search-input").fill("Vault");
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(1);
+    await page.getByTestId("deny-list-search-input").fill("");
+
+    // Remove one term + advanced rule and persist removal
+    await page.getByTestId("remove-deny-list-term-Project Phoenix").click();
+    await page.getByTestId("remove-deny-list-entry-0").click();
+    await saveButton.click();
+
+    await expect.poll(() => api.getPatchPayloads().length).toBe(2);
+    await page.reload();
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(1);
+    await expect(page.getByTestId("deny-list-counts-badge")).toHaveText(
+      "1 term · 0 rules",
+    );
+  });
+
+  test("8. Discard reverts unsaved ADR deny-list edits cleanly with zero horizontal overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["TENANT_ADMIN"],
+      tenantName: "Acme Core",
+    });
+
+    const api = await setupStatefulTenantSettingsApi(page, {
+      name: "Acme Core",
+      slug: "acme-core",
+      adr_deny_list: {
+        version: 1,
+        auto_include_tenant_identity: true,
+        terms: ["CoreLedger"],
+        entries: [],
+      },
+    });
+
+    await page.goto("/workspace-settings");
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(1);
+
+    await page.getByTestId("deny-list-term-input").fill("TemporarySecret");
+    await page.getByTestId("deny-list-add-term-button").click();
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(2);
+    await expect(page.getByTestId("deny-list-status-pill")).toHaveText(
+      "Pending Save",
+    );
+
+    await page.getByTestId("workspace-settings-discard-button").click();
+    await expect(page.getByTestId("deny-list-term-chip")).toHaveCount(1);
+    await expect(page.getByTestId("deny-list-status-pill")).toHaveText(
+      "Enforced · v1",
+    );
+    expect(api.getPatchPayloads()).toHaveLength(0);
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
 });
