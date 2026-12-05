@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 @Composable
 fun NudgeBiometricSheet(
     onDismissRequest: () -> Unit,
-    onAuthorizeClick: () -> Unit,
+    onAuthorizeClick: (targetReviewer: String) -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
     prId: String = "#1402",
@@ -20,7 +20,7 @@ fun NudgeBiometricSheet(
 ) {
     BiometricActionSheet(
         onDismissRequest = onDismissRequest,
-        onAuthorizeClick = onAuthorizeClick,
+        onAuthorizeClick = { selected -> onAuthorizeClick(selected) },
         modifier = modifier,
         sheetState = sheetState,
         prId = prId,

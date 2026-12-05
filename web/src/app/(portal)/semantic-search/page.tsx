@@ -1,12 +1,20 @@
-import { PlaceholderPage } from "@/components/ui/placeholder-page";
+import { Suspense } from "react";
+import { ADRKnowledgeWorkspace } from "@/components/adr-search/adr-knowledge-workspace";
 
-export default function Page() {
+function SemanticSearchFallback() {
   return (
-    <PlaceholderPage
-      title="Semantic Search"
-      section="ENGINEERING"
-      iconSrc="/icons/shell/2b553.svg"
-      description="AI-powered vector search across codebases, pull requests, ADRs, and issue trackers. Coming soon."
-    />
+    <div className="mx-auto w-full max-w-[1240px] space-y-4 px-4 py-5 sm:px-6">
+      <div className="h-14 w-72 animate-pulse rounded-[8px] bg-[#0f1422]" />
+      <div className="h-24 w-full animate-pulse rounded-[8px] border border-[#1e2636] bg-[#0f1422]" />
+      <div className="h-32 w-full animate-pulse rounded-[8px] border border-[#1e2636] bg-[#0f1422]" />
+    </div>
+  );
+}
+
+export default function SemanticSearchPage() {
+  return (
+    <Suspense fallback={<SemanticSearchFallback />}>
+      <ADRKnowledgeWorkspace mode="search" />
+    </Suspense>
   );
 }

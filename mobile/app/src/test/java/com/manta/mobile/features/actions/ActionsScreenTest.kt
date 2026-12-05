@@ -3,8 +3,6 @@ package com.manta.mobile.features.actions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.manta.mobile.core.theme.ui.MobileTheme
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +18,7 @@ class ActionsScreenTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun actionsScreen_displaysHeaderAndStalePrCards() {
+    fun actionsScreen_displaysHeaderAndEmptyStateWhenNoAlerts() {
         composeTestRule.setContent {
             MobileTheme {
                 ActionsScreen()
@@ -28,19 +26,9 @@ class ActionsScreenTest {
         }
 
         composeTestRule.onNodeWithText("Stale PRs").assertIsDisplayed()
-        composeTestRule.onNodeWithText("● 5 Actionable • 2 Blocked").assertIsDisplayed()
-        composeTestRule.onNodeWithText("All stale PRs 5").assertIsDisplayed()
-        composeTestRule.onNodeWithText("#1402").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun actionsScreen_clickingNudgeButton_doesNotCrash() {
-        composeTestRule.setContent {
-            MobileTheme {
-                ActionsScreen()
-            }
-        }
-
-        composeTestRule.onNodeWithText("Nudge @thijn_lead").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("All Clear!").assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "No active stale PRs detected for this filter."
+        ).assertIsDisplayed()
     }
 }

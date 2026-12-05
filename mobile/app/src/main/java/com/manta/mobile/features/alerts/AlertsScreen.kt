@@ -72,10 +72,11 @@ enum class AlertsScreenState {
 @Composable
 fun AlertsScreen(
     authRepository: AuthRepository? = null,
+    alertsViewModel: AlertsViewModel? = null,
     onNavigateToProject: () -> Unit = {},
     onInspectAction: (String) -> Unit = {}
 ) {
-    val viewModel: AlertsViewModel? = authRepository?.let { repo ->
+    val viewModel: AlertsViewModel? = alertsViewModel ?: authRepository?.let { repo ->
         androidx.lifecycle.viewmodel.compose.viewModel(
             factory = object : androidx.lifecycle.ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -290,7 +291,10 @@ fun AlertsScreen(
                             text = "Back to Project Screen",
                             style = MaterialTheme.typography.bodyMedium,
                             color = GrayText,
-                            modifier = Modifier.clickable { onNavigateToProject() }
+                            modifier = Modifier.clickable {
+                                screenState = AlertsScreenState.LiveFeed
+                                onNavigateToProject()
+                            }
                         )
                     }
                 }
