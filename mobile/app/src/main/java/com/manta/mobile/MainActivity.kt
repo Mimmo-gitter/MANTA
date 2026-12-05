@@ -75,6 +75,12 @@ class MainActivity : FragmentActivity() {
 
         lifecycleScope.launch {
             biometricPromptManager.promptResults.collect { result ->
+                // Let in-app screens (AlertDetailScreen / BiometricActionSheet) handle
+                // biometric prompts once the session is already unlocked.
+                if (authRepository.authState.value is AuthState.Authenticated) {
+                    return@collect
+                }
+
                 when (result) {
                     is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
                         failedAttemptCount = 0
@@ -212,7 +218,10 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        if (dataMap.containsKey("alert_id") || dataMap.containsKey("body")) {
+        if (dataMap.containsKey("alert_id") ||
+            dataMap.containsKey("event_id") ||
+            dataMap.containsKey("body")
+        ) {
             Log.d(TAG, "Background FCM Extras Extracted: $dataMap")
             val ingestedId = MessageRepository.ingestFcmData(applicationContext, dataMap)
             if (!ingestedId.isNullOrBlank()) {

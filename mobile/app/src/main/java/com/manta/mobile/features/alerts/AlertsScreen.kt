@@ -99,14 +99,43 @@ fun AlertsScreen(
     var selectedSourceId by remember { mutableStateOf("all") }
     var currentPage by remember { mutableIntStateOf(1) }
 
-    val filterPills = listOf(
-        FilterPillItem("all", "All Sources", 16),
-        FilterPillItem("github", "GitHub", 4),
-        FilterPillItem("jira", "Jira", 6),
-        FilterPillItem("slack", "Slack", 6)
-    )
-
     val isLiveAuthenticated = authRepository != null
+
+    val filteredLiveAlerts = remember(liveAlerts, selectedSourceId) {
+        if (selectedSourceId == "all") {
+            liveAlerts
+        } else {
+            liveAlerts.filter { it.sourcePlatform.equals(selectedSourceId, ignoreCase = true) }
+        }
+    }
+
+    val filterPills = if (isLiveAuthenticated) {
+        listOf(
+            FilterPillItem("all", "All Sources", liveAlerts.size),
+            FilterPillItem(
+                "github",
+                "GitHub",
+                liveAlerts.count { it.sourcePlatform.equals("GitHub", ignoreCase = true) }
+            ),
+            FilterPillItem(
+                "jira",
+                "Jira",
+                liveAlerts.count { it.sourcePlatform.equals("Jira", ignoreCase = true) }
+            ),
+            FilterPillItem(
+                "slack",
+                "Slack",
+                liveAlerts.count { it.sourcePlatform.equals("Slack", ignoreCase = true) }
+            )
+        )
+    } else {
+        listOf(
+            FilterPillItem("all", "All Sources", 16),
+            FilterPillItem("github", "GitHub", 4),
+            FilterPillItem("jira", "Jira", 6),
+            FilterPillItem("slack", "Slack", 6)
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -233,7 +262,9 @@ fun AlertsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (isLiveAuthenticated) {
-            if (liveAlerts.isEmpty() && connectionStatus == StreamConnectionStatus.Connected) {
+            if (filteredLiveAlerts.isEmpty() &&
+                connectionStatus == StreamConnectionStatus.Connected
+            ) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -304,11 +335,11 @@ fun AlertsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(
-                        items = liveAlerts,
-                        key = { it.seq }
+                        items = filteredLiveAlerts,
+                        key = { "${it.id}_${it.seq}" }
                     ) { alert ->
                         ActionCard(
-                            idNumber = "#${alert.eventId.takeLast(4).ifBlank { "1402" }}",
+                            idNumber = "#${alert.id.takeLast(4).ifBlank { "1402" }}",
                             title = alert.title,
                             severity = alert.severity,
                             badgeText = alert.badgeText,
@@ -320,7 +351,7 @@ fun AlertsScreen(
                             reviewerHandle = alert.reviewerHandle,
                             descriptionTitle = alert.eventType,
                             descriptionBody = alert.description,
-                            onInspectClick = { onInspectAction(alert.eventId) }
+                            onInspectClick = { onInspectAction(alert.id) }
                         )
                     }
                 }

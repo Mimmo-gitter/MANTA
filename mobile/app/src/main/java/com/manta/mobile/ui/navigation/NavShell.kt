@@ -1,5 +1,6 @@
 package com.manta.mobile.ui.navigation
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -11,11 +12,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -23,12 +26,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.manta.mobile.core.network.ProjectItemResponse
+import com.manta.mobile.core.network.PullRequestApiService
+import com.manta.mobile.core.network.RetrofitClientFactory
+import com.manta.mobile.core.network.SlackMappingsApiService
 import com.manta.mobile.core.security.BiometricPromptManager
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.MutedText
 import com.manta.mobile.core.theme.ui.SecondaryTransparent
 import com.manta.mobile.core.theme.ui.TextLight
+import com.manta.mobile.features.actions.ActionType
 import com.manta.mobile.features.actions.ActionsScreen
+import com.manta.mobile.features.actions.ActionsViewModel
+import com.manta.mobile.features.actions.PullRequestRepository
 import com.manta.mobile.features.alerts.AlertsScreen
 import com.manta.mobile.features.alerts.AlertsViewModel
 import com.manta.mobile.features.alerts.MessageRepository
@@ -39,6 +48,7 @@ import com.manta.mobile.ui.AppHeader
 import com.manta.mobile.ui.sheets.AlertDetailSheet
 import com.manta.mobile.ui.sheets.NudgeBiometricSheet
 import com.manta.mobile.ui.sheets.ReassignBiometricSheet
+import com.manta.mobile.ui.sheets.ReviewerOption
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +58,7 @@ fun NavShell(
     biometricPromptManager: BiometricPromptManager? = null,
     initialAlertId: String? = null
 ) {
+    val context = LocalContext.current
     val navController = rememberNavController()
     var selectedProject by remember { mutableStateOf<ProjectItemResponse?>(null) }
     var selectedAlertIdSheet by remember { mutableStateOf<String?>(null) }
@@ -69,6 +80,96 @@ fun NavShell(
         )
     }
 
+    val sharedActionsViewModel: ActionsViewModel? = authRepository?.let { repo ->
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    val prApi = RetrofitClientFactory
+                        .createAuthenticatedService<PullRequestApiService>(repo)
+                    val slackApi = RetrofitClientFactory
+                        .createAuthenticatedService<SlackMappingsApiService>(repo)
+                    val repository = PullRequestRepository(prApi, slackApi)
+                    return ActionsViewModel(repository) as T
+                }
+            }
+        )
+    }
+
+    val liveAlerts by (
+        sharedAlertsViewModel?.alerts?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+    val fcmAlerts by MessageRepository.alertsFlow.collectAsState()
+
+    val removedPrIds by (
+        sharedActionsViewModel?.removedPrIds?.collectAsState()
+            ?: remember { mutableStateOf(emptySet()) }
+        )
+
+    val notificationCount = remember(liveAlerts, fcmAlerts, removedPrIds) {
+        val uniqueIds = buildSet {
+            liveAlerts.forEach { add(it.id.removePrefix("#")) }
+            fcmAlerts.forEach { add(it.id.removePrefix("#")) }
+        }
+        uniqueIds.count { cleanId ->
+            !removedPrIds.contains(cleanId) && !removedPrIds.contains("#$cleanId")
+        }
+    }
+
+    val reviewersList by (
+        sharedActionsViewModel?.reviewers?.collectAsState()
+            ?: remember {
+                mutableStateOf(
+                    listOf(
+                        ReviewerOption("@marcus-lead", "Active • 2 PRs in flight"),
+                        ReviewerOption("@olena-dev", "Idle • 0 PRs in flight"),
+                        ReviewerOption("@dev-kenji", "1 PR in flight • 98% Review SLA"),
+                        ReviewerOption("@sarah-infra", "3 PRs in flight")
+                    )
+                )
+            }
+        )
+
+    LaunchedEffect(sharedActionsViewModel) {
+        sharedActionsViewModel?.userMessage?.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    LaunchedEffect(removedPrIds, liveAlerts, fcmAlerts) {
+        if (removedPrIds.isNotEmpty()) {
+            removedPrIds.forEach { id ->
+                sharedAlertsViewModel?.removeAlert(id)
+                MessageRepository.removeAlert(id, context)
+            }
+        }
+    }
+
+    LaunchedEffect(biometricPromptManager, sharedActionsViewModel) {
+        biometricPromptManager?.promptResults?.collect { result ->
+            when (result) {
+                is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
+                    sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+                }
+                is BiometricPromptManager.BiometricResult.AuthenticationFailed -> {
+                    Toast.makeText(
+                        context,
+                        "Biometric authentication failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                is BiometricPromptManager.BiometricResult.AuthenticationError -> {
+                    Toast.makeText(
+                        context,
+                        "Biometric error: ${result.error}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             AppHeader(
@@ -76,6 +177,16 @@ fun NavShell(
                 selectedProjectName = selectedProject?.name ?: "Select your project",
                 onProjectSelected = { proj ->
                     selectedProject = proj
+                },
+                notificationCount = notificationCount,
+                onNotificationClick = {
+                    navController.navigate(NavItem.Alerts.route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
             )
         },
@@ -155,6 +266,7 @@ fun NavShell(
                 ActionsScreen(
                     authRepository = authRepository,
                     biometricPromptManager = biometricPromptManager,
+                    actionsViewModel = sharedActionsViewModel,
                     alertsViewModel = sharedAlertsViewModel
                 )
             }
@@ -167,41 +279,104 @@ fun NavShell(
         }
     }
 
-    if (selectedAlertIdSheet != null) {
-        val entry = MessageRepository.getAlert(selectedAlertIdSheet!!)
-        AlertDetailSheet(
-            onDismissRequest = { selectedAlertIdSheet = null },
-            onNudgeClick = { activeSheetMode = "nudge" },
-            onReassignClick = { activeSheetMode = "reassign" },
-            idNumber = "#${selectedAlertIdSheet?.takeLast(4) ?: "1402"}",
-            title = entry.title,
-            badgeText = entry.badgeText.ifBlank { "⚠ 54h stuck (${entry.severity} SLA breach)" },
-            serviceTag = entry.serviceTag,
-            authorHandle = entry.authorHandle,
-            reviewerHandle = entry.reviewerHandle,
-            pingPongCycles = entry.pingPongCycles,
-            descriptionBody = entry.description,
-            isPullRequest = true
-        )
+    val selectedAlert = selectedAlertIdSheet?.let { targetId ->
+        liveAlerts.find { it.id == targetId }
+            ?: fcmAlerts.find { it.id == targetId }
+            ?: MessageRepository.getAlert(targetId)
     }
 
-    if (activeSheetMode == "nudge") {
-        NudgeBiometricSheet(
-            prId = "#${selectedAlertIdSheet?.takeLast(4) ?: "1402"}",
-            onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = { targetReviewer ->
-                activeSheetMode = null
+    LaunchedEffect(selectedAlertIdSheet, selectedAlert) {
+        if (selectedAlertIdSheet != null && selectedAlert == null) {
+            selectedAlertIdSheet = null
+            activeSheetMode = null
+        }
+    }
+
+    if (selectedAlert != null) {
+        val displayPrNumber = Regex("#\\d+").find(selectedAlert.title)?.value
+            ?: "#${selectedAlert.id.takeLast(4)}"
+
+        AlertDetailSheet(
+            onDismissRequest = {
                 selectedAlertIdSheet = null
-            }
-        )
-    } else if (activeSheetMode == "reassign") {
-        ReassignBiometricSheet(
-            prId = "#${selectedAlertIdSheet?.takeLast(4) ?: "1402"}",
-            onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = { targetReviewer ->
                 activeSheetMode = null
-                selectedAlertIdSheet = null
-            }
+            },
+            onNudgeClick = {
+                if (selectedAlert.isPullRequest) {
+                    activeSheetMode = "nudge"
+                }
+            },
+            onReassignClick = {
+                if (selectedAlert.isPullRequest) {
+                    activeSheetMode = "reassign"
+                }
+            },
+            idNumber = displayPrNumber,
+            title = selectedAlert.title,
+            badgeText = selectedAlert.badgeText.ifBlank {
+                "⚠ ${selectedAlert.severity} SLA breach"
+            },
+            serviceTag = selectedAlert.serviceTag,
+            sourcePlatform = selectedAlert.sourcePlatform,
+            authorHandle = selectedAlert.authorHandle,
+            reviewerHandle = selectedAlert.reviewerHandle,
+            pingPongCycles = selectedAlert.pingPongCycles,
+            descriptionBody = selectedAlert.description,
+            isPullRequest = selectedAlert.isPullRequest
         )
+
+        val triggerBiometricOrExecute: () -> Unit = {
+            if (biometricPromptManager != null) {
+                val status = biometricPromptManager.canAuthenticate()
+                if (status is BiometricPromptManager.BiometricStatus.Ready) {
+                    biometricPromptManager.showBiometricPrompt(
+                        title = "M.A.N.T.A. Action Authorization",
+                        description = "Confirm identity to dispatch operational action."
+                    )
+                } else {
+                    sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+                }
+            } else {
+                sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+            }
+            activeSheetMode = null
+            selectedAlertIdSheet = null
+        }
+
+        if (selectedAlert.isPullRequest && activeSheetMode == "nudge") {
+            NudgeBiometricSheet(
+                prId = displayPrNumber,
+                prTitle = selectedAlert.title,
+                authorHandle = selectedAlert.authorHandle,
+                reviewerHandle = selectedAlert.reviewerHandle,
+                onDismissRequest = { activeSheetMode = null },
+                onAuthorizeClick = { targetReviewer ->
+                    sharedActionsViewModel?.setPendingAction(
+                        type = ActionType.Nudge,
+                        prId = selectedAlert.id,
+                        targetReviewer = targetReviewer
+                    )
+                    triggerBiometricOrExecute()
+                }
+            )
+        } else if (selectedAlert.isPullRequest && activeSheetMode == "reassign") {
+            ReassignBiometricSheet(
+                prId = displayPrNumber,
+                prTitle = selectedAlert.title,
+                authorHandle = selectedAlert.authorHandle,
+                reviewerHandle = selectedAlert.reviewerHandle,
+                reviewers = reviewersList,
+                onDismissRequest = { activeSheetMode = null },
+                onAuthorizeClick = { targetReviewer ->
+                    sharedActionsViewModel?.setPendingAction(
+                        type = ActionType.Reassign,
+                        prId = selectedAlert.id,
+                        targetReviewer = targetReviewer,
+                        previousReviewer = selectedAlert.reviewerHandle
+                    )
+                    triggerBiometricOrExecute()
+                }
+            )
+        }
     }
 }

@@ -29,6 +29,8 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
     val connectionStatus: StateFlow<StreamConnectionStatus> =
         _connectionStatus.asStateFlow()
 
+    private val removedCleanIds = mutableSetOf<String>()
+
     private val jsonParser = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -55,17 +57,35 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
     private fun observeLocalMessages() {
         viewModelScope.launch {
             MessageRepository.alertsFlow.collect { localAlerts ->
-                if (localAlerts.isNotEmpty()) {
-                    val currentList = _alerts.value.toMutableList()
+                val activeLocalCleanIds = localAlerts.map {
+                    it.id.trim().removePrefix("#").lowercase()
+                }.toSet()
+
+                _alerts.update { existing ->
+                    val currentList = existing
+                        .filterNot { alert ->
+                            val clean = alert.id.trim().removePrefix("#").lowercase()
+                            clean in removedCleanIds ||
+                                (alert.seq == "0" && clean !in activeLocalCleanIds)
+                        }
+                        .toMutableList()
+
                     for (localAlert in localAlerts) {
+                        val localClean = localAlert.id.trim().removePrefix("#").lowercase()
+                        if (localClean in removedCleanIds) continue
                         if (currentList.none {
-                                it.id == localAlert.id || it.eventId == localAlert.id
+                                it.id.trim().removePrefix(
+                                    "#"
+                                ).equals(localClean, ignoreCase = true) ||
+                                    it.eventId.trim().removePrefix(
+                                        "#"
+                                    ).equals(localClean, ignoreCase = true)
                             }
                         ) {
                             currentList.add(0, localAlert)
                         }
                     }
-                    _alerts.value = currentList
+                    currentList
                 }
             }
         }
@@ -95,6 +115,9 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                         "event" -> {
                             val seq = frame.seq ?: return@collect
                             val eventId = frame.eventId ?: seq
+                            val cleanEventId = eventId.trim().removePrefix("#").lowercase()
+                            if (cleanEventId in removedCleanIds) return@collect
+
                             val alertItem = parseAlertItem(frame)
 
                             val currentList = _alerts.value.toMutableList()
@@ -183,6 +206,15 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             else -> ActionSeverity.Info
         }
 
+        val sourcePlatform = d?.str("source_platform", rawFallback)
+            ?: if (riskType.equals("STALE_PR", ignoreCase = true) ||
+                eventType.startsWith("pull_request", ignoreCase = true)
+            ) {
+                "GitHub"
+            } else {
+                "System"
+            }
+
         return AlertItem(
             id = frame.eventId ?: d.str("event_id", rawFallback) ?: frame.seq ?: "",
             seq = frame.seq ?: "",
@@ -192,7 +224,9 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             severity = severity,
             projectId = resolvedProjectId,
             tenantId = frame.tenantId ?: d.str("tenant_id", rawFallback) ?: "",
-            occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: ""
+            occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: "",
+            sourcePlatform = sourcePlatform,
+            riskType = riskType
         )
     }
 
@@ -209,15 +243,17 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
     }
 
     fun removeAlert(alertId: String) {
-        val cleanId = alertId.removePrefix("#")
+        val cleanId = alertId.trim().removePrefix("#")
+        if (cleanId.isEmpty()) return
+        removedCleanIds.add(cleanId.lowercase())
+
         _alerts.update { list ->
-            list.filter {
-                it.id != alertId &&
-                    it.id != cleanId &&
-                    it.eventId != alertId &&
-                    it.eventId != cleanId
+            list.filterNot { item ->
+                item.id.trim().removePrefix("#").equals(cleanId, ignoreCase = true) ||
+                    item.eventId.trim().removePrefix("#").equals(cleanId, ignoreCase = true)
             }
         }
+        MessageRepository.removeAlert(alertId)
     }
 
     fun refreshWebSocket() {

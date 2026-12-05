@@ -51,28 +51,30 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
         Log.d(TAG, "From: ${remoteMessage.from}")
 
         val mergedData = remoteMessage.data.toMutableMap()
-        val alertId = mergedData["alert_id"] ?: mergedData["event_id"]
-            ?: "7eb0b898-94fd-47ee-a66c-0502e9d0a2ab"
+        val alertId = mergedData["alert_id"]
+            ?: mergedData["event_id"]
+            ?: remoteMessage.messageId
+            ?: return
+
+        val title = (remoteMessage.notification?.title ?: mergedData["title"])?.trim().orEmpty()
+        val body = (remoteMessage.notification?.body ?: mergedData["body"])?.trim().orEmpty()
+        if (title.isBlank() || body.isBlank()) {
+            Log.w(TAG, "Ignoring FCM message $alertId with blank title or body")
+            return
+        }
+
         mergedData["alert_id"] = alertId
-
-        val deepLinkStr = mergedData["deep_link"] ?: "manta://alert?alert_id=$alertId"
-        val title = remoteMessage.notification?.title ?: mergedData["title"]
-            ?: "Critical Stale PR: PR #1402"
-        val body = remoteMessage.notification?.body ?: mergedData["body"]
-            ?: "Auth JWT refresh token rotation — " +
-            "Deadlock risk in token invalidation handler during Redis failover."
-
         mergedData["title"] = title
         mergedData["body"] = body
 
-        if (title.isNotBlank() && body.isNotBlank()) {
-            MessageRepository.ingestFcmData(applicationContext, mergedData)
-            showNotification(title, body, deepLinkStr, alertId)
-            Log.d(
-                TAG,
-                "FCM Alert Received & Processed - ID: $alertId, Title: $title, Body: $body, DeepLink: $deepLinkStr"
-            )
-        }
+        val deepLinkStr = mergedData["deep_link"] ?: "manta://alert?alert_id=$alertId"
+
+        MessageRepository.ingestFcmData(applicationContext, mergedData)
+        showNotification(title, body, deepLinkStr, alertId)
+        Log.d(
+            TAG,
+            "FCM Alert Received & Processed - ID: $alertId, Title: $title, Body: $body, DeepLink: $deepLinkStr"
+        )
     }
 
     private fun showNotification(

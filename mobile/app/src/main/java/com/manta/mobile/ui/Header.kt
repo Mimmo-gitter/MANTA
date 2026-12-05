@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,7 +61,8 @@ fun AppHeader(
     authRepository: AuthRepository? = null,
     selectedProjectName: String = "Select Project",
     onProjectSelected: (ProjectItemResponse) -> Unit = {},
-    notificationCount: Int = 5
+    notificationCount: Int = 0,
+    onNotificationClick: () -> Unit = {}
 ) {
     val authState by (
         authRepository?.authState?.collectAsState()
@@ -245,7 +247,7 @@ fun AppHeader(
             }
         }
         Box(contentAlignment = Alignment.TopEnd) {
-            IconButton(onClick = { }) {
+            IconButton(onClick = onNotificationClick) {
                 Icon(
                     imageVector = Icons.Default.Notifications,
                     contentDescription = "Notifications",
@@ -256,17 +258,20 @@ fun AppHeader(
             if (notificationCount > 0) {
                 Box(
                     modifier = Modifier
-                        .size(18.dp)
+                        .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
                         .clip(CircleShape)
-                        .background(Secondary),
+                        .background(Secondary)
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "$notificationCount",
+                        text = if (notificationCount > 99) "99+" else "$notificationCount",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextLight,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
