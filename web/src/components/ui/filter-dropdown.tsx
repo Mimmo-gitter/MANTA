@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface FilterDropdownOption<T extends string = string> {
@@ -17,7 +17,8 @@ interface FilterDropdownProps<T extends string = string> {
   onChange: (value: T) => void;
   options: readonly FilterDropdownOption<T>[];
   headerLabel: string;
-  triggerLabel: string;
+  /** Plain text or rich content (e.g. a dimmed prefix + a coloured value). */
+  triggerLabel: React.ReactNode;
   ariaLabel: string;
   selectId?: string;
   testId?: string;
@@ -29,6 +30,13 @@ interface FilterDropdownProps<T extends string = string> {
   triggerClassName?: string;
   className?: string;
   disabled?: boolean;
+  /**
+   * When set, a remove (x) button replaces the chevron: it clears just this filter.
+   * The caller reserves room for it with `triggerClassName` (e.g. `pr-[38px]`).
+   */
+  onClear?: () => void;
+  clearLabel?: string;
+  clearTestId?: string;
 }
 
 /**
@@ -52,6 +60,9 @@ export function FilterDropdown<T extends string = string>({
   triggerClassName,
   className,
   disabled = false,
+  onClear,
+  clearLabel = "Clear filter",
+  clearTestId,
 }: FilterDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const [flipUp, setFlipUp] = useState(false);
@@ -118,7 +129,9 @@ export function FilterDropdown<T extends string = string>({
     window.requestAnimationFrame(() => focusOptionAt(targetIndex));
   };
 
-  const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const handleTriggerKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+  ) => {
     if (disabled) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -204,15 +217,29 @@ export function FilterDropdown<T extends string = string>({
         )}
       >
         <span className="truncate whitespace-nowrap">{triggerLabel}</span>
-        <ChevronDown
-          className={cn(
-            "size-[12px] shrink-0 transition-transform duration-200",
-            highlighted ? "text-[#00e599]" : "text-[#94a3b8]",
-            open && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
+        {!onClear && (
+          <ChevronDown
+            className={cn(
+              "size-[12px] shrink-0 transition-transform duration-200",
+              highlighted ? "text-[#00e599]" : "text-[#94a3b8]",
+              open && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
+        )}
       </button>
+      {onClear && (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={clearLabel}
+          data-testid={clearTestId}
+          onClick={onClear}
+          className="absolute right-[10px] top-1/2 flex size-[18px] -translate-y-1/2 items-center justify-center rounded-[3px] text-[#e2e8f0] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+        >
+          <X className="size-[14px]" aria-hidden="true" />
+        </button>
+      )}
 
       {open && (
         <div
