@@ -53,6 +53,8 @@ class MainActivity : FragmentActivity() {
         biometricPromptManager = BiometricPromptManager(this)
         MessageRepository.init(applicationContext)
 
+        handleFcmLaunchIntent(intent)
+
         val isDeepLink = (intent?.data?.scheme == "manta") && (intent?.data?.host == "auth")
         if (!isDeepLink && savedInstanceState == null) {
             lifecycleScope.launch {
@@ -189,11 +191,35 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        Log.d(
-            TAG,
-            "onNewIntent received intent: $intent, data: ${intent.data}, extras: ${intent.extras}"
-        )
+        handleFcmLaunchIntent(intent)
         handleDeepLinkIntent(intent)
+    }
+
+    private fun handleFcmLaunchIntent(intent: Intent?) {
+        val extras = intent?.extras ?: return
+        val dataMap = mutableMapOf<String, String>()
+        for (key in extras.keySet()) {
+            if (key.startsWith("google.") ||
+                key.startsWith("gcm.") ||
+                key == "from" ||
+                key == "collapse_key"
+            ) {
+                continue
+            }
+            @Suppress("DEPRECATION")
+            extras.get(key)?.toString()?.let { value ->
+                dataMap[key] = value
+            }
+        }
+
+        if (dataMap.containsKey("alert_id") || dataMap.containsKey("body")) {
+            Log.d(TAG, "Background FCM Extras Extracted: $dataMap")
+            val ingestedId = MessageRepository.ingestFcmData(applicationContext, dataMap)
+            if (!ingestedId.isNullOrBlank()) {
+                pendingAlertId.value = ingestedId
+            }
+            dataMap.keys.forEach { intent.removeExtra(it) }
+        }
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
@@ -202,20 +228,13 @@ class MainActivity : FragmentActivity() {
         val extras = intent?.extras
         Log.d(TAG, "handleDeepLinkIntent: action=$action, uri=$uri, extras=$extras")
 
-        var extraAlertId = intent?.getStringExtra("alert_id")
+        val extraAlertId = intent?.getStringExtra("alert_id")
             ?: uri?.getQueryParameter("alert_id")
             ?: uri?.lastPathSegment?.takeIf { uri.host == "alert" }
 
-        if (extraAlertId.isNullOrBlank()) {
-            val latest = MessageRepository.getAlert("latest")
-            extraAlertId = latest.id
-            Log.d(TAG, "Fallback to latest cached alert_id: $extraAlertId")
-        }
-
-        Log.d(TAG, "Resolved extraAlertId: $extraAlertId")
         if (!extraAlertId.isNullOrBlank()) {
             pendingAlertId.value = extraAlertId
-            Log.d(TAG, "Successfully set pendingAlertId to: $extraAlertId")
+            Log.d(TAG, "Resolved explicit alert_id from intent: $extraAlertId")
         }
 
         if (uri != null && uri.scheme == "manta" && uri.host == "auth") {

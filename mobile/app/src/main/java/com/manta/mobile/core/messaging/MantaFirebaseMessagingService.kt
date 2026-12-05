@@ -50,34 +50,23 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(remoteMessage)
         Log.d(TAG, "From: ${remoteMessage.from}")
 
-        val data = remoteMessage.data
-        val alertId = data["alert_id"] ?: data["event_id"]
+        val mergedData = remoteMessage.data.toMutableMap()
+        val alertId = mergedData["alert_id"] ?: mergedData["event_id"]
             ?: "7eb0b898-94fd-47ee-a66c-0502e9d0a2ab"
-        val deepLinkStr = data["deep_link"] ?: "manta://alert?alert_id=$alertId"
+        mergedData["alert_id"] = alertId
 
-        val title = remoteMessage.notification?.title ?: data["title"]
+        val deepLinkStr = mergedData["deep_link"] ?: "manta://alert?alert_id=$alertId"
+        val title = remoteMessage.notification?.title ?: mergedData["title"]
             ?: "Critical Stale PR: PR #1402"
-        val body = remoteMessage.notification?.body ?: data["body"]
+        val body = remoteMessage.notification?.body ?: mergedData["body"]
             ?: "Auth JWT refresh token rotation — " +
             "Deadlock risk in token invalidation handler during Redis failover."
-        val severity = data["severity"] ?: "CRITICAL"
-        val serviceTag = data["service_tag"] ?: "auth-service"
-        val authorHandle = data["author_handle"] ?: "@alex_k"
-        val reviewerHandle = data["reviewer_handle"] ?: "@thijn-lead"
-        val pingPong = data["ping_pong_cycles"]?.toIntOrNull() ?: 6
+
+        mergedData["title"] = title
+        mergedData["body"] = body
 
         if (title.isNotBlank() && body.isNotBlank()) {
-            MessageRepository.saveAlert(
-                context = applicationContext,
-                alertId = alertId,
-                title = title,
-                body = body,
-                severity = severity,
-                serviceTag = serviceTag,
-                authorHandle = authorHandle,
-                reviewerHandle = reviewerHandle,
-                pingPongCycles = pingPong
-            )
+            MessageRepository.ingestFcmData(applicationContext, mergedData)
             showNotification(title, body, deepLinkStr, alertId)
             Log.d(
                 TAG,

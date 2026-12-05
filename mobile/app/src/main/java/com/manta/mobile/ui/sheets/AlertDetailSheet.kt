@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -240,11 +241,11 @@ fun AlertDetailSheet(
                         text = "Nudge ${reviewerHandle.substringBefore(" ")}",
                         onClick = onNudgeClick,
                         icon = Icons.Default.FlashOn,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                     OutlinedButton(
                         onClick = onReassignClick,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, SecondaryLight),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextLight)

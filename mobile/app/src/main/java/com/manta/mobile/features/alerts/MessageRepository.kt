@@ -58,6 +58,40 @@ object MessageRepository {
         _latestMessage.value = "Title: $newMessageTitle, Body: $newMessageBody"
     }
 
+    fun ingestFcmData(context: Context, data: Map<String, String>): String? {
+        val alertId = data["alert_id"] ?: data["event_id"] ?: return null
+        val title = data["title"]?.takeIf { it.isNotBlank() } ?: "M.A.N.T.A. Alert"
+        val body = data["body"]?.takeIf { it.isNotBlank() }
+            ?: data["summary"]?.takeIf { it.isNotBlank() }
+            ?: "Incoming alert notification."
+        val severity = data["severity"] ?: "CRITICAL"
+        val serviceTag = data["service_tag"] ?: "auth-service"
+        val authorHandle = data["author_handle"] ?: "@alex_k"
+        val reviewerHandle = data["reviewer_handle"] ?: "@thijn-lead"
+        val pingPongCycles = data["ping_pong_cycles"]?.toIntOrNull() ?: 6
+        val eventType = data["event_type"] ?: "risk.detected"
+        val projectId = data["project_id"]?.takeIf { it.isNotBlank() }
+        val tenantId = data["tenant_id"] ?: ""
+        val occurredAt = data["occurred_at"] ?: "Just now"
+
+        saveAlert(
+            context = context,
+            alertId = alertId,
+            title = title,
+            body = body,
+            severity = severity,
+            serviceTag = serviceTag,
+            authorHandle = authorHandle,
+            reviewerHandle = reviewerHandle,
+            pingPongCycles = pingPongCycles,
+            eventType = eventType,
+            projectId = projectId,
+            tenantId = tenantId,
+            occurredAt = occurredAt
+        )
+        return alertId
+    }
+
     fun saveAlert(
         context: Context? = null,
         alertId: String,
@@ -67,7 +101,11 @@ object MessageRepository {
         serviceTag: String = "auth-service",
         authorHandle: String = "@alex_k",
         reviewerHandle: String = "@thijn-lead",
-        pingPongCycles: Int = 6
+        pingPongCycles: Int = 6,
+        eventType: String = "risk.detected",
+        projectId: String? = null,
+        tenantId: String = "",
+        occurredAt: String = "Just now"
     ) {
         val actionSeverity = when (severity.uppercase()) {
             "CRITICAL", "HIGH", "SEV-1", "DANGER" -> ActionSeverity.Danger
@@ -78,13 +116,13 @@ object MessageRepository {
         val alertItem = AlertItem(
             id = alertId,
             seq = "0",
-            eventType = "risk.detected",
+            eventType = eventType,
             title = title,
             summary = body,
             severity = actionSeverity,
-            projectId = null,
-            tenantId = "",
-            occurredAt = "Just now",
+            projectId = projectId,
+            tenantId = tenantId,
+            occurredAt = occurredAt,
             description = body,
             serviceTag = serviceTag,
             badgeText = "⚠ $severity SLA breach",
@@ -95,6 +133,7 @@ object MessageRepository {
             reviewerHandle = reviewerHandle
         )
 
+        alertMap.remove(alertId)
         alertMap[alertId] = alertItem
         _alertsFlow.value = alertMap.values.toList()
         updateMessage(title, body)
