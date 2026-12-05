@@ -5,17 +5,25 @@ Every route requires MANAGE_WEBHOOK_INTEGRATIONS (TENANT_ADMIN only), so Develop
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import Permission, require_permission
 from app.auth.schemas import TokenClaims
 from app.db.session import get_tenant_db
+from app.integrations.credentials import load_provider_credentials
+from app.notifications.slack_alerts import SlackPermanentError, SlackTransientError
 from app.slack_mappings.schemas import (
     GithubSlackMappingRequest,
     GithubSlackMappingResponse,
     ProjectSlackChannelRequest,
     ProjectSlackChannelResponse,
+    SlackChannelItem,
+    SlackChannelsListResponse,
+    SlackTestAlertRequest,
+    SlackTestAlertResponse,
+    SlackUserItem,
+    SlackUsersListResponse,
 )
 from app.slack_mappings.service import (
     MappingConflictError,
@@ -23,10 +31,17 @@ from app.slack_mappings.service import (
     ProjectNotFoundError,
     create_mapping,
     delete_mapping,
+    get_project_for_slack,
     get_project_slack_channel,
     list_mappings,
     set_project_slack_channel,
     update_mapping,
+)
+from app.slack_mappings.slack_client import (
+    SlackApiUpstreamError,
+    fetch_slack_channels,
+    fetch_slack_users,
+    send_project_test_alert,
 )
 
 router = APIRouter(prefix="/api/v1/slack", tags=["Slack Mappings"])
@@ -126,3 +141,125 @@ async def set_slack_channel_for_project(
             status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
         ) from exc
     return ProjectSlackChannelResponse(project_id=project_id, slack_channel_id=channel_id)
+
+
+@router.get("/channels", response_model=SlackChannelsListResponse)
+async def list_slack_channels(
+    user: TokenClaims = Depends(require_tenant_admin),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> SlackChannelsListResponse:
+    bot_token = await load_provider_credentials(
+        db,
+        tenant_id=user.tenant_uuid,
+        provider="slack",
+        key="bot_token",
+    )
+    if not bot_token:
+        return SlackChannelsListResponse(connected=False, channels=[])
+
+    try:
+        channels, scope_warning = await fetch_slack_channels(bot_token)
+    except SlackApiUpstreamError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Slack API error: {exc.message}",
+        ) from exc
+
+    return SlackChannelsListResponse(
+        connected=True,
+        channels=[SlackChannelItem(**item) for item in channels],
+        scope_warning=scope_warning,
+    )
+
+
+@router.get("/users", response_model=SlackUsersListResponse)
+async def list_slack_users(
+    user: TokenClaims = Depends(require_tenant_admin),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> SlackUsersListResponse:
+    bot_token = await load_provider_credentials(
+        db,
+        tenant_id=user.tenant_uuid,
+        provider="slack",
+        key="bot_token",
+    )
+    if not bot_token:
+        return SlackUsersListResponse(connected=False, users=[])
+
+    try:
+        users, scope_warning = await fetch_slack_users(bot_token)
+    except SlackApiUpstreamError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Slack API error: {exc.message}",
+        ) from exc
+
+    return SlackUsersListResponse(
+        connected=True,
+        users=[SlackUserItem(**item) for item in users],
+        scope_warning=scope_warning,
+    )
+
+
+@router.post("/projects/{project_id}/test-alert", response_model=SlackTestAlertResponse)
+async def trigger_project_test_alert(
+    project_id: uuid.UUID,
+    payload: SlackTestAlertRequest | None = Body(default=None),
+    user: TokenClaims = Depends(require_tenant_admin),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> SlackTestAlertResponse:
+    try:
+        project = await get_project_for_slack(db, user.tenant_uuid, project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
+        ) from exc
+
+    target_channel = (
+        payload.slack_channel_id if payload is not None and payload.slack_channel_id else None
+    ) or project.slack_channel_id
+    if not target_channel:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No Slack alert channel is configured for this project.",
+        )
+
+    bot_token = await load_provider_credentials(
+        db,
+        tenant_id=user.tenant_uuid,
+        provider="slack",
+        key="bot_token",
+        project_id=project_id,
+    )
+    if not bot_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Slack workspace integration is not connected.",
+        )
+
+    try:
+        message_ts, latency_ms = await send_project_test_alert(
+            bot_token=bot_token,
+            channel_id=target_channel,
+            project_name=project.name,
+            project_slug=project.slug,
+            actor_email=user.email,
+        )
+    except SlackPermanentError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Slack rejected the test alert: {exc}",
+        ) from exc
+    except SlackTransientError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Unable to deliver Slack test alert: {exc}",
+        ) from exc
+
+    return SlackTestAlertResponse(
+        ok=True,
+        project_id=project_id,
+        slack_channel_id=target_channel,
+        message_ts=message_ts,
+        latency_ms=latency_ms,
+    )

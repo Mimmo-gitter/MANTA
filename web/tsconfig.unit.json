@@ -22,6 +22,12 @@
     "src/lib/api-client.ts",
     "src/types/tenant-settings.ts",
     "src/lib/tenant-settings-api.ts",
+    "src/types/slack-mappings.ts",
+    "src/lib/slack-mappings-api.ts",
+    "src/types/adr-search.ts",
+    "src/lib/adr-search-api.ts",
+    "src/types/scip-index.ts",
+    "src/lib/scip-index-api.ts",
     "src/app/env.js/route.ts",
     "tests/**/*.test.ts"
   ]

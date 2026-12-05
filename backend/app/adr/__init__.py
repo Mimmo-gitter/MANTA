@@ -1,3 +1,11 @@
+from app.adr.extraction import (
+    ADR_EXTRACT_JOB_TYPE,
+    enqueue_adr_extract_best_effort,
+    enqueue_adr_extract_job,
+    process_adr_extract_job,
+    store_extracted_adrs,
+)
+from app.adr.extraction_router import router as adr_extraction_router
 from app.adr.generalizer import (
     ADR_GENERALIZE_JOB_TYPE,
     ADRGeneralizationError,
@@ -19,6 +27,7 @@ from app.adr.scrubber import (
 )
 
 __all__ = [
+    "ADR_EXTRACT_JOB_TYPE",
     "ADR_GENERALIZE_JOB_TYPE",
     "ADRGeneralizationError",
     "ADRGeneralizationSchemaError",
@@ -29,9 +38,14 @@ __all__ = [
     "GeneralizedADRPattern",
     "PLACEHOLDER_BY_CLASS",
     "REDACTION_CLASSES",
+    "adr_extraction_router",
     "adr_router",
     "compute_shannon_entropy",
+    "enqueue_adr_extract_best_effort",
+    "enqueue_adr_extract_job",
     "enqueue_adr_generalize_job",
+    "process_adr_extract_job",
     "process_adr_generalize_job",
     "scrub_adr_source",
+    "store_extracted_adrs",
 ]

@@ -14,7 +14,10 @@ import {
   hasTenantSettingsChanges,
   isReindexActive,
   normalizeAllowedDomain,
+  normalizeTenantDenyList,
   updateTenantSettings,
+  validateDenyListEntryInput,
+  validateDenyListTermInput,
   validateTenantSettingsDraft,
 } from "@/lib/tenant-settings-api";
 import type { TenantSettingsResponse } from "@/types/tenant-settings";
@@ -30,6 +33,12 @@ const BASE_SETTINGS: TenantSettingsResponse = {
   max_projects: 25,
   ai_processing_mode: "cloud_zdr",
   retention_days: 90,
+  adr_deny_list: {
+    version: 1,
+    auto_include_tenant_identity: true,
+    terms: [],
+    entries: [],
+  },
   active_embedding_dimensions: 1536,
   active_embedding_model: "text-embedding-3-small",
   active_llm_model: "gpt-4o-mini",
@@ -301,5 +310,139 @@ describe("TASK-313-2: Tenant settings HTTP client integration", () => {
     assert.equal(calls[1]?.url, "https://api.manta.example.com/api/v1/tenants/settings");
     assert.equal(calls[1]?.method, "PATCH");
     assert.equal(calls[1]?.body, JSON.stringify({ ai_processing_mode: "local_only" }));
+  });
+});
+
+describe("TASK-315-2: Tenant ADR deny-list normalization, validation & PATCH diffing", () => {
+  it("normalizes, deduplicates, and validates terms and typed regex/literal entries", () => {
+    const normalized = normalizeTenantDenyList({
+      auto_include_tenant_identity: false,
+      terms: ["  Project Phoenix ", "", "project phoenix", "Acme Vault"],
+      entries: [
+        {
+          pattern: "  ACME-[0-9]{4}  ",
+          match_mode: "regex",
+          redaction_class: "API_TOKEN",
+          case_sensitive: true,
+        },
+        {
+          pattern: "ACME-[0-9]{4}",
+          match_mode: "regex",
+          redaction_class: "API_TOKEN",
+          case_sensitive: true,
+        },
+      ],
+    });
+    assert.equal(normalized.auto_include_tenant_identity, false);
+    assert.deepEqual(normalized.terms, ["Project Phoenix", "Acme Vault"]);
+    assert.equal(normalized.entries.length, 1);
+    assert.equal(normalized.entries[0]?.pattern, "ACME-[0-9]{4}");
+
+    assert.match(
+      validateDenyListTermInput("a", []) ?? "",
+      /at least 2 non-whitespace/,
+    );
+    assert.match(
+      validateDenyListTermInput("project phoenix", ["Project Phoenix"]) ?? "",
+      /already in the deny-list/,
+    );
+    assert.equal(
+      validateDenyListTermInput("Project Orion", ["Project Phoenix"]),
+      null,
+    );
+
+    assert.match(
+      validateDenyListEntryInput(
+        {
+          pattern: "(a+)+",
+          match_mode: "regex",
+          redaction_class: "COMPANY_NAME",
+          case_sensitive: false,
+        },
+        [],
+      ) ?? "",
+      /nested quantifier/,
+    );
+    assert.match(
+      validateDenyListEntryInput(
+        {
+          pattern: "[unclosed",
+          match_mode: "regex",
+          redaction_class: "COMPANY_NAME",
+          case_sensitive: false,
+        },
+        [],
+      ) ?? "",
+      /Invalid regex pattern/,
+    );
+    assert.match(
+      validateDenyListEntryInput(
+        {
+          pattern: "a*",
+          match_mode: "regex",
+          redaction_class: "COMPANY_NAME",
+          case_sensitive: false,
+        },
+        [],
+      ) ?? "",
+      /must not match empty strings/,
+    );
+    assert.equal(
+      validateDenyListEntryInput(
+        {
+          pattern: "ACME-[0-9]{4}",
+          match_mode: "regex",
+          redaction_class: "API_TOKEN",
+          case_sensitive: false,
+        },
+        [],
+      ),
+      null,
+    );
+  });
+
+  it("includes only adr_deny_list in PATCH payload when deny-list configuration changes", async () => {
+    const draft = createDraftFromSettings(BASE_SETTINGS);
+    assert.equal(hasTenantSettingsChanges(BASE_SETTINGS, draft), false);
+
+    const denyDraft = {
+      ...draft,
+      adr_deny_list: {
+        version: 1 as const,
+        auto_include_tenant_identity: false,
+        terms: ["Project Phoenix", "Acme Vault"],
+        entries: [
+          {
+            pattern: "ACME-[0-9]{4}",
+            match_mode: "regex" as const,
+            redaction_class: "API_TOKEN" as const,
+            case_sensitive: false,
+          },
+        ],
+      },
+    };
+    assert.equal(hasTenantSettingsChanges(BASE_SETTINGS, denyDraft), true);
+    const patch = buildTenantSettingsPatch(BASE_SETTINGS, denyDraft);
+    assert.deepEqual(patch, {
+      adr_deny_list: denyDraft.adr_deny_list,
+    });
+    assert.equal(validateTenantSettingsDraft(denyDraft).adr_deny_list, undefined);
+
+    installAuthenticatedBrowser();
+    let capturedBody: string | null = null;
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      capturedBody = typeof init?.body === "string" ? init.body : null;
+      return new Response(
+        JSON.stringify({
+          ...BASE_SETTINGS,
+          adr_deny_list: denyDraft.adr_deny_list,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    const updated = await updateTenantSettings(patch);
+    assert.equal(capturedBody, JSON.stringify({ adr_deny_list: denyDraft.adr_deny_list }));
+    assert.deepEqual(updated.adr_deny_list, denyDraft.adr_deny_list);
   });
 });
