@@ -181,7 +181,7 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     );
   });
 
-  test("card follows the Figma composition and keeps Acknowledge disabled (no backend endpoint)", async ({
+  test("card follows the Figma composition and shows an enabled Acknowledge", async ({
     page,
   }) => {
     await setup(page);
@@ -196,10 +196,10 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     );
     await expect(card.getByTestId("risk-card-view-details")).toBeVisible();
 
-    // Acknowledge is shown but disabled: there is no backend endpoint.
+    // Acknowledge is enabled for a user who may view project metrics.
     const acknowledge = card.getByTestId("risk-card-acknowledge");
     await expect(acknowledge).toBeVisible();
-    await expect(acknowledge).toBeDisabled();
+    await expect(acknowledge).toBeEnabled();
 
     // Acknowledge sits above View Details in the right-hand action area.
     const ackBox = await acknowledge.boundingBox();
@@ -207,14 +207,6 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
       .getByTestId("risk-card-view-details")
       .boundingBox();
     expect(ackBox && viewBox && ackBox.y < viewBox.y).toBe(true);
-
-    // Clicking the disabled action changes nothing and shows no success toast.
-    await acknowledge.click({ force: true });
-    await expect(page.getByTestId("risk-detail-drawer")).not.toBeAttached();
-    await expect(page.getByTestId("risk-toast")).toHaveCount(0);
-    await expect(card.getByTestId("risk-status-pill")).toHaveText(
-      "UNACKNOWLEDGED",
-    );
 
     // Fields the backend does not provide are never invented.
     await expect(page.getByText(/SLA BREACHED/i)).toHaveCount(0);
@@ -327,21 +319,14 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     await page.getByTestId("risk-alert-card").first().click();
     const drawer = page.getByTestId("risk-detail-drawer");
     await expect(drawer).toBeVisible();
-    await expect(page.getByTestId("risk-drawer-risk-id")).toHaveText(
-      RISK_CRITICAL,
-    );
-    await expect(page.getByTestId("risk-drawer-subject-id")).toHaveText(
-      "pr-418",
-    );
-    await expect(page.getByTestId("risk-drawer-ack-note")).toBeVisible();
+    await expect(drawer.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(drawer.getByTestId("risk-drawer-project")).toBeVisible();
 
     await page.getByTestId("risk-drawer-close").click();
     await expect(drawer).not.toBeAttached();
   });
 
-  test("drawer is structured, truthful and keeps Acknowledge disabled", async ({
-    page,
-  }) => {
+  test("drawer is structured and truthful", async ({ page }) => {
     await setup(page);
     await openPage(page);
 
@@ -351,32 +336,40 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
 
     await expect(drawer.getByRole("heading", { level: 2 })).toBeVisible();
     await expect(drawer.getByTestId("risk-drawer-project")).toBeVisible();
-    await expect(drawer.getByTestId("risk-drawer-context")).toBeVisible();
+    await expect(drawer.getByTestId("risk-drawer-type-chip")).toBeVisible();
+    await expect(drawer.getByTestId("risk-severity-tag")).toBeVisible();
     await expect(
       drawer.getByTestId("risk-drawer-timeline").getByText("Risk detected"),
     ).toBeVisible();
     await expect(drawer.getByTestId("risk-drawer-explanation")).toBeVisible();
+    await expect(drawer.getByTestId("risk-drawer-elapsed")).toBeVisible();
+    // Human-readable title: no raw UUID in the headline, full id kept in Metadata.
+    await expect(drawer.getByRole("heading", { level: 2 })).not.toContainText(
+      /[0-9a-f]{8}-[0-9a-f]{4}-/i,
+    );
     await expect(
-      drawer.getByTestId("risk-drawer-metric-elapsed"),
-    ).toBeVisible();
+      drawer.getByTestId("risk-drawer-timeline-event").last(),
+    ).toContainText("Risk detected");
     await expect(drawer.getByTestId("risk-drawer-lifecycle")).toBeVisible();
 
-    // Acknowledge is disabled and changes nothing.
-    const acknowledge = drawer.getByTestId("risk-drawer-acknowledge");
-    await expect(acknowledge).toBeDisabled();
-    await acknowledge.click({ force: true });
-    await expect(page.getByTestId("risk-toast")).toHaveCount(0);
-    await expect(drawer.getByTestId("risk-status-pill")).toHaveText(
+    await expect(drawer.getByTestId("risk-drawer-acknowledge")).toBeEnabled();
+    await expect(drawer.getByTestId("risk-drawer-lifecycle-chip")).toHaveText(
       "UNACKNOWLEDGED",
     );
 
     // Sections without backend data are absent, not faked.
     await expect(drawer.getByText(/reviewer/i)).toHaveCount(0);
-    await expect(drawer.getByText(/related artifacts?/i)).toHaveCount(0);
+    await expect(drawer.getByText(/assigned reviewers/i)).toHaveCount(0);
+    await expect(drawer.getByText(/SLA (breached|stalled)/i)).toHaveCount(0);
     await expect(drawer.getByText(/complexity/i)).toHaveCount(0);
     await expect(
-      drawer.getByRole("link", { name: /open in (github|jira|slack)/i }),
+      drawer.getByRole("link", { name: /open in (jira|slack)/i }),
     ).toHaveCount(0);
+    // A GitHub button, when present, only ever points at github.com.
+    const github = drawer.getByTestId("risk-drawer-open-github");
+    if ((await github.count()) > 0) {
+      await expect(github).toHaveAttribute("href", /^https:\/\/github\.com\//);
+    }
   });
 
   test("drawer shows the ACKNOWLEDGED lifecycle without invented history", async ({
@@ -409,13 +402,16 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     const drawer = page.getByTestId("risk-detail-drawer");
     await expect(drawer.getByTestId("risk-drawer-acknowledged")).toBeVisible();
     await expect(drawer.getByTestId("risk-drawer-acknowledge")).toHaveCount(0);
-    await expect(drawer.getByTestId("risk-status-pill")).toHaveText(
+    await expect(drawer.getByTestId("risk-drawer-lifecycle-chip")).toHaveText(
       "ACKNOWLEDGED",
     );
-    await expect(drawer.getByText(/not resolved/i)).toBeVisible();
-    await expect(
-      drawer.getByText(/acknowledged by (?!.*not available)/i),
-    ).toHaveCount(0);
+    await expect(drawer.getByTestId("risk-drawer-lifecycle")).toContainText(
+      /not resolved/i,
+    );
+    // The snapshot carries no acknowledger: nothing is invented.
+    await expect(drawer.getByTestId("risk-drawer-ack-identity")).toHaveText(
+      "Acknowledged",
+    );
   });
 
   test("shows a toast only for a genuinely new risk.detected event, once", async ({
@@ -495,16 +491,14 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     await expect(page.getByTestId("risks-retry")).toBeVisible();
   });
 
-  test("shows Configure Alert Rules only to users who can edit projects", async ({
+  test("header actions: Export Report is available, no Configure Alert Rules", async ({
     page,
   }) => {
     await setup(page, { roles: ["TENANT_ADMIN"] });
     await openPage(page);
-    await expect(page.getByTestId("risks-configure-link")).toBeVisible();
-    await expect(page.getByTestId("risks-configure-link")).toHaveAttribute(
-      "href",
-      "/projects",
-    );
+
+    await expect(page.getByTestId("risks-export-button")).toBeVisible();
+    await expect(page.getByTestId("risks-configure-link")).toHaveCount(0);
   });
 
   test("is usable on a narrow viewport without horizontal overflow", async ({
