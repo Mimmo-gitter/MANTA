@@ -91,8 +91,8 @@ fun AlertsScreen(
             ?: remember { mutableStateOf(emptyList()) }
         )
     val connectionStatus by (
-        viewModel?.connectionStatus?.collectAsState(initial = ConnectionDisplayStatus.Live)
-            ?: remember { mutableStateOf(ConnectionDisplayStatus.Live) }
+        viewModel?.connectionStatus?.collectAsState(initial = StreamConnectionStatus.Connected)
+            ?: remember { mutableStateOf(StreamConnectionStatus.Connected) }
         )
 
     var screenState by remember { mutableStateOf(AlertsScreenState.LiveFeed) }
@@ -135,25 +135,25 @@ fun AlertsScreen(
 
             val (statusBadgeBg, statusBadgeText, statusBadgeColor) = if (isLiveAuthenticated) {
                 when (connectionStatus) {
-                    ConnectionDisplayStatus.Live -> Triple(
+                    StreamConnectionStatus.Connected -> Triple(
                         Color(0xFF3B1E2B),
                         "● Live (${liveAlerts.size} Active Risks)",
                         Danger
                     )
-                    ConnectionDisplayStatus.Reconnecting -> Triple(
+                    StreamConnectionStatus.Reconnecting, StreamConnectionStatus.Resyncing -> Triple(
                         Color(0xFF3B2E1E),
                         "● Reconnecting...",
                         Color(0xFFF59E0B)
                     )
-                    ConnectionDisplayStatus.Offline -> Triple(
-                        Color(0xFF3B1E2B),
-                        "● Offline",
-                        Danger
-                    )
-                    ConnectionDisplayStatus.Connecting -> Triple(
+                    StreamConnectionStatus.Connecting -> Triple(
                         Color(0xFF1E2838),
                         "● Connecting...",
                         Color(0xFF38BDF8)
+                    )
+                    StreamConnectionStatus.Disconnected, StreamConnectionStatus.Error -> Triple(
+                        Color(0xFF3B1E2B),
+                        "● Offline",
+                        Danger
                     )
                 }
             } else {
@@ -233,7 +233,7 @@ fun AlertsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (isLiveAuthenticated) {
-            if (liveAlerts.isEmpty() && connectionStatus == ConnectionDisplayStatus.Live) {
+            if (liveAlerts.isEmpty() && connectionStatus == StreamConnectionStatus.Connected) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     shape = RoundedCornerShape(16.dp),

@@ -20,19 +20,26 @@ import com.manta.mobile.core.theme.ui.MobileTheme
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.data.auth.BiometricUnlockSubState
 import com.manta.mobile.data.auth.PkceAuthManager
+import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.features.auth.BiometricUnlockScreen
 import com.manta.mobile.features.auth.SignInScreen
 import com.manta.mobile.ui.navigation.NavShell
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
+    companion object {
+        private const val TAG = "MainActivity"
+    }
 
     private lateinit var encryptedStorage: EncryptedStorage
     private lateinit var authRepository: AuthRepository
     private lateinit var biometricPromptManager: BiometricPromptManager
+
+    private val pendingAlertId = MutableStateFlow<String?>(null)
 
     private var failedAttemptCount = 0
     private var currentFcmToken: String? = null
@@ -44,6 +51,7 @@ class MainActivity : FragmentActivity() {
         encryptedStorage = EncryptedStorage(applicationContext)
         authRepository = AuthRepository(encryptedStorage)
         biometricPromptManager = BiometricPromptManager(this)
+        MessageRepository.init(applicationContext)
 
         val isDeepLink = (intent?.data?.scheme == "manta") && (intent?.data?.host == "auth")
         if (!isDeepLink && savedInstanceState == null) {
@@ -57,9 +65,9 @@ class MainActivity : FragmentActivity() {
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 currentFcmToken = task.result
-                Log.d("MainActivity", "FCM Registration Token: ${task.result}")
+                Log.d(TAG, "FCM Registration Token: ${task.result}")
             } else {
-                Log.w("MainActivity", "Fetching FCM registration token failed", task.exception)
+                Log.w(TAG, "Fetching FCM registration token failed", task.exception)
             }
         }
 
@@ -115,6 +123,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val authState by authRepository.authState.collectAsState()
+            val alertId by pendingAlertId.collectAsState()
 
             MobileTheme {
                 when (val state = authState) {
@@ -168,7 +177,8 @@ class MainActivity : FragmentActivity() {
                         NavShell(
                             authRepository = authRepository,
                             fcmToken = currentFcmToken,
-                            biometricPromptManager = biometricPromptManager
+                            biometricPromptManager = biometricPromptManager,
+                            initialAlertId = alertId
                         )
                     }
                 }
@@ -179,11 +189,35 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        Log.d(
+            TAG,
+            "onNewIntent received intent: $intent, data: ${intent.data}, extras: ${intent.extras}"
+        )
         handleDeepLinkIntent(intent)
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
         val uri: Uri? = intent?.data
+        val action = intent?.action
+        val extras = intent?.extras
+        Log.d(TAG, "handleDeepLinkIntent: action=$action, uri=$uri, extras=$extras")
+
+        var extraAlertId = intent?.getStringExtra("alert_id")
+            ?: uri?.getQueryParameter("alert_id")
+            ?: uri?.lastPathSegment?.takeIf { uri.host == "alert" }
+
+        if (extraAlertId.isNullOrBlank()) {
+            val latest = MessageRepository.getAlert("latest")
+            extraAlertId = latest.id
+            Log.d(TAG, "Fallback to latest cached alert_id: $extraAlertId")
+        }
+
+        Log.d(TAG, "Resolved extraAlertId: $extraAlertId")
+        if (!extraAlertId.isNullOrBlank()) {
+            pendingAlertId.value = extraAlertId
+            Log.d(TAG, "Successfully set pendingAlertId to: $extraAlertId")
+        }
+
         if (uri != null && uri.scheme == "manta" && uri.host == "auth") {
             lifecycleScope.launch {
                 val success = PkceAuthManager.handleAuthorizationResponse(
