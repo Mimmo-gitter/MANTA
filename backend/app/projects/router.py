@@ -450,6 +450,7 @@ async def get_dashboard_state(
     """DORA aggregates + active risks + stream last_seq under tenant RLS and project ABAC."""
     return await get_dashboard_state_response(user.tenant_uuid, project_id)
 
+
 @router.post(
     "/{project_id}/risks/{risk_id}/acknowledge",
     response_model=AcknowledgeRiskResponse,
@@ -468,6 +469,7 @@ async def acknowledge_project_risk(
         request=request,
         payload=payload,
     )
+
 
 # ==============================================================================
 # EXISTING STUB ENDPOINTS (PRESERVED)
