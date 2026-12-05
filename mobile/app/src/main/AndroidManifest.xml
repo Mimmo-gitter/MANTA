@@ -38,6 +38,14 @@
                     android:path="/callback"
                     android:scheme="manta" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="manta" android:host="alert" />
+                <data android:scheme="manta" android:host="actions" />
+                <data android:scheme="manta" android:host="project" />
+            </intent-filter>
         </activity>
 
         <service

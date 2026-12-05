@@ -93,6 +93,7 @@ fun ActionsScreen(
     var activeSheetMode by remember { mutableStateOf<String?>(null) }
     var selectedPrId by remember { mutableStateOf("") }
 
+    val ownsActionsViewModel = actionsViewModel == null
     val resolvedViewModel = actionsViewModel ?: authRepository?.let { repo ->
         androidx.lifecycle.viewmodel.compose.viewModel(
             factory = object : androidx.lifecycle.ViewModelProvider.Factory {
@@ -139,46 +140,48 @@ fun ActionsScreen(
             ?: remember {
                 mutableStateOf(
                     listOf(
-                        ReviewerOption("@marcus_lead", "Active • 2 PRs in flight"),
-                        ReviewerOption("@olena_dev", "Idle • 0 PRs in flight"),
-                        ReviewerOption("@dev_kenji", "1 PR in flight • 98% Review SLA"),
-                        ReviewerOption("@sarah_infra", "3 PRs in flight")
+                        ReviewerOption("@marcus-lead", "Active • 2 PRs in flight"),
+                        ReviewerOption("@olena-dev", "Idle • 0 PRs in flight"),
+                        ReviewerOption("@dev-kenji", "1 PR in flight • 98% Review SLA"),
+                        ReviewerOption("@sarah-infra", "3 PRs in flight")
                     )
                 )
             }
         )
 
-    LaunchedEffect(resolvedViewModel) {
-        resolvedViewModel?.userMessage?.collect { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+    if (ownsActionsViewModel) {
+        LaunchedEffect(resolvedViewModel) {
+            resolvedViewModel?.userMessage?.collect { msg ->
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            }
         }
-    }
 
-    LaunchedEffect(removedPrIds) {
-        removedPrIds.forEach { id ->
-            resolvedAlertsViewModel?.removeAlert(id)
+        LaunchedEffect(removedPrIds) {
+            removedPrIds.forEach { id ->
+                resolvedAlertsViewModel?.removeAlert(id)
+            }
         }
-    }
 
-    LaunchedEffect(biometricPromptManager) {
-        biometricPromptManager?.promptResults?.collect { result ->
-            when (result) {
-                is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
-                    resolvedViewModel?.executePendingActionOnBiometricSuccess()
-                }
-                is BiometricPromptManager.BiometricResult.AuthenticationFailed -> {
-                    Toast.makeText(
-                        context,
-                        "Biometric authentication failed",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                is BiometricPromptManager.BiometricResult.AuthenticationError -> {
-                    Toast.makeText(
-                        context,
-                        "Biometric error: ${result.error}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+        LaunchedEffect(biometricPromptManager) {
+            biometricPromptManager?.promptResults?.collect { result ->
+                when (result) {
+                    is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
+                        resolvedViewModel?.executePendingActionOnBiometricSuccess()
+                    }
+                    is BiometricPromptManager.BiometricResult.AuthenticationFailed -> {
+                        Toast.makeText(
+                            context,
+                            "Biometric authentication failed",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    is BiometricPromptManager.BiometricResult.AuthenticationError -> {
+                        Toast.makeText(
+                            context,
+                            "Biometric error: ${result.error}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }
         }
@@ -187,7 +190,9 @@ fun ActionsScreen(
     val prItems = liveAlerts
         .filter { alert ->
             val cleanId = alert.id.removePrefix("#")
-            !removedPrIds.contains(alert.id) && !removedPrIds.contains(cleanId)
+            alert.isPullRequest &&
+                !removedPrIds.contains(alert.id) &&
+                !removedPrIds.contains(cleanId)
         }
         .map { alert ->
             val idStr = if (alert.id.length <= 6 && !alert.id.contains("-")) {
@@ -384,9 +389,14 @@ fun ActionsScreen(
         activeSheetMode = null
     }
 
+    val selectedPr = prItems.find { it.rawId == selectedPrId }
+
     if (activeSheetMode == "nudge") {
         NudgeBiometricSheet(
-            prId = selectedPrId,
+            prId = selectedPr?.id ?: selectedPrId,
+            prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
+            authorHandle = selectedPr?.authorHandle ?: "@alex_k",
+            reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead (Idle)",
             onDismissRequest = { activeSheetMode = null },
             onAuthorizeClick = { targetReviewer ->
                 resolvedViewModel?.setPendingAction(
@@ -399,14 +409,18 @@ fun ActionsScreen(
         )
     } else if (activeSheetMode == "reassign") {
         ReassignBiometricSheet(
-            prId = selectedPrId,
+            prId = selectedPr?.id ?: selectedPrId,
+            prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
+            authorHandle = selectedPr?.authorHandle ?: "@alex_k",
+            reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead",
             reviewers = reviewersList,
             onDismissRequest = { activeSheetMode = null },
             onAuthorizeClick = { targetReviewer ->
                 resolvedViewModel?.setPendingAction(
                     type = ActionType.Reassign,
                     prId = selectedPrId,
-                    targetReviewer = targetReviewer
+                    targetReviewer = targetReviewer,
+                    previousReviewer = selectedPr?.reviewerHandle
                 )
                 triggerBiometricOrExecute()
             }

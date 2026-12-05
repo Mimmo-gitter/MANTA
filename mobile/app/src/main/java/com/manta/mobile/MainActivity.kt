@@ -20,19 +20,26 @@ import com.manta.mobile.core.theme.ui.MobileTheme
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.data.auth.BiometricUnlockSubState
 import com.manta.mobile.data.auth.PkceAuthManager
+import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.features.auth.BiometricUnlockScreen
 import com.manta.mobile.features.auth.SignInScreen
 import com.manta.mobile.ui.navigation.NavShell
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
+    companion object {
+        private const val TAG = "MainActivity"
+    }
 
     private lateinit var encryptedStorage: EncryptedStorage
     private lateinit var authRepository: AuthRepository
     private lateinit var biometricPromptManager: BiometricPromptManager
+
+    private val pendingAlertId = MutableStateFlow<String?>(null)
 
     private var failedAttemptCount = 0
     private var currentFcmToken: String? = null
@@ -44,6 +51,9 @@ class MainActivity : FragmentActivity() {
         encryptedStorage = EncryptedStorage(applicationContext)
         authRepository = AuthRepository(encryptedStorage)
         biometricPromptManager = BiometricPromptManager(this)
+        MessageRepository.init(applicationContext)
+
+        handleFcmLaunchIntent(intent)
 
         val isDeepLink = (intent?.data?.scheme == "manta") && (intent?.data?.host == "auth")
         if (!isDeepLink && savedInstanceState == null) {
@@ -57,14 +67,20 @@ class MainActivity : FragmentActivity() {
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 currentFcmToken = task.result
-                Log.d("MainActivity", "FCM Registration Token: ${task.result}")
+                Log.d(TAG, "FCM Registration Token: ${task.result}")
             } else {
-                Log.w("MainActivity", "Fetching FCM registration token failed", task.exception)
+                Log.w(TAG, "Fetching FCM registration token failed", task.exception)
             }
         }
 
         lifecycleScope.launch {
             biometricPromptManager.promptResults.collect { result ->
+                // Let in-app screens (AlertDetailScreen / BiometricActionSheet) handle
+                // biometric prompts once the session is already unlocked.
+                if (authRepository.authState.value is AuthState.Authenticated) {
+                    return@collect
+                }
+
                 when (result) {
                     is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
                         failedAttemptCount = 0
@@ -115,6 +131,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val authState by authRepository.authState.collectAsState()
+            val alertId by pendingAlertId.collectAsState()
 
             MobileTheme {
                 when (val state = authState) {
@@ -168,7 +185,8 @@ class MainActivity : FragmentActivity() {
                         NavShell(
                             authRepository = authRepository,
                             fcmToken = currentFcmToken,
-                            biometricPromptManager = biometricPromptManager
+                            biometricPromptManager = biometricPromptManager,
+                            initialAlertId = alertId
                         )
                     }
                 }
@@ -179,11 +197,55 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleFcmLaunchIntent(intent)
         handleDeepLinkIntent(intent)
+    }
+
+    private fun handleFcmLaunchIntent(intent: Intent?) {
+        val extras = intent?.extras ?: return
+        val dataMap = mutableMapOf<String, String>()
+        for (key in extras.keySet()) {
+            if (key.startsWith("google.") ||
+                key.startsWith("gcm.") ||
+                key == "from" ||
+                key == "collapse_key"
+            ) {
+                continue
+            }
+            @Suppress("DEPRECATION")
+            extras.get(key)?.toString()?.let { value ->
+                dataMap[key] = value
+            }
+        }
+
+        if (dataMap.containsKey("alert_id") ||
+            dataMap.containsKey("event_id") ||
+            dataMap.containsKey("body")
+        ) {
+            Log.d(TAG, "Background FCM Extras Extracted: $dataMap")
+            val ingestedId = MessageRepository.ingestFcmData(applicationContext, dataMap)
+            if (!ingestedId.isNullOrBlank()) {
+                pendingAlertId.value = ingestedId
+            }
+            dataMap.keys.forEach { intent.removeExtra(it) }
+        }
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
         val uri: Uri? = intent?.data
+        val action = intent?.action
+        val extras = intent?.extras
+        Log.d(TAG, "handleDeepLinkIntent: action=$action, uri=$uri, extras=$extras")
+
+        val extraAlertId = intent?.getStringExtra("alert_id")
+            ?: uri?.getQueryParameter("alert_id")
+            ?: uri?.lastPathSegment?.takeIf { uri.host == "alert" }
+
+        if (!extraAlertId.isNullOrBlank()) {
+            pendingAlertId.value = extraAlertId
+            Log.d(TAG, "Resolved explicit alert_id from intent: $extraAlertId")
+        }
+
         if (uri != null && uri.scheme == "manta" && uri.host == "auth") {
             lifecycleScope.launch {
                 val success = PkceAuthManager.handleAuthorizationResponse(

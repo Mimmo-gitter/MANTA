@@ -19,23 +19,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-
-enum class ConnectionDisplayStatus {
-    Live,
-    Reconnecting,
-    Offline,
-    Connecting
-}
 
 class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() {
     private val _alerts = MutableStateFlow<List<AlertItem>>(emptyList())
     val alerts: StateFlow<List<AlertItem>> = _alerts.asStateFlow()
 
     private val _connectionStatus =
-        MutableStateFlow(ConnectionDisplayStatus.Connecting)
-    val connectionStatus: StateFlow<ConnectionDisplayStatus> =
+        MutableStateFlow(StreamConnectionStatus.Connecting)
+    val connectionStatus: StateFlow<StreamConnectionStatus> =
         _connectionStatus.asStateFlow()
+
+    private val removedCleanIds = mutableSetOf<String>()
 
     private val jsonParser = Json {
         ignoreUnknownKeys = true
@@ -57,6 +51,44 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
 
     init {
         startWebSocketStream()
+        observeLocalMessages()
+    }
+
+    private fun observeLocalMessages() {
+        viewModelScope.launch {
+            MessageRepository.alertsFlow.collect { localAlerts ->
+                val activeLocalCleanIds = localAlerts.map {
+                    it.id.trim().removePrefix("#").lowercase()
+                }.toSet()
+
+                _alerts.update { existing ->
+                    val currentList = existing
+                        .filterNot { alert ->
+                            val clean = alert.id.trim().removePrefix("#").lowercase()
+                            clean in removedCleanIds ||
+                                (alert.seq == "0" && clean !in activeLocalCleanIds)
+                        }
+                        .toMutableList()
+
+                    for (localAlert in localAlerts) {
+                        val localClean = localAlert.id.trim().removePrefix("#").lowercase()
+                        if (localClean in removedCleanIds) continue
+                        if (currentList.none {
+                                it.id.trim().removePrefix(
+                                    "#"
+                                ).equals(localClean, ignoreCase = true) ||
+                                    it.eventId.trim().removePrefix(
+                                        "#"
+                                    ).equals(localClean, ignoreCase = true)
+                            }
+                        ) {
+                            currentList.add(0, localAlert)
+                        }
+                    }
+                    currentList
+                }
+            }
+        }
     }
 
     private fun startWebSocketStream() {
@@ -65,14 +97,14 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                 webSocketClient.connectionState.collect { state ->
                     _connectionStatus.value = when (state) {
                         WebSocketConnectionState.Connected ->
-                            ConnectionDisplayStatus.Live
+                            StreamConnectionStatus.Connected
                         WebSocketConnectionState.Reconnecting ->
-                            ConnectionDisplayStatus.Reconnecting
+                            StreamConnectionStatus.Reconnecting
                         WebSocketConnectionState.Connecting ->
-                            ConnectionDisplayStatus.Connecting
+                            StreamConnectionStatus.Connecting
                         WebSocketConnectionState.Disconnected,
                         is WebSocketConnectionState.AuthError ->
-                            ConnectionDisplayStatus.Offline
+                            StreamConnectionStatus.Disconnected
                     }
                 }
             }
@@ -83,6 +115,9 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                         "event" -> {
                             val seq = frame.seq ?: return@collect
                             val eventId = frame.eventId ?: seq
+                            val cleanEventId = eventId.trim().removePrefix("#").lowercase()
+                            if (cleanEventId in removedCleanIds) return@collect
+
                             val alertItem = parseAlertItem(frame)
 
                             val currentList = _alerts.value.toMutableList()
@@ -96,20 +131,38 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                                             as? AuthState.Authenticated
                                         )?.session
                                 val tenantId = session?.tenantId
-                                if (!tenantId.isNullOrBlank()) {
+                                    ?: JwtUtils.parseClaims(
+                                        authRepository.getAccessToken() ?: ""
+                                    )?.tenantId
+                                if (!tenantId.isNullOrBlank() && seq.isNotBlank()) {
                                     authRepository.saveLastSeq(tenantId, seq)
                                 }
                             }
                         }
-                        "REPLAY_GAP" -> {
-                            Log.w(
-                                TAG,
-                                "Received REPLAY_GAP: reason=${frame.reason}, action=${frame.action}"
-                            )
-                            _alerts.value = emptyList()
-                        }
-                        "pong" -> {
-                            Log.d(TAG, "Received pong frame")
+                        "control" -> {
+                            val controlType = frame.data?.get("control_type")?.toString()
+                                ?.removeSurrounding("\"")
+                            if (controlType == "REPLAY_GAP" || frame.eventType == "REPLAY_GAP") {
+                                Log.w(
+                                    TAG,
+                                    "Received REPLAY_GAP control frame. Triggering snapshot resync."
+                                )
+                                val session =
+                                    (
+                                        authRepository.authState.value
+                                            as? AuthState.Authenticated
+                                        )?.session
+                                val tenantId = session?.tenantId
+                                    ?: JwtUtils.parseClaims(
+                                        authRepository.getAccessToken() ?: ""
+                                    )?.tenantId
+                                val lastSeq = if (!tenantId.isNullOrBlank()) {
+                                    authRepository.getLastSeq(tenantId) ?: ""
+                                } else {
+                                    ""
+                                }
+                                webSocketClient.reconnectWithLastSeq(lastSeq)
+                            }
                         }
                     }
                 }
@@ -119,307 +172,88 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         }
     }
 
-    private fun JsonObject?.str(key: String, rawFallback: String? = null): String? {
-        val element = this?.get(key)
-        if (element != null && element !is JsonNull) {
-            if (element is JsonPrimitive) {
-                val c = element.contentOrNull?.takeIf { it.isNotBlank() }
-                if (c != null) return c
-            }
-            val s = element.toString().removeSurrounding("\"").takeIf { it.isNotBlank() }
-            if (s != null && s != "null") return s
-        }
-        if (!rawFallback.isNullOrBlank()) {
-            return extractRegexValue(rawFallback, key)
-        }
-        return null
-    }
-
-    private fun extractRegexValue(rawString: String, key: String): String? {
-        val regex = Regex("\"$key\"\\s*:\\s*(?:\"([^\"]*)\"|([A-Za-z0-9_-]+))")
-        val match = regex.find(rawString)
-        return match?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
-            ?: match?.groupValues?.get(2)?.takeIf { it.isNotBlank() }
-    }
-
-    private fun repairAndParseJson(rawString: String): JsonObject? {
-        val trimmed = rawString.trim()
-        if (trimmed.isEmpty()) return null
-
-        val direct = runCatching {
-            jsonParser.parseToJsonElement(trimmed) as? JsonObject
-        }.getOrNull()
-        if (direct != null) return direct
-
-        val sb = StringBuilder(trimmed)
-        var inString = false
-        var isEscaped = false
-        var openBraces = 0
-        var openBrackets = 0
-
-        for (ch in trimmed) {
-            if (isEscaped) {
-                isEscaped = false
-                continue
-            }
-            if (ch == '\\') {
-                isEscaped = true
-                continue
-            }
-            if (ch == '"') {
-                inString = !inString
-                continue
-            }
-            if (!inString) {
-                if (ch == '{') openBraces++
-                if (ch == '}') openBraces = (openBraces - 1).coerceAtLeast(0)
-                if (ch == '[') openBrackets++
-                if (ch == ']') openBrackets = (openBrackets - 1).coerceAtLeast(0)
-            }
-        }
-
-        if (inString) {
-            sb.append('"')
-        }
-        repeat(openBrackets) { sb.append(']') }
-        repeat(openBraces) { sb.append('}') }
-
-        val repairedString = sb.toString()
-        return runCatching {
-            jsonParser.parseToJsonElement(repairedString) as? JsonObject
-        }.getOrNull()
-    }
-
-    private fun extractPayload(
-        frame: WebSocketIncomingFrame
-    ): Triple<JsonObject?, String?, String?> {
-        var currentObj: JsonObject? = frame.data ?: return Triple(null, frame.projectId, null)
-        var resolvedProjectId = frame.projectId
-        var capturedRawString: String? = null
-
-        while (true) {
-            val target = currentObj ?: break
-            val rawString = target.str("raw")
-            if (!rawString.isNullOrBlank()) {
-                capturedRawString = rawString
-                val parsed = repairAndParseJson(rawString)
-                if (parsed != null) {
-                    if (resolvedProjectId.isNullOrBlank()) {
-                        resolvedProjectId = parsed.str("project_id", rawString)
-                    }
-                    val inner = parsed["data"] as? JsonObject ?: parsed
-                    currentObj = inner
-                    continue
-                }
-            }
-            break
-        }
-
-        if (resolvedProjectId.isNullOrBlank()) {
-            resolvedProjectId = currentObj.str("project_id", capturedRawString)
-        }
-
-        return Triple(currentObj, resolvedProjectId, capturedRawString)
-    }
-
     private fun parseAlertItem(frame: WebSocketIncomingFrame): AlertItem {
-        val (d, resolvedProjectId, rawFallback) = extractPayload(frame)
-        val eventType = frame.eventType ?: d.str("event_type", rawFallback) ?: "UNKNOWN"
-        val riskType = d.str("risk_type", rawFallback) ?: d.str("badge_text", rawFallback)
+        val rawData = frame.data
+        val d = if (rawData is JsonObject) rawData else null
 
-        val explicitTitle = d.str("title", rawFallback)
-            ?: d.str("pr_title", rawFallback)
-            ?: d.str("summary", rawFallback)
-            ?: d.str("message", rawFallback)
-            ?: d.str("name", rawFallback)
-
-        val explicitDesc = d.str("description", rawFallback)
-            ?: d.str("desc", rawFallback)
-            ?: d.str("details", rawFallback)
-            ?: d.str("reason", rawFallback)
-
-        val (
-            defaultTitle,
-            defaultDesc,
-            defaultSource,
-            defaultBadge,
-            defaultSeverity
-        ) = when (eventType) {
-            "risk.detected" -> when (riskType) {
-                "STALE_PR" -> {
-                    val prNum = d.str("external_pr_number", rawFallback)
-                    val prTitle = d.str("pr_title", rawFallback)
-                        ?: d.str("title", rawFallback)
-                        ?: "Stale PR"
-                    val prFormattedTitle = if (prNum != null) "PR #$prNum: $prTitle" else prTitle
-
-                    val idleHours = d.str("idle_hours", rawFallback)
-                    val slaHours = d.str("threshold_hours", rawFallback)
-                    val formattedDesc = if (idleHours != null && slaHours != null) {
-                        "Idle for ${idleHours}h (SLA ${slaHours}h)"
-                    } else if (idleHours != null) {
-                        "Idle for ${idleHours}h"
-                    } else {
-                        "Stale pull request detected."
-                    }
-
-                    listOf(
-                        prFormattedTitle,
-                        formattedDesc,
-                        "GitHub",
-                        "⏳ Stale PR",
-                        ActionSeverity.Danger
-                    )
-                }
-                "INCIDENT_SPIKE" -> listOf(
-                    "Incident Spike (${d.str("incident_count", rawFallback) ?: "?"} incidents)",
-                    "${d.str("incident_count", rawFallback) ?: "?"} incidents within ${
-                        d.str("window_minutes", rawFallback) ?: "?"
-                    } min",
-                    "Monitor",
-                    "🔥 Incident Spike",
-                    ActionSeverity.Danger
-                )
-                else -> listOf(
-                    if (!riskType.isNullOrBlank()) "Risk Detected: $riskType" else "Risk Detected",
-                    "Automated risk detection trigger.",
-                    "System",
-                    "⚠ Risk",
-                    ActionSeverity.Alert
-                )
+        val rawFallback = runCatching {
+            d?.get("raw")?.toString()?.removeSurrounding("\"")?.let {
+                jsonParser.parseToJsonElement(it) as? JsonObject
             }
-            "deployment.failed" -> listOf(
-                "Deploy ${d.str("status", rawFallback) ?: "FAILED"} (${
-                    d.str("environment", rawFallback) ?: "prod"
-                })",
-                "Commit ${d.str("commit_sha", rawFallback)?.take(7) ?: "unknown"} failed",
-                "GitHub",
-                "❌ Deploy Failed",
-                ActionSeverity.Danger
-            )
-            "deployment.succeeded" -> listOf(
-                "Deploy Succeeded (${d.str("environment", rawFallback) ?: "prod"})",
-                "Commit ${d.str("commit_sha", rawFallback)?.take(7) ?: "unknown"} deployed",
-                "GitHub",
-                "🚀 Deployed",
-                ActionSeverity.Info
-            )
-            "incident.linked" -> listOf(
-                "Incident ${d.str("issue_key", rawFallback) ?: ""} linked",
-                "Correlated via ${d.str("correlation_source", rawFallback) ?: "Jira"}",
-                "Jira",
-                "🔗 Incident Linked",
-                ActionSeverity.Alert
-            )
-            "incident.opened" -> listOf(
-                "Production Outage (${d.str("severity", rawFallback) ?: "SEV-1"})",
-                "Health probe (${d.str("probe_source", rawFallback) ?: "webhook"}) reported FAIL",
-                "Health Probe",
-                "🚨 Outage Open",
-                ActionSeverity.Danger
-            )
-            "deployment.recovered" -> listOf(
-                "Production Recovered",
-                "Recovered in ${d.str("recovery_time_seconds", rawFallback) ?: "?"}s",
-                "Health Probe",
-                "✅ Recovered",
-                ActionSeverity.Info
-            )
-            else -> listOf(
-                eventType,
-                "Automated event notification.",
-                "System",
-                "⚠ Event",
-                ActionSeverity.Info
-            )
+        }.getOrNull()
+
+        val resolvedProjectId = d?.str("project_id", rawFallback) ?: frame.projectId
+
+        val eventType = frame.eventType ?: "event"
+        val riskType = d?.str("risk_type", rawFallback)
+        val title = when {
+            eventType == "deployment.failed" -> "Deployment Failed"
+            riskType == "STALE_PR" -> "Stale Pull Request"
+            riskType == "INCIDENT_SPIKE" -> "Incident Spike"
+            else -> eventType
         }
 
-        val finalTitle = explicitTitle ?: (defaultTitle as String)
-        val finalDesc = explicitDesc ?: (defaultDesc as String)
+        val summary = d?.str("summary", rawFallback)
+            ?: d?.str("environment", rawFallback)?.let { "Environment: $it" }
+            ?: "Real-time alert (${frame.seq ?: "live"})"
 
-        val severityStr = d.str("severity", rawFallback)
-            ?: d.str("risk_severity", rawFallback)
-            ?: d.str("level", rawFallback)
+        val severityStr = d?.str("severity", rawFallback)
+            ?: if (eventType == "deployment.failed") "CRITICAL" else "HIGH"
 
-        val severity = when (severityStr?.uppercase()) {
+        val severity = when (severityStr.uppercase()) {
             "CRITICAL", "HIGH", "SEV-1", "DANGER" -> ActionSeverity.Danger
             "MEDIUM", "SEV-2", "ALERT" -> ActionSeverity.Alert
-            "LOW", "INFO" -> ActionSeverity.Info
-            else -> defaultSeverity as ActionSeverity
+            else -> ActionSeverity.Info
         }
 
-        val sourcePlatform = d.str("source_platform", rawFallback)
-            ?: d.str("source", rawFallback)
-            ?: d.str("platform", rawFallback)
-            ?: (defaultSource as String)
-
-        val badgeText = d.str("badge_text", rawFallback)
-            ?: d.str("badge", rawFallback)
-            ?: (defaultBadge as String)
-
-        val authorHandle = d.str("author_handle", rawFallback)
-            ?: d.str("author_pseudonym_id", rawFallback)
-            ?: d.str("author", rawFallback)
-            ?: "@system"
-
-        val reviewerHandle = d.str("reviewer_handle", rawFallback)
-            ?: d.str("reviewer", rawFallback)
-            ?: d.str("assignee", rawFallback)
-            ?: "@lead"
-
-        val pingPong = d.str("ping_pong_cycles", rawFallback)?.toIntOrNull()
-            ?: d.str("ping_pong_count", rawFallback)?.toIntOrNull()
-            ?: 0
-
-        val serviceTag = d.str("service_tag", rawFallback)
-            ?: d.str("environment", rawFallback)
-            ?: d.str("probe_source", rawFallback)
-            ?: d.str("service", rawFallback)
-            ?: "production"
+        val sourcePlatform = d?.str("source_platform", rawFallback)
+            ?: if (riskType.equals("STALE_PR", ignoreCase = true) ||
+                eventType.startsWith("pull_request", ignoreCase = true)
+            ) {
+                "GitHub"
+            } else {
+                "System"
+            }
 
         return AlertItem(
             id = frame.eventId ?: d.str("event_id", rawFallback) ?: frame.seq ?: "",
             seq = frame.seq ?: "",
             eventType = eventType,
-            title = finalTitle,
-            summary = finalDesc,
-            severity = severityStr ?: "INFO",
-            projectId = resolvedProjectId ?: frame.projectId,
+            title = title,
+            summary = summary,
+            severity = severity,
+            projectId = resolvedProjectId,
             tenantId = frame.tenantId ?: d.str("tenant_id", rawFallback) ?: "",
-            occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: ""
+            occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: "",
+            sourcePlatform = sourcePlatform,
+            riskType = riskType
         )
     }
 
-    fun reconcileFromSnapshot(
-        activeRisks: List<com.manta.mobile.core.network.DashboardRiskDto>,
-        lastSeq: String
-    ) {
-        val reconciledItems = activeRisks.map { risk ->
-            AlertItem(
-                id = risk.id,
-                seq = lastSeq,
-                eventType = "risk.detected",
-                title = "Risk: ${risk.type}",
-                summary = "Active ${risk.severity} risk on ${risk.subjectType}",
-                severity = risk.severity,
-                projectId = risk.subjectId,
-                tenantId = "",
-                occurredAt = risk.createdAt
-            )
+    private fun JsonObject?.str(key: String, fallback: JsonObject? = null): String? {
+        val element = this?.get(key) ?: fallback?.get(key)
+        return when (element) {
+            is JsonPrimitive -> element.content.takeIf { it != "null" && it.isNotBlank() }
+            is JsonNull -> null
+            else -> element?.toString()?.removeSurrounding("\"")?.takeIf {
+                it != "null" &&
+                    it.isNotBlank()
+            }
         }
-        _alerts.value = reconciledItems
     }
 
     fun removeAlert(alertId: String) {
-        val cleanId = alertId.removePrefix("#")
+        val cleanId = alertId.trim().removePrefix("#")
+        if (cleanId.isEmpty()) return
+        removedCleanIds.add(cleanId.lowercase())
+
         _alerts.update { list ->
-            list.filter {
-                it.id != alertId &&
-                    it.id != cleanId &&
-                    it.eventId != alertId &&
-                    it.eventId != cleanId
+            list.filterNot { item ->
+                item.id.trim().removePrefix("#").equals(cleanId, ignoreCase = true) ||
+                    item.eventId.trim().removePrefix("#").equals(cleanId, ignoreCase = true)
             }
         }
+        MessageRepository.removeAlert(alertId)
     }
 
     fun refreshWebSocket() {

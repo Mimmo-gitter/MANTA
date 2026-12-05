@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manta.mobile.data.dashboard.DashboardSyncRepository
+import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.ui.sheets.ReviewerOption
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,9 +120,11 @@ class ActionsViewModel(
                         val msg =
                             "Slack Nudge delivered to @${resp?.reviewerGithubLogin ?: action.targetReviewer}!"
                         Log.d(TAG, "Nudge success: $msg")
+                        val cleanId = action.prId.trim().removePrefix("#")
                         _removedPrIds.update {
-                            it + action.prId + action.prId.removePrefix("#")
+                            it + action.prId + cleanId + "#$cleanId"
                         }
+                        MessageRepository.removeAlert(action.prId)
                         _executionState.value = ActionExecutionState.Success(msg)
                         _userMessage.emit(msg)
                     } else {
@@ -143,9 +146,11 @@ class ActionsViewModel(
                         val msg =
                             "PR ${action.prId} reassigned to @${resp?.requestedReviewer ?: action.targetReviewer}!"
                         Log.d(TAG, "Reassign success: $msg")
+                        val cleanId = action.prId.trim().removePrefix("#")
                         _removedPrIds.update {
-                            it + action.prId + action.prId.removePrefix("#")
+                            it + action.prId + cleanId + "#$cleanId"
                         }
+                        MessageRepository.removeAlert(action.prId)
                         _executionState.value = ActionExecutionState.Success(msg)
                         _userMessage.emit(msg)
                     } else {
