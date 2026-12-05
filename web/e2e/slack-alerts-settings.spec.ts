@@ -309,4 +309,61 @@ test.describe("Project Settings — Slack Alerts Tab (TASK-306-2 / SCRUM-540)", 
     ).toHaveCount(0);
     expect(slackApi.getSlackApiRequestCount()).toBe(0);
   });
+
+  test("TASK-306-3: persists Slack alert channel selection and GitHub-to-Slack mappings across page reload", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 722 });
+
+    const project = makeMockProject({
+      id: PROJECT_ID,
+      name: "Core Payment Gateway",
+      slug: "core-payment-gateway",
+    });
+
+    await mockAuthenticatedSession(page, { roles: ["TENANT_ADMIN"] });
+    await setupStatefulProjectsApi(page, [project]);
+    const slackApi = await setupStatefulSlackMappingsApi(page, PROJECT_ID, {
+      connected: true,
+      workspaceName: "Acme Consulting",
+      initialChannelId: null,
+      initialMappings: [],
+    });
+
+    await page.goto(
+      "/projects/core-payment-gateway/settings?tab=slack-alerts",
+      { waitUntil: "domcontentloaded" },
+    );
+
+    // 1. Select Slack alert channel from picker
+    await page.getByTestId("slack-channel-picker-trigger").click();
+    await page.getByTestId("slack-channel-option-G01SEC88Z1").click();
+    await expect(page.getByTestId("slack-delivery-target-bar")).toContainText(
+      "G01SEC88Z1",
+    );
+    expect(slackApi.getChannelId()).toBe("G01SEC88Z1");
+
+    // 2. Add GitHub-to-Slack user mapping
+    await page.getByTestId("slack-add-first-mapping-button").click();
+    await page.getByTestId("mapping-github-login-input").fill("o-kovalenko");
+    await page.getByTestId("mapping-slack-user-option-U04K892QA").click();
+    await page.getByTestId("mapping-modal-submit").click();
+    await expect(page.getByTestId("slack-mapping-row-o-kovalenko")).toBeVisible();
+
+    // 3. Reload page and verify both channel selection and mapping persist from backend API
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("slack-alerts-configured")).toBeVisible();
+    await expect(page.getByTestId("slack-channel-picker-trigger")).toContainText(
+      "sec-incidents",
+    );
+    await expect(page.getByTestId("slack-delivery-target-bar")).toContainText(
+      "G01SEC88Z1",
+    );
+    await expect(page.getByTestId("slack-mappings-count-badge")).toHaveText(
+      "1 mapped",
+    );
+    await expect(page.getByTestId("slack-mapping-row-o-kovalenko")).toContainText(
+      "U04K892QA",
+    );
+  });
 });
