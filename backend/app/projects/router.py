@@ -11,7 +11,6 @@ from app.auth.permissions import (
 )
 from app.auth.schemas import StubEndpointResponse, TokenClaims
 from app.blockers.acknowledge import (
-    AcknowledgeRiskRequest,
     AcknowledgeRiskResponse,
     acknowledge_risk,
 )
@@ -459,7 +458,6 @@ async def acknowledge_project_risk(
     project_id: uuid.UUID,
     risk_id: uuid.UUID,
     request: Request,
-    payload: AcknowledgeRiskRequest | None = None,
     user: TokenClaims = Depends(require_project_member_dora),
 ):
     return await acknowledge_risk(
@@ -467,9 +465,7 @@ async def acknowledge_project_risk(
         project_id=project_id,
         risk_id=risk_id,
         request=request,
-        payload=payload,
     )
-
 
 # ==============================================================================
 # EXISTING STUB ENDPOINTS (PRESERVED)
