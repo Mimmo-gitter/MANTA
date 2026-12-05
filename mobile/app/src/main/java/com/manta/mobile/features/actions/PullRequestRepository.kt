@@ -30,9 +30,22 @@ class PullRequestRepository(
             try {
                 val response = slackMappingsApiService.listSlackMappings()
                 if (response.isSuccessful && response.body() != null) {
+                    Log.d(
+                        TAG,
+                        "Slack mappings fetched successfully (${response.body()?.size} items)"
+                    )
                     Result.success(response.body()!!)
                 } else {
-                    Log.w(TAG, "Failed to fetch Slack mappings (${response.code()})")
+                    if (response.code() == 403) {
+                        Log.i(
+                            TAG,
+                            "Slack mappings endpoint returned 403 Forbidden " +
+                                "(restricted to TENANT_ADMIN). " +
+                                "SCRUM_MASTER / mobile user will use default reviewers list."
+                        )
+                    } else {
+                        Log.w(TAG, "Failed to fetch Slack mappings (${response.code()})")
+                    }
                     Result.success(emptyList())
                 }
             } catch (e: Exception) {
@@ -41,25 +54,43 @@ class PullRequestRepository(
             }
         }
 
+    private fun cleanPrId(prId: String): String = prId.removePrefix("#")
+
+    private fun cleanGithubLogin(login: String): String = login.substringBefore(" ")
+        .substringBefore("(")
+        .removePrefix("@")
+        .trim()
+        .replace('_', '-')
+
     suspend fun reassignReviewer(
         prId: String,
         newReviewer: String,
         removeReviewer: String? = null
     ): Result<ReassignReviewerResponse> = withContext(ioDispatcher) {
-        val cleanPrId = prId.removePrefix("#")
+        val targetPrId = cleanPrId(prId)
+        val cleanNew = cleanGithubLogin(newReviewer)
+        val cleanRemove = removeReviewer?.let { cleanGithubLogin(it) }?.takeIf {
+            it.isNotBlank()
+        }
         val request = ReassignReviewerRequest(
-            newReviewerGithubLogin = newReviewer.removePrefix("@"),
-            removeReviewerGithubLogin = removeReviewer?.removePrefix("@")?.takeIf {
-                it.isNotBlank()
-            }
+            newReviewerGithubLogin = cleanNew,
+            removeReviewerGithubLogin = cleanRemove
+        )
+
+        Log.d(
+            TAG,
+            "Sending POST /api/v1/pull-requests/$targetPrId/reassign-reviewer payload=$request"
         )
 
         try {
-            val response = pullRequestApiService.reassignReviewer(cleanPrId, request)
+            val response = pullRequestApiService.reassignReviewer(targetPrId, request)
+            Log.d(TAG, "reassignReviewer response code=${response.code()}")
             if (response.isSuccessful && response.body() != null) {
+                Log.d(TAG, "reassignReviewer succeeded: ${response.body()}")
                 Result.success(response.body()!!)
             } else {
                 val errorMessage = parseErrorMessage(response)
+                Log.w(TAG, "reassignReviewer failed: $errorMessage")
                 Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {
@@ -73,18 +104,27 @@ class PullRequestRepository(
         reviewer: String,
         message: String? = null
     ): Result<NudgeSlackResponse> = withContext(ioDispatcher) {
-        val cleanPrId = prId.removePrefix("#")
+        val targetPrId = cleanPrId(prId)
+        val cleanRev = cleanGithubLogin(reviewer)
         val request = NudgeSlackRequest(
-            reviewerGithubLogin = reviewer.removePrefix("@"),
+            reviewerGithubLogin = cleanRev,
             message = message?.takeIf { it.isNotBlank() }
         )
 
+        Log.d(
+            TAG,
+            "Sending POST /api/v1/pull-requests/$targetPrId/nudge-slack payload=$request"
+        )
+
         try {
-            val response = pullRequestApiService.nudgeSlack(cleanPrId, request)
+            val response = pullRequestApiService.nudgeSlack(targetPrId, request)
+            Log.d(TAG, "nudgeSlack response code=${response.code()}")
             if (response.isSuccessful && response.body() != null) {
+                Log.d(TAG, "nudgeSlack succeeded: ${response.body()}")
                 Result.success(response.body()!!)
             } else {
                 val errorMessage = parseErrorMessage(response)
+                Log.w(TAG, "nudgeSlack failed: $errorMessage")
                 Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {
@@ -96,6 +136,7 @@ class PullRequestRepository(
     private fun <T> parseErrorMessage(response: Response<T>): String {
         val code = response.code()
         val errorBodyStr = response.errorBody()?.string() ?: ""
+        Log.d(TAG, "HTTP $code raw error body: '$errorBodyStr'")
 
         if (code == 422 && errorBodyStr.isNotBlank()) {
             val parsed = runCatching {

@@ -1,5 +1,6 @@
 package com.manta.mobile.features.actions
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.manta.mobile.data.dashboard.DashboardSyncRepository
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface ActionExecutionState {
@@ -19,6 +21,11 @@ sealed interface ActionExecutionState {
     data class Error(val message: String) : ActionExecutionState
 }
 
+enum class ActionType {
+    Nudge,
+    Reassign
+}
+
 data class PendingAction(
     val type: ActionType,
     val prId: String,
@@ -26,11 +33,6 @@ data class PendingAction(
     val previousReviewer: String? = null,
     val message: String? = null
 )
-
-enum class ActionType {
-    Nudge,
-    Reassign
-}
 
 class ActionsViewModel(
     private val pullRequestRepository: PullRequestRepository,
@@ -43,6 +45,9 @@ class ActionsViewModel(
 
     private val _reviewers = MutableStateFlow<List<ReviewerOption>>(emptyList())
     val reviewers: StateFlow<List<ReviewerOption>> = _reviewers.asStateFlow()
+
+    private val _removedPrIds = MutableStateFlow<Set<String>>(emptySet())
+    val removedPrIds: StateFlow<Set<String>> = _removedPrIds.asStateFlow()
 
     private val _userMessage = MutableSharedFlow<String>()
     val userMessage: SharedFlow<String> = _userMessage.asSharedFlow()
@@ -70,10 +75,10 @@ class ActionsViewModel(
                 }
             }
             _reviewers.value = listOf(
-                ReviewerOption("@marcus_lead", "Active • 2 PRs in flight"),
-                ReviewerOption("@olena_dev", "Idle • 0 PRs in flight"),
-                ReviewerOption("@dev_kenji", "1 PR in flight • 98% Review SLA"),
-                ReviewerOption("@sarah_infra", "3 PRs in flight")
+                ReviewerOption("@marcus-lead", "Active • 2 PRs in flight"),
+                ReviewerOption("@olena-dev", "Idle • 0 PRs in flight"),
+                ReviewerOption("@dev-kenji", "1 PR in flight • 98% Review SLA"),
+                ReviewerOption("@sarah-infra", "3 PRs in flight")
             )
         }
     }
@@ -85,11 +90,21 @@ class ActionsViewModel(
         previousReviewer: String? = null,
         message: String? = null
     ) {
+        Log.d(TAG, "setPendingAction: type=$type, prId=$prId, reviewer=$targetReviewer")
         pendingAction = PendingAction(type, prId, targetReviewer, previousReviewer, message)
     }
 
     fun executePendingActionOnBiometricSuccess() {
-        val action = pendingAction ?: return
+        val action = pendingAction
+        if (action == null) {
+            Log.w(TAG, "executePendingActionOnBiometricSuccess called but pendingAction is null!")
+            return
+        }
+        Log.d(
+            TAG,
+            "Biometric success! Executing action type=${action.type}, prId=${action.prId}, reviewer=${action.targetReviewer}"
+        )
+
         viewModelScope.launch {
             _executionState.value = ActionExecutionState.Submitting
             when (action.type) {
@@ -103,11 +118,16 @@ class ActionsViewModel(
                         val resp = result.getOrNull()
                         val msg =
                             "Slack Nudge delivered to @${resp?.reviewerGithubLogin ?: action.targetReviewer}!"
+                        Log.d(TAG, "Nudge success: $msg")
+                        _removedPrIds.update {
+                            it + action.prId + action.prId.removePrefix("#")
+                        }
                         _executionState.value = ActionExecutionState.Success(msg)
                         _userMessage.emit(msg)
                     } else {
                         val err =
                             result.exceptionOrNull()?.message ?: "Slack Nudge failed."
+                        Log.w(TAG, "Nudge failed: $err")
                         _executionState.value = ActionExecutionState.Error(err)
                         _userMessage.emit(err)
                     }
@@ -122,11 +142,16 @@ class ActionsViewModel(
                         val resp = result.getOrNull()
                         val msg =
                             "PR ${action.prId} reassigned to @${resp?.requestedReviewer ?: action.targetReviewer}!"
+                        Log.d(TAG, "Reassign success: $msg")
+                        _removedPrIds.update {
+                            it + action.prId + action.prId.removePrefix("#")
+                        }
                         _executionState.value = ActionExecutionState.Success(msg)
                         _userMessage.emit(msg)
                     } else {
                         val err =
                             result.exceptionOrNull()?.message ?: "Reassign reviewer failed."
+                        Log.w(TAG, "Reassign failed: $err")
                         _executionState.value = ActionExecutionState.Error(err)
                         _userMessage.emit(err)
                     }

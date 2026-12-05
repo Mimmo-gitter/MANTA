@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.sp
 import com.manta.mobile.R
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.BorderDivider
-import com.manta.mobile.core.theme.ui.CircleSurface
 import com.manta.mobile.core.theme.ui.CyanText
 import com.manta.mobile.core.theme.ui.Danger
 import com.manta.mobile.core.theme.ui.DangerContainer
@@ -271,20 +269,11 @@ fun BiometricActionSheet(
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(90.dp)
-                            .clip(CircleShape)
-                            .background(CircleSurface)
-                            .border(2.dp, SecondaryLight.copy(alpha = 0.5f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.fingerprint_default),
-                            contentDescription = "Fingerprint Sensor",
-                            modifier = Modifier.size(56.dp)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.fingerprint_default),
+                        contentDescription = "Fingerprint Sensor",
+                        modifier = Modifier.size(200.dp)
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     Box(
                         modifier = Modifier

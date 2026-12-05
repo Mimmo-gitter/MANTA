@@ -93,7 +93,7 @@ class ActionsViewModelTest {
         viewModel.setPendingAction(
             type = ActionType.Nudge,
             prId = "#1402",
-            targetReviewer = "@dev_a",
+            targetReviewer = "@dev-a",
             message = "Nudge msg"
         )
         viewModel.executePendingActionOnBiometricSuccess()
@@ -101,7 +101,7 @@ class ActionsViewModelTest {
         val state = viewModel.executionState.value
         assertTrue(state is ActionExecutionState.Success)
         val successState = state as ActionExecutionState.Success
-        assertTrue(successState.message.contains("@dev_a"))
+        assertTrue(successState.message.contains("@dev-a"))
     }
 
     @Test
@@ -113,14 +113,14 @@ class ActionsViewModelTest {
             viewModel.setPendingAction(
                 type = ActionType.Reassign,
                 prId = "#1402",
-                targetReviewer = "@dev_b",
-                previousReviewer = "@dev_a"
+                targetReviewer = "@dev-b",
+                previousReviewer = "@dev-a"
             )
             viewModel.executePendingActionOnBiometricSuccess()
 
             val state = viewModel.executionState.value
             assertTrue(state is ActionExecutionState.Success)
             val successState = state as ActionExecutionState.Success
-            assertTrue(successState.message.contains("@dev_b"))
+            assertTrue(successState.message.contains("@dev-b"))
         }
 }

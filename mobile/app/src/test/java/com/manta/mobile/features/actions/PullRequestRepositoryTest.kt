@@ -83,7 +83,7 @@ class PullRequestRepositoryTest {
         val result = repo.nudgeSlack("#1402", "@alex_k", "Please review PR")
         assertTrue(result.isSuccess)
         val resp = result.getOrNull()!!
-        assertEquals("alex_k", resp.reviewerGithubLogin)
+        assertEquals("alex-k", resp.reviewerGithubLogin)
         assertEquals("U12345", resp.slackUserId)
     }
 
@@ -121,7 +121,7 @@ class PullRequestRepositoryTest {
         val result = repo.reassignReviewer("#1402", "@marcus_lead", "@thijn_lead")
         assertTrue(result.isSuccess)
         val resp = result.getOrNull()!!
-        assertEquals("marcus_lead", resp.requestedReviewer)
-        assertEquals("thijn_lead", resp.removedReviewer)
+        assertEquals("marcus-lead", resp.requestedReviewer)
+        assertEquals("thijn-lead", resp.removedReviewer)
     }
 }

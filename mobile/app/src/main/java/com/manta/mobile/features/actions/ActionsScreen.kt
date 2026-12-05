@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,8 +47,10 @@ import com.manta.mobile.core.security.BiometricPromptManager
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.Danger
 import com.manta.mobile.core.theme.ui.DangerContainer
+import com.manta.mobile.core.theme.ui.DarkSurface
 import com.manta.mobile.core.theme.ui.GrayText
 import com.manta.mobile.core.theme.ui.TextLight
+import com.manta.mobile.features.alerts.AlertsViewModel
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.ui.FilterPillItem
 import com.manta.mobile.ui.FilterPillRow
@@ -57,6 +61,22 @@ import com.manta.mobile.ui.sheets.NudgeBiometricSheet
 import com.manta.mobile.ui.sheets.ReassignBiometricSheet
 import com.manta.mobile.ui.sheets.ReviewerOption
 
+data class StalePrItem(
+    val id: String,
+    val rawId: String = id,
+    val title: String,
+    val severity: ActionSeverity,
+    val badgeText: String,
+    val serviceTag: String,
+    val sourcePlatform: String,
+    val timeAgo: String,
+    val authorHandle: String,
+    val pingPongCycles: Int,
+    val reviewerHandle: String,
+    val descriptionTitle: String,
+    val descriptionBody: String
+)
+
 @Preview
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,14 +84,14 @@ fun ActionsScreen(
     modifier: Modifier = Modifier,
     authRepository: AuthRepository? = null,
     biometricPromptManager: BiometricPromptManager? = null,
-    actionsViewModel: ActionsViewModel? = null
+    actionsViewModel: ActionsViewModel? = null,
+    alertsViewModel: AlertsViewModel? = null
 ) {
     val context = LocalContext.current
     var selectedFilterId by remember { mutableStateOf("all") }
-    var currentPage by remember { mutableIntStateOf(1) }
 
     var activeSheetMode by remember { mutableStateOf<String?>(null) }
-    var selectedPrId by remember { mutableStateOf("#1402") }
+    var selectedPrId by remember { mutableStateOf("") }
 
     val resolvedViewModel = actionsViewModel ?: authRepository?.let { repo ->
         androidx.lifecycle.viewmodel.compose.viewModel(
@@ -89,9 +109,29 @@ fun ActionsScreen(
         )
     }
 
+    val resolvedAlertsViewModel = alertsViewModel ?: authRepository?.let { repo ->
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                    AlertsViewModel(repo) as T
+            }
+        )
+    }
+
+    val liveAlerts by (
+        resolvedAlertsViewModel?.alerts?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
     val executionState by (
         resolvedViewModel?.executionState?.collectAsState()
             ?: remember { mutableStateOf(ActionExecutionState.Idle) }
+        )
+
+    val removedPrIds by (
+        resolvedViewModel?.removedPrIds?.collectAsState()
+            ?: remember { mutableStateOf(emptySet()) }
         )
 
     val reviewersList by (
@@ -114,29 +154,89 @@ fun ActionsScreen(
         }
     }
 
+    LaunchedEffect(removedPrIds) {
+        removedPrIds.forEach { id ->
+            resolvedAlertsViewModel?.removeAlert(id)
+        }
+    }
+
     LaunchedEffect(biometricPromptManager) {
         biometricPromptManager?.promptResults?.collect { result ->
-            if (result is BiometricPromptManager.BiometricResult.AuthenticationSuccess) {
-                resolvedViewModel?.executePendingActionOnBiometricSuccess()
-            } else if (result is BiometricPromptManager.BiometricResult.AuthenticationFailed) {
-                Toast.makeText(
-                    context,
-                    "Biometric authentication failed",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else if (result is BiometricPromptManager.BiometricResult.AuthenticationError) {
-                Toast.makeText(
-                    context,
-                    "Biometric error: ${result.error}",
-                    Toast.LENGTH_SHORT
-                ).show()
+            when (result) {
+                is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
+                    resolvedViewModel?.executePendingActionOnBiometricSuccess()
+                }
+                is BiometricPromptManager.BiometricResult.AuthenticationFailed -> {
+                    Toast.makeText(
+                        context,
+                        "Biometric authentication failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                is BiometricPromptManager.BiometricResult.AuthenticationError -> {
+                    Toast.makeText(
+                        context,
+                        "Biometric error: ${result.error}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }
     }
 
+    val prItems = liveAlerts
+        .filter { alert ->
+            val cleanId = alert.id.removePrefix("#")
+            !removedPrIds.contains(alert.id) && !removedPrIds.contains(cleanId)
+        }
+        .map { alert ->
+            val idStr = if (alert.id.length <= 6 && !alert.id.contains("-")) {
+                if (alert.id.startsWith("#")) alert.id else "#${alert.id}"
+            } else {
+                "#${alert.id.takeLast(4)}"
+            }
+            StalePrItem(
+                id = idStr,
+                rawId = alert.id,
+                title = alert.title,
+                severity = alert.severity,
+                badgeText = alert.badgeText.ifBlank { "⚠ ${alert.eventType}" },
+                serviceTag = alert.serviceTag.ifBlank { "production" },
+                sourcePlatform = alert.sourcePlatform.ifBlank { "GitHub" },
+                timeAgo = alert.timeAgo.ifBlank { "Just now" },
+                authorHandle = alert.authorHandle.ifBlank { "@system" },
+                pingPongCycles = alert.pingPongCycles,
+                reviewerHandle = alert.reviewerHandle.ifBlank { "@lead" },
+                descriptionTitle = alert.eventType.uppercase().replace(".", " "),
+                descriptionBody = alert.summary.ifBlank { alert.description }
+            )
+        }
+
+    val filteredPrs = when (selectedFilterId) {
+        "blocked" -> prItems.filter {
+            it.severity == ActionSeverity.Danger || it.pingPongCycles >= 4
+        }
+        else -> prItems
+    }
+
+    val blockedCount = prItems.count {
+        it.severity == ActionSeverity.Danger || it.pingPongCycles >= 4
+    }
+
+    var currentPage by remember(selectedFilterId) { mutableIntStateOf(1) }
+    val pageSize = 4
+    val totalPages = (filteredPrs.size + pageSize - 1).coerceAtLeast(1) / pageSize
+    val startIndex = (currentPage - 1) * pageSize
+    val endIndex = (startIndex + pageSize).coerceAtMost(filteredPrs.size)
+    val pagedPrs = if (filteredPrs.isNotEmpty() && startIndex < filteredPrs.size) {
+        filteredPrs.subList(startIndex, endIndex)
+    } else {
+        emptyList()
+    }
+
     val filterPills = listOf(
-        FilterPillItem("all", "All stale PRs", 5),
-        FilterPillItem("blocked", "Blocked (>48h)", 2)
+        FilterPillItem("all", "All stale PRs", prItems.size),
+        FilterPillItem("blocked", "Blocked (>48h)", blockedCount)
     )
 
     Column(
@@ -155,23 +255,20 @@ fun ActionsScreen(
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.width(8.dp))
-
             Box(
                 modifier = Modifier
                     .background(DangerContainer, shape = RoundedCornerShape(12.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "● 5 Actionable • 2 Blocked",
+                    text = "● ${prItems.size} Actionable • $blockedCount Blocked",
                     style = MaterialTheme.typography.labelMedium,
                     color = Danger,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
             }
-
             Spacer(modifier = Modifier.weight(1f))
-
             IconButton(onClick = { resolvedViewModel?.loadReviewers() }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
@@ -205,114 +302,69 @@ fun ActionsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        ActionCard(
-            idNumber = "#1402",
-            title = "PR: Auth JWT refresh token",
-            severity = ActionSeverity.Danger,
-            badgeText = "⚠ 54h stuck (Critical SLA breach)",
-            serviceTag = "auth-service",
-            sourcePlatform = "GitHub",
-            timeAgo = "2h ago",
-            authorHandle = "@alex_k",
-            pingPongCycles = 6,
-            reviewerHandle = "@thijn_lead",
-            descriptionTitle = "AUTOMATED ANOMALY DETECTION",
-            descriptionBody =
-            "Deadlock risk in token invalidation handler during Redis failover. " +
-                "Security review hasn't progressed in 48 hours.",
-            onNudgeClick = {
-                selectedPrId = "#1402"
-                activeSheetMode = "nudge"
-            },
-            onReassignClick = {
-                selectedPrId = "#1402"
-                activeSheetMode = "reassign"
+        if (pagedPrs.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "All Clear!",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = TextLight,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "No active stale PRs detected for this filter.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GrayText
+                    )
+                }
             }
-        )
+        } else {
+            pagedPrs.forEach { pr ->
+                ActionCard(
+                    idNumber = pr.id,
+                    title = pr.title,
+                    severity = pr.severity,
+                    badgeText = pr.badgeText,
+                    serviceTag = pr.serviceTag,
+                    sourcePlatform = pr.sourcePlatform,
+                    timeAgo = pr.timeAgo,
+                    authorHandle = pr.authorHandle,
+                    pingPongCycles = pr.pingPongCycles,
+                    reviewerHandle = pr.reviewerHandle,
+                    descriptionTitle = pr.descriptionTitle,
+                    descriptionBody = pr.descriptionBody,
+                    onNudgeClick = {
+                        selectedPrId = pr.rawId
+                        activeSheetMode = "nudge"
+                    },
+                    onReassignClick = {
+                        selectedPrId = pr.rawId
+                        activeSheetMode = "reassign"
+                    }
+                )
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ActionCard(
-            idNumber = "#1389",
-            title = "Kafka consumer rebalance optimization",
-            severity = ActionSeverity.Danger,
-            badgeText = "🏆 49h inactive (High severity)",
-            serviceTag = "event-stream",
-            sourcePlatform = "GitHub",
-            timeAgo = "3h ago",
-            authorHandle = "@sophie_dev",
-            pingPongCycles = 4,
-            reviewerHandle = "@marcus_lead",
-            descriptionTitle = "UNADDRESSED ISSUES",
-            descriptionBody = "4 unaddressed security issues pending review.",
-            onNudgeClick = {
-                selectedPrId = "#1389"
-                activeSheetMode = "nudge"
-            },
-            onReassignClick = {
-                selectedPrId = "#1389"
-                activeSheetMode = "reassign"
+                Spacer(modifier = Modifier.height(12.dp))
             }
-        )
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ActionCard(
-            idNumber = "#1411",
-            title = "Billing webhook idempotency lock",
-            severity = ActionSeverity.Alert,
-            badgeText = "⏳ 36h delayed (Needs QA approval)",
-            serviceTag = "payment-service",
-            sourcePlatform = "GitHub",
-            timeAgo = "5h ago",
-            authorHandle = "@david_m",
-            pingPongCycles = 3,
-            reviewerHandle = "QA Lead",
-            descriptionTitle = "FLAKY TESTS",
-            descriptionBody = "Stripe Mock Gateway: Timeout exception at step 4",
-            onNudgeClick = {
-                selectedPrId = "#1411"
-                activeSheetMode = "nudge"
-            },
-            onReassignClick = {
-                selectedPrId = "#1411"
-                activeSheetMode = "reassign"
+            if (totalPages > 1) {
+                Spacer(modifier = Modifier.height(8.dp))
+                val rangeText = "Showing ${startIndex + 1}-$endIndex of ${filteredPrs.size} PRs"
+                PaginationFooter(
+                    currentPage = currentPage,
+                    totalPages = totalPages,
+                    showingRangeText = rangeText,
+                    onPageSelected = { currentPage = it }
+                )
             }
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ActionCard(
-            idNumber = "#1408",
-            title = "GraphQL batching query resolver",
-            severity = ActionSeverity.Info,
-            badgeText = "📅 28h waiting",
-            serviceTag = "api-gateway",
-            sourcePlatform = "GitHub",
-            timeAgo = "1d ago",
-            authorHandle = "@elena_r",
-            pingPongCycles = 2,
-            reviewerHandle = "Reviewer",
-            descriptionTitle = "VACATION LEAVE",
-            descriptionBody = "Reviewer on vacation leave • SLA timer warning",
-            onNudgeClick = {
-                selectedPrId = "#1408"
-                activeSheetMode = "nudge"
-            },
-            onReassignClick = {
-                selectedPrId = "#1408"
-                activeSheetMode = "reassign"
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        PaginationFooter(
-            currentPage = currentPage,
-            totalPages = 3,
-            showingRangeText = "Showing 1-4 of 11 PRs",
-            onPageSelected = { currentPage = it }
-        )
+        }
     }
 
     val triggerBiometricOrExecute = {

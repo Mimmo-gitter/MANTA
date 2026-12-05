@@ -28,6 +28,7 @@ import com.manta.mobile.core.theme.ui.SecondaryTransparent
 import com.manta.mobile.core.theme.ui.TextLight
 import com.manta.mobile.features.actions.ActionsScreen
 import com.manta.mobile.features.alerts.AlertsScreen
+import com.manta.mobile.features.alerts.AlertsViewModel
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.features.projects.ProjectScreen
 import com.manta.mobile.features.settings.SettingsScreen
@@ -41,6 +42,16 @@ fun NavShell(
 ) {
     val navController = rememberNavController()
     var selectedProject by remember { mutableStateOf<ProjectItemResponse?>(null) }
+
+    val sharedAlertsViewModel: AlertsViewModel? = authRepository?.let { repo ->
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                    AlertsViewModel(repo) as T
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -103,7 +114,16 @@ fun NavShell(
             composable(NavItem.Alerts.route) {
                 AlertsScreen(
                     authRepository = authRepository,
-                    onNavigateToProject = { navController.navigate(NavItem.Project.route) },
+                    alertsViewModel = sharedAlertsViewModel,
+                    onNavigateToProject = {
+                        navController.navigate(NavItem.Project.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onInspectAction = {
                         navController.navigate(NavItem.Actions.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -124,7 +144,8 @@ fun NavShell(
             composable(NavItem.Actions.route) {
                 ActionsScreen(
                     authRepository = authRepository,
-                    biometricPromptManager = biometricPromptManager
+                    biometricPromptManager = biometricPromptManager,
+                    alertsViewModel = sharedAlertsViewModel
                 )
             }
             composable(NavItem.Settings.route) {

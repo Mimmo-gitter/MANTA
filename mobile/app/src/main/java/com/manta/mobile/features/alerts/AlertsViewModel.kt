@@ -13,6 +13,7 @@ import com.manta.mobile.ui.cards.ActionSeverity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -407,6 +408,18 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             )
         }
         _alerts.value = reconciledItems
+    }
+
+    fun removeAlert(alertId: String) {
+        val cleanId = alertId.removePrefix("#")
+        _alerts.update { list ->
+            list.filter {
+                it.id != alertId &&
+                    it.id != cleanId &&
+                    it.eventId != alertId &&
+                    it.eventId != cleanId
+            }
+        }
     }
 
     fun refreshWebSocket() {

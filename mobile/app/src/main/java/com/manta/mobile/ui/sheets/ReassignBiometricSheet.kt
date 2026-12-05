@@ -17,12 +17,7 @@ fun ReassignBiometricSheet(
     prTitle: String = "PR: Auth JWT refresh token rotation",
     authorHandle: String = "@alex_k",
     reviewerHandle: String = "@thijn_lead",
-    reviewers: List<ReviewerOption> = listOf(
-        ReviewerOption("@marcus_lead", "Active • 2 PRs in flight"),
-        ReviewerOption("@olena_dev", "Idle • 0 PRs in flight"),
-        ReviewerOption("@dev_kenji", "1 PR in flight • 98% Review SLA"),
-        ReviewerOption("@sarah_infra", "3 PRs in flight")
-    )
+    reviewers: List<ReviewerOption> = emptyList()
 ) {
     BiometricActionSheet(
         onDismissRequest = onDismissRequest,
