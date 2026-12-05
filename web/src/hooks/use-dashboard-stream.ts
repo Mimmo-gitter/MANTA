@@ -8,6 +8,7 @@ import { getUserManager } from "@/lib/auth";
 import { buildTenantAlertStreamUrl } from "@/lib/runtime-config";
 import { fetchDashboardState } from "@/lib/dashboard-state-api";
 import { dashboardStateQueryKeys } from "@/hooks/use-dashboard-state";
+import { compareStreamIds, getEarliestStreamId } from "@/lib/stream-seq";
 
 import { projectDoraMetricsKeys } from "@/hooks/use-project-dora-metrics";
 
@@ -52,6 +53,8 @@ interface UseDashboardStreamResult {
   status: ConnectionStatus;
   lastSeq: string | null;
   error: string | null;
+  /** True while a REPLAY_GAP resynchronization is fetching fresh snapshots. */
+  isResyncing: boolean;
 }
 
 const RECONNECT_DELAY_MS = 3000;
@@ -81,31 +84,6 @@ function rememberProcessedSeq(
   return true;
 }
 
-function compareStreamIds(a: string, b: string): number {
-  const [aTime, aIndex] = a.split("-").map(BigInt);
-  const [bTime, bIndex] = b.split("-").map(BigInt);
-
-  if (aTime !== bTime) {
-    return aTime < bTime ? -1 : 1;
-  }
-
-  if (aIndex === bIndex) {
-    return 0;
-  }
-
-  return aIndex < bIndex ? -1 : 1;
-}
-
-function getEarliestStreamId(sequences: string[]): string | null {
-  if (sequences.length === 0) {
-    return null;
-  }
-
-  return sequences.reduce((earliest, current) =>
-    compareStreamIds(current, earliest) < 0 ? current : earliest,
-  );
-}
-
 export function useDashboardStream({
   projectIds,
   enabled = true,
@@ -118,6 +96,7 @@ export function useDashboardStream({
   const [status, setStatus] = useState<ConnectionStatus>("idle");
   const [lastSeq, setLastSeq] = useState<string | null>(initialLastSeq ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [isResyncing, setIsResyncing] = useState(false);
 
   const lastSeqRef = useRef<string | null>(initialLastSeq ?? null);
   const onEventRef = useRef(onEvent);
@@ -213,6 +192,7 @@ export function useDashboardStream({
       }
 
       resyncInProgress = true;
+      setIsResyncing(true);
 
       try {
         const snapshots = await Promise.all(
@@ -271,6 +251,9 @@ export function useDashboardStream({
         }
       } finally {
         resyncInProgress = false;
+        // Reset unconditionally: if the effect was torn down mid-resync the
+        // flag would otherwise stay true forever.
+        setIsResyncing(false);
       }
     };
 
@@ -432,5 +415,6 @@ export function useDashboardStream({
     status,
     lastSeq,
     error,
+    isResyncing,
   };
 }

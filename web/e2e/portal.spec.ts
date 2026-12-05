@@ -165,10 +165,14 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
           await expect(
             page.getByTestId("refactoring-verification-view"),
           ).toBeVisible();
+        } else if (dest.id === "risks-alerts") {
+          await expect(page.getByTestId("risks-alerts-page")).toBeVisible();
+          await expect(page.getByTestId("placeholder-page")).not.toBeAttached();
         } else if (
           dest.id !== "delivery-analytics" &&
           dest.id !== "sprint-wip" &&
-          dest.id !== "adr-governance"
+          dest.id !== "adr-governance" &&
+          dest.id !== "risks-alerts"
         ) {
           await expect(page.getByTestId("placeholder-page")).toBeVisible();
         }

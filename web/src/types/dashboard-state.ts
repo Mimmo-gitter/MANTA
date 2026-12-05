@@ -6,6 +6,10 @@ export interface DashboardRisk {
   subject_type: string;
   subject_id: string;
   created_at: string;
+  /** Acknowledger (risks.acknowledged_by) and the audit-log time of the acknowledgement. */
+  acknowledged_by?: string | null;
+  acknowledged_by_name?: string | null;
+  acknowledged_at?: string | null;
 }
 
 export interface DashboardStateResponse {
