@@ -1695,6 +1695,7 @@ export async function setupStatefulSlackMappingsApi(
 }
 
 export interface StatefulAdrSearchOptions {
+  tenantId?: string;
   items: ADRSearchResultItem[];
   aiProcessingMode?: string;
   activeEmbeddingDimensions?: number;
@@ -1762,7 +1763,12 @@ export async function setupStatefulAdrSearchApi(
       const availablePatterns = Array.from(
         new Set(
           options.items
-            .filter((item) => item.status === "approved" && item.sanitization_verified)
+            .filter(
+              (item) =>
+                item.status === "approved" &&
+                item.sanitization_verified &&
+                (!options.tenantId || item.tenant_id === options.tenantId),
+            )
             .map((item) => item.architecture_pattern)
             .filter((p): p is string => Boolean(p)),
         ),
@@ -1770,6 +1776,9 @@ export async function setupStatefulAdrSearchApi(
 
       const filtered = options.items
         .filter((item) => {
+          if (options.tenantId && item.tenant_id !== options.tenantId) {
+            return false;
+          }
           if (item.status !== "approved" || !item.sanitization_verified) {
             return false;
           }
