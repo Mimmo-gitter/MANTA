@@ -17,7 +17,8 @@ from fastapi import HTTPException, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
-from app.db.models.models import Risk
+from app.blockers.acknowledge import get_acknowledged_at_map
+from app.db.models.models import Risk, User
 from app.db.session import get_tenant_db_context
 from app.dora.schemas import DoraMetricsResponse
 from app.dora.service import get_project_dora_metrics
@@ -45,6 +46,9 @@ class DashboardRisk(BaseModel):
     subject_type: str
     subject_id: str
     created_at: datetime
+    acknowledged_by: Optional[uuid.UUID] = None
+    acknowledged_by_name: Optional[str] = None
+    acknowledged_at: Optional[datetime] = None
 
 
 class DashboardStateResponse(BaseModel):
@@ -95,9 +99,27 @@ async def list_active_risks(tenant_id: uuid.UUID, project_id: uuid.UUID) -> list
         )
         rows = (await db.execute(statement)).scalars().all()
 
+        acknowledger_ids = {row.acknowledged_by for row in rows if row.acknowledged_by}
+        names: dict[uuid.UUID, str] = {}
+        if acknowledger_ids:
+            name_rows = await db.execute(
+                select(User.id, User.full_name).where(
+                    User.tenant_id == tenant_id, User.id.in_(acknowledger_ids)
+                )
+            )
+            names = {user_id: full_name for user_id, full_name in name_rows.all()}
+
+        # No acknowledged_at column: the time comes from the AuditLog record.
+        acknowledged_ids = [row.id for row in rows if row.acknowledged_by]
+        ack_times = await get_acknowledged_at_map(db, tenant_id, acknowledged_ids)
+
         risks: list[DashboardRisk] = []
         for row in rows:
-            risks.append(DashboardRisk.model_validate(row))
+            risk = DashboardRisk.model_validate(row)
+            if row.acknowledged_by:
+                risk.acknowledged_by_name = names.get(row.acknowledged_by)
+                risk.acknowledged_at = ack_times.get(str(row.id))
+            risks.append(risk)
         return risks
 
 
