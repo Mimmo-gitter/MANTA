@@ -6,6 +6,21 @@ import type {
   RepositoryItem,
 } from "../../src/types/project";
 import type { TenantSettingsResponse } from "../../src/types/tenant-settings";
+import type {
+  ADRSearchResponse,
+  ADRSearchResultItem,
+} from "../../src/types/adr-search";
+import type {
+  ScipIndexStatusListResponse,
+  ScipRepositoryStatusItem,
+  TriggerScipIndexRequest,
+  TriggerScipIndexResponse,
+} from "../../src/types/scip-index";
+import type {
+  GithubSlackMappingItem,
+  SlackChannelItem,
+  SlackUserItem,
+} from "../../src/types/slack-mappings";
 
 export interface MockMemberRow {
   id: string;
@@ -337,6 +352,66 @@ export async function mockAuthenticatedSession(
             name: activeTenantName,
           }),
         );
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/search/adrs",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method === "GET") {
+        const emptyResponse: ADRSearchResponse = {
+          query: new URL(route.request().url()).searchParams.get("q") ?? "",
+          items: [],
+          total: 0,
+          rebuilding: false,
+          reindex_status: "idle",
+          reindexed_count: 0,
+          reindex_total_count: 0,
+          ai_processing_mode: "local_only",
+          active_embedding_dimensions: 384,
+          active_embedding_model: "bge-small-en-v1.5",
+          available_patterns: [],
+        };
+        await fulfillCorsJson(route, 200, emptyResponse);
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  const canViewScip = roles.some((r) =>
+    ["DEVELOPER", "SOLUTION_ARCHITECT", "TENANT_ADMIN"].includes(
+      r.trim().toUpperCase(),
+    ),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/v1/refactoring/scip-indexes",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canViewScip) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing VIEW_TECH_DEBT_AND_SCIP_GRAPH",
+        });
+        return;
+      }
+      if (method === "GET") {
+        const emptyList: ScipIndexStatusListResponse = {
+          repositories: [],
+          total: 0,
+        };
+        await fulfillCorsJson(route, 200, emptyList);
         return;
       }
       await route.fallback();
@@ -946,6 +1021,12 @@ export function makeMockTenantSettings(
     max_projects: 25,
     ai_processing_mode: mode,
     retention_days: 90,
+    adr_deny_list: {
+      version: 1,
+      auto_include_tenant_identity: true,
+      terms: [],
+      entries: [],
+    },
     active_embedding_dimensions: isLocal ? 384 : 1536,
     active_embedding_model: isLocal
       ? "bge-small-en-v1.5"
@@ -1066,6 +1147,7 @@ export async function setupStatefulTenantSettingsApi(
           "industry",
           "ai_processing_mode",
           "retention_days",
+          "adr_deny_list",
         ]);
         for (const key of Object.keys(body)) {
           if (!allowedKeys.has(key)) {
@@ -1074,6 +1156,103 @@ export async function setupStatefulTenantSettingsApi(
             });
             return;
           }
+        }
+
+        if ("adr_deny_list" in body && body.adr_deny_list === null) {
+          await fulfillCorsJson(route, 422, {
+            detail: "Field 'adr_deny_list' cannot be null",
+          });
+          return;
+        }
+
+        let nextDenyList = state.adr_deny_list;
+        if ("adr_deny_list" in body && body.adr_deny_list !== undefined) {
+          if (
+            typeof body.adr_deny_list !== "object" ||
+            Array.isArray(body.adr_deny_list)
+          ) {
+            await fulfillCorsJson(route, 422, {
+              detail: "adr_deny_list must be a configuration object",
+            });
+            return;
+          }
+          const rawDeny = body.adr_deny_list as Record<string, unknown>;
+          const rawTerms = Array.isArray(rawDeny.terms) ? rawDeny.terms : [];
+          const seenTerms = new Set<string>();
+          const normalizedTerms: string[] = [];
+          for (const rawTerm of rawTerms) {
+            const cleaned = String(rawTerm ?? "").trim();
+            if (cleaned.length < 2 || cleaned.length > 256) {
+              await fulfillCorsJson(route, 422, {
+                detail:
+                  "Each deny-list term must be between 2 and 256 characters",
+              });
+              return;
+            }
+            const key = cleaned.toLowerCase();
+            if (!seenTerms.has(key)) {
+              seenTerms.add(key);
+              normalizedTerms.push(cleaned);
+            }
+          }
+
+          const rawEntries = Array.isArray(rawDeny.entries)
+            ? rawDeny.entries
+            : [];
+          const normalizedEntries: Array<{
+            pattern: string;
+            match_mode: "literal" | "regex";
+            redaction_class: "EMAIL" | "IP_ADDRESS" | "API_TOKEN" | "COMPANY_NAME";
+            case_sensitive: boolean;
+          }> = [];
+          for (const item of rawEntries) {
+            if (!item || typeof item !== "object") continue;
+            const entryObj = item as Record<string, unknown>;
+            const pattern = String(entryObj.pattern ?? "").trim();
+            const match_mode =
+              entryObj.match_mode === "regex" ? "regex" : "literal";
+            const redaction_class =
+              entryObj.redaction_class === "EMAIL" ||
+              entryObj.redaction_class === "IP_ADDRESS" ||
+              entryObj.redaction_class === "API_TOKEN"
+                ? entryObj.redaction_class
+                : "COMPANY_NAME";
+            const case_sensitive = Boolean(entryObj.case_sensitive);
+            if (pattern.length < 2 || pattern.length > 256) {
+              await fulfillCorsJson(route, 422, {
+                detail:
+                  "Deny-list pattern must be between 2 and 256 non-whitespace characters",
+              });
+              return;
+            }
+            if (
+              match_mode === "regex" &&
+              /\([^)]*(?:\+|\*|\{\d+,?\d*\})[^)]*\)(?:\+|\*|\{\d+,?\d*\})/.test(
+                pattern,
+              )
+            ) {
+              await fulfillCorsJson(route, 422, {
+                detail: "Unsafe nested quantifier detected in deny-list regex pattern",
+              });
+              return;
+            }
+            normalizedEntries.push({
+              pattern,
+              match_mode,
+              redaction_class,
+              case_sensitive,
+            });
+          }
+
+          nextDenyList = {
+            version: 1,
+            auto_include_tenant_identity:
+              typeof rawDeny.auto_include_tenant_identity === "boolean"
+                ? rawDeny.auto_include_tenant_identity
+                : true,
+            terms: normalizedTerms,
+            entries: normalizedEntries,
+          };
         }
 
         if (
@@ -1128,6 +1307,7 @@ export async function setupStatefulTenantSettingsApi(
             typeof body.retention_days === "number"
               ? body.retention_days
               : state.retention_days,
+          adr_deny_list: nextDenyList,
           ai_processing_mode: nextMode,
           active_embedding_dimensions: nextMode === "local_only" ? 384 : 1536,
           active_embedding_model:
@@ -1169,5 +1349,651 @@ export async function setupStatefulTenantSettingsApi(
     setReindexState: (next) => {
       state = { ...state, ...next };
     },
+  };
+}
+
+export interface StatefulSlackMappingsOptions {
+  connected?: boolean;
+  workspaceName?: string;
+  initialChannelId?: string | null;
+  initialMappings?: GithubSlackMappingItem[];
+  channels?: SlackChannelItem[];
+  users?: SlackUserItem[];
+  channelsScopeWarning?: string | null;
+  usersScopeWarning?: string | null;
+  failTestAlertMessage?: string | null;
+  isAdmin?: boolean;
+}
+
+export const DEFAULT_MOCK_SLACK_CHANNELS: SlackChannelItem[] = [
+  {
+    id: "C07PAY91K2",
+    name: "alerts-payments",
+    is_private: false,
+    is_member: true,
+    num_members: 28,
+  },
+  {
+    id: "C07ENG42M9",
+    name: "eng-deployments",
+    is_private: false,
+    is_member: true,
+    num_members: 42,
+  },
+  {
+    id: "G01SEC88Z1",
+    name: "sec-incidents",
+    is_private: true,
+    is_member: true,
+    num_members: 9,
+  },
+  {
+    id: "C07OPS31A4",
+    name: "platform-ops",
+    is_private: false,
+    is_member: false,
+    num_members: 16,
+  },
+];
+
+export const DEFAULT_MOCK_SLACK_USERS: SlackUserItem[] = [
+  {
+    id: "U04K892QA",
+    username: "olenak",
+    real_name: "Olena Kovalenko",
+    display_name: "Olena Kovalenko",
+    email: "olena.kovalenko@acme.dev",
+  },
+  {
+    id: "U04M318LP",
+    username: "dmoroz",
+    real_name: "Dmytro Moroz",
+    display_name: "Dmytro Moroz",
+    email: "dmytro.moroz@acme.dev",
+  },
+  {
+    id: "U04S771BX",
+    username: "ishev",
+    real_name: "Ihor Shevchenko",
+    display_name: "Ihor Shevchenko",
+    email: "ihor.shevchenko@acme.dev",
+  },
+  {
+    id: "U04M992KX",
+    username: "mlysenko",
+    real_name: "Max Lysenko",
+    display_name: "Max Lysenko",
+    email: "max.lysenko@acme.dev",
+  },
+  {
+    id: "U04P112ZX",
+    username: "pzhuk",
+    real_name: "Pavlo Zhuk",
+    display_name: "Pavlo Zhuk",
+    email: "pavlo.zhuk@acme.dev",
+  },
+];
+
+export async function setupStatefulSlackMappingsApi(
+  page: Page,
+  projectId: string,
+  options: StatefulSlackMappingsOptions = {},
+) {
+  const connected = options.connected ?? true;
+  const isAdmin = options.isAdmin ?? true;
+  const workspaceName = options.workspaceName ?? "Acme Consulting";
+  let projectChannelId: string | null = options.initialChannelId ?? null;
+  let mappings: GithubSlackMappingItem[] = (options.initialMappings ?? []).map(
+    (item) => ({ ...item }),
+  );
+  let channelsList: SlackChannelItem[] = (
+    options.channels ?? DEFAULT_MOCK_SLACK_CHANNELS
+  ).map((ch) => ({ ...ch }));
+  const usersList: SlackUserItem[] = (
+    options.users ?? DEFAULT_MOCK_SLACK_USERS
+  ).map((user) => ({ ...user }));
+  let mappingCounter = mappings.length + 1;
+  let slackApiRequestCount = 0;
+
+  // Override /api/v1/integrations so connected vs not-connected states reflect options.connected
+  await page.route(
+    (url) => url.pathname === "/api/v1/integrations",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method === "GET") {
+        const list: MockIntegrationRow[] = [
+          {
+            id: "int-gh-1",
+            provider: "github",
+            external_account_id: "acme-consulting",
+            webhook_url: "https://api.manta.local/api/v1/webhooks/github",
+            webhook_secret_masked: "****1234",
+            is_active: true,
+            created_at: "2026-10-01T10:00:00Z",
+          },
+          ...(connected
+            ? [
+                {
+                  id: "int-slack-1",
+                  provider: "slack",
+                  external_account_id: workspaceName,
+                  webhook_url: "https://api.manta.local/api/v1/webhooks/slack",
+                  webhook_secret_masked: "****9999",
+                  is_active: true,
+                  created_at: "2026-10-02T10:00:00Z",
+                },
+              ]
+            : []),
+        ];
+        await fulfillCorsJson(route, 200, list);
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  await page.route(
+    (url) => url.pathname.startsWith("/api/v1/slack/"),
+    async (route) => {
+      const request = route.request();
+      const method = request.method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+
+      slackApiRequestCount += 1;
+      if (!isAdmin) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: requires MANAGE_WEBHOOK_INTEGRATIONS permission",
+        });
+        return;
+      }
+
+      const url = new URL(request.url());
+      const path = url.pathname;
+
+      if (path === "/api/v1/slack/channels" && method === "GET") {
+        await fulfillCorsJson(route, 200, {
+          connected,
+          channels: connected && !options.channelsScopeWarning ? channelsList : [],
+          scope_warning: options.channelsScopeWarning ?? null,
+        });
+        return;
+      }
+
+      if (path === "/api/v1/slack/users" && method === "GET") {
+        await fulfillCorsJson(route, 200, {
+          connected,
+          users: connected && !options.usersScopeWarning ? usersList : [],
+          scope_warning: options.usersScopeWarning ?? null,
+        });
+        return;
+      }
+
+      if (path === `/api/v1/slack/projects/${projectId}/channel`) {
+        if (method === "GET") {
+          await fulfillCorsJson(route, 200, {
+            project_id: projectId,
+            slack_channel_id: projectChannelId,
+          });
+          return;
+        }
+        if (method === "PUT") {
+          const body = (request.postDataJSON() ?? {}) as {
+            slack_channel_id?: string | null;
+          };
+          const nextChannel = body.slack_channel_id
+            ? String(body.slack_channel_id).trim().toUpperCase()
+            : null;
+          projectChannelId = nextChannel;
+          await fulfillCorsJson(route, 200, {
+            project_id: projectId,
+            slack_channel_id: projectChannelId,
+          });
+          return;
+        }
+      }
+
+      if (
+        path === `/api/v1/slack/projects/${projectId}/test-alert` &&
+        method === "POST"
+      ) {
+        if (!connected) {
+          await fulfillCorsJson(route, 400, {
+            detail: "Slack workspace integration is not connected.",
+          });
+          return;
+        }
+        if (options.failTestAlertMessage) {
+          await fulfillCorsJson(route, 502, {
+            detail: options.failTestAlertMessage,
+          });
+          return;
+        }
+        const body = (request.postDataJSON() ?? {}) as {
+          slack_channel_id?: string | null;
+        };
+        const targetChannel =
+          (body.slack_channel_id
+            ? String(body.slack_channel_id).trim().toUpperCase()
+            : null) || projectChannelId;
+        if (!targetChannel) {
+          await fulfillCorsJson(route, 400, {
+            detail: "No Slack alert channel is configured for this project.",
+          });
+          return;
+        }
+        await fulfillCorsJson(route, 200, {
+          ok: true,
+          project_id: projectId,
+          slack_channel_id: targetChannel,
+          message_ts: "1733300000.123456",
+          latency_ms: 210,
+        });
+        return;
+      }
+
+      if (path === "/api/v1/slack/mappings") {
+        if (method === "GET") {
+          await fulfillCorsJson(route, 200, mappings);
+          return;
+        }
+        if (method === "POST") {
+          const body = (request.postDataJSON() ?? {}) as {
+            github_login?: string;
+            slack_user_id?: string;
+          };
+          const gh = String(body.github_login ?? "")
+            .trim()
+            .replace(/^@+/, "")
+            .toLowerCase();
+          const sl = String(body.slack_user_id ?? "").trim().toUpperCase();
+          if (mappings.some((item) => item.github_login === gh)) {
+            await fulfillCorsJson(route, 409, {
+              detail: `GitHub user '${gh}' already has a Slack mapping.`,
+            });
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const created: GithubSlackMappingItem = {
+            id: `00000000-0000-4000-8000-0000000001${String(mappingCounter++).padStart(2, "0")}`,
+            github_login: gh,
+            slack_user_id: sl,
+            created_at: nowIso,
+            updated_at: nowIso,
+          };
+          mappings = [...mappings, created];
+          await fulfillCorsJson(route, 201, created);
+          return;
+        }
+      }
+
+      const mappingMatch = path.match(/^\/api\/v1\/slack\/mappings\/([^/]+)$/);
+      if (mappingMatch) {
+        const mappingId = decodeURIComponent(mappingMatch[1]);
+        const idx = mappings.findIndex((item) => item.id === mappingId);
+        if (idx === -1) {
+          await fulfillCorsJson(route, 404, {
+            detail: "GitHub-to-Slack mapping not found.",
+          });
+          return;
+        }
+        if (method === "PUT") {
+          const body = (request.postDataJSON() ?? {}) as {
+            github_login?: string;
+            slack_user_id?: string;
+          };
+          const gh = String(body.github_login ?? "")
+            .trim()
+            .replace(/^@+/, "")
+            .toLowerCase();
+          const sl = String(body.slack_user_id ?? "").trim().toUpperCase();
+          if (
+            mappings.some(
+              (item) => item.id !== mappingId && item.github_login === gh,
+            )
+          ) {
+            await fulfillCorsJson(route, 409, {
+              detail: `GitHub user '${gh}' already has a Slack mapping.`,
+            });
+            return;
+          }
+          const updated: GithubSlackMappingItem = {
+            ...mappings[idx],
+            github_login: gh,
+            slack_user_id: sl,
+            updated_at: new Date().toISOString(),
+          };
+          mappings = mappings.map((item, i) => (i === idx ? updated : item));
+          await fulfillCorsJson(route, 200, updated);
+          return;
+        }
+        if (method === "DELETE") {
+          mappings = mappings.filter((item) => item.id !== mappingId);
+          await fulfillCorsJson(route, 204);
+          return;
+        }
+      }
+
+      await route.fallback();
+    },
+  );
+
+  return {
+    getChannelId: () => projectChannelId,
+    getMappings: () => mappings,
+    getSlackApiRequestCount: () => slackApiRequestCount,
+    setChannels: (next: SlackChannelItem[]) => {
+      channelsList = next;
+    },
+  };
+}
+
+export interface StatefulAdrSearchOptions {
+  tenantId?: string;
+  items: ADRSearchResultItem[];
+  aiProcessingMode?: string;
+  activeEmbeddingDimensions?: number;
+  activeEmbeddingModel?: string;
+  reindexProgression?: Array<{
+    rebuilding: boolean;
+    reindex_status: string;
+    reindexed_count: number;
+    reindex_total_count: number;
+  }>;
+  failWith503?: boolean;
+}
+
+export async function setupStatefulAdrSearchApi(
+  page: Page,
+  options: StatefulAdrSearchOptions,
+) {
+  let fail503 = Boolean(options.failWith503);
+  let pollIndex = 0;
+  const progression = options.reindexProgression ?? [];
+  const recordedRequests: Array<{
+    q: string;
+    pattern: string;
+    visibility: string;
+    projectId: string;
+    minSimilarity: number;
+  }> = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/search/adrs",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const q = (url.searchParams.get("q") ?? url.searchParams.get("query") ?? "").trim();
+      const pattern = (url.searchParams.get("architecture_pattern") ?? "").trim();
+      const visibility = (url.searchParams.get("visibility") ?? "").trim().toUpperCase();
+      const projectId = (url.searchParams.get("project_id") ?? "").trim();
+      const minSimilarity = Number(url.searchParams.get("min_similarity") ?? "0") || 0;
+      const limit = Number(url.searchParams.get("limit") ?? "10") || 10;
+
+      recordedRequests.push({
+        q,
+        pattern,
+        visibility,
+        projectId,
+        minSimilarity,
+      });
+
+      if (fail503 && q.length > 0) {
+        await fulfillCorsJson(route, 503, {
+          detail: `AI embedding service unavailable for mode '${options.aiProcessingMode ?? "local_only"}': Connection refused`,
+        });
+        return;
+      }
+
+      const availablePatterns = Array.from(
+        new Set(
+          options.items
+            .filter(
+              (item) =>
+                item.status === "approved" &&
+                item.sanitization_verified &&
+                (!options.tenantId || item.tenant_id === options.tenantId),
+            )
+            .map((item) => item.architecture_pattern)
+            .filter((p): p is string => Boolean(p)),
+        ),
+      ).sort();
+
+      const filtered = options.items
+        .filter((item) => {
+          if (options.tenantId && item.tenant_id !== options.tenantId) {
+            return false;
+          }
+          if (item.status !== "approved" || !item.sanitization_verified) {
+            return false;
+          }
+          if (pattern && item.architecture_pattern !== pattern) {
+            return false;
+          }
+          if (visibility && item.visibility.toUpperCase() !== visibility) {
+            return false;
+          }
+          if (projectId && item.project_id !== projectId) {
+            return false;
+          }
+          if (q.length > 0) {
+            const sim = item.similarity ?? 0;
+            const hay = `${item.title} ${item.decision_summary ?? ""} ${item.architecture_pattern ?? ""}`.toLowerCase();
+            const qTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+            const hasTokenOverlap = qTokens.some((token) => hay.includes(token));
+            const effectiveSimilarity = hasTokenOverlap ? sim : Math.min(sim, 0.18);
+            return effectiveSimilarity >= minSimilarity;
+          }
+          return true;
+        })
+        .map((item) => {
+          if (q.length === 0) {
+            return { ...item, similarity: null };
+          }
+          const hay = `${item.title} ${item.decision_summary ?? ""} ${item.architecture_pattern ?? ""}`.toLowerCase();
+          const qTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+          const hasTokenOverlap = qTokens.some((token) => hay.includes(token));
+          const computedSim = hasTokenOverlap
+            ? (item.similarity ?? 0.85)
+            : Math.min(item.similarity ?? 0.18, 0.18);
+          return { ...item, similarity: computedSim };
+        })
+        .sort((a, b) => {
+          if (q.length > 0) {
+            return (b.similarity ?? 0) - (a.similarity ?? 0);
+          }
+          return (
+            new Date(b.approved_at ?? b.created_at).getTime() -
+            new Date(a.approved_at ?? a.created_at).getTime()
+          );
+        })
+        .slice(0, limit);
+
+      const rebuildStage =
+        progression.length > 0
+          ? progression[Math.min(pollIndex++, progression.length - 1)]
+          : {
+              rebuilding: false,
+              reindex_status: "idle",
+              reindexed_count: 0,
+              reindex_total_count: 0,
+            };
+
+      const payload: ADRSearchResponse = {
+        query: q,
+        items: filtered,
+        total: filtered.length,
+        rebuilding: rebuildStage.rebuilding,
+        reindex_status: rebuildStage.reindex_status,
+        reindexed_count: rebuildStage.reindexed_count,
+        reindex_total_count: rebuildStage.reindex_total_count,
+        ai_processing_mode: options.aiProcessingMode ?? "local_only",
+        active_embedding_dimensions: options.activeEmbeddingDimensions ?? 384,
+        active_embedding_model: options.activeEmbeddingModel ?? "bge-small-en-v1.5",
+        available_patterns: availablePatterns,
+      };
+
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  return {
+    getRequests: () => recordedRequests,
+    setFail503: (next: boolean) => {
+      fail503 = next;
+    },
+  };
+}
+
+export interface StatefulScipIndexOptions {
+  repositories: ScipRepositoryStatusItem[];
+  canView?: boolean;
+  canTrigger?: boolean;
+  completeAfterPolls?: number;
+}
+
+export async function setupStatefulScipIndexApi(
+  page: Page,
+  options: StatefulScipIndexOptions,
+) {
+  const repos = options.repositories.map((item) => ({ ...item }));
+  const canView = options.canView ?? true;
+  const canTrigger = options.canTrigger ?? true;
+  const completeAfterPolls = options.completeAfterPolls ?? 1;
+  let jobCounter = 1;
+  const triggeredPayloads: Array<{
+    repositoryId: string;
+    payload: TriggerScipIndexRequest;
+  }> = [];
+  const pendingCompletions = new Map<
+    string,
+    { commitSha: string; remainingPolls: number }
+  >();
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/refactoring/scip-indexes",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_TECH_DEBT_AND_SCIP_GRAPH",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      for (const [repoId, pending] of pendingCompletions.entries()) {
+        if (pending.remainingPolls <= 0) {
+          const target = repos.find((r) => r.repository_id === repoId);
+          if (target) {
+            target.commit_sha = pending.commitSha;
+            target.latest_commit_sha = pending.commitSha;
+            target.freshness = "FRESH";
+            target.symbols_count = Math.max(target.symbols_count, 18240);
+            target.indexer_version = target.indexer_version ?? "scip-ts 0.3.14";
+            target.indexed_at = new Date().toISOString();
+            target.graph_loaded_in_ram = true;
+            target.scip_protobuf_storage_uri = `s3://manta-scip/tenants/alpha/${pending.commitSha.slice(0, 7)}.scip`;
+          }
+          pendingCompletions.delete(repoId);
+        } else {
+          pending.remainingPolls -= 1;
+        }
+      }
+
+      const url = new URL(route.request().url());
+      const projectId = (url.searchParams.get("project_id") ?? "").trim();
+      const filtered = projectId
+        ? repos.filter((r) => r.project_id === projectId)
+        : repos;
+
+      const payload: ScipIndexStatusListResponse = {
+        repositories: filtered,
+        total: filtered.length,
+      };
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/api\/v1\/refactoring\/repositories\/[^/]+\/scip-index$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canTrigger) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission TRIGGER_REFACTOR_ANALYSIS",
+        });
+        return;
+      }
+      if (method !== "POST") {
+        await route.fallback();
+        return;
+      }
+
+      const match = new URL(route.request().url()).pathname.match(
+        /^\/api\/v1\/refactoring\/repositories\/([^/]+)\/scip-index$/,
+      );
+      const repoId = match ? decodeURIComponent(match[1]) : "";
+      const target = repos.find((r) => r.repository_id === repoId);
+      if (!target) {
+        await fulfillCorsJson(route, 404, {
+          detail: `Repository ${repoId} not found`,
+        });
+        return;
+      }
+
+      const body = (route.request().postDataJSON() ?? {}) as TriggerScipIndexRequest;
+      const priority = body.priority === "high" ? "high" : "default";
+      const resolvedSha =
+        body.commit_sha?.trim() ||
+        target.latest_commit_sha ||
+        "0000000000000000000000000000000000000000";
+
+      triggeredPayloads.push({ repositoryId: repoId, payload: body });
+      pendingCompletions.set(repoId, {
+        commitSha: resolvedSha,
+        remainingPolls: completeAfterPolls,
+      });
+
+      const response: TriggerScipIndexResponse = {
+        job_id: `scip-94a2c81${jobCounter++}`,
+        repository_id: repoId,
+        commit_sha: resolvedSha,
+        priority,
+        queue: priority === "high" ? "arq:queue:high" : "arq:queue:default",
+        status: "queued",
+      };
+      await fulfillCorsJson(route, 202, response);
+    },
+  );
+
+  return {
+    getTriggeredPayloads: () => triggeredPayloads,
   };
 }

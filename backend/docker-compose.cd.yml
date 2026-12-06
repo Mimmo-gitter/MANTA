@@ -59,6 +59,11 @@ services:
     image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
     mem_limit: 256m
 
+  notification-consumer:
+    build: !reset null
+    image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+    mem_limit: 256m
+
   jaeger:
     environment:
       - MEMORY_MAX_TRACES=${JAEGER_MEMORY_MAX_TRACES:-2000}

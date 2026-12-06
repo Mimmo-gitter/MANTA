@@ -10,6 +10,10 @@ import { buildWipItems, getWipStatus } from "@/lib/sprint-wip";
 import { useProjectSprints } from "@/hooks/use-project-sprints";
 import { SprintSummary } from "@/components/sprint-wip/sprint-summary";
 import { SprintHealthRecommendation } from "@/components/sprint-wip/sprint-health-recommendation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useDashboardStream } from "@/hooks/use-dashboard-stream";
+import type { DashboardStreamEvent } from "@/hooks/use-dashboard-stream";
+import { sprintWipQueryKeys } from "@/hooks/use-sprint-wip";
 import {
   Activity,
   AlertTriangle,
@@ -25,7 +29,6 @@ import {
   RefreshCw,
   ChevronsUpDown,
   Rocket,
-  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -501,6 +504,31 @@ export default function SprintWipPage() {
   const sprintsQuery = useProjectSprints({
     projectId: selectedProject?.id ?? null,
     enabled: Boolean(selectedProject?.id && isAuthenticated && canView),
+  });
+
+  const queryClient = useQueryClient();
+
+  const handleDashboardEvent = useCallback(
+    (event: DashboardStreamEvent) => {
+      if (!selectedProject?.id || event.project_id !== selectedProject.id) {
+        return;
+      }
+
+      // Refresh the currently selected sprint's WIP metrics.
+      void queryClient.invalidateQueries({
+        queryKey: sprintWipQueryKeys.dashboard(
+          selectedProject.id,
+          requestedSprintId,
+        ),
+      });
+    },
+    [queryClient, selectedProject?.id, requestedSprintId],
+  );
+
+  useDashboardStream({
+    projectIds: selectedProject?.id ? [selectedProject.id] : [],
+    enabled: isAuthenticated && canView && Boolean(selectedProject?.id),
+    onEvent: handleDashboardEvent,
   });
 
   const updateParams = useCallback(

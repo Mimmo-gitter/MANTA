@@ -20,6 +20,8 @@ import com.manta.mobile.core.theme.ui.MobileTheme
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.data.auth.BiometricUnlockSubState
 import com.manta.mobile.data.auth.PkceAuthManager
+import com.manta.mobile.features.alerts.MessageRepository
+import com.manta.mobile.features.alerts.NotificationDeepLink
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.features.auth.BiometricUnlockScreen
 import com.manta.mobile.features.auth.SignInScreen
@@ -173,6 +175,9 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
+        parseNotificationDeepLinkIntent(intent)?.let { deepLink ->
+            MessageRepository.updateDeepLink(deepLink)
+        }
         val uri: Uri? = intent?.data
         if (uri != null && uri.scheme == "manta" && uri.host == "auth") {
             lifecycleScope.launch {
@@ -189,6 +194,35 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    internal fun parseNotificationDeepLinkIntent(intent: Intent?): NotificationDeepLink? {
+        if (intent == null) return null
+        val uri: Uri? = intent.data
+        val isAlertsUri = uri != null && uri.scheme == "manta" && uri.host == "alerts"
+        val projectId = (
+            intent.getStringExtra("project_id")
+                ?: if (isAlertsUri) uri?.getQueryParameter("project_id") else null
+            )?.takeIf { it.isNotBlank() }
+        val alertType = (
+            intent.getStringExtra("alert_type")
+                ?: if (isAlertsUri) uri?.getQueryParameter("alert_type") else null
+            )?.takeIf { it.isNotBlank() }
+        val dashboardUrl = (
+            intent.getStringExtra("dashboard_url")
+                ?: if (isAlertsUri) uri?.getQueryParameter("dashboard_url") else null
+            )?.takeIf { it.isNotBlank() }
+        val eventType = intent.getStringExtra("event_type")?.takeIf { it.isNotBlank() }
+
+        if (!isAlertsUri && projectId == null && alertType == null && dashboardUrl == null) {
+            return null
+        }
+        return NotificationDeepLink(
+            projectId = projectId,
+            alertType = alertType,
+            dashboardUrl = dashboardUrl,
+            eventType = eventType
+        )
     }
 
     private fun triggerBiometricUnlock() {

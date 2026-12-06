@@ -154,6 +154,7 @@ jobs:
               manta_worker
               manta_sweeper
               manta_outbox_relay
+              manta_notification_consumer
               manta_web
               manta_caddy
             )
@@ -180,7 +181,7 @@ jobs:
               if [ "$SECONDS" -ge "$deadline" ]; then
                 echo "ERROR: Timed out waiting for services to become healthy." >&2
                 "${COMPOSE[@]}" ps -a
-                for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay web caddy jaeger; do
+                for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay notification-consumer web caddy jaeger; do
                   echo "--- logs: $svc ---" >&2
                   "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
                 done

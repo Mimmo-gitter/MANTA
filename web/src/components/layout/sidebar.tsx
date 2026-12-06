@@ -11,6 +11,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProjectsQuery } from "@/hooks/use-projects";
 import { useDeadLettersQuery } from "@/hooks/use-dead-letters";
+import { useActiveAlertSummary } from "@/hooks/use-active-alert-summary";
 import {
   FigmaOverviewIcon,
   FigmaProjectsIcon,
@@ -29,8 +30,12 @@ import {
   FigmaActiveChevron,
   FigmaMantaEmblem,
 } from "../ui/figma-icons";
+import { type Role } from "@/lib/permissions";
 
-const FIGMA_NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const FIGMA_NAV_ICONS: Record<
+  string,
+  React.ComponentType<{ className?: string }>
+> = {
   overview: FigmaOverviewIcon,
   projects: FigmaProjectsIcon,
   "delivery-analytics": FigmaDoraIcon,
@@ -66,26 +71,37 @@ export function Sidebar({
   const pathname = usePathname();
   const { shellState } = useShellState();
   const { isAuthenticated, backendUser } = useAuth();
-  const { can } = usePermissions();
+  const { can, hasRole } = usePermissions();
   const { data: projects } = useProjectsQuery(isAuthenticated);
   const canManageWebhooks = can("MANAGE_WEBHOOK_INTEGRATIONS");
+  const { openCount: openAlertCount } = useActiveAlertSummary();
   const deadLettersQuery = useDeadLettersQuery(
     "all",
     isAuthenticated && canManageWebhooks,
   );
-  const deadLettersUnresolvedCount = deadLettersQuery.data?.unresolved_count ?? 0;
+  const deadLettersUnresolvedCount =
+    deadLettersQuery.data?.unresolved_count ?? 0;
   const showDeadLettersLoadingBadge =
     pathname.startsWith("/dead-letters") && deadLettersQuery.isLoading;
 
   const visibleNavigationSections = NAVIGATION_SECTIONS.map((section) => ({
     ...section,
     items: section.items.filter((item) => {
-      if (item.requiredAction) {
-        return can(item.requiredAction);
+      if (item.requiredAction && !can(item.requiredAction)) {
+        return false;
       }
-      if (item.requiredRole) {
-        return (backendUser?.roles ?? []).includes(item.requiredRole);
+
+      if (item.requiredRole && !hasRole(item.requiredRole)) {
+        return false;
       }
+
+      if (
+        item.requiredAnyRole &&
+        !item.requiredAnyRole.some((role) => hasRole(role))
+      ) {
+        return false;
+      }
+
       return true;
     }),
   })).filter((section) => section.items.length > 0);
@@ -102,7 +118,10 @@ export function Sidebar({
   };
 
   const projectsBadge =
-    pathname === "/" && (shellState === "empty" || shellState === "error" || shellState === "loading")
+    pathname === "/" &&
+    (shellState === "empty" ||
+      shellState === "error" ||
+      shellState === "loading")
       ? "0"
       : String(projects?.length ?? 0);
 
@@ -160,7 +179,8 @@ export function Sidebar({
                   <div className="flex flex-col gap-[4px] items-center relative shrink-0 w-full">
                     {section.items.map((item) => {
                       const active = isItemActive(item.href);
-                      const IconComponent = FIGMA_NAV_ICONS[item.id] || FigmaOverviewIcon;
+                      const IconComponent =
+                        FIGMA_NAV_ICONS[item.id] || FigmaOverviewIcon;
                       return (
                         <Link
                           key={item.id}
@@ -168,7 +188,9 @@ export function Sidebar({
                           title={item.label}
                           aria-label={item.label}
                           data-testid={`nav-link-${item.id}`}
-                          aria-current={isCurrentRoute(item.href) ? "page" : undefined}
+                          aria-current={
+                            isCurrentRoute(item.href) ? "page" : undefined
+                          }
                           className={cn(
                             "flex items-center justify-center relative rounded-[4px] shrink-0 size-[40px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                             active
@@ -262,13 +284,16 @@ export function Sidebar({
                     <div className="flex flex-col gap-[4px] items-start relative shrink-0 w-full">
                       {section.items.map((item) => {
                         const active = isItemActive(item.href);
-                        const IconComponent = FIGMA_NAV_ICONS[item.id] || FigmaOverviewIcon;
+                        const IconComponent =
+                          FIGMA_NAV_ICONS[item.id] || FigmaOverviewIcon;
                         return (
                           <Link
                             key={item.id}
                             href={item.href}
                             data-testid={`nav-link-${item.id}`}
-                            aria-current={isCurrentRoute(item.href) ? "page" : undefined}
+                            aria-current={
+                              isCurrentRoute(item.href) ? "page" : undefined
+                            }
                             className={cn(
                               "flex h-[36px] items-center justify-between relative rounded-[4px] shrink-0 w-full transition-colors",
                               active
@@ -322,7 +347,10 @@ export function Sidebar({
                                   </div>
                                 ) : null)}
                               {active && (
-                                <FigmaActiveChevron className="shrink-0" aria-hidden="true" />
+                                <FigmaActiveChevron
+                                  className="shrink-0"
+                                  aria-hidden="true"
+                                />
                               )}
                             </div>
                           </Link>
@@ -425,10 +453,14 @@ export function Sidebar({
                 >
                   {section.items.map((item) => {
                     const active = isItemActive(item.href);
-                    const IconComponent = FIGMA_NAV_ICONS[item.id] || FigmaOverviewIcon;
+                    const IconComponent =
+                      FIGMA_NAV_ICONS[item.id] || FigmaOverviewIcon;
                     const showOverviewErrorDot =
-                      item.id === "overview" && pathname === "/" && shellState === "error";
-                    const showRisksAlertDot = Boolean(item.hasAlertDot);
+                      item.id === "overview" &&
+                      pathname === "/" &&
+                      shellState === "error";
+                    const showRisksAlertDot =
+                      item.id === "risks-alerts" && openAlertCount > 0;
 
                     return (
                       <Link
@@ -436,7 +468,9 @@ export function Sidebar({
                         href={item.href}
                         onClick={onMobileClose}
                         data-testid={`nav-link-${item.id}`}
-                        aria-current={isCurrentRoute(item.href) ? "page" : undefined}
+                        aria-current={
+                          isCurrentRoute(item.href) ? "page" : undefined
+                        }
                         className={cn(
                           "flex h-[28px] items-center justify-between px-[8px] relative rounded-[6px] shrink-0 w-full transition-colors",
                           active
@@ -492,11 +526,27 @@ export function Sidebar({
                             ) : null)}
 
                           {(showOverviewErrorDot || showRisksAlertDot) && (
-                            <div className="bg-[#ff4d4d] relative rounded-full shrink-0 size-[6px]" />
+                            <div
+                              data-testid={
+                                showRisksAlertDot
+                                  ? "nav-risks-alerts-dot"
+                                  : undefined
+                              }
+                              role={showRisksAlertDot ? "img" : undefined}
+                              aria-label={
+                                showRisksAlertDot
+                                  ? `${openAlertCount} unacknowledged ${openAlertCount === 1 ? "risk" : "risks"}`
+                                  : undefined
+                              }
+                              className="bg-[#ff4d4d] relative rounded-full shrink-0 size-[6px]"
+                            />
                           )}
 
                           {active && (
-                            <FigmaActiveChevron className="shrink-0" aria-hidden="true" />
+                            <FigmaActiveChevron
+                              className="shrink-0"
+                              aria-hidden="true"
+                            />
                           )}
                         </div>
                       </Link>

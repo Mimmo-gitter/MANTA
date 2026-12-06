@@ -69,6 +69,8 @@ from app.dora.service import (
 )
 from app.main import app
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 # ---------------------------------------------------------------------------
 # Test Helpers & JWT Auth Fixtures
