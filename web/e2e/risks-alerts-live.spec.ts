@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type WebSocketRoute } from "@playwright/test";
 import {
   fulfillCorsJson,
   makeMockProject,
@@ -25,6 +25,28 @@ const SAMPLE_PROJECTS = [
   }),
 ];
 
+function makeDashboardState(projectId: string, activeRisks: object[]) {
+  return {
+    project_id: projectId,
+    generated_at: new Date().toISOString(),
+    dora: {
+      project_id: projectId,
+      window: "30d",
+      authoritative_deployment_signal: "github_deployments",
+      aggregates: {
+        lead_time_hours: 12.4,
+        deployment_frequency_per_day: 1.5,
+        change_failure_rate_pct: 4.0,
+        mttr_hours: 1.2,
+      },
+      notes: [],
+      trend: [],
+    },
+    active_risks: activeRisks,
+    last_seq: "1764700000000-0",
+  };
+}
+
 test.describe("Live /risks-alerts WebSocket Updates & Tenant Isolation (TASK-308-2 / SCRUM-547)", () => {
   test("1. Renders live /risks-alerts feed (not Coming soon), receives WebSocket updates without reload, and blocks cross-tenant events", async ({
     page,
@@ -41,27 +63,30 @@ test.describe("Live /risks-alerts WebSocket Updates & Tenant Isolation (TASK-308
         await fulfillCorsJson(route, 204);
         return;
       }
-      await fulfillCorsJson(route, 200, {
-        project_id: PROJECT_PAYMENTS_ID,
-        last_seq: "1764700000000-0",
-        active_risks: [
-          {
-            id: "risk-initial-1",
-            tenant_id: TENANT_A_ID,
-            project_id: PROJECT_PAYMENTS_ID,
-            risk_type: "STALE_PR",
-            severity: "HIGH",
-            status: "OPEN",
-            title: "PR #412 stale for 52h",
-            created_at: "2026-12-06T10:00:00Z",
-          },
-        ],
-      });
+      const url = route.request().url();
+      const projectId = url.includes(PROJECT_ORDERS_ID)
+        ? PROJECT_ORDERS_ID
+        : PROJECT_PAYMENTS_ID;
+      const risks =
+        projectId === PROJECT_PAYMENTS_ID
+          ? [
+              {
+                id: "risk-initial-1",
+                type: "STALE_PR",
+                severity: "HIGH",
+                status: "OPEN",
+                subject_type: "pull_request",
+                subject_id: "pr-412",
+                created_at: "2026-12-06T10:00:00Z",
+              },
+            ]
+          : [];
+      await fulfillCorsJson(route, 200, makeDashboardState(projectId, risks));
     });
 
-    let wsSend: ((data: string) => void) | null = null;
-    await page.routeWebSocket(/\/api\/v1\/ws\//, (ws) => {
-      wsSend = (data: string) => ws.send(data);
+    const sockets: WebSocketRoute[] = [];
+    await page.routeWebSocket("**/api/v1/ws/tenants/*/stream**", (ws) => {
+      sockets.push(ws);
     });
 
     await page.goto("/risks-alerts");
@@ -69,52 +94,67 @@ test.describe("Live /risks-alerts WebSocket Updates & Tenant Isolation (TASK-308
     await expect(
       page.getByRole("heading", { level: 1, name: "Risks & Alerts" }),
     ).toBeVisible();
-    // Implemented /risks-alerts page must NOT be a Coming soon placeholder
     await expect(page.getByText(/Coming soon/i)).not.toBeVisible();
 
-    // Initial risk should render
-    await expect(page.getByText("PR #412 stale for 52h")).toBeVisible();
-
-    // Push live Tenant A risk & foreign Tenant B risk over WebSocket without reload
-    if (wsSend) {
-      wsSend(
-        JSON.stringify({
-          type: "RISK_ALERT",
-          seq: "1764700001000-0",
-          tenant_id: TENANT_A_ID,
-          project_id: PROJECT_ORDERS_ID,
-          payload: {
-            id: "risk-live-2",
-            risk_type: "INCIDENT_SPIKE",
-            severity: "CRITICAL",
-            status: "OPEN",
-            title: "3 production incidents in 45m",
-          },
-        }),
-      );
-      wsSend(
-        JSON.stringify({
-          type: "RISK_ALERT",
-          seq: "1764700002000-0",
-          tenant_id: TENANT_B_ID,
-          project_id: "99999999-9999-9999-9999-000000000001",
-          payload: {
-            id: "risk-foreign-999",
-            risk_type: "DEPLOYMENT_FAILED",
-            severity: "CRITICAL",
-            status: "OPEN",
-            title: "Foreign Tenant B Secret Alert",
-          },
-        }),
-      );
-    }
-
+    // Initial risk from dashboard-state renders
     await expect(
-      page.getByText("3 production incidents in 45m"),
+      page.locator('[data-risk-id="risk-initial-1"]'),
     ).toBeVisible();
-    await expect(
-      page.getByText("Foreign Tenant B Secret Alert"),
-    ).not.toBeVisible();
+
+    // Wait for WebSocket connection then push Tenant A & foreign Tenant B risk.detected events
+    await expect.poll(() => sockets.length).toBeGreaterThan(0);
+
+    sockets[0].send(
+      JSON.stringify({
+        type: "event",
+        seq: "1764700001000-0",
+        event_id: "event-risk-live-2",
+        event_type: "risk.detected",
+        schema_version: "1",
+        tenant_id: TENANT_A_ID,
+        project_id: PROJECT_ORDERS_ID,
+        occurred_at: new Date().toISOString(),
+        data: {
+          risk_id: "risk-live-2",
+          project_id: PROJECT_ORDERS_ID,
+          risk_type: "INCIDENT_SPIKE",
+          severity: "CRITICAL",
+          subject_type: "project",
+          subject_id: PROJECT_ORDERS_ID,
+          incident_count: 3,
+          window_minutes: 45,
+        },
+        trace_id: null,
+      }),
+    );
+
+    sockets[0].send(
+      JSON.stringify({
+        type: "event",
+        seq: "1764700002000-0",
+        event_id: "event-risk-foreign-999",
+        event_type: "risk.detected",
+        schema_version: "1",
+        tenant_id: TENANT_B_ID,
+        project_id: "99999999-9999-9999-9999-000000000001",
+        occurred_at: new Date().toISOString(),
+        data: {
+          risk_id: "risk-foreign-999",
+          project_id: "99999999-9999-9999-9999-000000000001",
+          risk_type: "STALE_PR",
+          severity: "CRITICAL",
+          subject_type: "pull_request",
+          subject_id: "foreign-pr-999",
+        },
+        trace_id: null,
+      }),
+    );
+
+    // Tenant A live risk appears without reload; Tenant B risk never renders
+    await expect(page.locator('[data-risk-id="risk-live-2"]')).toBeVisible();
+    await expect(page.locator('[data-risk-id="risk-foreign-999"]')).toHaveCount(
+      0,
+    );
   });
 
   test("2. Filters alerts by severity/project and acknowledges an alert without reload", async ({
@@ -125,6 +165,32 @@ test.describe("Live /risks-alerts WebSocket Updates & Tenant Isolation (TASK-308
       tenantId: TENANT_A_ID,
       roles: ["SCRUM_MASTER"],
       projects: SAMPLE_PROJECTS,
+    });
+
+    await page.route("**/api/v1/projects/*/dashboard-state*", async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      const url = route.request().url();
+      const projectId = url.includes(PROJECT_ORDERS_ID)
+        ? PROJECT_ORDERS_ID
+        : PROJECT_PAYMENTS_ID;
+      const risks =
+        projectId === PROJECT_PAYMENTS_ID
+          ? [
+              {
+                id: "risk-open-1",
+                type: "STALE_PR",
+                severity: "CRITICAL",
+                status: "OPEN",
+                subject_type: "pull_request",
+                subject_id: "pr-101",
+                created_at: "2026-12-06T10:00:00Z",
+              },
+            ]
+          : [];
+      await fulfillCorsJson(route, 200, makeDashboardState(projectId, risks));
     });
 
     await page.goto("/risks-alerts");
