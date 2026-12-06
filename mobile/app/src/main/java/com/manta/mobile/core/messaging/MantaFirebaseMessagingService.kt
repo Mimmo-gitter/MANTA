@@ -8,6 +8,7 @@ import com.manta.mobile.core.network.RetrofitClientFactory
 import com.manta.mobile.core.security.EncryptedStorage
 import com.manta.mobile.data.push.PushRegistrationManager
 import com.manta.mobile.features.alerts.MessageRepository
+import com.manta.mobile.features.alerts.NotificationDeepLink
 import com.manta.mobile.features.auth.AuthRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,9 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
         Log.d(TAG, "From: ${remoteMessage.from}")
+        parseNotificationDeepLink(remoteMessage.data)?.let { deepLink ->
+            MessageRepository.updateDeepLink(deepLink)
+        }
         remoteMessage.notification?.let { notification ->
             if (notification.title.isNullOrEmpty() || notification.body.isNullOrEmpty()) {
                 return
@@ -48,6 +52,22 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
             MessageRepository.updateMessage(notification.title!!, notification.body!!)
             Log.d(TAG, "Notification Title: ${notification.title}, Body: ${notification.body}")
         }
+    }
+
+    internal fun parseNotificationDeepLink(data: Map<String, String>): NotificationDeepLink? {
+        val projectId = data["project_id"]?.takeIf { it.isNotBlank() }
+        val alertType = data["alert_type"]?.takeIf { it.isNotBlank() }
+        val dashboardUrl = data["dashboard_url"]?.takeIf { it.isNotBlank() }
+        val eventType = data["event_type"]?.takeIf { it.isNotBlank() }
+        if (projectId == null && alertType == null && dashboardUrl == null && eventType == null) {
+            return null
+        }
+        return NotificationDeepLink(
+            projectId = projectId,
+            alertType = alertType,
+            dashboardUrl = dashboardUrl,
+            eventType = eventType
+        )
     }
 
     override fun onDestroy() {
