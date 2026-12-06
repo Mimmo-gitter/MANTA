@@ -290,6 +290,8 @@ async def test_local_and_cloud_zdr_clients_headers_dimensions_and_validation() -
 
     assert recorded_cloud_requests[0].headers["authorization"] == "Bearer sk-zdr-secret"
     assert recorded_cloud_requests[0].headers["x-manta-zdr"] == "enforced"
+    assert json.loads(recorded_cloud_requests[0].content.decode("utf-8"))["dimensions"] == 1536
+    assert "dimensions" not in json.loads(recorded_local_requests[0].content.decode("utf-8"))
 
     # Dimension mismatch must fail loudly
     async def wrong_dim_handler(request: httpx.Request) -> httpx.Response:
@@ -306,6 +308,62 @@ async def test_local_and_cloud_zdr_clients_headers_dimensions_and_validation() -
     ) as bad_dim_client:
         with pytest.raises(ValueError, match="dimension mismatch"):
             await bad_dim_client.embed_texts(["bad dim"])
+
+
+@pytest.mark.asyncio
+async def test_cloud_zdr_llm_fallback_on_overload_and_no_fallback_on_auth_error() -> None:
+    attempted_models: list[str] = []
+
+    async def overload_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        attempted_models.append(body["model"])
+        if body["model"] == "gemini-4-hydrogen":
+            return httpx.Response(503, json={"error": "overloaded"}, request=request)
+        return httpx.Response(
+            200,
+            json={
+                "model": body["model"],
+                "choices": [{"message": {"content": '{"summary":"fallback ok"}'}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+            },
+            request=request,
+        )
+
+    async with create_ai_client(
+        AI_MODE_CLOUD_ZDR,
+        cloud_base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        cloud_api_key="AIza-test",
+        llm_model="gemini-4-hydrogen",
+        llm_fallback_model="gemini-3.5-flash-lite",
+        embedding_model="gemini-embedding-001",
+        transport=httpx.MockTransport(overload_handler),
+    ) as client:
+        result = await client.chat_complete_with_usage([{"role": "user", "content": "summarize"}])
+
+    assert attempted_models == ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+    assert result.content == '{"summary":"fallback ok"}'
+    assert result.model == "gemini-3.5-flash-lite"
+
+    # Non-retryable 401 must NOT trigger fallback
+    auth_attempts: list[str] = []
+
+    async def auth_fail_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        auth_attempts.append(body["model"])
+        return httpx.Response(401, json={"error": "invalid api key"}, request=request)
+
+    async with create_ai_client(
+        AI_MODE_CLOUD_ZDR,
+        cloud_base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        cloud_api_key="bad-key",
+        llm_model="gemini-4-hydrogen",
+        llm_fallback_model="gemini-3.5-flash-lite",
+        transport=httpx.MockTransport(auth_fail_handler),
+    ) as auth_client:
+        with pytest.raises(httpx.HTTPStatusError):
+            await auth_client.chat_complete([{"role": "user", "content": "summarize"}])
+
+    assert auth_attempts == ["gemini-4-hydrogen"]
 
 
 # ---------------------------------------------------------------------------

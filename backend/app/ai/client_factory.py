@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from abc import ABC
+import asyncio
 from dataclasses import dataclass
 import ipaddress
+import logging
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -13,12 +15,18 @@ import httpx
 
 from app.config import settings
 
+logger = logging.getLogger("app.ai.client_factory")
+
 AI_MODE_LOCAL_ONLY = "local_only"
 AI_MODE_CLOUD_ZDR = "cloud_zdr"
 VALID_AI_PROCESSING_MODES: tuple[str, str] = (AI_MODE_LOCAL_ONLY, AI_MODE_CLOUD_ZDR)
 
 LOCAL_EMBEDDING_DIMENSIONS = 384
 CLOUD_ZDR_EMBEDDING_DIMENSIONS = 1536
+
+_RETRYABLE_HTTP_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+_EMBEDDING_MAX_ATTEMPTS = 2
+_EMBEDDING_RETRY_DELAY_SECONDS = 0.5
 
 _SINGLE_LABEL_HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 
@@ -151,6 +159,7 @@ class BaseAIClient(ABC):
         base_url: str,
         llm_model: str,
         embedding_model: str,
+        llm_fallback_model: str | None = None,
         headers: dict[str, str] | None = None,
         trust_env: bool = True,
         timeout: float | None = None,
@@ -159,6 +168,10 @@ class BaseAIClient(ABC):
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.llm_model = llm_model
+        cleaned_fallback = (llm_fallback_model or "").strip()
+        self.llm_fallback_model = (
+            cleaned_fallback if cleaned_fallback and cleaned_fallback != llm_model else None
+        )
         self.embedding_model = embedding_model
         self._http = httpx.AsyncClient(
             base_url=f"{self.base_url}/",
@@ -179,16 +192,42 @@ class BaseAIClient(ABC):
     async def aclose(self) -> None:
         await self._http.aclose()
 
+    @staticmethod
+    def _is_retryable_error(exc: Exception) -> bool:
+        if isinstance(exc, httpx.HTTPStatusError):
+            return exc.response.status_code in _RETRYABLE_HTTP_STATUS_CODES
+        return isinstance(exc, (httpx.TimeoutException, httpx.ConnectError))
+
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
         """Generate and dimension-validate dense embeddings for one or more texts."""
         if not texts:
             return []
 
-        response = await self._http.post(
-            "embeddings",
-            json={"model": self.embedding_model, "input": texts},
-        )
-        response.raise_for_status()
+        body: dict[str, Any] = {"model": self.embedding_model, "input": texts}
+        if self.mode == AI_MODE_CLOUD_ZDR:
+            # Explicit dimensions ensures models with larger native sizes (e.g., gemini-embedding-001 3072d)
+            # return 1536d vectors matching the pgvector embedding_1536 column.
+            body["dimensions"] = self.embedding_dimensions
+
+        response: httpx.Response | None = None
+        for attempt in range(1, _EMBEDDING_MAX_ATTEMPTS + 1):
+            try:
+                response = await self._http.post("embeddings", json=body)
+                response.raise_for_status()
+                break
+            except Exception as exc:
+                if attempt < _EMBEDDING_MAX_ATTEMPTS and self._is_retryable_error(exc):
+                    logger.warning(
+                        "Embedding request to '%s' failed on attempt %d (%s); retrying",
+                        self.embedding_model,
+                        attempt,
+                        exc,
+                    )
+                    await asyncio.sleep(_EMBEDDING_RETRY_DELAY_SECONDS)
+                    continue
+                raise
+
+        assert response is not None
         payload = response.json()
         raw_items = payload.get("data")
         if not isinstance(raw_items, list) or len(raw_items) != len(texts):
@@ -217,17 +256,40 @@ class BaseAIClient(ABC):
         response_format: dict[str, Any] | None = None,
         temperature: float = 0.0,
     ) -> ChatCompletionResult:
-        """Execute an OpenAI-compatible chat completion and return content + token usage."""
-        body: dict[str, Any] = {
-            "model": self.llm_model,
-            "messages": messages,
-            "temperature": temperature,
-        }
-        if response_format is not None:
-            body["response_format"] = response_format
+        """Execute an OpenAI-compatible chat completion with automatic overload fallback."""
+        models_to_try = [self.llm_model]
+        if self.llm_fallback_model:
+            models_to_try.append(self.llm_fallback_model)
 
-        response = await self._http.post("chat/completions", json=body)
-        response.raise_for_status()
+        response: httpx.Response | None = None
+        selected_model = self.llm_model
+        for idx, candidate_model in enumerate(models_to_try):
+            body: dict[str, Any] = {
+                "model": candidate_model,
+                "messages": messages,
+                "temperature": temperature,
+            }
+            if response_format is not None:
+                body["response_format"] = response_format
+
+            try:
+                response = await self._http.post("chat/completions", json=body)
+                response.raise_for_status()
+                selected_model = candidate_model
+                break
+            except Exception as exc:
+                has_fallback = idx + 1 < len(models_to_try)
+                if has_fallback and self._is_retryable_error(exc):
+                    logger.warning(
+                        "Primary LLM model '%s' overloaded/unavailable (%s); falling back to '%s'",
+                        candidate_model,
+                        exc,
+                        models_to_try[idx + 1],
+                    )
+                    continue
+                raise
+
+        assert response is not None
         payload = response.json()
         choices = payload.get("choices") or []
         if not choices or not isinstance(choices[0], dict):
@@ -248,7 +310,7 @@ class BaseAIClient(ABC):
             prompt_tokens=_opt_int("prompt_tokens"),
             completion_tokens=_opt_int("completion_tokens"),
             total_tokens=_opt_int("total_tokens"),
-            model=str(payload.get("model")) if payload.get("model") is not None else self.llm_model,
+            model=str(payload.get("model")) if payload.get("model") is not None else selected_model,
         )
 
     async def chat_complete(
@@ -317,6 +379,7 @@ class CloudZDRAIClient(BaseAIClient):
         base_url: str | None = None,
         api_key: str | None = None,
         llm_model: str | None = None,
+        llm_fallback_model: str | None = None,
         embedding_model: str | None = None,
         timeout: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -339,9 +402,15 @@ class CloudZDRAIClient(BaseAIClient):
                 f"Invalid CLOUD_ZDR_LLM_BASE_URL '{raw_url}': expected http(s) URL with hostname."
             )
 
+        resolved_fallback = (
+            llm_fallback_model
+            if llm_fallback_model is not None
+            else settings.CLOUD_ZDR_LLM_FALLBACK_MODEL
+        )
         super().__init__(
             base_url=raw_url,
             llm_model=llm_model or settings.CLOUD_ZDR_LLM_MODEL,
+            llm_fallback_model=resolved_fallback,
             embedding_model=embedding_model or settings.CLOUD_ZDR_EMBEDDING_MODEL,
             headers={
                 "Authorization": f"Bearer {raw_key}",
@@ -402,6 +471,7 @@ def create_ai_client(
     cloud_base_url: str | None = None,
     cloud_api_key: str | None = None,
     llm_model: str | None = None,
+    llm_fallback_model: str | None = None,
     embedding_model: str | None = None,
     timeout: float | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
@@ -420,6 +490,7 @@ def create_ai_client(
         base_url=cloud_base_url,
         api_key=cloud_api_key,
         llm_model=llm_model,
+        llm_fallback_model=llm_fallback_model,
         embedding_model=embedding_model,
         timeout=timeout,
         transport=transport,

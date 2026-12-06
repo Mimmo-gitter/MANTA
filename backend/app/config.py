@@ -109,6 +109,7 @@ class Settings(BaseSettings):
     CLOUD_ZDR_LLM_BASE_URL: str | None = None
     CLOUD_ZDR_API_KEY: str | None = None
     CLOUD_ZDR_LLM_MODEL: str = "gpt-4o-mini"
+    CLOUD_ZDR_LLM_FALLBACK_MODEL: str | None = None
     CLOUD_ZDR_EMBEDDING_MODEL: str = "text-embedding-3-small"
     AI_REQUEST_TIMEOUT_SECONDS: float = 30.0
     AI_REINDEX_STATUS_TTL_SECONDS: int = 86400
