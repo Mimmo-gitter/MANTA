@@ -29,8 +29,6 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
     val connectionStatus: StateFlow<StreamConnectionStatus> =
         _connectionStatus.asStateFlow()
 
-    private val removedCleanIds = mutableSetOf<String>()
-
     private val jsonParser = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -57,35 +55,17 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
     private fun observeLocalMessages() {
         viewModelScope.launch {
             MessageRepository.alertsFlow.collect { localAlerts ->
-                val activeLocalCleanIds = localAlerts.map {
-                    it.id.trim().removePrefix("#").lowercase()
-                }.toSet()
-
-                _alerts.update { existing ->
-                    val currentList = existing
-                        .filterNot { alert ->
-                            val clean = alert.id.trim().removePrefix("#").lowercase()
-                            clean in removedCleanIds ||
-                                (alert.seq == "0" && clean !in activeLocalCleanIds)
-                        }
-                        .toMutableList()
-
+                if (localAlerts.isNotEmpty()) {
+                    val currentList = _alerts.value.toMutableList()
                     for (localAlert in localAlerts) {
-                        val localClean = localAlert.id.trim().removePrefix("#").lowercase()
-                        if (localClean in removedCleanIds) continue
-                        if (currentList.none {
-                                it.id.trim().removePrefix(
-                                    "#"
-                                ).equals(localClean, ignoreCase = true) ||
-                                    it.eventId.trim().removePrefix(
-                                        "#"
-                                    ).equals(localClean, ignoreCase = true)
-                            }
-                        ) {
+                        val isDuplicate = currentList.any {
+                            it.id == localAlert.id || it.eventId == localAlert.id
+                        }
+                        if (!isDuplicate) {
                             currentList.add(0, localAlert)
                         }
                     }
-                    currentList
+                    _alerts.value = currentList
                 }
             }
         }
@@ -113,15 +93,28 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                 webSocketClient.incomingFrames.collect { frame ->
                     when (frame.type) {
                         "event" -> {
-                            val seq = frame.seq ?: return@collect
-                            val eventId = frame.eventId ?: seq
-                            val cleanEventId = eventId.trim().removePrefix("#").lowercase()
-                            if (cleanEventId in removedCleanIds) return@collect
-
+                            val rawD = frame.data
+                            val eventId = frame.eventId
+                                ?: rawD?.get("event_id")?.toString()?.removeSurrounding("\"")
+                                ?: frame.seq
+                                ?: System.currentTimeMillis().toString()
+                            val seq = frame.seq ?: eventId
                             val alertItem = parseAlertItem(frame)
 
+                            Log.d(
+                                TAG,
+                                "Parsed WebSocket AlertItem: id=${alertItem.id}, " +
+                                    "title='${alertItem.title}', " +
+                                    "isPR=${alertItem.isPullRequest}, " +
+                                    "riskType='${alertItem.riskType}'"
+                            )
+
                             val currentList = _alerts.value.toMutableList()
-                            if (currentList.none { it.seq == seq || it.id == eventId }) {
+                            if (currentList.none {
+                                    it.id == alertItem.id ||
+                                        (seq.isNotBlank() && it.seq == seq)
+                                }
+                            ) {
                                 currentList.add(0, alertItem)
                                 _alerts.value = currentList
 
@@ -172,6 +165,11 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         }
     }
 
+    private fun extractField(raw: String, key: String): String? {
+        val pattern = Regex("""$key[:=]([^,}]+)""")
+        return pattern.find(raw)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"")
+    }
+
     private fun parseAlertItem(frame: WebSocketIncomingFrame): AlertItem {
         val rawData = frame.data
         val d = if (rawData is JsonObject) rawData else null
@@ -182,22 +180,35 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             }
         }.getOrNull()
 
-        val resolvedProjectId = d?.str("project_id", rawFallback) ?: frame.projectId
+        val rawString = d?.str("raw", null) ?: rawData?.toString() ?: ""
 
-        val eventType = frame.eventType ?: "event"
-        val riskType = d?.str("risk_type", rawFallback)
-        val title = when {
+        val resolvedProjectId = d.str("project_id", rawFallback) ?: frame.projectId
+        val eventType = frame.eventType ?: d.str("event_type", rawFallback) ?: "event"
+        val riskType = d.str("risk_type", rawFallback) ?: extractField(rawString, "risk_type")
+
+        val summary = d.str("summary", rawFallback)
+            ?: d.str("body", rawFallback)
+            ?: extractField(rawString, "summary")
+            ?: d.str("environment", rawFallback)?.let { "Environment: $it" }
+            ?: "Real-time alert (${frame.seq ?: "live"})"
+
+        val title = d.str("title", rawFallback) ?: extractField(rawString, "title") ?: when {
             eventType == "deployment.failed" -> "Deployment Failed"
-            riskType == "STALE_PR" -> "Stale Pull Request"
-            riskType == "INCIDENT_SPIKE" -> "Incident Spike"
+            riskType.equals("STALE_PR", ignoreCase = true) ||
+                summary.contains("PR #", ignoreCase = true) -> {
+                val prMatch = Regex("""PR\s*#?(\d+)""", RegexOption.IGNORE_CASE).find(summary)
+                if (prMatch != null) {
+                    "PR #${prMatch.groupValues[1]}: Stale Pull Request"
+                } else {
+                    "PR: Stale Pull Request"
+                }
+            }
+            riskType.equals("INCIDENT_SPIKE", ignoreCase = true) -> "Incident Spike"
             else -> eventType
         }
 
-        val summary = d?.str("summary", rawFallback)
-            ?: d?.str("environment", rawFallback)?.let { "Environment: $it" }
-            ?: "Real-time alert (${frame.seq ?: "live"})"
-
-        val severityStr = d?.str("severity", rawFallback)
+        val severityStr = d.str("severity", rawFallback)
+            ?: extractField(rawString, "severity")
             ?: if (eventType == "deployment.failed") "CRITICAL" else "HIGH"
 
         val severity = when (severityStr.uppercase()) {
@@ -206,18 +217,61 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             else -> ActionSeverity.Info
         }
 
-        val sourcePlatform = d?.str("source_platform", rawFallback)
+        val sourcePlatform = d.str("source_platform", rawFallback)
+            ?: extractField(rawString, "source_platform")
             ?: if (riskType.equals("STALE_PR", ignoreCase = true) ||
-                eventType.startsWith("pull_request", ignoreCase = true)
+                eventType.startsWith("pull_request", ignoreCase = true) ||
+                summary.contains("PR", ignoreCase = true)
             ) {
                 "GitHub"
             } else {
                 "System"
             }
 
+        val serviceTag = d.str("service_tag", rawFallback)
+            ?: extractField(rawString, "service_tag")
+            ?: "production"
+
+        val authorHandle = d.str("author_handle", rawFallback)
+            ?: extractField(rawString, "author_handle")
+            ?: "@system"
+
+        val reviewerHandle = d.str("reviewer_handle", rawFallback)
+            ?: extractField(rawString, "reviewer_handle")
+            ?: "@lead"
+
+        val pingPongCycles = d.intVal("ping_pong_cycles", rawFallback)
+            ?: extractField(rawString, "ping_pong_cycles")?.toIntOrNull()
+            ?: 0
+
+        val badgeText = d.str("badge_text", rawFallback)
+            ?: extractField(rawString, "badge_text")
+            ?: if (riskType.equals("STALE_PR", ignoreCase = true) ||
+                summary.contains("PR", ignoreCase = true)
+            ) {
+                "⚠ $severityStr SLA breach"
+            } else {
+                "⚠ $severityStr"
+            }
+
+        val alertId = frame.eventId
+            ?: d.str("event_id", rawFallback)
+            ?: extractField(rawString, "event_id")
+            ?: frame.seq
+            ?: System.currentTimeMillis().toString()
+
+        val effectiveRiskType = riskType
+            ?: if (summary.contains("PR #", ignoreCase = true) ||
+                title.contains("PR", ignoreCase = true)
+            ) {
+                "STALE_PR"
+            } else {
+                null
+            }
+
         return AlertItem(
-            id = frame.eventId ?: d.str("event_id", rawFallback) ?: frame.seq ?: "",
-            seq = frame.seq ?: "",
+            id = alertId,
+            seq = frame.seq ?: alertId,
             eventType = eventType,
             title = title,
             summary = summary,
@@ -225,8 +279,15 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
             projectId = resolvedProjectId,
             tenantId = frame.tenantId ?: d.str("tenant_id", rawFallback) ?: "",
             occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: "",
+            description = summary,
+            serviceTag = serviceTag,
+            badgeText = badgeText,
             sourcePlatform = sourcePlatform,
-            riskType = riskType
+            timeAgo = "Just now",
+            authorHandle = authorHandle,
+            pingPongCycles = pingPongCycles,
+            reviewerHandle = reviewerHandle,
+            riskType = effectiveRiskType
         )
     }
 
@@ -242,18 +303,26 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         }
     }
 
+    private fun JsonObject?.intVal(key: String, fallback: JsonObject? = null): Int? {
+        val element = this?.get(key) ?: fallback?.get(key)
+        return when (element) {
+            is JsonPrimitive -> element.content.toIntOrNull()
+            else -> element?.toString()?.removeSurrounding("\"")?.toIntOrNull()
+        }
+    }
+
     fun removeAlert(alertId: String) {
         val cleanId = alertId.trim().removePrefix("#")
         if (cleanId.isEmpty()) return
-        removedCleanIds.add(cleanId.lowercase())
 
         _alerts.update { list ->
             list.filterNot { item ->
-                item.id.trim().removePrefix("#").equals(cleanId, ignoreCase = true) ||
-                    item.eventId.trim().removePrefix("#").equals(cleanId, ignoreCase = true)
+                val itemIdClean = item.id.trim().removePrefix("#")
+                val itemEventIdClean = item.eventId.trim().removePrefix("#")
+                itemIdClean.equals(cleanId, ignoreCase = true) ||
+                    itemEventIdClean.equals(cleanId, ignoreCase = true)
             }
         }
-        MessageRepository.removeAlert(alertId)
     }
 
     fun refreshWebSocket() {

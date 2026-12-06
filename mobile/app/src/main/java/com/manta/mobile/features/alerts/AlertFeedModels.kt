@@ -13,7 +13,6 @@ enum class StreamConnectionStatus(val label: String) {
     Error("ERROR")
 }
 
-@Serializable
 data class AlertItem(
     val id: String,
     val seq: String,
@@ -38,9 +37,13 @@ data class AlertItem(
     val isPullRequest: Boolean
         get() = riskType.equals("STALE_PR", ignoreCase = true) ||
             eventType.startsWith("pull_request", ignoreCase = true) ||
-            badgeText.contains("Stale PR", ignoreCase = true) ||
-            title.contains("PR #", ignoreCase = true) ||
-            title.startsWith("PR:", ignoreCase = true)
+            eventType.contains("pr", ignoreCase = true) ||
+            badgeText.contains("Stale", ignoreCase = true) ||
+            badgeText.contains("PR", ignoreCase = true) ||
+            title.contains("PR", ignoreCase = true) ||
+            title.contains("Pull Request", ignoreCase = true) ||
+            summary.contains("PR", ignoreCase = true) ||
+            summary.contains("Pull Request", ignoreCase = true)
 
     constructor(
         id: String,

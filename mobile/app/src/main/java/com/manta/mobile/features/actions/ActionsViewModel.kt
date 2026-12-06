@@ -3,7 +3,6 @@ package com.manta.mobile.features.actions
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.manta.mobile.data.dashboard.DashboardSyncRepository
 import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.ui.sheets.ReviewerOption
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -35,10 +34,7 @@ data class PendingAction(
     val message: String? = null
 )
 
-class ActionsViewModel(
-    private val pullRequestRepository: PullRequestRepository,
-    private val dashboardSyncRepository: DashboardSyncRepository? = null
-) : ViewModel() {
+class ActionsViewModel(private val pullRequestRepository: PullRequestRepository) : ViewModel() {
 
     private val _executionState =
         MutableStateFlow<ActionExecutionState>(ActionExecutionState.Idle)
@@ -103,7 +99,8 @@ class ActionsViewModel(
         }
         Log.d(
             TAG,
-            "Biometric success! Executing action type=${action.type}, prId=${action.prId}, reviewer=${action.targetReviewer}"
+            "Biometric success! Executing action type=${action.type}, " +
+                "prId=${action.prId}, reviewer=${action.targetReviewer}"
         )
 
         viewModelScope.launch {
@@ -120,9 +117,8 @@ class ActionsViewModel(
                         val msg =
                             "Slack Nudge delivered to @${resp?.reviewerGithubLogin ?: action.targetReviewer}!"
                         Log.d(TAG, "Nudge success: $msg")
-                        val cleanId = action.prId.trim().removePrefix("#")
                         _removedPrIds.update {
-                            it + action.prId + cleanId + "#$cleanId"
+                            it + action.prId + action.prId.removePrefix("#")
                         }
                         MessageRepository.removeAlert(action.prId)
                         _executionState.value = ActionExecutionState.Success(msg)
@@ -146,9 +142,8 @@ class ActionsViewModel(
                         val msg =
                             "PR ${action.prId} reassigned to @${resp?.requestedReviewer ?: action.targetReviewer}!"
                         Log.d(TAG, "Reassign success: $msg")
-                        val cleanId = action.prId.trim().removePrefix("#")
                         _removedPrIds.update {
-                            it + action.prId + cleanId + "#$cleanId"
+                            it + action.prId + action.prId.removePrefix("#")
                         }
                         MessageRepository.removeAlert(action.prId)
                         _executionState.value = ActionExecutionState.Success(msg)
