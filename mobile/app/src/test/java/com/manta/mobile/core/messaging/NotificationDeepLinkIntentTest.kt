@@ -4,8 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import com.google.firebase.messaging.RemoteMessage
 import com.manta.mobile.MainActivity
+import com.manta.mobile.features.alerts.MessageRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -16,28 +19,32 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class NotificationDeepLinkIntentTest {
 
+    @Before
+    fun resetRepository() {
+        MessageRepository.updateDeepLink(null)
+    }
+
     @Test
     fun `onMessageReceived parses project_id and alert_type deep-link data`() {
         val service = Robolectric.setupService(MantaFirebaseMessagingService::class.java)
         val projectId = "11111111-1111-1111-1111-000000000001"
+        val dashboardUrl = "https://manta.local/projects/$projectId"
         val message = RemoteMessage.Builder("manta-sender@gcm.googleapis.com")
             .setMessageId("msg-310-1")
             .addData("event_type", "risk.detected")
             .addData("alert_type", "INCIDENT_SPIKE")
             .addData("project_id", projectId)
-            .addData("dashboard_url", "https://manta.local/projects/$projectId")
+            .addData("dashboard_url", dashboardUrl)
             .build()
 
         service.onMessageReceived(message)
 
-        val deepLinkMethod = MantaFirebaseMessagingService::class.java.methods.firstOrNull {
-            it.name.contains("DeepLink", ignoreCase = true) ||
-                it.name.contains("NotificationIntent", ignoreCase = true)
-        }
-        assertNotNull(
-            "MantaFirebaseMessagingService must parse RemoteMessage.data deep-link extras",
-            deepLinkMethod
-        )
+        val deepLink = MessageRepository.latestDeepLink.value
+        assertNotNull(deepLink)
+        assertEquals(projectId, deepLink?.projectId)
+        assertEquals("INCIDENT_SPIKE", deepLink?.alertType)
+        assertEquals(dashboardUrl, deepLink?.dashboardUrl)
+        assertEquals("risk.detected", deepLink?.eventType)
     }
 
     @Test
@@ -45,22 +52,19 @@ class NotificationDeepLinkIntentTest {
         val projectId = "11111111-1111-1111-1111-000000000001"
         val uri = Uri.parse("manta://alerts?project_id=$projectId&alert_type=INCIDENT_SPIKE")
         val deepLinkIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-            putExtra("project_id", projectId)
-            putExtra("alert_type", "INCIDENT_SPIKE")
+            putExtra("dashboard_url", "https://manta.local/projects/$projectId")
         }
 
-        val controller = Robolectric.buildActivity(MainActivity::class.java, deepLinkIntent)
-        val activity = controller.get()
+        val activity = Robolectric.buildActivity(MainActivity::class.java, deepLinkIntent).get()
+        val parsed = activity.parseNotificationDeepLinkIntent(deepLinkIntent)
 
-        val hasNotificationDeepLinkHandler = MainActivity::class.java.declaredMethods.any {
-            it.name.contains("Notification", ignoreCase = true) ||
-                it.name.contains("AlertDeepLink", ignoreCase = true)
-        }
-        assertNotNull(activity)
-        assertEquals(
-            "MainActivity must support notification deep-link intents, not only manta://auth",
-            true,
-            hasNotificationDeepLinkHandler
-        )
+        assertNotNull(parsed)
+        assertEquals(projectId, parsed?.projectId)
+        assertEquals("INCIDENT_SPIKE", parsed?.alertType)
+        assertEquals("https://manta.local/projects/$projectId", parsed?.dashboardUrl)
+
+        // Non-notification OIDC auth URI should not be parsed as an alert deep link
+        val authIntent = Intent(Intent.ACTION_VIEW, Uri.parse("manta://auth?code=123"))
+        assertNull(activity.parseNotificationDeepLinkIntent(authIntent))
     }
 }
