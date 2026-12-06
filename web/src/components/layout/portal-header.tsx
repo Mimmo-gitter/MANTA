@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Menu } from "lucide-react";
+import { HeaderAlertsDropdown } from "@/components/layout/header-alerts-dropdown";
 import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getPrimaryRoleLabel } from "@/lib/permissions";
@@ -42,7 +43,9 @@ export function PortalHeader({
   const { roles } = usePermissions();
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([]);
-  const [switchingTenantId, setSwitchingTenantId] = useState<string | null>(null);
+  const [switchingTenantId, setSwitchingTenantId] = useState<string | null>(
+    null,
+  );
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
@@ -65,7 +68,9 @@ export function PortalHeader({
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setIsSignedOut(window.sessionStorage.getItem("user_signed_out") === "true");
+      setIsSignedOut(
+        window.sessionStorage.getItem("user_signed_out") === "true",
+      );
     }
   }, [pathname, isAuthenticated]);
 
@@ -189,7 +194,9 @@ export function PortalHeader({
   const handleProjectSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = projectSearch.trim();
-    router.push(trimmed ? `/projects?q=${encodeURIComponent(trimmed)}` : "/projects");
+    router.push(
+      trimmed ? `/projects?q=${encodeURIComponent(trimmed)}` : "/projects",
+    );
   };
 
   // Match exact sidebar label for breadcrumb
@@ -252,7 +259,8 @@ export function PortalHeader({
         {/* Workspace List */}
         <div className="p-[6px] flex flex-col gap-[6px]" role="none">
           {displayedWorkspaces.map((ws) => {
-            const isCurrent = ws.is_current || (tenantId ? ws.tenant_id === tenantId : false);
+            const isCurrent =
+              ws.is_current || (tenantId ? ws.tenant_id === tenantId : false);
             const isSwitching = switchingTenantId === ws.tenant_id;
 
             return (
@@ -405,7 +413,10 @@ export function PortalHeader({
         </div>
 
         {/* Sign Out Section (Figma 321:1480) */}
-        <div className="border-t border-[#1f2433] pt-[7px] pb-[6px] px-[6px]" role="none">
+        <div
+          className="border-t border-[#1f2433] pt-[7px] pb-[6px] px-[6px]"
+          role="none"
+        >
           <button
             type="button"
             role="menuitem"
@@ -534,22 +545,13 @@ export function PortalHeader({
           </form>
 
           {/* Notification Bell */}
-          <Link
-            href="/risks-alerts"
-            aria-label="View Risks and Alerts"
-            data-testid="header-alerts-link"
-            className="relative flex size-[32px] shrink-0 items-center justify-center rounded-[6px]"
-          >
-            <img
-              src="/icons/shell/3a4fe.svg"
-              alt=""
-              aria-hidden="true"
-              className="size-[32px]"
-            />
-          </Link>
+          <HeaderAlertsDropdown variant="tablet" />
 
           {/* User Profile & Sign Out */}
-          <div ref={userMenuRef} className="relative flex items-center gap-[10px] pl-[4px]">
+          <div
+            ref={userMenuRef}
+            className="relative flex items-center gap-[10px] pl-[4px]"
+          >
             <span data-testid="user-tenant-badge" className="sr-only">
               {currentWorkspaceName}
             </span>
@@ -693,23 +695,14 @@ export function PortalHeader({
         </form>
 
         {/* 4. Notification Bell Icon Button (Figma 325:2845) */}
-        <Link
-          href="/risks-alerts"
-          aria-label="View Risks and Alerts"
-          data-testid="header-alerts-link"
-          className="bg-[#171b26] border border-[#252b3b] border-solid flex items-center justify-center rounded-[6px] relative shrink-0 size-[32px] hover:border-[#7c839b]/40 transition-colors"
-        >
-          <img
-            src="/icons/shell/cea19.svg"
-            alt=""
-            aria-hidden="true"
-            className="size-[14px]"
-          />
-        </Link>
+        <HeaderAlertsDropdown variant="desktop" />
 
         {/* 6. User Profile Trigger & Sign Out (Figma 325:2849 & 321:1972) */}
         {showProfile ? (
-          <div ref={userMenuRef} className="relative flex gap-[6px] items-center">
+          <div
+            ref={userMenuRef}
+            className="relative flex gap-[6px] items-center"
+          >
             <span data-testid="user-tenant-badge" className="sr-only">
               {currentWorkspaceName}
             </span>
@@ -764,7 +757,7 @@ export function PortalHeader({
                 aria-hidden="true"
                 className={cn(
                   "size-[12px] shrink-0 transition-transform duration-150",
-                  userMenuOpen && "rotate-180"
+                  userMenuOpen && "rotate-180",
                 )}
               />
             </button>
