@@ -10,6 +10,10 @@ from app.auth.permissions import (
     stub_route_kwargs,
 )
 from app.auth.schemas import StubEndpointResponse, TokenClaims
+from app.blockers.acknowledge import (
+    AcknowledgeRiskResponse,
+    acknowledge_risk,
+)
 from app.dora.schemas import DoraMetricsResponse, DoraWindow
 from app.dora.service import (
     get_project_dora_metrics as get_project_dora_metrics_service,
@@ -444,6 +448,24 @@ async def get_dashboard_state(
 ) -> DashboardStateResponse:
     """DORA aggregates + active risks + stream last_seq under tenant RLS and project ABAC."""
     return await get_dashboard_state_response(user.tenant_uuid, project_id)
+
+
+@router.post(
+    "/{project_id}/risks/{risk_id}/acknowledge",
+    response_model=AcknowledgeRiskResponse,
+)
+async def acknowledge_project_risk(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    request: Request,
+    user: TokenClaims = Depends(require_project_member_dora),
+):
+    return await acknowledge_risk(
+        current_user=user,
+        project_id=project_id,
+        risk_id=risk_id,
+        request=request,
+    )
 
 
 # ==============================================================================

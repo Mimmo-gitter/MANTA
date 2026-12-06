@@ -11,6 +11,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProjectsQuery } from "@/hooks/use-projects";
 import { useDeadLettersQuery } from "@/hooks/use-dead-letters";
+import { useActiveAlertSummary } from "@/hooks/use-active-alert-summary";
 import {
   FigmaOverviewIcon,
   FigmaProjectsIcon,
@@ -73,6 +74,7 @@ export function Sidebar({
   const { can, hasRole } = usePermissions();
   const { data: projects } = useProjectsQuery(isAuthenticated);
   const canManageWebhooks = can("MANAGE_WEBHOOK_INTEGRATIONS");
+  const { openCount: openAlertCount } = useActiveAlertSummary();
   const deadLettersQuery = useDeadLettersQuery(
     "all",
     isAuthenticated && canManageWebhooks,
@@ -457,7 +459,8 @@ export function Sidebar({
                       item.id === "overview" &&
                       pathname === "/" &&
                       shellState === "error";
-                    const showRisksAlertDot = Boolean(item.hasAlertDot);
+                    const showRisksAlertDot =
+                      item.id === "risks-alerts" && openAlertCount > 0;
 
                     return (
                       <Link
@@ -523,7 +526,20 @@ export function Sidebar({
                             ) : null)}
 
                           {(showOverviewErrorDot || showRisksAlertDot) && (
-                            <div className="bg-[#ff4d4d] relative rounded-full shrink-0 size-[6px]" />
+                            <div
+                              data-testid={
+                                showRisksAlertDot
+                                  ? "nav-risks-alerts-dot"
+                                  : undefined
+                              }
+                              role={showRisksAlertDot ? "img" : undefined}
+                              aria-label={
+                                showRisksAlertDot
+                                  ? `${openAlertCount} unacknowledged ${openAlertCount === 1 ? "risk" : "risks"}`
+                                  : undefined
+                              }
+                              className="bg-[#ff4d4d] relative rounded-full shrink-0 size-[6px]"
+                            />
                           )}
 
                           {active && (
