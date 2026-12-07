@@ -11,7 +11,7 @@ Split RBAC:
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import Permission, require_permission
@@ -21,12 +21,15 @@ from app.discord_mappings.discord_client import (
     DiscordApiUpstreamError,
     fetch_discord_channels,
     fetch_discord_members,
+    send_project_discord_test_alert,
 )
 from app.discord_mappings.schemas import (
     DiscordChannelItem,
     DiscordChannelsListResponse,
     DiscordMemberItem,
     DiscordMembersListResponse,
+    DiscordTestAlertRequest,
+    DiscordTestAlertResponse,
     GithubDiscordMappingRequest,
     GithubDiscordMappingResponse,
     ProjectDiscordChannelRequest,
@@ -39,6 +42,7 @@ from app.discord_mappings.service import (
     create_mapping,
     delete_mapping,
     get_project_discord_channel,
+    get_project_for_discord,
     list_mappings,
     load_discord_guild_credentials,
     set_project_discord_channel,
@@ -198,4 +202,58 @@ async def list_discord_members(
         connected=True,
         members=[DiscordMemberItem(**item) for item in members],
         permission_warning=permission_warning,
+    )
+
+
+@router.post("/projects/{project_id}/test-alert", response_model=DiscordTestAlertResponse)
+async def trigger_project_discord_test_alert(
+    project_id: uuid.UUID,
+    payload: DiscordTestAlertRequest | None = Body(default=None),
+    user: TokenClaims = Depends(require_tenant_admin),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> DiscordTestAlertResponse:
+    try:
+        project = await get_project_for_discord(db, user.tenant_uuid, project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project not found."
+        ) from exc
+
+    target_channel = (
+        payload.discord_channel_id if payload is not None and payload.discord_channel_id else None
+    ) or project.discord_channel_id
+    if not target_channel:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No Discord alert channel is configured for this project.",
+        )
+
+    creds = await load_discord_guild_credentials(db, tenant_id=user.tenant_uuid)
+    if not creds:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Discord guild integration is not connected.",
+        )
+
+    bot_token, _guild_id = creds
+    try:
+        message_id, latency_ms = await send_project_discord_test_alert(
+            bot_token=bot_token,
+            channel_id=target_channel,
+            project_name=project.name,
+            project_slug=project.slug,
+            actor_email=user.email,
+        )
+    except DiscordApiUpstreamError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Unable to deliver Discord test alert: {exc.message}",
+        ) from exc
+
+    return DiscordTestAlertResponse(
+        ok=True,
+        project_id=project_id,
+        discord_channel_id=target_channel,
+        message_id=message_id,
+        latency_ms=latency_ms,
     )

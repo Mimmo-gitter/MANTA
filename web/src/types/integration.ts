@@ -1,4 +1,4 @@
-export type IntegrationProvider = "github" | "jira" | "slack";
+export type IntegrationProvider = "github" | "jira" | "slack" | "discord";
 export type IntegrationStatus = "connected" | "needs_reconnect";
 
 export interface Integration {
@@ -30,4 +30,10 @@ export interface JiraConnectRequest {
 export interface SlackConnectRequest {
   bot_token: string;
   signing_secret: string;
+}
+
+export interface DiscordConnectRequest {
+  bot_token: string;
+  guild_id: string;
+  public_key?: string;
 }

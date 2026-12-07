@@ -94,3 +94,20 @@ class DiscordMembersListResponse(BaseModel):
     connected: bool
     members: list[DiscordMemberItem] = Field(default_factory=list)
     permission_warning: str | None = None
+
+
+class DiscordTestAlertRequest(BaseModel):
+    discord_channel_id: str | None = None
+
+    @field_validator("discord_channel_id")
+    @classmethod
+    def check_channel_id(cls, value: str | None) -> str | None:
+        return normalize_optional_discord_channel_id(value)
+
+
+class DiscordTestAlertResponse(BaseModel):
+    ok: bool = True
+    project_id: uuid.UUID
+    discord_channel_id: str
+    message_id: str
+    latency_ms: int

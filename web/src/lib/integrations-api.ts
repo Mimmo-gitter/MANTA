@@ -2,6 +2,7 @@ import { apiRequest } from "@/lib/api-client";
 
 import type {
   Integration,
+  DiscordConnectRequest,
   GitHubConnectRequest,
   JiraConnectRequest,
   SlackConnectRequest,
@@ -36,6 +37,17 @@ export function connectSlack(data: SlackConnectRequest): Promise<Integration> {
   return apiRequest<Integration>(`${INTEGRATIONS_ENDPOINT}/slack/connect`, {
     method: "POST",
     body: JSON.stringify(data),
+  });
+}
+
+export function connectDiscord(
+  data: DiscordConnectRequest,
+  options?: { signal?: AbortSignal },
+): Promise<Integration> {
+  return apiRequest<Integration>(`${INTEGRATIONS_ENDPOINT}/discord/connect`, {
+    method: "POST",
+    body: JSON.stringify(data),
+    signal: options?.signal,
   });
 }
 

@@ -110,6 +110,12 @@ async def _get_project(db: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.
     return project
 
 
+async def get_project_for_discord(
+    db: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID
+) -> Project:
+    return await _get_project(db, tenant_id, project_id)
+
+
 async def get_project_discord_channel(
     db: AsyncSession, tenant_id: uuid.UUID, project_id: uuid.UUID
 ) -> str | None:
