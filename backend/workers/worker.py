@@ -979,6 +979,13 @@ async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
             ctx_arg = inner if isinstance(inner, dict) else {}
             return await run_blocker_detector_cron(ctx_arg)
 
+        if job_type == "ws.group_cleanup":
+            from app.ws.group_cleanup import run_group_cleanup_cron
+
+            inner = parsed_payload.get("payload")
+            ctx_arg = inner if isinstance(inner, dict) else {}
+            return await run_group_cleanup_cron(ctx_arg)
+
         if job_type == "adr.extract":
             from app.adr.extraction import process_adr_extract_job
 
@@ -1086,8 +1093,15 @@ async def run_blocker_detector_arq(ctx: dict[str, Any]) -> dict[str, Any]:
     return await run_blocker_detector_cron(ctx)
 
 
+async def run_ws_group_cleanup_arq(ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ scheduled hourly Redis Streams consumer group cleanup entrypoint (TASK-404-1)."""
+    from app.ws.group_cleanup import run_group_cleanup_cron
+
+    return await run_group_cleanup_cron(ctx)
+
+
 def _build_default_cron_jobs() -> list[Any]:
-    """Build scheduled ARQ cron jobs (15-minute blocker detector at :00/:15/:30/:45)."""
+    """Build scheduled ARQ cron jobs (15m blocker detector + hourly WS group cleanup)."""
     if arq_cron is None:
         return []
     return [
@@ -1099,7 +1113,16 @@ def _build_default_cron_jobs() -> list[Any]:
             unique=True,
             timeout=300,
             run_at_startup=False,
-        )
+        ),
+        arq_cron(
+            run_ws_group_cleanup_arq,
+            name="ws_group_cleanup_hourly",
+            minute={0},
+            second=0,
+            unique=True,
+            timeout=300,
+            run_at_startup=False,
+        ),
     ]
 
 
@@ -1120,6 +1143,7 @@ class WorkerSettings:
         process_adr_generalize_arq,
         process_sandbox_verification_arq,
         run_blocker_detector_arq,
+        run_ws_group_cleanup_arq,
     ]
     cron_jobs: list[Any] = _build_default_cron_jobs()
     on_startup = startup
@@ -1207,6 +1231,7 @@ async def run_worker_daemon() -> None:
 
     heartbeat_task: asyncio.Task[None] | None = None
     blocker_task: asyncio.Task[int] | None = None
+    group_cleanup_task: asyncio.Task[int] | None = None
     try:
         await record_worker_heartbeat(redis_client, worker_id)
         _write_worker_heartbeat_file(heartbeat_path)
@@ -1220,6 +1245,17 @@ async def run_worker_daemon() -> None:
 
             blocker_task = asyncio.create_task(
                 run_blocker_detector_loop(
+                    stop_event,
+                    redis=redis_client,
+                    worker_id=worker_id,
+                )
+            )
+        group_cleanup_enabled = getattr(settings, "WS_GROUP_CLEANUP_ENABLED", True)
+        if group_cleanup_enabled:
+            from app.ws.group_cleanup import run_group_cleanup_loop
+
+            group_cleanup_task = asyncio.create_task(
+                run_group_cleanup_loop(
                     stop_event,
                     redis=redis_client,
                     worker_id=worker_id,
@@ -1242,7 +1278,7 @@ async def run_worker_daemon() -> None:
             )
     finally:
         stop_event.set()
-        for bg_task in (blocker_task, heartbeat_task):
+        for bg_task in (group_cleanup_task, blocker_task, heartbeat_task):
             if bg_task is not None and not bg_task.done():
                 bg_task.cancel()
                 with suppress(asyncio.CancelledError):
@@ -1302,6 +1338,7 @@ __all__ = [
     "release_job_lease",
     "renew_job_lease",
     "run_blocker_detector_arq",
+    "run_ws_group_cleanup_arq",
     "run_lease_heartbeat_loop",
     "run_supervisor_reclamation_loop",
     "run_worker_fetch_loop",

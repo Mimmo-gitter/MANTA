@@ -46,7 +46,8 @@ The MANTA Engineering Intelligence Platform enforces a deterministic, path-filte
 | **Negative RLS Security** | `security-negative-test` | `verify_rls_negative.py --mode all --skip-baseline`, PostgreSQL 16 | `astral-sh/setup-uv@v5` (`backend/requirements.txt`) | Validates RLS tamper detection across all 3 modes in throwaway DBs, skipping redundant baseline migration/test cycles. |
 | **PgBouncer Tests** | `pgbouncer-integration` | `docker compose`, `pytest` | `astral-sh/setup-uv@v5` (`backend/requirements.txt`) | Spins up live Postgres & PgBouncer containers for pooler isolation/load and live webhook auth/load/idempotency tests. |
 | **Backend Docker Build** | `backend-docker-build` | Docker Buildx (`docker/build-push-action`) | GitHub Actions cache (`type=gha`, `mode=max`) | Validates backend container image compilation using trimmed `.dockerignore` context. |
-| **Web Checks** | `web-checks` | Next.js 15, ESLint | npm cache + `web/.next/cache` | Runs TypeScript/ESLint checks, builds production Next.js app once, and uploads `web/.next` as an artifact. |
+| **Sandbox Docker Build** | `sandbox-docker-build` | Docker Buildx + `sandbox/scripts/build_and_pin.sh --local` | N/A | Builds `sandbox/Dockerfile` and runs confined smoke tests (`--network none`, `--read-only`, `65534:65534`, `seccomp`, `ruff`/`mypy`/`pytest`/`coverage`/`bandit`/offline CVE DB) on `sandbox/**` changes. |
+| **Web Checks** | `web-checks` | Next.js 15, ESLint, Node `--test` (`npm run test:unit`) | npm cache + `web/.next/cache` | Runs ESLint, web unit tests (`npm run test:unit`), builds production Next.js app once, and uploads `web/.next` as an artifact. |
 | **Web Docker Build** | `web-docker-build` | Docker Buildx (`docker/build-push-action`, Node 20 Alpine) | GitHub Actions cache (`type=gha`, `mode=max`) | Validates multi-stage standalone Next.js container build from `web/Dockerfile`. |
 | **Web E2E (Mocked)** | `web-e2e` | Playwright (`--workers=4`, `FORCE_KEYCLOAK_MOCK=true`) | npm + `~/.cache/ms-playwright` + `web/.next` artifact | Runs mocked/UI Playwright suites in parallel across 4 workers without booting Postgres/Keycloak. |
 | **Web E2E (Keycloak)** | `web-e2e-keycloak` | Playwright (`--workers=1`), Keycloak 24 (`manta` realm) | npm + `~/.cache/ms-playwright` + `web/.next` artifact | Triggered on auth/Keycloak changes; boots Keycloak test realm and runs live OIDC journey & session renewal specs serially. |
@@ -146,7 +147,13 @@ cd mobile
 
 ## 5. Continuous Delivery (CD) & Production Operations
 
-Production deployments are automated via GitHub Actions (`.github/workflows/deploy.yml`, or `.github/workflows/cd.yml` when the Trivy CVE gate workflow is active) on pushes to `production` or manual `workflow_dispatch`.
+Production deployments are automated via GitHub Actions (`.github/workflows/deploy.yml`) on pushes to `production` or manual `workflow_dispatch`. Every candidate image (`manta-backend`, `manta-web`, `manta-sandbox-python`) is pushed by immutable SHA tag, scanned by a blocking **Trivy 0-CRITICAL-CVE gate** (`cve-scan-gate`, `exit-code: "1"`), and only promoted to `:latest` and rolled out to the Azure VM if zero `CRITICAL` vulnerabilities are found.
+
+### 5.0 Intermediate Wave-1 Production Promotion (`develop -> main -> production`)
+
+Before promoting `develop` to `production`, verify whether `origin/production` carries any direct hotfix/docs commits not yet in `develop` (e.g., `git log --oneline develop..origin/production`), merge/reconcile them into `develop` first, and then promote cleanly via pull requests:
+1. Merge `develop` $\rightarrow$ `main` (triggers full `run_all=true` `CI Status Check` gate).
+2. Merge `main` $\rightarrow$ `production` (triggers `.github/workflows/deploy.yml`: build $\rightarrow$ Trivy 0-CRITICAL-CVE gate $\rightarrow$ Alembic migrations $\rightarrow$ rollout including `manta_notification_consumer` $\rightarrow$ HTTPS verification).
 
 ### 5.1 Production CD Pipeline Architecture
 

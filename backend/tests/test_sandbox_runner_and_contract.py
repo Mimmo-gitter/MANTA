@@ -822,3 +822,89 @@ async def test_live_docker_sandbox_egress_readonly_and_timeout_kill(tmp_path: Pa
     assert res_to.status == TestRunStatus.VERIFICATION_FAILED
     assert res_to.failure_code == SandboxFailureCode.SANDBOX_TIMEOUT
     assert res_to.cleanup_verified is True
+
+
+# ==============================================================================
+# TASK-409-1: Hardened sandbox/Dockerfile, Offline CVE DB, Worker Docker & Host Runbook
+# ==============================================================================
+
+
+def test_sandbox_dockerfile_and_pinned_toolchain_contract() -> None:
+    dockerfile_path = REPO_ROOT / "sandbox" / "Dockerfile"
+    req_path = REPO_ROOT / "sandbox" / "requirements-sandbox.txt"
+    assert dockerfile_path.is_file()
+    assert req_path.is_file()
+
+    df_text = dockerfile_path.read_text(encoding="utf-8")
+    assert "python:3.12-slim@sha256:" in df_text
+    assert "USER 65534:65534" in df_text
+    assert "RUFF_CACHE_DIR=/tmp/.ruff_cache" in df_text
+    assert "MYPY_CACHE_DIR=/tmp/.mypy_cache" in df_text
+    assert "COVERAGE_FILE=/tmp/.coverage" in df_text
+    assert "MANTA_OFFLINE_CVE_DB_PATH=/opt/cve-db/osv-pypi.json" in df_text
+
+    req_lines = [
+        line.strip()
+        for line in req_path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    req_map = {line.split("==", 1)[0].lower(): line for line in req_lines if "==" in line}
+    for required_pkg in ("ruff", "mypy", "pytest", "coverage", "bandit"):
+        assert required_pkg in req_map, f"Missing exact '==' pin for {required_pkg}"
+        assert "==" in req_map[required_pkg]
+
+
+def test_offline_osv_cve_db_builder_compiles_seed_snapshot(tmp_path: Path) -> None:
+    import importlib.util
+
+    script_path = REPO_ROOT / "sandbox" / "scripts" / "build_offline_cve_db.py"
+    seed_path = REPO_ROOT / "sandbox" / "cve-db" / "osv-seed.json"
+    assert script_path.is_file()
+    assert seed_path.is_file()
+
+    spec = importlib.util.spec_from_file_location("build_offline_cve_db", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    manifest = mod.build_offline_cve_db(
+        seed_path=seed_path,
+        output_dir=tmp_path,
+        fetch_live=False,
+    )
+    assert manifest["source"] == "seed"
+    assert manifest["package_count"] >= 5
+    assert manifest["advisory_count"] >= 5
+    db_file = tmp_path / "osv-pypi.json"
+    assert db_file.is_file()
+    db_data = json.loads(db_file.read_text(encoding="utf-8"))
+    assert "urllib3" in db_data
+
+
+def test_worker_docker_cli_socket_proxy_and_host_runbook() -> None:
+    import yaml
+
+    backend_df = (REPO_ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+    assert "docker:" in backend_df and "/usr/local/bin/docker" in backend_df
+
+    dev_compose = yaml.safe_load(
+        (REPO_ROOT / "backend" / "docker-compose.yml").read_text(encoding="utf-8")
+    )
+    proxy_svc = dev_compose["services"]["docker-socket-proxy"]
+    assert "@sha256:" in proxy_svc["image"]
+    assert proxy_svc["networks"] == ["manta_sandbox_ctl"]
+    assert dev_compose["networks"]["manta_sandbox_ctl"]["internal"] is True
+
+    worker_svc = dev_compose["services"]["worker"]
+    assert "manta_sandbox_ctl" in worker_svc["networks"]
+    assert any("DOCKER_HOST=" in env for env in worker_svc["environment"])
+    assert any("/sandbox/seccomp:/sandbox/seccomp:ro" in vol for vol in worker_svc["volumes"])
+
+    verify_script = REPO_ROOT / "sandbox" / "scripts" / "verify_host_sandbox_runtime.sh"
+    host_doc = REPO_ROOT / "docs" / "sandbox-runtime-host-setup.md"
+    assert verify_script.is_file()
+    assert host_doc.is_file()
+    host_doc_text = host_doc.read_text(encoding="utf-8")
+    assert "runsc" in host_doc_text
+    assert "systrap" in host_doc_text
+    assert "manta-sandbox-seccomp.json" in host_doc_text

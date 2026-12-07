@@ -176,6 +176,10 @@ services:
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
     restart: unless-stopped
 
+  docker-socket-proxy:
+    ports: !reset []
+    restart: unless-stopped
+
   worker:
     environment:
       - APP_ENV=production
@@ -186,6 +190,8 @@ services:
       - ENCRYPTION_KEYRING_JSON=${ENCRYPTION_KEYRING_JSON:-}
       - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in production}
+      - DOCKER_HOST=${SANDBOX_DOCKER_HOST:-tcp://docker-socket-proxy:2375}
+      - SANDBOX_WORKSPACE_ROOT=${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}
       - SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-runsc}
       - SANDBOX_ALLOW_DOCKER_FALLBACK=${SANDBOX_ALLOW_DOCKER_FALLBACK:-false}
       - SANDBOX_IMAGE_DIGEST=${SANDBOX_IMAGE_DIGEST:-}
