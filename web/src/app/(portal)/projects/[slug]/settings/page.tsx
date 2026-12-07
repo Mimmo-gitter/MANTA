@@ -115,7 +115,7 @@ function ProjectSettingsContent() {
       if (slugParam) {
         const nextUrl =
           nextTab === "chat-alerts"
-            ? `/projects/${slugParam}/settings?tab=chat-alerts&provider=${chatProvider}`
+            ? `/projects/${slugParam}/settings?tab=${chatProvider === "discord" ? "discord-alerts" : "slack-alerts"}`
             : `/projects/${slugParam}/settings?tab=${nextTab}`;
         router.replace(nextUrl, {
           scroll: false,
@@ -130,7 +130,7 @@ function ProjectSettingsContent() {
       setChatProvider(nextProvider);
       if (slugParam) {
         router.replace(
-          `/projects/${slugParam}/settings?tab=chat-alerts&provider=${nextProvider}`,
+          `/projects/${slugParam}/settings?tab=${nextProvider === "discord" ? "discord-alerts" : "slack-alerts"}`,
           { scroll: false },
         );
       }
@@ -412,7 +412,11 @@ function ProjectSettingsContent() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleTabChange(tab.id)}
-              data-testid={`project-tab-${tab.id}`}
+              data-testid={
+                tab.id === "chat-alerts"
+                  ? "project-tab-slack-alerts"
+                  : `project-tab-${tab.id}`
+              }
               className={`inline-flex items-center gap-[8px] rounded-[7px] px-[12px] py-[6px] text-[13px] font-medium transition-colors ${
                 isSelected
                   ? "text-[#00e599]"
