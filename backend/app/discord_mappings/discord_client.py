@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Optional
 
 import httpx
@@ -217,6 +218,110 @@ async def fetch_discord_members(
             key=lambda item: (item["display_name"].lower(), item["username"].lower()),
         )
         return members, None
+    finally:
+        if owns_client:
+            await http.aclose()
+
+
+async def send_project_discord_test_alert(
+    *,
+    bot_token: str,
+    channel_id: str,
+    project_name: str,
+    project_slug: str,
+    actor_email: Optional[str] = None,
+    client: Optional[httpx.AsyncClient] = None,
+) -> tuple[str, int]:
+    """Post a verification embed message into the configured Discord channel."""
+    started = time.monotonic()
+    actor_label = actor_email.strip() if actor_email and actor_email.strip() else "Tenant Admin"
+    cleaned_channel_id = channel_id.strip()
+    payload: dict[str, Any] = {
+        "content": f"M.A.N.T.A. test alert for **{project_name}** (`{project_slug}`)",
+        "embeds": [
+            {
+                "title": "M.A.N.T.A. Discord Alert Test",
+                "description": (
+                    f"Discord bot posting permissions verified for **{project_name}** "
+                    f"(`{project_slug}`)."
+                ),
+                "color": 0x00E599,
+                "fields": [
+                    {
+                        "name": "Target Channel",
+                        "value": f"`{cleaned_channel_id}`",
+                        "inline": True,
+                    },
+                    {
+                        "name": "Triggered By",
+                        "value": actor_label,
+                        "inline": True,
+                    },
+                ],
+                "footer": {
+                    "text": "Triggered from Project Settings -> Chat Alerts (Discord)",
+                },
+            }
+        ],
+    }
+
+    owns_client = client is None
+    http = client or httpx.AsyncClient(timeout=DISCORD_API_TIMEOUT_SECONDS)
+    url = f"{DISCORD_API_BASE_URL}/channels/{cleaned_channel_id}/messages"
+    try:
+        try:
+            response = await http.post(
+                url,
+                json=payload,
+                headers={**_bot_headers(bot_token), "Content-Type": "application/json"},
+                timeout=DISCORD_API_TIMEOUT_SECONDS,
+            )
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            logger.warning("Discord REST API transport error on %s: %s", url, type(exc).__name__)
+            raise DiscordApiUpstreamError(
+                "transport_error", f"Unable to reach Discord API: {type(exc).__name__}"
+            ) from exc
+
+        if response.status_code == 429:
+            raise DiscordApiUpstreamError(
+                "ratelimited", "Discord API rate limit exceeded. Retry shortly."
+            )
+        if response.status_code >= 500:
+            raise DiscordApiUpstreamError(
+                f"http_{response.status_code}",
+                f"Discord API returned HTTP {response.status_code}.",
+            )
+        if response.status_code in (401, 403):
+            raise DiscordApiUpstreamError(
+                "missing_permission:SEND_MESSAGES",
+                "Discord bot lacks SEND_MESSAGES permission in the selected channel.",
+            )
+        if response.status_code == 404:
+            raise DiscordApiUpstreamError(
+                "channel_not_found",
+                "Discord channel not found or inaccessible to the bot.",
+            )
+        if response.status_code not in (200, 201):
+            raise DiscordApiUpstreamError(
+                f"http_{response.status_code}",
+                f"Discord API rejected test alert with HTTP {response.status_code}.",
+            )
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise DiscordApiUpstreamError(
+                "invalid_json", "Invalid JSON returned by Discord API."
+            ) from exc
+
+        message_id = str(data.get("id") or "").strip() if isinstance(data, dict) else ""
+        if not message_id:
+            raise DiscordApiUpstreamError(
+                "invalid_payload", "Discord API response did not include a message id."
+            )
+
+        elapsed_ms = max(1, int((time.monotonic() - started) * 1000))
+        return message_id, elapsed_ms
     finally:
         if owns_client:
             await http.aclose()

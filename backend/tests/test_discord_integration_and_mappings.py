@@ -795,3 +795,158 @@ async def test_discord_mappings_crud_channels_members_and_tenant_isolation(
     finally:
         app.dependency_overrides.pop(get_tenant_db, None)
         app.state.jwks_client = orig_jwks
+
+
+@pytest.mark.asyncio
+async def test_discord_project_test_alert_endpoint_flows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """TASK-424-3: POST /api/v1/discord/projects/{project_id}/test-alert validates RBAC,
+    configured project/override channel, active Discord credentials, and Discord upstream API errors.
+    """
+    tenant_id = uuid.uuid4()
+    project_id = uuid.uuid4()
+    saved_channel = "100000000000000003"
+    override_channel = "100000000000000099"
+
+    private_key, mock_jwks = _setup_mock_jwks()
+    orig_jwks = app.state.jwks_client
+    app.state.jwks_client = mock_jwks
+
+    async def _dummy_db():
+        yield object()
+
+    @asynccontextmanager
+    async def _no_db_ctx(_tenant_uuid: Any):
+        raise OSError("DB not required for JWT fallback role check")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr("app.auth.permissions.get_tenant_db_context", _no_db_ctx)
+    app.dependency_overrides[get_tenant_db] = _dummy_db
+
+    admin_token = _create_jwt(
+        private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="TENANT_ADMIN"
+    )
+    dev_token = _create_jwt(
+        private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="DEVELOPER"
+    )
+
+    state: dict[str, Any] = {
+        "project": SimpleNamespace(
+            id=project_id,
+            name="Core Payments",
+            slug="core-payments",
+            discord_channel_id=saved_channel,
+        ),
+        "creds": (SAMPLE_DISCORD_BOT_TOKEN, SAMPLE_GUILD_ID),
+        "upstream_mode": "ok",
+        "sent_calls": [],
+    }
+
+    async def _fake_get_project(_db: Any, _tid: uuid.UUID, pid: uuid.UUID):
+        if state["project"] is None or pid != project_id:
+            raise discord_router.ProjectNotFoundError()
+        return state["project"]
+
+    async def _fake_load_creds(_db: Any, *, tenant_id: uuid.UUID):
+        return state["creds"]
+
+    async def _fake_send_test_alert(
+        *,
+        bot_token: str,
+        channel_id: str,
+        project_name: str,
+        project_slug: str,
+        actor_email: str | None = None,
+    ) -> tuple[str, int]:
+        state["sent_calls"].append((bot_token, channel_id, project_name, project_slug, actor_email))
+        if state["upstream_mode"] == "error":
+            raise discord_router.DiscordApiUpstreamError(
+                "missing_permission:SEND_MESSAGES",
+                "Discord bot lacks SEND_MESSAGES permission in the selected channel.",
+            )
+        return "1314555666777888999", 42
+
+    monkeypatch.setattr(discord_router, "get_project_for_discord", _fake_get_project)
+    monkeypatch.setattr(discord_router, "load_discord_guild_credentials", _fake_load_creds)
+    monkeypatch.setattr(discord_router, "send_project_discord_test_alert", _fake_send_test_alert)
+
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            # Developer RBAC rejected
+            r_dev = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {dev_token}"},
+                json={},
+            )
+            assert r_dev.status_code == 403
+
+            # Happy path with stored project channel
+            r_ok = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {admin_token}"},
+                json={},
+            )
+            assert r_ok.status_code == 200
+            body_ok = r_ok.json()
+            assert body_ok["ok"] is True
+            assert body_ok["discord_channel_id"] == saved_channel
+            assert body_ok["message_id"] == "1314555666777888999"
+            assert body_ok["latency_ms"] == 42
+
+            # Explicit override channel takes precedence
+            r_override = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {admin_token}"},
+                json={"discord_channel_id": override_channel},
+            )
+            assert r_override.status_code == 200
+            assert r_override.json()["discord_channel_id"] == override_channel
+
+            # Upstream Discord failure -> 502
+            state["upstream_mode"] = "error"
+            r_502 = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {admin_token}"},
+                json={},
+            )
+            assert r_502.status_code == 502
+            assert "SEND_MESSAGES" in r_502.json()["detail"]
+
+            # Disconnected Discord -> 400
+            state["upstream_mode"] = "ok"
+            state["creds"] = None
+            r_no_creds = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {admin_token}"},
+                json={},
+            )
+            assert r_no_creds.status_code == 400
+
+            # Missing channel -> 400
+            state["creds"] = (SAMPLE_DISCORD_BOT_TOKEN, SAMPLE_GUILD_ID)
+            state["project"] = SimpleNamespace(
+                id=project_id,
+                name="Core Payments",
+                slug="core-payments",
+                discord_channel_id=None,
+            )
+            r_no_ch = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {admin_token}"},
+                json={},
+            )
+            assert r_no_ch.status_code == 400
+
+            # Missing project -> 404
+            state["project"] = None
+            r_404 = await client.post(
+                f"/api/v1/discord/projects/{project_id}/test-alert",
+                headers={"Authorization": f"Bearer {admin_token}"},
+                json={},
+            )
+            assert r_404.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_tenant_db, None)
+        app.state.jwks_client = orig_jwks

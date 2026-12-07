@@ -19,21 +19,25 @@ import { isUuid } from "@/lib/projects-api";
 import { ArchiveProjectModal } from "@/components/projects/archive-project-modal";
 import { LinkedRepositoriesTab } from "@/components/projects/linked-repositories-tab";
 import { DeploymentSignalTab } from "@/components/projects/deployment-signal-tab";
+import { DiscordAlertsTab } from "@/components/projects/discord-alerts-tab";
 import { HealthSourcesTab } from "@/components/projects/health-sources-tab";
 import { SlackAlertsTab } from "@/components/projects/slack-alerts-tab";
+import { DiscordMark } from "@/components/integrations/discord-connect-dialog";
 
 type SettingsTabId =
   | "repositories"
   | "deployment-signal"
   | "health-sources"
-  | "slack-alerts"
+  | "chat-alerts"
   | "general";
+
+type ChatAlertProvider = "slack" | "discord";
 
 const TAB_LABELS: Record<SettingsTabId, string> = {
   repositories: "Linked Repositories",
   "deployment-signal": "Deployment Signal",
   "health-sources": "Health Sources",
-  "slack-alerts": "Slack Alerts",
+  "chat-alerts": "Chat Alerts",
   general: "General Settings",
 };
 
@@ -44,8 +48,8 @@ const TAB_SUBTITLES: Record<SettingsTabId, string> = {
     "Configure which authoritative signal defines production deployments for DORA calculation.",
   "health-sources":
     "Configure project health webhooks, HMAC verification & failure recovery tracking.",
-  "slack-alerts":
-    "Configure Slack alert channel routing and map GitHub contributors to Slack members.",
+  "chat-alerts":
+    "Configure Slack and Discord alert channels and map GitHub contributors to chat members.",
   general:
     "Edit project metadata, SLA thresholds, and workspace lifecycle.",
 };
@@ -55,12 +59,28 @@ function parseSettingsTab(rawTab: string | null): SettingsTabId {
     rawTab === "repositories" ||
     rawTab === "deployment-signal" ||
     rawTab === "health-sources" ||
-    rawTab === "slack-alerts" ||
     rawTab === "general"
   ) {
     return rawTab;
   }
+  if (
+    rawTab === "chat-alerts" ||
+    rawTab === "slack-alerts" ||
+    rawTab === "discord-alerts"
+  ) {
+    return "chat-alerts";
+  }
   return "repositories";
+}
+
+function parseChatAlertProvider(
+  rawTab: string | null,
+  rawProvider: string | null,
+): ChatAlertProvider {
+  if (rawTab === "discord-alerts" || rawProvider === "discord") {
+    return "discord";
+  }
+  return "slack";
 }
 
 function ProjectSettingsContent() {
@@ -68,11 +88,16 @@ function ProjectSettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const slugParam = params?.slug ?? "";
-  const urlTab = parseSettingsTab(searchParams.get("tab"));
+  const rawTabParam = searchParams.get("tab");
+  const rawProviderParam = searchParams.get("provider");
+  const urlTab = parseSettingsTab(rawTabParam);
+  const urlProvider = parseChatAlertProvider(rawTabParam, rawProviderParam);
   const { can } = usePermissions();
   const isTenantAdmin = can("MANAGE_WEBHOOK_INTEGRATIONS");
 
   const [activeTab, setActiveTab] = useState<SettingsTabId>(urlTab);
+  const [chatProvider, setChatProvider] =
+    useState<ChatAlertProvider>(urlProvider);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
 
@@ -80,13 +105,34 @@ function ProjectSettingsContent() {
     setActiveTab(urlTab);
   }, [urlTab]);
 
+  useEffect(() => {
+    setChatProvider(urlProvider);
+  }, [urlProvider]);
+
   const handleTabChange = useCallback(
     (nextTab: SettingsTabId) => {
       setActiveTab(nextTab);
       if (slugParam) {
-        router.replace(`/projects/${slugParam}/settings?tab=${nextTab}`, {
+        const nextUrl =
+          nextTab === "chat-alerts"
+            ? `/projects/${slugParam}/settings?tab=${chatProvider === "discord" ? "discord-alerts" : "slack-alerts"}`
+            : `/projects/${slugParam}/settings?tab=${nextTab}`;
+        router.replace(nextUrl, {
           scroll: false,
         });
+      }
+    },
+    [chatProvider, router, slugParam],
+  );
+
+  const handleChatProviderChange = useCallback(
+    (nextProvider: ChatAlertProvider) => {
+      setChatProvider(nextProvider);
+      if (slugParam) {
+        router.replace(
+          `/projects/${slugParam}/settings?tab=${nextProvider === "discord" ? "discord-alerts" : "slack-alerts"}`,
+          { scroll: false },
+        );
       }
     },
     [router, slugParam],
@@ -354,7 +400,7 @@ function ProjectSettingsContent() {
             },
             { id: "deployment-signal", label: "Deployment Signal" },
             { id: "health-sources", label: "Health Sources" },
-            { id: "slack-alerts", label: "Slack Alerts" },
+            { id: "chat-alerts", label: "Chat Alerts" },
             { id: "general", label: "General Settings" },
           ] as const
         ).map((tab) => {
@@ -366,7 +412,11 @@ function ProjectSettingsContent() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleTabChange(tab.id)}
-              data-testid={`project-tab-${tab.id}`}
+              data-testid={
+                tab.id === "chat-alerts"
+                  ? "project-tab-slack-alerts"
+                  : `project-tab-${tab.id}`
+              }
               className={`inline-flex items-center gap-[8px] rounded-[7px] px-[12px] py-[6px] text-[13px] font-medium transition-colors ${
                 isSelected
                   ? "text-[#00e599]"
@@ -403,8 +453,66 @@ function ProjectSettingsContent() {
         <HealthSourcesTab project={project} />
       )}
 
-      {activeTab === "slack-alerts" && (
-        <SlackAlertsTab project={project} />
+      {activeTab === "chat-alerts" && (
+        <div className="space-y-[12px]" data-testid="chat-alerts-workspace">
+          <div
+            role="tablist"
+            aria-label="Chat Alert Provider"
+            className="inline-flex items-center gap-[6px] rounded-[9px] border border-[#1e2636] bg-[#0b101b] p-[4px]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={chatProvider === "slack"}
+              onClick={() => handleChatProviderChange("slack")}
+              data-testid="chat-alerts-provider-slack"
+              className={`inline-flex items-center gap-[8px] rounded-[6px] px-[14px] py-[7px] text-[12.5px] font-semibold transition-colors ${
+                chatProvider === "slack"
+                  ? "bg-[#141c2e] text-[#00e599] shadow-[inset_0_0_0_1px_rgba(0,229,153,0.35)]"
+                  : "text-[#94a3b8] hover:bg-white/[0.03] hover:text-[#f8fafc]"
+              }`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-[14px]"
+                fill="none"
+              >
+                <rect x="8" y="2" width="4" height="9" rx="2" fill="#36C5F0" />
+                <rect x="2" y="8" width="9" height="4" rx="2" fill="#36C5F0" />
+                <rect x="12" y="2" width="4" height="9" rx="2" fill="#2EB67D" />
+                <rect x="13" y="8" width="9" height="4" rx="2" fill="#2EB67D" />
+                <rect x="12" y="13" width="4" height="9" rx="2" fill="#ECB22E" />
+                <rect x="13" y="12" width="9" height="4" rx="2" fill="#ECB22E" />
+                <rect x="8" y="13" width="4" height="9" rx="2" fill="#E01E5A" />
+                <rect x="2" y="12" width="9" height="4" rx="2" fill="#E01E5A" />
+              </svg>
+              <span>Slack</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={chatProvider === "discord"}
+              onClick={() => handleChatProviderChange("discord")}
+              data-testid="chat-alerts-provider-discord"
+              className={`inline-flex items-center gap-[8px] rounded-[6px] px-[14px] py-[7px] text-[12.5px] font-semibold transition-colors ${
+                chatProvider === "discord"
+                  ? "bg-[#141c2e] text-[#00e599] shadow-[inset_0_0_0_1px_rgba(0,229,153,0.35)]"
+                  : "text-[#94a3b8] hover:bg-white/[0.03] hover:text-[#f8fafc]"
+              }`}
+            >
+              <DiscordMark className="size-[14px]" />
+              <span>Discord</span>
+            </button>
+          </div>
+
+          {chatProvider === "slack" ? (
+            <SlackAlertsTab project={project} />
+          ) : (
+            <DiscordAlertsTab project={project} />
+          )}
+        </div>
       )}
 
       {activeTab === "general" && (
