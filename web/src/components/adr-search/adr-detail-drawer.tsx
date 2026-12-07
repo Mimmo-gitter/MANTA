@@ -134,16 +134,16 @@ export function ADRDetailDrawer({
       {item && (
         <div
           ref={panelRef}
-          className="flex h-full w-full max-w-[560px] flex-col overflow-hidden border-l border-[#1e2636] bg-[#0f1422] shadow-2xl"
+          className="flex h-full w-full max-w-[560px] flex-col overflow-hidden border-l border-[#292e3d] bg-[#111522] shadow-2xl"
         >
           {/* Drawer Header */}
-          <header className="shrink-0 border-b border-[#1e2636] px-6 py-5">
+          <header className="shrink-0 border-b border-[#292e3d] bg-[#1d2230] px-6 py-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {similarityLabel && (
                   <span
                     data-testid="adr-drawer-similarity"
-                    className="rounded border border-[#00e599]/45 bg-[#00e599]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
+                    className="rounded border border-[#00e599]/45 bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
                   >
                     {similarityLabel} similarity
                   </span>
@@ -152,7 +152,7 @@ export function ADRDetailDrawer({
                   {item.visibility}
                 </span>
                 {item.sanitization_verified && (
-                  <span className="inline-flex items-center gap-1 rounded border border-[#00e599]/30 bg-[#00e599]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#00e599]">
+                  <span className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-medium text-[#00e599]">
                     <ShieldCheck className="size-3" aria-hidden="true" />
                     <span>SANITIZATION VERIFIED</span>
                   </span>
@@ -164,7 +164,7 @@ export function ADRDetailDrawer({
                 onClick={onClose}
                 aria-label="Close ADR detail drawer"
                 data-testid="adr-drawer-close-icon"
-                className="flex size-7 shrink-0 items-center justify-center rounded-[6px] border border-[#252f44] bg-[#151c2e] text-[#94a3b8] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[#293651] bg-[#111522] text-[#929bad] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -173,12 +173,12 @@ export function ADRDetailDrawer({
             <h1
               id={titleId}
               data-testid="adr-drawer-title"
-              className="mt-3 text-[17px] font-bold leading-[23px] text-[#f8fafc]"
+              className="mt-3 text-[17px] font-semibold leading-[23px] text-[#e2e4ef]"
             >
               {item.title}
             </h1>
 
-            <p className="mt-1.5 font-mono text-[11px] font-medium text-[#64748b]">
+            <p className="mt-1.5 font-mono text-[11px] font-medium text-[#36d5df]">
               {formatShortAdrId(item.id)} · Pattern:{" "}
               {item.architecture_pattern ?? "General"} · {item.redaction_count}{" "}
               {item.redaction_count === 1 ? "Redaction" : "Redactions"}
@@ -189,7 +189,7 @@ export function ADRDetailDrawer({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
             <section
               aria-label="Anonymized architectural decision summary"
-              className="space-y-3 rounded-[8px] border border-[#1e2636] bg-[#070a12] p-4"
+              className="space-y-3 rounded-lg border border-[#252d3d] bg-[#0e121e] p-4"
             >
               <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#00e599]">
                 Anonymized Decision Record
@@ -205,7 +205,7 @@ export function ADRDetailDrawer({
               ) : (
                 <p
                   data-testid="adr-drawer-summary"
-                  className="text-[12px] italic text-[#64748b]"
+                  className="text-xs italic text-[#929bad]"
                 >
                   No anonymized decision narrative was recorded for this ADR.
                 </p>
@@ -215,17 +215,17 @@ export function ADRDetailDrawer({
             {/* 2x2 Provenance Metadata Grid */}
             <section aria-label="ADR provenance metadata">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Project Scope
                   </p>
-                  <p className="mt-1 truncate text-[12px] font-semibold text-[#f8fafc]">
+                  <p className="mt-1 truncate text-xs font-semibold text-[#e1e6f0]">
                     {projectName}
                   </p>
                 </div>
 
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Governance Status
                   </p>
                   <p className="mt-1 font-mono text-[11.5px] font-semibold text-[#00e599]">
@@ -234,22 +234,22 @@ export function ADRDetailDrawer({
                   </p>
                 </div>
 
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Source Commit SHA
                   </p>
-                  <p className="mt-1 truncate font-mono text-[11.5px] font-semibold text-[#f8fafc]">
+                  <p className="mt-1 truncate font-mono text-[11.5px] font-semibold text-[#e1e6f0]">
                     {item.source_commit_sha
                       ? item.source_commit_sha.slice(0, 12)
                       : "Not linked"}
                   </p>
                 </div>
 
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Approved At
                   </p>
-                  <p className="mt-1 font-mono text-[11.5px] font-semibold text-[#f8fafc]">
+                  <p className="mt-1 font-mono text-[11.5px] font-semibold text-[#e1e6f0]">
                     {formatUtcTimestamp(item.approved_at)}
                   </p>
                 </div>
@@ -259,7 +259,7 @@ export function ADRDetailDrawer({
             {/* Redaction Audit Strip */}
             <div
               data-testid="adr-drawer-redaction-strip"
-              className="rounded-[6px] border border-[#00e599]/30 bg-[#00e599]/[0.08] px-3.5 py-2.5 font-mono text-[11px] font-medium text-[#00e599]"
+              className="rounded-lg border border-[#00e599]/30 bg-[#103c32]/70 px-3.5 py-2.5 font-mono text-[11px] font-medium text-[#00e599]"
             >
               {redactedTokens.length > 0 ? (
                 <span>Scrubbed Tokens: {redactedTokens.join(", ")}</span>
@@ -278,13 +278,13 @@ export function ADRDetailDrawer({
           </div>
 
           {/* Drawer Footer */}
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[#1e2636] bg-[#0a0e18] px-6 py-3.5">
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-6 py-3.5">
             <div>
               {canAccessGovernance && (
                 <Link
                   href="/adr-governance"
                   data-testid="adr-drawer-governance-link"
-                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#00e599]/40 bg-[#00e599]/[0.08] px-3.5 py-2 text-[12px] font-semibold text-[#00e599] transition-colors hover:bg-[#00e599]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#00e599]/40 bg-[#103c32] px-3.5 py-2 text-xs font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                 >
                   <span>Governance Diff</span>
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -296,7 +296,7 @@ export function ADRDetailDrawer({
               type="button"
               onClick={onClose}
               data-testid="adr-drawer-close-button"
-              className="rounded-[6px] border border-[#252f44] bg-[#151c2e] px-4 py-2 text-[12px] font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+              className="rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 py-2 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
             >
               Close Drawer
             </button>

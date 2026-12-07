@@ -500,51 +500,51 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
           </p>
         </div>
 
-        <section className="rounded-[10px] border border-[#182032] bg-[#0c101b] p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-[14.5px] font-semibold text-[#f8fafc]">
-                  Discord Alert Channel
-                </h2>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#243045] bg-[#111827] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#94a3b8]">
-                  <Lock className="size-[10px]" aria-hidden="true" />
-                  Admin Managed
-                </span>
-              </div>
-              <p className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#64748b]">
-                ALERT CHANNEL (READ-ONLY)
-              </p>
+        <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
+          <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-base font-semibold text-[#e2e8f0]">
+                Discord Alert Channel
+              </h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#293651] bg-[#182033] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#929bad]">
+                <Lock className="size-[10px]" aria-hidden="true" />
+                Admin Managed
+              </span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#1e2636] bg-[#111622] px-3 py-1.5 text-[11.5px] font-medium text-[#94a3b8]">
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-1.5 text-[11.5px] font-medium text-[#929bad]">
               <Lock className="size-[12px]" aria-hidden="true" />
               <span>Locked</span>
             </div>
           </div>
 
-          <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[8px] border border-[#1e2636] bg-[#070a12] px-3.5 py-2.5">
-            <div className="flex items-center gap-2 font-mono text-[12px] text-[#cbd5e1]">
-              <Hash className="size-[13px] text-[#64748b]" aria-hidden="true" />
-              <span>Configured by Tenant Administrator</span>
+          <div className="p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#929bad]">
+              ALERT CHANNEL (READ-ONLY)
+            </p>
+            <div className="mt-2.5 flex items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5">
+              <div className="flex items-center gap-2 font-mono text-xs text-[#cbd5e1]">
+                <Hash className="size-[13px] text-[#929bad]" aria-hidden="true" />
+                <span>Configured by Tenant Administrator</span>
+              </div>
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#929bad]">
+                <Lock className="size-[11px]" aria-hidden="true" />
+                Locked
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#64748b]">
-              <Lock className="size-[11px]" aria-hidden="true" />
-              Locked
-            </span>
           </div>
         </section>
 
-        <section className="rounded-[10px] border border-[#182032] bg-[#0c101b]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#182032] px-5 py-3.5">
+        <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
+          <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
             <div className="flex items-center gap-2.5">
               <h2
                 id={tableTitleId}
-                className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#cbd5e1]"
+                className="text-base font-semibold text-[#e2e8f0]"
               >
-                GITHUB-TO-DISCORD USER MAPPINGS
+                GitHub-to-Discord User Mappings
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#243045] bg-[#111827] px-2 py-0.5 font-mono text-[10px] text-[#94a3b8]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] text-[#929bad]">
                 <Lock className="size-[9.5px]" aria-hidden="true" />
                 {canReadMappings ? "Read-Only" : "Restricted"}
               </span>
@@ -553,46 +553,49 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
 
           {!canReadMappings ? (
             <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-              <div className="flex size-[40px] items-center justify-center rounded-[10px] border border-[#243045] bg-[#101624] text-[#94a3b8]">
+              <div className="flex size-10 items-center justify-center rounded-xl border border-[#293651] bg-[#182033] text-[#929bad]">
                 <Lock className="size-[17px]" aria-hidden="true" />
               </div>
-              <p className="mt-3.5 text-[13.5px] font-semibold text-[#f8fafc]">
+              <p className="mt-3.5 text-[13.5px] font-semibold text-[#e0e4ef]">
                 Discord member mappings require manager or admin permissions
               </p>
-              <p className="mt-1 max-w-[460px] text-[12px] leading-[1.55] text-[#64748b]">
+              <p className="mt-1 max-w-[460px] text-xs leading-[1.55] text-[#8998b0]">
                 GitHub-to-Discord identity mappings are hidden for{" "}
                 {primaryRoleLabel} roles.
               </p>
             </div>
           ) : mappingsQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-[12px] text-[#94a3b8]">
+            <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#929bad]">
               <Loader2 className="size-[14px] animate-spin text-[#00e599]" />
               <span>Loading GitHub-to-Discord mappings...</span>
             </div>
           ) : mappings.length === 0 ? (
-            <div className="px-6 py-10 text-center text-[12px] text-[#64748b]">
+            <div className="px-6 py-10 text-center text-xs text-[#929bad]">
               No GitHub-to-Discord user mappings configured yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[540px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#182032] font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
-                    <th className="px-5 py-2.5">GITHUB CONTRIBUTOR</th>
-                    <th className="px-4 py-2.5">DISCORD USER ID</th>
-                    <th className="px-5 py-2.5">UPDATED</th>
+                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                    <th className="px-5 py-3">GITHUB CONTRIBUTOR</th>
+                    <th className="px-4 py-3">DISCORD USER ID</th>
+                    <th className="px-5 py-3">UPDATED</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#141c2c]">
+                <tbody className="divide-y divide-[#252d3d]/70">
                   {mappings.map((mapping) => (
-                    <tr key={mapping.id}>
-                      <td className="px-5 py-3 font-mono text-[12px] font-semibold text-[#f8fafc]">
+                    <tr
+                      key={mapping.id}
+                      className="bg-[#191e2b]/65 hover:bg-[#202636]"
+                    >
+                      <td className="px-5 py-3 font-mono text-xs font-semibold text-[#e1e6f0]">
                         @{mapping.github_login}
                       </td>
                       <td className="px-4 py-3 font-mono text-[11.5px] text-[#cbd5e1]">
                         {mapping.discord_user_id}
                       </td>
-                      <td className="px-5 py-3 text-[11.5px] text-[#64748b]">
+                      <td className="px-5 py-3 text-[11.5px] text-[#929bad]">
                         {formatMappingTimestamp(mapping.updated_at)}
                       </td>
                     </tr>
@@ -759,42 +762,31 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
       </div>
 
       {/* Card 1: Discord Alert Channel + Test Alert Trigger */}
-      <section className="rounded-[10px] border border-[#182032] bg-[#0c101b] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="flex size-[34px] shrink-0 items-center justify-center rounded-[8px] border border-[#5865F2]/35 bg-[#5865F2]/12">
-              <DiscordMark className="size-[18px]" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-[14.5px] font-semibold text-[#f8fafc]">
-                  Discord Alert Channel
-                </h2>
+      <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-4 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <DiscordMark className="size-[18px]" />
+            <h2 className="text-base font-semibold text-[#e2e8f0]">
+              Discord Alert Channel
+            </h2>
 
-                {isAlertsEnabled ? (
-                  <span
-                    data-testid="discord-channel-status-badge"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/35 bg-[#00e599]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#00e599]"
-                  >
-                    <span className="size-[6px] rounded-full bg-[#00e599]" />
-                    Connected · Guild {guildAccountLabel}
-                  </span>
-                ) : (
-                  <span
-                    data-testid="discord-channel-status-badge"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-amber-300"
-                  >
-                    <span className="size-[6px] rounded-full bg-amber-400" />
-                    Channel Not Set · Guild {guildAccountLabel}
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-1 text-[12px] text-[#94a3b8]">
-                Route stale PR review nudges, WIP alerts, and risk notifications
-                into a Discord text or announcement channel.
-              </p>
-            </div>
+            {isAlertsEnabled ? (
+              <span
+                data-testid="discord-channel-status-badge"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#00e599]"
+              >
+                <span className="size-[6px] rounded-full bg-[#00e599]" />
+                Connected · Guild {guildAccountLabel}
+              </span>
+            ) : (
+              <span
+                data-testid="discord-channel-status-badge"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#f4bd58]"
+              >
+                <span className="size-[6px] rounded-full bg-[#f4bd58]" />
+                Channel Not Set · Guild {guildAccountLabel}
+              </span>
+            )}
           </div>
 
           <div className="inline-flex shrink-0 items-center gap-2">
@@ -814,8 +806,8 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <label
               htmlFor={switchId}
               className={cn(
-                "cursor-pointer select-none text-[12px] font-medium",
-                isAlertsEnabled ? "text-[#00e599]" : "text-[#64748b]",
+                "cursor-pointer select-none text-xs font-medium",
+                isAlertsEnabled ? "text-[#00e599]" : "text-[#929bad]",
               )}
             >
               {isAlertsEnabled ? "Enabled" : "Paused"}
@@ -823,137 +815,139 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
           </div>
         </div>
 
-        <div className="mt-4">
-          <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
-            DISCORD ALERT CHANNEL
-          </div>
-
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
-              <DiscordChannelPicker
-                selectedChannelId={configuredChannelId}
-                channels={channels}
-                permissionWarning={channelsQuery.data?.permission_warning}
-                isLoading={channelsQuery.isFetching}
-                isSaving={setChannelMutation.isPending}
-                onSelectChannel={(channelId) => {
-                  void handleSelectChannel(channelId);
-                }}
-                onRefreshChannels={() => {
-                  void handleRefreshDirectory();
-                }}
-              />
+        <div className="p-5">
+          <div>
+            <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]">
+              DISCORD ALERT CHANNEL
             </div>
 
-            <div className="flex shrink-0 items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  void handleRefreshDirectory();
-                }}
-                disabled={channelsQuery.isFetching || membersQuery.isFetching}
-                data-testid="discord-refresh-channels-button"
-                className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-[7px] border border-[#243045] bg-[#101624] px-3.5 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#334155] hover:bg-[#161e30] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <RefreshCw
-                  className={cn(
-                    "size-[13px]",
-                    (channelsQuery.isFetching || membersQuery.isFetching) &&
-                      "animate-spin",
-                  )}
-                  aria-hidden="true"
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <DiscordChannelPicker
+                  selectedChannelId={configuredChannelId}
+                  channels={channels}
+                  permissionWarning={channelsQuery.data?.permission_warning}
+                  isLoading={channelsQuery.isFetching}
+                  isSaving={setChannelMutation.isPending}
+                  onSelectChannel={(channelId) => {
+                    void handleSelectChannel(channelId);
+                  }}
+                  onRefreshChannels={() => {
+                    void handleRefreshDirectory();
+                  }}
                 />
-                <span>Refresh channels</span>
-              </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  void handleSendTestAlert();
-                }}
-                disabled={!isAlertsEnabled || testAlertMutation.isPending}
-                data-testid="discord-send-test-alert-button"
-                className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-[7px] border border-[#00e599]/50 bg-[#00e599]/10 px-3.5 text-[12px] font-semibold text-[#00e599] transition-colors hover:bg-[#00e599]/20 disabled:cursor-not-allowed disabled:border-[#1e2636] disabled:bg-[#101624] disabled:text-[#475569]"
-              >
-                {testAlertMutation.isPending ? (
-                  <Loader2
-                    className="size-[13px] animate-spin"
+              <div className="flex shrink-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleRefreshDirectory();
+                  }}
+                  disabled={channelsQuery.isFetching || membersQuery.isFetching}
+                  data-testid="discord-refresh-channels-button"
+                  className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3.5 text-xs font-medium text-[#e2e8f0] transition-colors hover:border-[#3b455e] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={cn(
+                      "size-[13px]",
+                      (channelsQuery.isFetching || membersQuery.isFetching) &&
+                        "animate-spin",
+                    )}
                     aria-hidden="true"
                   />
-                ) : (
-                  <Send className="size-[13px]" aria-hidden="true" />
-                )}
-                <span>Send Test Alert</span>
-              </button>
+                  <span>Refresh channels</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleSendTestAlert();
+                  }}
+                  disabled={!isAlertsEnabled || testAlertMutation.isPending}
+                  data-testid="discord-send-test-alert-button"
+                  className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#103c32] bg-[#103c32] px-3.5 text-xs font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] disabled:cursor-not-allowed disabled:border-[#252d3d] disabled:bg-[#191e2b] disabled:text-[#475569]"
+                >
+                  {testAlertMutation.isPending ? (
+                    <Loader2
+                      className="size-[13px] animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Send className="size-[13px]" aria-hidden="true" />
+                  )}
+                  <span>Send Test Alert</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        {warningMessage && (
-          <div
-            role="status"
-            data-testid="discord-permission-warning"
-            className="mt-3 flex items-start gap-2 rounded-[7px] border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[11.5px] text-amber-200"
-          >
-            <AlertTriangle
-              className="mt-0.5 size-[13px] shrink-0 text-amber-300"
-              aria-hidden="true"
-            />
-            <span>Discord API notice: {warningMessage}</span>
-          </div>
-        )}
-
-        <div
-          data-testid="discord-delivery-target-bar"
-          className="mt-3 flex flex-wrap items-center gap-2 rounded-[8px] border border-[#182032] bg-[#070a12] px-3.5 py-2.5 font-mono text-[11px]"
-        >
-          {isAlertsEnabled ? (
-            <>
-              <span className="rounded-[4px] border border-[#00e599]/35 bg-[#00e599]/12 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
-                DELIVERY TARGET
-              </span>
-              <span className="font-semibold text-[#f8fafc]">
-                {configuredChannelId}
-              </span>
-              <span className="text-[#94a3b8]">
-                ·{" "}
-                {selectedChannel
-                  ? `Channel #${selectedChannel.name} (${selectedChannel.type === 5 ? "Announcement" : "Text"})`
-                  : "Channel Snowflake ID saved for Discord dispatch"}{" "}
-                · {lastVerifiedAt ?? "Ready for verification"}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="rounded-[4px] border border-amber-500/40 bg-amber-500/12 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-amber-300">
-                SETUP REQUIRED
-              </span>
-              <span className="text-[#94a3b8]">
-                No Discord alert channel selected yet · Choose a channel above
-                to activate alerts for {project.name}.
-              </span>
-            </>
+          {warningMessage && (
+            <div
+              role="status"
+              data-testid="discord-permission-warning"
+              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[11.5px] text-amber-200"
+            >
+              <AlertTriangle
+                className="mt-0.5 size-[13px] shrink-0 text-amber-300"
+                aria-hidden="true"
+              />
+              <span>Discord API notice: {warningMessage}</span>
+            </div>
           )}
+
+          <div
+            data-testid="discord-delivery-target-bar"
+            className="mt-3.5 flex flex-wrap items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5 font-mono text-[11px]"
+          >
+            {isAlertsEnabled ? (
+              <>
+                <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
+                  DELIVERY TARGET
+                </span>
+                <span className="font-semibold text-[#e1e6f0]">
+                  {configuredChannelId}
+                </span>
+                <span className="text-[#929bad]">
+                  ·{" "}
+                  {selectedChannel
+                    ? `Channel #${selectedChannel.name} (${selectedChannel.type === 5 ? "Announcement" : "Text"})`
+                    : "Channel Snowflake ID saved for Discord dispatch"}{" "}
+                  · {lastVerifiedAt ?? "Ready for verification"}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#f4bd58]">
+                  SETUP REQUIRED
+                </span>
+                <span className="text-[#929bad]">
+                  No Discord alert channel selected yet · Choose a channel above
+                  to activate alerts for {project.name}.
+                </span>
+              </>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Card 2: GitHub-to-Discord User Mappings */}
-      <section className="rounded-[10px] border border-[#182032] bg-[#0c101b]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#182032] px-5 py-3.5">
+      <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2
               id={tableTitleId}
-              className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#cbd5e1]"
+              className="text-base font-semibold text-[#e2e8f0]"
             >
-              GITHUB-TO-DISCORD USER MAPPINGS
+              GitHub-to-Discord User Mappings
             </h2>
             <span
               data-testid="discord-mappings-count-badge"
               className={cn(
                 "rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium",
                 mappings.length > 0
-                  ? "border-[#00e599]/35 bg-[#00e599]/10 text-[#00e599]"
-                  : "border-[#243045] bg-[#111827] text-[#94a3b8]",
+                  ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                  : "border-[#293651] bg-[#182033] text-[#929bad]",
               )}
             >
               {mappings.length} mapped
@@ -964,7 +958,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             {mappings.length > 0 && (
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-[13px] -translate-y-1/2 text-[#64748b]"
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-[13px] -translate-y-1/2 text-[#929bad]"
                   aria-hidden="true"
                 />
                 <input
@@ -974,7 +968,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                   placeholder="Filter by GitHub or Discord user..."
                   aria-label="Filter mappings by GitHub or Discord user"
                   data-testid="discord-mappings-search-input"
-                  className="h-[32px] w-[220px] rounded-[6px] border border-[#1e2636] bg-[#070a12] pl-8 pr-3 text-[11.5px] text-[#f8fafc] placeholder:text-[#475569] focus:border-[#00e599]/60 focus:outline-none"
+                  className="h-[32px] w-[220px] rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-8 pr-3 text-[11.5px] text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599]/60 focus:outline-none focus:ring-0"
                 />
               </div>
             )}
@@ -990,7 +984,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                 })
               }
               data-testid="discord-add-mapping-button"
-              className="inline-flex h-[32px] items-center gap-1.5 rounded-[7px] bg-[#00e599] px-3 text-[12px] font-semibold text-[#041016] transition-colors hover:bg-[#19f0a7]"
+              className="inline-flex h-[32px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-3.5 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
             >
               <Plus className="size-[13px]" aria-hidden="true" />
               <span>Add Mapping</span>
@@ -999,7 +993,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
         </div>
 
         {mappingsQuery.isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-[12.5px] text-[#94a3b8]">
+          <div className="flex items-center justify-center gap-2 py-12 text-xs text-[#929bad]">
             <Loader2 className="size-[15px] animate-spin text-[#00e599]" />
             <span>Loading GitHub-to-Discord mappings...</span>
           </div>
@@ -1008,7 +1002,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <p className="text-[13px] font-semibold text-[#f87171]">
               Failed to load GitHub-to-Discord mappings
             </p>
-            <p className="mt-1 text-[12px] text-[#94a3b8]">
+            <p className="mt-1 text-xs text-[#929bad]">
               {extractErrorMessage(
                 mappingsQuery.error,
                 "Please retry fetching tenant Discord mappings.",
@@ -1019,7 +1013,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               onClick={() => {
                 void mappingsQuery.refetch();
               }}
-              className="mt-3 inline-flex h-[32px] items-center gap-1.5 rounded-[7px] border border-[#243045] bg-[#101624] px-3 text-[12px] font-medium text-[#e2e8f0] hover:bg-[#161e30]"
+              className="mt-3 inline-flex h-[32px] items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 text-xs font-medium text-[#e2e8f0] hover:bg-[#242b3d]"
             >
               Retry
             </button>
@@ -1029,16 +1023,16 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             data-testid="discord-mappings-empty-state"
             className="flex flex-col items-center justify-center px-6 py-14 text-center"
           >
-            <div className="flex size-[44px] items-center justify-center rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-300">
+            <div className="flex size-11 items-center justify-center rounded-xl border border-[#f4bd58]/40 bg-[#382d20] text-[#f4bd58]">
               <AtSign className="size-[18px]" aria-hidden="true" />
             </div>
-            <h3 className="mt-4 text-[14.5px] font-semibold text-[#f8fafc]">
+            <h3 className="mt-4 text-base font-semibold text-[#e0e4ef]">
               No GitHub-to-Discord mappings configured yet
             </h3>
-            <p className="mt-1.5 max-w-[490px] text-[12px] leading-[1.55] text-[#94a3b8]">
+            <p className="mt-1.5 max-w-[490px] text-xs leading-5 text-[#8998b0]">
               Map GitHub usernames to Discord Guild members so M.A.N.T.A. can
               ping the right owners with{" "}
-              <code className="font-mono text-[#e2e8f0]">&lt;@user_id&gt;</code>{" "}
+              <code className="font-mono text-[#e1e6f0]">&lt;@user_id&gt;</code>{" "}
               mentions on PR nudges and blocker alerts.
             </p>
             <button
@@ -1052,7 +1046,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                 })
               }
               data-testid="discord-add-first-mapping-button"
-              className="mt-5 inline-flex h-[36px] items-center gap-1.5 rounded-[7px] bg-[#00e599] px-4 text-[12.5px] font-semibold text-[#041016] transition-colors hover:bg-[#19f0a7]"
+              className="mt-5 inline-flex h-[36px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
             >
               <Plus className="size-[14px]" aria-hidden="true" />
               <span>Add First Mapping</span>
@@ -1068,19 +1062,19 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             >
               <table className="w-full min-w-[660px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#182032] font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
-                    <th className="px-5 py-2.5">GITHUB CONTRIBUTOR</th>
-                    <th className="px-4 py-2.5">DISCORD MEMBER</th>
-                    <th className="px-4 py-2.5">STATUS</th>
-                    <th className="px-5 py-2.5 text-right">ACTIONS</th>
+                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                    <th className="px-5 py-3.5">GITHUB CONTRIBUTOR</th>
+                    <th className="px-4 py-3.5">DISCORD MEMBER</th>
+                    <th className="px-4 py-3.5">STATUS</th>
+                    <th className="px-5 py-3.5 text-right">ACTIONS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#141c2c]">
+                <tbody className="divide-y divide-[#252d3d]/70">
                   {filteredMappings.length === 0 ? (
                     <tr>
                       <td
                         colSpan={4}
-                        className="px-5 py-10 text-center text-[12px] text-[#64748b]"
+                        className="px-5 py-10 text-center text-xs text-[#929bad]"
                       >
                         No mappings match &ldquo;{searchQuery.trim()}&rdquo;.
                       </td>
@@ -1102,13 +1096,13 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                         <tr
                           key={mapping.id}
                           data-testid={`discord-mapping-row-${mapping.github_login}`}
-                          className="transition-colors hover:bg-[#101624]/60"
+                          className="bg-[#191e2b]/65 transition-colors hover:bg-[#202636]"
                         >
                           <td className="px-5 py-3.5 align-middle">
-                            <div className="font-mono text-[12.5px] font-semibold text-[#f8fafc]">
+                            <div className="font-mono text-[12.5px] font-semibold text-[#e1e6f0]">
                               @{mapping.github_login}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-[#64748b]">
+                            <div className="mt-0.5 text-[11px] text-[#929bad]">
                               Updated {formatMappingTimestamp(mapping.updated_at)}
                             </div>
                           </td>
@@ -1124,10 +1118,10 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                                 {initials}
                               </div>
                               <div className="min-w-0">
-                                <div className="truncate text-[12.5px] font-medium text-[#f8fafc]">
+                                <div className="truncate text-[12.5px] font-medium text-[#e1e6f0]">
                                   {displayLabel}
                                 </div>
-                                <div className="truncate font-mono text-[10.5px] text-[#64748b]">
+                                <div className="truncate font-mono text-[10.5px] text-[#929bad]">
                                   {discordProfile?.username
                                     ? `@${discordProfile.username} · ${mapping.discord_user_id}`
                                     : mapping.discord_user_id}
@@ -1137,7 +1131,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                           </td>
 
                           <td className="px-4 py-3.5 align-middle">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/35 bg-[#00e599]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#00e599]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#00e599]">
                               <span className="size-[5px] rounded-full bg-[#00e599]" />
                               Mapped
                             </span>
@@ -1156,7 +1150,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                                   })
                                 }
                                 data-testid={`edit-discord-mapping-${mapping.github_login}`}
-                                className="inline-flex h-[28px] items-center rounded-[6px] border border-[#243045] bg-[#101624] px-2.5 text-[11.5px] font-medium text-[#e2e8f0] transition-colors hover:border-[#334155] hover:bg-[#172034]"
+                                className="inline-flex h-[28px] items-center rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[11.5px] font-medium text-[#e2e8f0] transition-colors hover:border-[#3b455e] hover:text-white"
                               >
                                 Edit
                               </button>
@@ -1170,7 +1164,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                                   })
                                 }
                                 data-testid={`remove-discord-mapping-${mapping.github_login}`}
-                                className="inline-flex h-[28px] items-center rounded-[6px] border border-[#ef4444]/40 bg-[#ef4444]/[0.08] px-2.5 text-[11.5px] font-medium text-[#fca5a5] transition-colors hover:bg-[#ef4444]/20"
+                                className="inline-flex h-[28px] items-center rounded-md border border-[#f87171]/40 bg-[#f87171]/10 px-2.5 text-[11.5px] font-medium text-[#fca5a5] transition-colors hover:bg-[#f87171]/20"
                               >
                                 Remove
                               </button>
@@ -1184,7 +1178,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               </table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#182032] px-5 py-2.5 text-[11px] text-[#64748b]">
+            <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 text-[11px] text-[#929bad]">
               <span>
                 Showing {filteredMappings.length} of {mappings.length} mapped{" "}
                 {mappings.length === 1 ? "member" : "members"}

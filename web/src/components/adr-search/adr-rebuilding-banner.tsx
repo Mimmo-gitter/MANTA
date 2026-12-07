@@ -35,15 +35,15 @@ export function ADRRebuildingBanner({
       aria-live="polite"
       data-testid="adr-index-rebuilding-banner"
       data-reindex-status={isRunning ? "running" : "queued"}
-      className="rounded-[10px] border border-[#38bdf8]/45 bg-[#071726] px-4 py-3"
+      className="rounded-xl border border-[#16444c] bg-[#111522] px-5 py-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#38bdf8]/50 bg-[#0e2d48] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#38bdf8]">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#40dce5]">
             <Loader2 className="size-3 animate-spin" aria-hidden="true" />
             <span>Index is being rebuilt</span>
           </span>
-          <span className="rounded-[5px] border border-[#1e2636] bg-[#0a0e18] px-2 py-0.5 font-mono text-[11px] font-medium text-[#f8fafc]">
+          <span className="rounded border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[11px] font-medium text-[#e2e8f0]">
             {data.ai_processing_mode} ({data.active_embedding_dimensions}d) ·{" "}
             {data.active_embedding_model}
           </span>
@@ -54,7 +54,7 @@ export function ADRRebuildingBanner({
           onClick={onRefresh}
           disabled={isFetching}
           data-testid="adr-rebuild-refresh-button"
-          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#38bdf8]/40 bg-[#0f2840] px-2.5 text-[11px] font-semibold text-[#e0f2fe] transition-colors hover:bg-[#143554] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#16444c] bg-[#12313a] px-3 text-xs font-semibold text-[#40dce5] transition-colors hover:bg-[#163f4b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#39d5e0] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw
             className={`size-3 ${isFetching ? "animate-spin" : ""}`}
@@ -64,13 +64,13 @@ export function ADRRebuildingBanner({
         </button>
       </div>
 
-      <p className="mt-2 text-[12px] leading-[17px] text-[#cbd5e1]">
+      <p className="mt-2.5 text-xs leading-[18px] text-[#b3bdce]">
         Background vector re-embedding is active after an AI compliance mode
         transition. Semantic queries continue serving completed tenant records
         until re-indexing finishes.
       </p>
 
-      <div className="mt-2.5 flex items-center gap-3">
+      <div className="mt-3 flex items-center gap-3">
         <progress
           data-testid="adr-rebuild-progress-bar"
           aria-label={
@@ -88,7 +88,7 @@ export function ADRRebuildingBanner({
         />
         <span
           data-testid="adr-rebuild-progress-text"
-          className="shrink-0 font-mono text-[11px] font-medium text-[#38bdf8]"
+          className="shrink-0 font-mono text-[11px] font-medium text-[#39d5e0]"
         >
           {hasTotal
             ? `${clampedDone} / ${data.reindex_total_count} approved ADRs re-embedded (${progressPercent ?? 0}%)`

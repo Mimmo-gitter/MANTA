@@ -23,6 +23,10 @@ import { DiscordAlertsTab } from "@/components/projects/discord-alerts-tab";
 import { HealthSourcesTab } from "@/components/projects/health-sources-tab";
 import { SlackAlertsTab } from "@/components/projects/slack-alerts-tab";
 import { DiscordMark } from "@/components/integrations/discord-connect-dialog";
+import {
+  GovernancePageHeader,
+  type GovernancePageHelp,
+} from "@/components/ui/governance-theme";
 
 type SettingsTabId =
   | "repositories"
@@ -41,17 +45,87 @@ const TAB_LABELS: Record<SettingsTabId, string> = {
   general: "General Settings",
 };
 
-const TAB_SUBTITLES: Record<SettingsTabId, string> = {
-  repositories:
-    "Manage linked GitHub repositories, webhook listeners, and project configuration.",
-  "deployment-signal":
-    "Configure which authoritative signal defines production deployments for DORA calculation.",
-  "health-sources":
-    "Configure project health webhooks, HMAC verification & failure recovery tracking.",
-  "chat-alerts":
-    "Configure Slack and Discord alert channels and map GitHub contributors to chat members.",
-  general:
-    "Edit project metadata, SLA thresholds, and workspace lifecycle.",
+const TAB_HELP: Record<SettingsTabId, GovernancePageHelp> = {
+  repositories: {
+    summary:
+      "Connect and manage GitHub repositories tracked under this project.",
+    points: [
+      {
+        label: "Webhook Ingestion",
+        detail:
+          "Linked repositories stream pull request, commit, and deployment activity.",
+      },
+      {
+        label: "SCIP Indexing",
+        detail:
+          "Repositories connected here automatically appear in Refactoring & Verification.",
+      },
+    ],
+  },
+  "deployment-signal": {
+    summary:
+      "Select the authoritative production deployment signal used to calculate DORA Lead Time and Change Failure Rate.",
+    points: [
+      {
+        label: "Strict Production Boundary",
+        detail:
+          "Pull request merges are never treated as deployments — only verified production signals count.",
+      },
+      {
+        label: "Three Supported Signals",
+        detail:
+          "Use GitHub Deployments, ArgoCD webhook, or the Direct Deployment API.",
+      },
+    ],
+  },
+  "health-sources": {
+    summary:
+      "Connect uptime monitors to measure incident duration and Mean Time to Recovery (MTTR).",
+    points: [
+      {
+        label: "HMAC Signing",
+        detail:
+          "Incoming PASS/FAIL health payloads are verified with X-Health-Signature-256.",
+      },
+      {
+        label: "Incident Sessions",
+        detail:
+          "Open FAIL probes close automatically when the next PASS probe arrives.",
+      },
+    ],
+  },
+  "chat-alerts": {
+    summary:
+      "Configure Slack or Discord alert channels and map GitHub handles to chat users.",
+    points: [
+      {
+        label: "Channel Routing",
+        detail:
+          "Choose the destination channel for stale PR nudges, WIP alerts, and risk notifications.",
+      },
+      {
+        label: "Identity Mapping",
+        detail:
+          "Link GitHub logins to Slack or Discord user IDs for accurate mentions.",
+      },
+    ],
+  },
+  general: {
+    summary:
+      "Manage project name, slug, delivery thresholds, and archive status.",
+    points: [
+      {
+        label: "Thresholds",
+        detail:
+          "Set SLA review hours, per-developer WIP limit, and stale PR alert windows.",
+      },
+      {
+        label: "Slug Changes",
+        detail:
+          "Updating the URL slug redirects future links to the new project settings path.",
+      },
+    ],
+  },
 };
 
 function parseSettingsTab(rawTab: string | null): SettingsTabId {
@@ -188,34 +262,34 @@ function ProjectSettingsContent() {
   if (isLoading) {
     return (
       <div
-        className="flex w-full flex-col gap-[10px] px-[24px] py-[14px]"
+        className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8"
         data-testid="project-settings-loading"
       >
-        <div className="h-[64px] animate-pulse rounded-[10px] border border-[#1e2636] bg-[#111622]" />
-        <div className="h-[46px] animate-pulse rounded-[8px] border border-[#1e2636] bg-[#111622]" />
-        <div className="h-[280px] animate-pulse rounded-[12px] border border-[#262d3d] bg-[#131722]" />
+        <div className="h-[72px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
+        <div className="h-[52px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
+        <div className="h-[280px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex min-w-0 w-full flex-col gap-[10px] px-[24px] py-[14px]">
+      <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
         <div
           role="alert"
-          className="flex flex-col items-center justify-center rounded-[12px] border border-[#ef4444]/35 bg-[#131722] px-[24px] py-[48px] text-center"
+          className="flex flex-col items-center justify-center rounded-xl border border-[#f87171]/35 bg-[#111522] px-6 py-12 text-center"
         >
-          <AlertCircle className="size-[24px] text-[#ef4444]" aria-hidden="true" />
-          <h1 className="mt-[12px] text-[16px] font-semibold text-[#f8fafc]">
+          <AlertCircle className="size-6 text-[#f87171]" aria-hidden="true" />
+          <h1 className="mt-3 text-base font-semibold text-[#e2e8f0]">
             Failed to load project settings
           </h1>
-          <p className="mt-[6px] max-w-[440px] text-[12px] text-[#94a3b8]">
+          <p className="mt-1.5 max-w-[440px] text-xs text-[#929bad]">
             {error instanceof Error ? error.message : "Unexpected API error."}
           </p>
-          <div className="mt-[16px] flex items-center gap-[8px]">
+          <div className="mt-4 flex items-center gap-2">
             <Link
               href="/projects"
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#262d3d] bg-[#0a0e18] px-[14px] text-[12px] font-medium text-[#cbd5e1] hover:border-[#3b455e]"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3.5 text-xs font-medium text-[#cbd5e1] hover:border-[#3b455e]"
             >
               <ArrowLeft className="size-[13px]" aria-hidden="true" />
               <span>Back to Projects</span>
@@ -226,7 +300,7 @@ function ProjectSettingsContent() {
                 projectsQuery.refetch();
                 if (isUuid(slugParam)) directQuery.refetch();
               }}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[14px] text-[12px] font-semibold text-[#05080f] hover:bg-[#2df0b0]"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-3.5 text-xs font-semibold text-[#071b17] hover:bg-[#2aebb0]"
             >
               <RefreshCw className="size-[13px]" aria-hidden="true" />
               <span>Retry</span>
@@ -239,20 +313,20 @@ function ProjectSettingsContent() {
 
   if (!project) {
     return (
-      <div className="flex min-w-0 w-full flex-col gap-[10px] px-[24px] py-[14px]">
+      <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
         <div
           data-testid="project-not-found"
-          className="flex flex-col items-center justify-center rounded-[12px] border border-[#262d3d] bg-[#131722] px-[24px] py-[56px] text-center"
+          className="flex flex-col items-center justify-center rounded-xl border border-[#292e3d] bg-[#111522] px-6 py-14 text-center"
         >
-          <h1 className="text-[18px] font-semibold text-[#f8fafc]">
+          <h1 className="text-lg font-semibold text-[#e2e8f0]">
             Project not found
           </h1>
-          <p className="mt-[6px] max-w-[420px] text-[12px] text-[#94a3b8]">
+          <p className="mt-1.5 max-w-[420px] text-xs text-[#929bad]">
             No project matching &ldquo;{slugParam}&rdquo; exists in this workspace.
           </p>
           <Link
             href="/projects"
-            className="mt-[16px] inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[12px] font-semibold text-[#05080f] hover:bg-[#2df0b0]"
+            className="mt-4 inline-flex h-[36px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] hover:bg-[#2aebb0]"
           >
             <ArrowLeft className="size-[13px]" aria-hidden="true" />
             <span>Back to Projects</span>
@@ -327,70 +401,45 @@ function ProjectSettingsContent() {
   };
 
   return (
-    <div className="flex min-w-0 w-full flex-col gap-[10px] px-[24px] py-[14px]">
-      {/* Breadcrumb */}
-      <nav
-        aria-label="Project Settings Breadcrumb"
-        className="flex flex-wrap items-center gap-[6px] font-mono text-[11px] leading-normal text-[#94a3b8]"
-      >
-        <span>Workspace</span>
-        <span className="text-[#475569]" aria-hidden="true">
-          /
-        </span>
-        <Link href="/projects" className="text-[#94a3b8] hover:text-[#e2e8f0]">
-          Projects
-        </Link>
-        <span className="text-[#475569]" aria-hidden="true">
-          /
-        </span>
-        <span className="text-[#94a3b8]">{project.name}</span>
-        <span className="text-[#475569]" aria-hidden="true">
-          /
-        </span>
-        <span className="text-[#00e599]">
-          Settings ({TAB_LABELS[activeTab]})
-        </span>
-      </nav>
-
-      {/* Page Header */}
-      <header className="flex w-full flex-wrap items-center justify-between gap-[16px]">
-        <div className="flex flex-col items-start gap-[2px]">
-          <h1 className="font-sans text-[20px] font-bold leading-[26px] text-[#f8fafc]">
-            {project.name} · Settings
-          </h1>
-          <p className="font-mono text-[11px] leading-[16px] text-[#64748b]">
-            /projects/{project.slug}/settings ·{" "}
-            <span className="font-sans text-[12px] text-[#94a3b8]">
-              {TAB_SUBTITLES[activeTab]}
-            </span>
-          </p>
-        </div>
-
-        {activeTab === "repositories" && (
-          <button
-            type="button"
-            onClick={() => setLinkModalOpen(true)}
-            disabled={!isTenantAdmin}
-            aria-disabled={!isTenantAdmin}
-            title={
-              !isTenantAdmin
-                ? "Only Tenant Administrators can link GitHub repositories"
-                : "Link GitHub repositories to this project"
-            }
-            data-testid="header-link-repositories-button"
-            className="inline-flex h-[44px] shrink-0 items-center justify-center gap-[8px] rounded-[12px] bg-[#00e599] px-[18px] font-sans text-[14px] font-semibold leading-normal text-[#05080f] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Plus className="size-[15px]" aria-hidden="true" />
-            <span>Link Repositories</span>
-          </button>
-        )}
-      </header>
+    <div className="min-h-full w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
+      <GovernancePageHeader
+        breadcrumbLabel="Project Settings Breadcrumb"
+        breadcrumbs={[
+          { label: "Workspace" },
+          { label: "Projects", href: "/projects" },
+          { label: project.name },
+          { label: `Settings (${TAB_LABELS[activeTab]})` },
+        ]}
+        title={`${project.name} · Settings`}
+        help={TAB_HELP[activeTab]}
+        helpTitle={`${project.name} · Settings`}
+        action={
+          activeTab === "repositories" ? (
+            <button
+              type="button"
+              onClick={() => setLinkModalOpen(true)}
+              disabled={!isTenantAdmin}
+              aria-disabled={!isTenantAdmin}
+              title={
+                !isTenantAdmin
+                  ? "Only Tenant Administrators can link GitHub repositories"
+                  : "Link GitHub repositories to this project"
+              }
+              data-testid="header-link-repositories-button"
+              className="inline-flex h-[40px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              <span>Link Repositories</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Tab Strip */}
       <div
         role="tablist"
         aria-label="Project Settings Sections"
-        className="flex flex-wrap items-center gap-[6px] rounded-[8px] border border-[#1e2636] bg-[#111622] px-[14px] py-[6px]"
+        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#292e3d] bg-[#111522] p-1.5"
       >
         {(
           [
@@ -417,15 +466,15 @@ function ProjectSettingsContent() {
                   ? "project-tab-slack-alerts"
                   : `project-tab-${tab.id}`
               }
-              className={`inline-flex items-center gap-[8px] rounded-[7px] px-[12px] py-[6px] text-[13px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors ${
                 isSelected
-                  ? "text-[#00e599]"
-                  : "text-[#94a3b8] hover:bg-white/[0.03] hover:text-[#f8fafc]"
+                  ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
+                  : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]"
               }`}
             >
               <span>{tab.label}</span>
               {isSelected && (
-                <span className="rounded-[4px] border border-[#00e599]/40 bg-[#00e599]/10 px-[6px] py-[1px] font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
+                <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
                   Active
                 </span>
               )}
@@ -454,11 +503,11 @@ function ProjectSettingsContent() {
       )}
 
       {activeTab === "chat-alerts" && (
-        <div className="space-y-[12px]" data-testid="chat-alerts-workspace">
+        <div className="space-y-3" data-testid="chat-alerts-workspace">
           <div
             role="tablist"
             aria-label="Chat Alert Provider"
-            className="inline-flex items-center gap-[6px] rounded-[9px] border border-[#1e2636] bg-[#0b101b] p-[4px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#292e3d] bg-[#111522] p-1"
           >
             <button
               type="button"
@@ -466,10 +515,10 @@ function ProjectSettingsContent() {
               aria-selected={chatProvider === "slack"}
               onClick={() => handleChatProviderChange("slack")}
               data-testid="chat-alerts-provider-slack"
-              className={`inline-flex items-center gap-[8px] rounded-[6px] px-[14px] py-[7px] text-[12.5px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ${
                 chatProvider === "slack"
-                  ? "bg-[#141c2e] text-[#00e599] shadow-[inset_0_0_0_1px_rgba(0,229,153,0.35)]"
-                  : "text-[#94a3b8] hover:bg-white/[0.03] hover:text-[#f8fafc]"
+                  ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
+                  : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]"
               }`}
             >
               <svg
@@ -496,10 +545,10 @@ function ProjectSettingsContent() {
               aria-selected={chatProvider === "discord"}
               onClick={() => handleChatProviderChange("discord")}
               data-testid="chat-alerts-provider-discord"
-              className={`inline-flex items-center gap-[8px] rounded-[6px] px-[14px] py-[7px] text-[12.5px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ${
                 chatProvider === "discord"
-                  ? "bg-[#141c2e] text-[#00e599] shadow-[inset_0_0_0_1px_rgba(0,229,153,0.35)]"
-                  : "text-[#94a3b8] hover:bg-white/[0.03] hover:text-[#f8fafc]"
+                  ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
+                  : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]"
               }`}
             >
               <DiscordMark className="size-[14px]" />
@@ -519,152 +568,154 @@ function ProjectSettingsContent() {
         <form
           onSubmit={handleSaveGeneral}
           data-testid="general-settings-panel"
-          className="space-y-[16px] rounded-[12px] border border-[#1e293b] bg-[#0d121f] p-[20px]"
+          className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]"
         >
-          <div>
-            <h2 className="text-[16px] font-semibold text-[#f8fafc]">
+          <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+            <h2 className="text-base font-semibold text-[#e2e8f0]">
               Project Configuration Overview
             </h2>
-            <p className="mt-[4px] text-[12px] text-[#94a3b8]">
-              Live configuration persisted for this project in PostgreSQL.
-            </p>
           </div>
 
-          {saveFeedback && (
-            <div
-              role={saveFeedback.type === "error" ? "alert" : "status"}
-              className={`rounded-[8px] border px-[12px] py-[9px] text-[12px] ${
-                saveFeedback.type === "error"
-                  ? "border-[#ef4444]/40 bg-[#ef4444]/10 text-[#fca5a5]"
-                  : "border-[#00e599]/40 bg-[#00e599]/10 text-[#00e599]"
-              }`}
-            >
-              {saveFeedback.message}
-            </div>
-          )}
+          <div className="space-y-4 p-5">
 
-          <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2 lg:grid-cols-3">
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                Project Name
-              </span>
-              <input
-                type="text"
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                disabled={!isTenantAdmin}
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] text-[13px] font-medium text-[#f8fafc] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                URL Slug
-              </span>
-              <input
-                type="text"
-                value={formSlug}
-                onChange={(e) => setFormSlug(e.target.value)}
-                disabled={!isTenantAdmin}
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] font-mono text-[12px] text-[#00e599] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                Tier SLA Hours
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={720}
-                value={formSlaHours}
-                onChange={(e) => setFormSlaHours(e.target.value)}
-                disabled={!isTenantAdmin}
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] font-mono text-[12px] text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                WIP Limit / Developer
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={formWipLimit}
-                onChange={(e) => setFormWipLimit(e.target.value)}
-                disabled={!isTenantAdmin}
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] font-mono text-[12px] text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                PR Stale Threshold (Hours)
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={720}
-                value={formPrStaleHours}
-                onChange={(e) => setFormPrStaleHours(e.target.value)}
-                disabled={!isTenantAdmin}
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] font-mono text-[12px] text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                Lead Time First-Commit Strategy
-              </span>
-              <input
-                type="text"
-                value={formLeadTimeStrategy}
-                onChange={(e) => setFormLeadTimeStrategy(e.target.value)}
-                disabled={!isTenantAdmin}
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] font-mono text-[12px] text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <label className="block rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px] sm:col-span-2 lg:col-span-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                Description
-              </span>
-              <textarea
-                rows={2}
-                value={formDescription}
-                onChange={(e) => setFormDescription(e.target.value)}
-                disabled={!isTenantAdmin}
-                placeholder="Describe this project's service ownership, delivery scope, and SLA expectations..."
-                className="mt-[6px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#111622] px-[10px] py-[6px] text-[12px] text-[#cbd5e1] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-              />
-            </label>
-
-            <div className="rounded-[8px] border border-[#1e293b] bg-[#0a0e18] p-[12px] sm:col-span-2 lg:col-span-3">
-              <div className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
-                Project UUID
+            {saveFeedback && (
+              <div
+                role={saveFeedback.type === "error" ? "alert" : "status"}
+                className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+                  saveFeedback.type === "error"
+                    ? "border-[#f87171]/40 bg-[#f87171]/10 text-[#fca5a5]"
+                    : "border-[#00e599]/40 bg-[#103c32] text-[#00e599]"
+                }`}
+              >
+                {saveFeedback.message}
               </div>
-              <div className="mt-[4px] font-mono text-[12px] text-[#94a3b8]">
-                {project.id}
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  Project Name
+                </span>
+                <input
+                  type="text"
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 text-[13px] font-medium text-[#e1e6f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  URL Slug
+                </span>
+                <input
+                  type="text"
+                  value={formSlug}
+                  onChange={(e) => setFormSlug(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 font-mono text-xs text-[#00e599] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  Tier SLA Hours
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={720}
+                  value={formSlaHours}
+                  onChange={(e) => setFormSlaHours(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 font-mono text-xs text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  WIP Limit / Developer
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={formWipLimit}
+                  onChange={(e) => setFormWipLimit(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 font-mono text-xs text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  PR Stale Threshold (Hours)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={720}
+                  value={formPrStaleHours}
+                  onChange={(e) => setFormPrStaleHours(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 font-mono text-xs text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  Lead Time First-Commit Strategy
+                </span>
+                <input
+                  type="text"
+                  value={formLeadTimeStrategy}
+                  onChange={(e) => setFormLeadTimeStrategy(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 font-mono text-xs text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5 sm:col-span-2 lg:col-span-3">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  Description
+                </span>
+                <textarea
+                  rows={2}
+                  value={formDescription}
+                  onChange={(e) => setFormDescription(e.target.value)}
+                  disabled={!isTenantAdmin}
+                  placeholder="Describe this project's service ownership, delivery scope, and SLA expectations..."
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 text-xs text-[#cbd5e1] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                />
+              </label>
+
+              <div className="rounded-lg border border-[#252d3d] bg-[#0e121e] p-3.5 sm:col-span-2 lg:col-span-3">
+                <div className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                  Project UUID
+                </div>
+                <div className="mt-1 font-mono text-xs text-[#36d5df]">
+                  {project.id}
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1e293b] pt-[14px]">
-            <span className="text-[11px] text-[#64748b]">
-              {isTenantAdmin
-                ? "Changes are saved directly to PostgreSQL."
-                : "Only Tenant Administrators can edit or archive projects."}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
+            {!isTenantAdmin ? (
+              <span className="text-[11px] text-[#929bad]">
+                Only Tenant Administrators can edit or archive projects.
+              </span>
+            ) : (
+              <span />
+            )}
 
-            <div className="flex items-center gap-[8px]">
+            <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={!isTenantAdmin || updateProjectMutation.isPending}
                 data-testid="general-save-button"
-                className="h-[34px] rounded-[8px] bg-[#00e599] px-[14px] text-[12px] font-semibold text-[#05080f] transition-colors hover:bg-[#2df0b0] disabled:cursor-not-allowed disabled:opacity-55"
+                className="h-[34px] rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {updateProjectMutation.isPending ? "Saving..." : "Save Changes"}
               </button>
@@ -673,7 +724,7 @@ function ProjectSettingsContent() {
                 disabled={!isTenantAdmin || !project.is_active}
                 onClick={() => setArchiveModalOpen(true)}
                 data-testid="general-archive-button"
-                className="h-[34px] rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/15 px-[14px] text-[12px] font-medium text-[#fca5a5] transition-colors hover:bg-[#ef4444]/25 disabled:cursor-not-allowed disabled:opacity-55"
+                className="h-[34px] rounded-lg border border-[#f87171]/40 bg-[#f87171]/15 px-4 text-xs font-medium text-[#fca5a5] transition-colors hover:bg-[#f87171]/25 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {!project.is_active ? "Archived" : "Archive Project"}
               </button>

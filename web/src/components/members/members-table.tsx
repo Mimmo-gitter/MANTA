@@ -1,5 +1,7 @@
 "use client";
 
+import { GovernanceKpiCard } from "@/components/ui/governance-theme";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -667,48 +669,60 @@ export function MembersTable({
         </aside>
       )}
 
-      {/* KPI Summary Strip (Figma 512:596) */}
+      {/* KPI Summary Strip */}
       <div
         data-testid="members-kpi-strip"
-        className="flex h-[38px] w-full shrink-0 items-center justify-between rounded-[8px] border border-[#1e2636] bg-[#111622] px-[16px]"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <div className="flex items-center gap-[16px] text-[12px] leading-normal">
-          <span className="font-sans font-semibold text-[#f8fafc]">
-            {kpiCounts.total} members
-          </span>
-          <span className="size-[3px] shrink-0 rounded-full bg-[#475569]" aria-hidden="true" />
-          <span className="font-sans font-medium text-[#00e599]">
-            {kpiCounts.active} active
-          </span>
-          <span className="size-[3px] shrink-0 rounded-full bg-[#475569]" aria-hidden="true" />
-          <span className="font-sans font-medium text-[#00c2cb]">
-            {kpiCounts.inviteSent} invite sent
-          </span>
-          <span className="size-[3px] shrink-0 rounded-full bg-[#475569]" aria-hidden="true" />
-          <span className="font-sans font-medium text-[#f59e0b]">
-            {kpiCounts.expired} expired
-          </span>
-        </div>
+        <GovernanceKpiCard
+          tone="slate"
+          label="Total Members"
+          badge="DIRECTORY"
+          value={kpiCounts.total}
+          unit="members"
+        />
+        <GovernanceKpiCard
+          tone="mint"
+          label="Active Seats"
+          badge="VERIFIED"
+          value={kpiCounts.active}
+          unit="active"
+        />
+        <GovernanceKpiCard
+          tone="amber"
+          label="Pending Invites"
+          badge="48H TTL"
+          value={kpiCounts.inviteSent}
+          unit="invite sent"
+        />
+        <GovernanceKpiCard
+          tone={kpiCounts.expired > 0 ? "red" : "slate"}
+          label="Expired Invites"
+          badge={kpiCounts.expired > 0 ? "RE-ISSUE REQ" : "NONE"}
+          value={kpiCounts.expired}
+          unit="expired"
+          valueColor={kpiCounts.expired > 0 ? "#f87171" : undefined}
+        />
       </div>
 
-      {/* Members Directory Card (Figma 512:610) */}
-      <div className="flex w-full flex-col overflow-visible rounded-[12px] border border-[#262d3d] bg-[#131722]">
-        {/* Table Toolbar (Figma 513:614) */}
-        <div className="flex h-[46px] w-full shrink-0 items-center justify-between rounded-t-[12px] border-b border-[#262d3d] bg-[#171b26] px-[16px] py-[8px]">
-          {/* Left Title & Pill (Figma 513:615) */}
-          <div className="flex items-center gap-[8px]">
-            <h2 className="font-mono text-[11px] font-bold leading-normal text-[#94a3b8]">
-              WORKSPACE MEMBERS
+      {/* Members Directory Card */}
+      <div className="flex w-full flex-col overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]">
+        {/* Table Toolbar */}
+        <div className="flex min-h-[50px] w-full flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+          {/* Left Title & Pill */}
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-base font-semibold text-[#e2e8f0]">
+              Workspace Members
             </h2>
-            <span className="flex items-start rounded-[99px] border border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.12)] px-[7px] py-[2px] font-mono text-[11px] font-bold leading-normal text-[#00e599]">
+            <span className="inline-flex items-center rounded-[5px] bg-[#00e599]/12 px-2 py-0.5 font-mono text-[11px] font-bold text-[#00e599]">
               {filteredMembers.length}
             </span>
           </div>
 
           {/* Right Controls (Figma 513:619) */}
           <div className="flex items-center gap-[8px]">
-            {/* Search Input (Figma 513:620) */}
-            <div className="relative flex h-[30px] w-[236px] shrink-0 items-center gap-[8px] rounded-[6px] border border-[#262d3d] bg-[#0a0e18] px-[10px] transition-colors focus-within:border-[#00e599]">
+            {/* Search Input */}
+            <div className="relative flex h-[30px] w-[236px] shrink-0 items-center gap-[8px] rounded-[6px] border border-[#252d3d] bg-[#0e121e] px-[10px] transition-colors focus-within:border-[#00e599]">
               <Search className="size-[14px] shrink-0 text-[#64748b]" aria-hidden="true" />
               <input
                 data-testid="members-search-input"
@@ -765,7 +779,7 @@ export function MembersTable({
                   "flex h-[30px] items-center gap-[6px] rounded-[6px] border pl-[10px] pr-[9px] font-sans text-[12px] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                   isRoleDropdownOpen || roleFilter !== "ALL"
                     ? "border-[rgba(0,229,153,0.55)] bg-[rgba(0,229,153,0.1)] text-[#00e599]"
-                    : "border-[#262d3d] bg-[#0a0e18] text-[#cbd5e1] hover:border-[#64748b]/50",
+                    : "border-[#252d3d] bg-[#0e121e] text-[#cbd5e1] hover:border-[#64748b]/50",
                 )}
               >
                 <span className="whitespace-nowrap">
@@ -790,7 +804,7 @@ export function MembersTable({
                 <div
                   role="listbox"
                   data-testid="role-filter-popover"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[264px] flex-col gap-[2px] rounded-[10px] border border-[#2e374b] bg-[#171b26] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
+                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[264px] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
                 >
                   <div className="px-[8px] pb-[4px] pt-[2px]">
                     <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#64748b]">
@@ -924,7 +938,7 @@ export function MembersTable({
                   "flex h-[30px] items-center gap-[6px] rounded-[6px] border pl-[10px] pr-[9px] font-sans text-[12px] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                   isStatusDropdownOpen || statusFilter !== "ALL"
                     ? "border-[rgba(0,229,153,0.55)] bg-[rgba(0,229,153,0.1)] text-[#00e599]"
-                    : "border-[#262d3d] bg-[#0a0e18] text-[#cbd5e1] hover:border-[#64748b]/50",
+                    : "border-[#252d3d] bg-[#0e121e] text-[#cbd5e1] hover:border-[#64748b]/50",
                 )}
               >
                 <span className="whitespace-nowrap">
@@ -953,7 +967,7 @@ export function MembersTable({
                 <div
                   role="listbox"
                   data-testid="status-filter-popover"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[228px] flex-col gap-[2px] rounded-[10px] border border-[#2e374b] bg-[#171b26] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
+                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[228px] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
                 >
                   <div className="px-[8px] pb-[4px] pt-[2px]">
                     <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#64748b]">
@@ -1056,8 +1070,8 @@ export function MembersTable({
           </div>
         </div>
 
-        {/* Column Header (Figma 513:633) */}
-        <div className="grid h-[28px] w-full shrink-0 grid-cols-[330fr_256fr_200fr_160fr] items-center gap-[12px] border-b border-[#262d3d] bg-[#0e121b] px-[16px] font-mono text-[10px] font-bold leading-normal text-[#64748b]">
+        {/* Column Header */}
+        <div className="grid w-full shrink-0 grid-cols-[330fr_256fr_200fr_160fr] items-center gap-[12px] border-b border-[#292e3d] bg-[#0e121e] px-5 py-2.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
           <div>MEMBER</div>
           <div>ASSIGNED ROLE</div>
           <div>STATUS</div>
@@ -1095,7 +1109,6 @@ export function MembersTable({
               };
               const initials = getInitials(member.name, member.email);
               const avatarCls = getAvatarStyles(member.avatarColor);
-              const isEven = index % 2 === 1;
               const isMenuOpen = activeMenuMemberId === member.id;
               const isRoleSelectorOpen = activeRoleSelectorMemberId === member.id;
               const openUpwards = index >= 4;
@@ -1105,12 +1118,10 @@ export function MembersTable({
                   key={member.id}
                   data-testid={`member-row-${member.id}`}
                   className={cn(
-                    "grid h-[50px] w-full grid-cols-[330fr_256fr_200fr_160fr] items-center gap-[12px] px-[16px] transition-colors hover:bg-[#181d2a]",
+                    "grid h-[50px] w-full grid-cols-[330fr_256fr_200fr_160fr] items-center gap-[12px] border-b border-[#292e3d]/60 px-5 transition-colors hover:bg-[#202636]",
                     isMenuOpen && member.status === "EXPIRED"
                       ? "bg-[rgba(245,158,11,0.06)]"
-                      : isEven
-                        ? "bg-[#151a26]"
-                        : "bg-[#131722]",
+                      : "bg-[#191e2b]",
                   )}
                 >
                   {/* MEMBER Cell (Figma 513:643) */}
@@ -1231,7 +1242,7 @@ export function MembersTable({
                           role="listbox"
                           data-testid={`inline-role-popover-${member.id}`}
                           className={cn(
-                            "absolute left-0 z-50 flex w-[366px] flex-col gap-[3px] rounded-[10px] border border-[rgba(96,165,250,0.6)] bg-[#171b26] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
+                            "absolute left-0 z-50 flex w-[366px] flex-col gap-[3px] rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
                             openUpwards
                               ? "bottom-[calc(100%+6px)]"
                               : "top-[calc(100%+6px)]",
@@ -1371,7 +1382,7 @@ export function MembersTable({
                     {member.isCurrentUser && showSoleAdminTooltip && (
                       <div
                         role="tooltip"
-                        className="absolute bottom-[calc(100%+6px)] right-0 z-50 flex w-[378px] items-start gap-[10px] rounded-[10px] border border-[rgba(0,229,153,0.45)] bg-[#111622] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
+                        className="absolute bottom-[calc(100%+6px)] right-0 z-50 flex w-[378px] items-start gap-[10px] rounded-xl border border-[rgba(0,229,153,0.45)] bg-[#111522] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
                       >
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="mt-0.5 shrink-0">
                           <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="#00E599" strokeWidth="1.3" />
@@ -1399,9 +1410,9 @@ export function MembersTable({
                         disabled
                         aria-disabled="true"
                         title="Invitation links are emailed directly and not exposed by the API"
-                        className="inline-flex items-center gap-[4px] rounded-[6px] border border-[#262d3d] bg-[#0a0e18] px-[7px] py-[4px] font-sans text-[11px] font-medium leading-normal text-[#64748b] opacity-50 cursor-not-allowed"
+                        className="inline-flex items-center gap-[4px] rounded-[6px] border border-[#292e3d] bg-[#0e121e] px-[7px] py-[4px] font-sans text-[11px] font-medium leading-normal text-[#929bad] opacity-50 cursor-not-allowed"
                       >
-                        <Link2 className="size-[11px] shrink-0 text-[#64748b]" aria-hidden="true" />
+                        <Link2 className="size-[11px] shrink-0 text-[#929bad]" aria-hidden="true" />
                         <span>Copy link</span>
                       </button>
                     ) : member.status === "EXPIRED" ? (
@@ -1445,7 +1456,7 @@ export function MembersTable({
                               : member.status === "INVITE_SENT"
                                 ? "border-[#00c2cb] bg-[rgba(0,194,203,0.14)] text-[#00c2cb]"
                                 : "border-[#00e599] bg-[rgba(0,229,153,0.14)] text-[#00e599]"
-                            : "border-[#262d3d] bg-[#0a0e18] text-[#94a3b8] hover:border-[#64748b]/50 hover:text-[#e2e8f0]",
+                            : "border-[#292e3d] bg-[#0e121e] text-[#929bad] hover:border-[#64748b]/50 hover:text-[#e2e8f0]",
                       )}
                     >
                       <MoreVertical className="size-[14px]" aria-hidden="true" />
@@ -1456,7 +1467,7 @@ export function MembersTable({
                       <div
                         role="menu"
                         className={cn(
-                          "absolute right-0 z-50 flex flex-col gap-[2px] rounded-[10px] border border-[#2e374b] bg-[#171b26] px-[6px] py-[7px] shadow-[0px_14px_34px_rgba(0,0,0,0.75)]",
+                          "absolute right-0 z-50 flex flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[7px] shadow-[0px_14px_34px_rgba(0,0,0,0.75)]",
                           member.status === "ACTIVE" ? "w-[250px]" : "w-[258px]",
                           openUpwards
                             ? "bottom-[calc(100%+6px)]"
@@ -1519,7 +1530,7 @@ export function MembersTable({
                               <span>View role permissions</span>
                             </button>
 
-                            <div className="my-px h-px w-full bg-[#262d3d]" />
+                            <div className="my-px h-px w-full bg-[#292e3d]" />
 
                             {(() => {
                               const isSelf = Boolean(member.isCurrentUser);
@@ -1616,7 +1627,7 @@ export function MembersTable({
                               <span>Change invited role...</span>
                             </button>
 
-                            <div className="my-px h-px w-full bg-[#262d3d]" />
+                            <div className="my-px h-px w-full bg-[#292e3d]" />
 
                             <button
                               type="button"
@@ -1692,7 +1703,7 @@ export function MembersTable({
                               <span>Copy work email</span>
                             </button>
 
-                            <div className="my-px h-px w-full bg-[#262d3d]" />
+                            <div className="my-px h-px w-full bg-[#292e3d]" />
 
                             <button
                               type="button"
@@ -1719,11 +1730,11 @@ export function MembersTable({
           </div>
         )}
 
-        {/* Table Footer with Strict 7-per-page Pagination (Figma 513:829) */}
-        <div className="flex h-[34px] w-full shrink-0 items-center justify-between rounded-b-[12px] border-t border-[#262d3d] bg-[#0e121b] px-[16px] font-sans text-[11px] font-normal leading-normal text-[#64748b]">
+        {/* Table Footer with Strict 7-per-page Pagination */}
+        <div className="flex min-h-[42px] w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-2 text-[11px] font-normal text-[#929bad]">
           <span>
             Showing {filteredMembers.length === 0 ? 0 : startIndex + 1}–
-            {Math.min(startIndex + PAGE_SIZE, filteredMembers.length)} of {filteredMembers.length} workspace members · Single-use invite links expire after 48h
+            {Math.min(startIndex + PAGE_SIZE, filteredMembers.length)} of {filteredMembers.length} workspace members
           </span>
 
           <div className="flex items-center gap-[4px] font-mono text-[10px] leading-normal">
@@ -1733,10 +1744,10 @@ export function MembersTable({
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               className={cn(
-                "flex h-[22px] items-center justify-center rounded-[5px] border px-[8px] font-medium transition-colors",
+                "flex h-[24px] items-center justify-center rounded-[5px] border px-[8px] font-medium transition-colors",
                 currentPage <= 1
-                  ? "border-[rgba(38,45,61,0.6)] bg-[rgba(10,14,24,0.5)] text-[#475569] cursor-not-allowed"
-                  : "border-[#262d3d] bg-[#111622] text-[#cbd5e1] hover:bg-[#1a2130] hover:text-[#f8fafc] cursor-pointer",
+                  ? "border-[#252d3d] bg-[#0e121e]/60 text-[#475569] cursor-not-allowed"
+                  : "border-[#292e3d] bg-[#191e2b] text-[#cbd5e1] hover:bg-[#202636] hover:text-[#e2e8f0] cursor-pointer",
               )}
             >
               Prev
@@ -1751,10 +1762,10 @@ export function MembersTable({
                   type="button"
                   onClick={() => setCurrentPage(p)}
                   className={cn(
-                    "flex h-[22px] items-center justify-center rounded-[5px] border px-[8px] font-bold transition-colors cursor-pointer",
+                    "flex h-[24px] items-center justify-center rounded-[5px] border px-[8px] font-bold transition-colors cursor-pointer",
                     isActive
                       ? "border-[rgba(0,229,153,0.4)] bg-[rgba(0,229,153,0.14)] text-[#00e599]"
-                      : "border-[rgba(38,45,61,0.6)] bg-[rgba(10,14,24,0.5)] text-[#64748b] hover:bg-[#1a2130] hover:text-[#f8fafc]",
+                      : "border-[#252d3d] bg-[#0e121e] text-[#929bad] hover:bg-[#202636] hover:text-[#e2e8f0]",
                   )}
                 >
                   {p}
@@ -1768,10 +1779,10 @@ export function MembersTable({
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               className={cn(
-                "flex h-[22px] items-center justify-center rounded-[5px] border px-[8px] font-medium transition-colors",
+                "flex h-[24px] items-center justify-center rounded-[5px] border px-[8px] font-medium transition-colors",
                 currentPage >= totalPages
-                  ? "border-[rgba(38,45,61,0.6)] bg-[rgba(10,14,24,0.5)] text-[#475569] cursor-not-allowed"
-                  : "border-[#262d3d] bg-[#111622] text-[#cbd5e1] hover:bg-[#1a2130] hover:text-[#f8fafc] cursor-pointer",
+                  ? "border-[#252d3d] bg-[#0e121e]/60 text-[#475569] cursor-not-allowed"
+                  : "border-[#292e3d] bg-[#191e2b] text-[#cbd5e1] hover:bg-[#202636] hover:text-[#e2e8f0] cursor-pointer",
               )}
             >
               Next

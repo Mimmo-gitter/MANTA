@@ -124,10 +124,10 @@ function HealthSourcesSkeleton() {
   return (
     <div
       data-testid="health-sources-loading"
-      className="flex min-w-0 flex-col gap-[14px]"
+      className="flex min-w-0 flex-col gap-5"
     >
-      <div className="h-[260px] animate-pulse rounded-[12px] border border-[#1e293b] bg-[#0d121f]" />
-      <div className="h-[220px] animate-pulse rounded-[12px] border border-[#1e293b] bg-[#0d121f]" />
+      <div className="h-[260px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
+      <div className="h-[220px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
     </div>
   );
 }
@@ -498,36 +498,39 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-[16px]"
+      className="flex min-w-0 flex-col gap-5"
       data-testid="health-sources-panel"
     >
       <HealthSourcesToast toast={toast} onDismiss={() => setToast(null)} />
 
-      {/* Card 1: Production Health Webhook (6A / 6B / 6C / 6E / 6F / 6G) */}
+      {/* Card 1: Production Health Webhook */}
       <section
         data-testid="health-webhook-card"
         aria-labelledby="health-webhook-heading"
         className={cn(
-          "min-w-0 rounded-[12px] border bg-[#0d121f] p-[20px] transition-colors",
-          isFailing ? "border-[#7f1d1d]/75" : "border-[#1e293b]",
+          "min-w-0 overflow-hidden rounded-xl border bg-[#111522] transition-colors",
+          isFailing ? "border-[#f87171]/45" : "border-[#292e3d]",
         )}
       >
         {/* Header Row */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck
+              className={cn(
+                "h-5 w-5 shrink-0",
+                isFailing ? "text-[#f87171]" : "text-[#39d5e0]",
+              )}
+              aria-hidden="true"
+            />
             <h2
               id="health-webhook-heading"
-              className="text-[16px] font-semibold leading-[22px] text-[#f8fafc]"
+              className="text-base font-semibold text-[#e2e8f0]"
             >
               Production Health Webhook
             </h2>
-            <p className="mt-[4px] text-[12px] leading-[17px] text-[#94a3b8]">
-              Receive HMAC-signed PASS and FAIL health signals from your
-              production monitors to measure incident recovery time.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-[8px]">
+          <div className="flex flex-wrap items-center gap-2">
             {isTenantAdmin && (
               <button
                 type="button"
@@ -538,10 +541,10 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 disabled={updateConfigMutation.isPending}
                 onClick={() => void handleToggleProbeEnabled()}
                 className={cn(
-                  "inline-flex h-[26px] items-center gap-2 rounded-full border px-[9px] font-mono text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60",
+                  "inline-flex h-[26px] items-center gap-2 rounded-full border px-2.5 font-mono text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60",
                   isProbeEnabled
-                    ? "border-[#00e599]/35 bg-[#06241d]/80 text-[#cbd5e1]"
-                    : "border-[#92400e]/60 bg-[#23190c] text-[#fbbf24]",
+                    ? "border-[#103c32] bg-[#103c32] text-[#cbd5e1]"
+                    : "border-[#f4bd58]/40 bg-[#382d20] text-[#f4bd58]",
                 )}
               >
                 <span
@@ -565,7 +568,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             {!hasSecret ? (
               <span
                 data-testid="health-status-pill"
-                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#262d3d] bg-[#131722] px-[10px] text-[11px] font-semibold text-[#cbd5e1]"
+                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#293651] bg-[#182033] px-2.5 text-[11px] font-semibold text-[#cbd5e1]"
               >
                 <span className="size-1.5 rounded-full bg-[#f59e0b]" />
                 Awaiting Probe
@@ -573,24 +576,24 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             ) : !isProbeEnabled ? (
               <span
                 data-testid="health-status-pill"
-                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#92400e]/60 bg-[#23190c] px-[10px] text-[11px] font-semibold text-[#fbbf24]"
+                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 text-[11px] font-semibold text-[#f4bd58]"
               >
-                <span className="size-1.5 rounded-full bg-[#f59e0b]" />
+                <span className="size-1.5 rounded-full bg-[#f4bd58]" />
                 Paused
               </span>
             ) : isFailing ? (
               <>
                 <span
                   data-testid="health-status-pill"
-                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#ef4444]/50 bg-[#2a1216] px-[10px] text-[11px] font-semibold text-[#f87171]"
+                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2.5 text-[11px] font-semibold text-[#f87171]"
                 >
-                  <span className="size-1.5 rounded-full bg-[#ef4444]" />
+                  <span className="size-1.5 rounded-full bg-[#f87171]" />
                   Failing
                 </span>
                 {openSession && (
                   <span
                     data-testid="health-failing-timer"
-                    className="inline-flex h-[26px] items-center rounded-[6px] border border-[#7f1d1d]/70 bg-[#1a0d12] px-[10px] font-mono text-[11px] text-[#fca5a5]"
+                    className="inline-flex h-[26px] items-center rounded-md border border-[#f87171]/40 bg-[#1a0d12] px-2.5 font-mono text-[11px] text-[#fca5a5]"
                   >
                     Open: {openElapsedLabel} · since{" "}
                     {formatUtcHourMinute(openSession.started_at)}
@@ -601,14 +604,14 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               <>
                 <span
                   data-testid="health-status-pill"
-                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#00e599]/40 bg-[#06241d] px-[10px] text-[11px] font-semibold text-[#00e599]"
+                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 text-[11px] font-semibold text-[#00e599]"
                 >
                   <span className="size-1.5 rounded-full bg-[#00e599]" />
                   Healthy
                 </span>
                 <span
                   data-testid="health-last-probe-pill"
-                  className="inline-flex h-[26px] items-center rounded-[6px] border border-[#1e293b] bg-[#0a0e18] px-[10px] font-mono text-[11px] text-[#94a3b8]"
+                  className="inline-flex h-[26px] items-center rounded-md border border-[#252d3d] bg-[#0e121e] px-2.5 font-mono text-[11px] text-[#929bad]"
                 >
                   {recoveredHighlight
                     ? `Recovered ${formatProbeRelativeAge(recoveredHighlight.resolvedAt, nowMs)} · PASS`
@@ -621,322 +624,321 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
           </div>
         </div>
 
-        {/* Read-only banner for non-admins (Figma 6G) */}
-        {!isTenantAdmin && (
-          <div
-            role="status"
-            data-testid="health-sources-readonly-banner"
-            className="mt-[14px] flex flex-wrap items-center gap-[10px] rounded-[8px] border border-[#f59e0b]/45 bg-[#23190c]/85 px-[12px] py-[10px] text-[12px] text-[#fde68a]"
-          >
-            <span className="rounded-[4px] border border-[#f59e0b]/60 bg-[#f59e0b]/15 px-[7px] py-[2px] font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#fbbf24]">
-              Read-Only
-            </span>
-            <span className="rounded-[4px] border border-[#334155] bg-[#0f131d] px-[7px] py-[2px] font-mono text-[10px] uppercase text-[#cbd5e1]">
-              Role: {roleLabel}
-            </span>
-            <span>
-              Only Tenant Administrators can reveal HMAC signing secrets, change
-              probe sources, or rotate credentials.
-            </span>
-          </div>
-        )}
-
-        {actionError && (
-          <div
-            role="alert"
-            data-testid="health-sources-action-error"
-            className="mt-[12px] flex items-center justify-between gap-2 rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/10 px-[12px] py-[8px] text-[12px] text-[#fca5a5]"
-          >
-            <span className="flex items-center gap-2">
-              <AlertCircle
-                className="size-[14px] shrink-0 text-[#ef4444]"
-                aria-hidden="true"
-              />
-              <span>{actionError}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setActionError(null)}
-              aria-label="Dismiss error"
-              className="rounded p-0.5 text-[#fca5a5] hover:bg-[#ef4444]/20"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {/* HMAC Signing Secret Block */}
-        <div className="mt-[16px]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
-              HMAC SIGNING SECRET
-            </span>
-            <span className="font-mono text-[10px] text-[#64748b]">
-              Signs X-Health-Signature-256 (HMAC-SHA256) header over raw JSON body
-            </span>
-          </div>
-
-          {!hasSecret && isTenantAdmin ? (
-            /* 6A: First-Time Setup */
+        <div className="space-y-4 p-5">
+          {/* Read-only banner for non-admins */}
+          {!isTenantAdmin && (
             <div
-              data-testid="health-secret-first-time-setup"
-              className="mt-[6px] flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#262d3d] bg-[#0a0e18] px-[12px] py-[8px]"
+              role="status"
+              data-testid="health-sources-readonly-banner"
+              className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#f4bd58]/40 bg-[#382d20]/60 px-3.5 py-2.5 text-xs text-[#fde68a]"
             >
-              <div className="flex items-center gap-2 text-[12px] text-[#cbd5e1]">
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 shrink-0 rounded-full bg-[#f59e0b]"
-                />
-                <span>
-                  No HMAC signing secret generated yet — create a secret to
-                  activate probe signature checks.
-                </span>
-              </div>
+              <span className="rounded border border-[#f4bd58]/50 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#f4bd58]">
+                Read-Only
+              </span>
+              <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] uppercase text-[#cbd5e1]">
+                Role: {roleLabel}
+              </span>
+              <span>
+                Only Tenant Administrators can reveal HMAC signing secrets, change
+                probe sources, or rotate credentials.
+              </span>
+            </div>
+          )}
 
+          {actionError && (
+            <div
+              role="alert"
+              data-testid="health-sources-action-error"
+              className="flex items-center justify-between gap-2 rounded-lg border border-[#f87171]/40 bg-[#f87171]/10 px-3.5 py-2 text-xs text-[#fca5a5]"
+            >
+              <span className="flex items-center gap-2">
+                <AlertCircle
+                  className="size-3.5 shrink-0 text-[#f87171]"
+                  aria-hidden="true"
+                />
+                <span>{actionError}</span>
+              </span>
               <button
                 type="button"
-                data-testid="generate-signing-secret-button"
-                disabled={rotateSecretMutation.isPending}
-                onClick={() => void handleGenerateFirstSecret()}
-                className="inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-[7px] bg-[#00e599] px-[14px] text-[12px] font-semibold text-[#05080f] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={() => setActionError(null)}
+                aria-label="Dismiss error"
+                className="rounded p-0.5 text-[#fca5a5] hover:bg-[#f87171]/20"
               >
-                {rotateSecretMutation.isPending ? (
-                  <>
-                    <Loader2
-                      className="size-[13px] animate-spin"
-                      aria-hidden="true"
-                    />
-                    <span>Generating...</span>
-                  </>
-                ) : (
-                  <>
-                    <KeyRound className="size-[13px]" aria-hidden="true" />
-                    <span>Generate Signing Secret</span>
-                  </>
-                )}
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             </div>
-          ) : !isTenantAdmin ? (
-            /* 6G: Read-Only Non-Admin Secret Row */
-            <div
-              data-testid="health-secret-readonly"
-              className="mt-[6px] flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1e293b] bg-[#0a0e18] px-[12px] py-[8px]"
-            >
-              <div className="flex min-w-0 items-center gap-2 font-mono text-[12px] text-[#64748b]">
-                <Lock className="size-[13px] shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  {maskedDisplay}{" "}
-                  <span className="text-[#475569]">
-                    (Hidden for {roleLabel} role)
-                  </span>
-                </span>
-              </div>
+          )}
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled
-                  data-testid="secret-reveal-button"
-                  className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-[6px] border border-[#1e293b] bg-[#131722] px-[10px] text-[11px] font-medium text-[#64748b] opacity-75"
-                >
-                  <Lock className="size-[12px]" aria-hidden="true" />
-                  <span>Reveal</span>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  data-testid="rotate-secret-button"
-                  className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-[6px] border border-[#1e293b] bg-[#131722] px-[10px] text-[11px] font-medium text-[#64748b] opacity-75"
-                >
-                  <Lock className="size-[12px]" aria-hidden="true" />
-                  <span>Rotate Secret</span>
-                </button>
-              </div>
+          {/* HMAC Signing Secret Block */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
+                HMAC SIGNING SECRET
+              </span>
+              <span className="font-mono text-[10px] text-[#929bad]">
+                X-Health-Signature-256 · HMAC-SHA256
+              </span>
             </div>
-          ) : (
-            /* 6B / 6C: Configured Admin Secret Row */
-            <div className="mt-[6px] space-y-1.5">
-              <div
-                className={cn(
-                  "flex flex-wrap items-center justify-between gap-3 rounded-[8px] border px-[12px] py-[8px] transition-colors",
-                  isSecretRevealed && plaintextSecret
-                    ? "border-[#00e599]/60 bg-[#071514]"
-                    : "border-[#1e293b] bg-[#0a0e18]",
-                )}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <code
-                    data-testid="health-secret-value"
-                    className={cn(
-                      "truncate font-mono text-[12px]",
-                      isSecretRevealed && plaintextSecret
-                        ? "font-medium text-[#00e599]"
-                        : "text-[#e2e8f0]",
-                    )}
-                  >
-                    {isSecretRevealed && plaintextSecret
-                      ? plaintextSecret
-                      : maskedDisplay}
-                  </code>
 
-                  {isSecretRevealed && plaintextSecret && (
-                    <span className="shrink-0 rounded-[4px] border border-[#00e599]/40 bg-[#00e599]/10 px-[6px] py-[1px] font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
-                      REVEALED
-                    </span>
-                  )}
+            {!hasSecret && isTenantAdmin ? (
+              <div
+                data-testid="health-secret-first-time-setup"
+                className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#191e2b] px-3.5 py-2.5"
+              >
+                <div className="flex items-center gap-2 text-xs text-[#cbd5e1]">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full bg-[#f4bd58]"
+                  />
+                  <span>
+                    No HMAC signing secret generated yet — create a secret to
+                    activate probe signature checks.
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="generate-signing-secret-button"
+                  disabled={rotateSecretMutation.isPending}
+                  onClick={() => void handleGenerateFirstSecret()}
+                  className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#16d99b] px-3.5 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {rotateSecretMutation.isPending ? (
+                    <>
+                      <Loader2
+                        className="size-[13px] animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Generating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound className="size-[13px]" aria-hidden="true" />
+                      <span>Generate Signing Secret</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : !isTenantAdmin ? (
+              <div
+                data-testid="health-secret-readonly"
+                className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-[#929bad]">
+                  <Lock className="size-[13px] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {maskedDisplay}{" "}
+                    <span className="text-[#69778f]">
+                      (Hidden for {roleLabel} role)
+                    </span>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
+                    disabled
                     data-testid="secret-reveal-button"
-                    onClick={handleToggleSecretVisibility}
-                    className="inline-flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#262d3d] bg-[#131722] px-[10px] text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                    className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2.5 text-[11px] font-medium text-[#69778f] opacity-75"
                   >
-                    {isSecretRevealed && plaintextSecret ? (
-                      <>
-                        <EyeOff className="size-[12px]" aria-hidden="true" />
-                        <span>Hide</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="size-[12px]" aria-hidden="true" />
-                        <span>Reveal</span>
-                      </>
-                    )}
+                    <Lock className="size-[12px]" aria-hidden="true" />
+                    <span>Reveal</span>
                   </button>
-
                   <button
                     type="button"
-                    data-testid="secret-copy-button"
-                    onClick={() => void handleCopySecret()}
-                    className={cn(
-                      "inline-flex h-[30px] items-center gap-1.5 rounded-[6px] border px-[10px] text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
-                      copiedKey === "secret"
-                        ? "border-[#00e599]/55 bg-[#06241d] text-[#00e599]"
-                        : "border-[#262d3d] bg-[#131722] text-[#cbd5e1] hover:border-[#3b455e] hover:text-[#f8fafc]",
-                    )}
-                  >
-                    {copiedKey === "secret" ? (
-                      <>
-                        <Check className="size-[12px]" aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="size-[12px]" aria-hidden="true" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
+                    disabled
                     data-testid="rotate-secret-button"
-                    onClick={() => {
-                      setRotateError(null);
-                      setRotateModalOpen(true);
-                    }}
-                    className="inline-flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#92400e]/70 bg-[#23190c] px-[10px] text-[11px] font-semibold text-[#f59e0b] transition-colors hover:border-[#f59e0b]/70 hover:bg-[#2d2010] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
+                    className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2.5 text-[11px] font-medium text-[#69778f] opacity-75"
                   >
-                    <RotateCw className="size-[12px]" aria-hidden="true" />
+                    <Lock className="size-[12px]" aria-hidden="true" />
                     <span>Rotate Secret</span>
                   </button>
                 </div>
               </div>
-
-              {secretHint && (
-                <p
-                  data-testid="health-secret-hint"
-                  className="text-[11px] text-[#fbbf24]"
+            ) : (
+              <div className="mt-1.5 space-y-1.5">
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 transition-colors",
+                    isSecretRevealed && plaintextSecret
+                      ? "border-[#00e599]/55 bg-[#103c32]/40"
+                      : "border-[#252d3d] bg-[#0e121e]",
+                  )}
                 >
-                  {secretHint}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <code
+                      data-testid="health-secret-value"
+                      className={cn(
+                        "truncate font-mono text-xs",
+                        isSecretRevealed && plaintextSecret
+                          ? "font-medium text-[#00e599]"
+                          : "text-[#e1e6f0]",
+                      )}
+                    >
+                      {isSecretRevealed && plaintextSecret
+                        ? plaintextSecret
+                        : maskedDisplay}
+                    </code>
 
-        {/* 2-Column Row: Webhook URL + Probe Source */}
-        <div className="mt-[14px] grid grid-cols-1 gap-[12px] lg:grid-cols-[minmax(0,1.65fr)_minmax(240px,1fr)]">
-          <div className="min-w-0">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
-              HEALTH WEBHOOK URL
-            </span>
-            <div className="mt-[6px] flex h-[40px] items-center justify-between gap-2 rounded-[8px] border border-[#1e293b] bg-[#0a0e18] px-[10px]">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 rounded-[4px] border border-[#00e599]/35 bg-[#06241d] px-[6px] py-[2px] font-mono text-[10px] font-semibold text-[#00e599]">
-                  POST
-                </span>
-                <code
-                  data-testid="health-webhook-url"
-                  className="truncate font-mono text-[12px] text-[#cbd5e1]"
-                >
-                  {config.webhook_url}
-                </code>
+                    {isSecretRevealed && plaintextSecret && (
+                      <span className="shrink-0 rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
+                        REVEALED
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="secret-reveal-button"
+                      onClick={handleToggleSecretVisibility}
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                    >
+                      {isSecretRevealed && plaintextSecret ? (
+                        <>
+                          <EyeOff className="size-[12px]" aria-hidden="true" />
+                          <span>Hide</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="size-[12px]" aria-hidden="true" />
+                          <span>Reveal</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="secret-copy-button"
+                      onClick={() => void handleCopySecret()}
+                      className={cn(
+                        "inline-flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                        copiedKey === "secret"
+                          ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                          : "border-[#292e3d] bg-[#1d2230] text-[#cbd5e1] hover:border-[#3b455e] hover:text-white",
+                      )}
+                    >
+                      {copiedKey === "secret" ? (
+                        <>
+                          <Check className="size-[12px]" aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-[12px]" aria-hidden="true" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="rotate-secret-button"
+                      onClick={() => {
+                        setRotateError(null);
+                        setRotateModalOpen(true);
+                      }}
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-[#f4bd58]/40 bg-[#382d20] px-2.5 text-[11px] font-semibold text-[#f4bd58] transition-colors hover:border-[#f4bd58]/70 hover:bg-[#453827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4bd58]"
+                    >
+                      <RotateCw className="size-[12px]" aria-hidden="true" />
+                      <span>Rotate Secret</span>
+                    </button>
+                  </div>
+                </div>
+
+                {secretHint && (
+                  <p
+                    data-testid="health-secret-hint"
+                    className="text-[11px] text-[#f4bd58]"
+                  >
+                    {secretHint}
+                  </p>
+                )}
               </div>
+            )}
+          </div>
 
-              <button
-                type="button"
-                data-testid="copy-webhook-url-button"
-                onClick={() => void handleCopyText("url", config.webhook_url)}
-                className={cn(
-                  "inline-flex h-[28px] shrink-0 items-center gap-1.5 rounded-[6px] border px-[10px] font-mono text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
-                  copiedKey === "url"
-                    ? "border-[#00e599]/55 bg-[#06241d] text-[#00e599]"
-                    : "border-[#262d3d] bg-[#131722] text-[#cbd5e1] hover:border-[#3b455e] hover:text-[#f8fafc]",
-                )}
-              >
-                {copiedKey === "url" ? (
-                  <>
-                    <Check className="size-[11px]" aria-hidden="true" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-[11px]" aria-hidden="true" />
-                    <span>Copy URL</span>
-                  </>
-                )}
-              </button>
+          {/* 2-Column Row: Webhook URL + Probe Source */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(240px,1fr)]">
+            <div className="min-w-0">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
+                HEALTH WEBHOOK URL
+              </span>
+              <div className="mt-1.5 flex h-[40px] items-center justify-between gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#00e599]">
+                    POST
+                  </span>
+                  <code
+                    data-testid="health-webhook-url"
+                    className="truncate font-mono text-xs text-[#cbd5e1]"
+                  >
+                    {config.webhook_url}
+                  </code>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="copy-webhook-url-button"
+                  onClick={() => void handleCopyText("url", config.webhook_url)}
+                  className={cn(
+                    "inline-flex h-[28px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                    copiedKey === "url"
+                      ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                      : "border-[#292e3d] bg-[#1d2230] text-[#cbd5e1] hover:border-[#3b455e] hover:text-white",
+                  )}
+                >
+                  {copiedKey === "url" ? (
+                    <>
+                      <Check className="size-[11px]" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-[11px]" aria-hidden="true" />
+                      <span>Copy URL</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
+                PROBE SOURCE
+              </span>
+              <div className="mt-1.5">
+                <HealthProbeSourceSelect
+                  value={activeSourceId}
+                  onChange={(nextValue) => void handleProbeSourceChange(nextValue)}
+                  readOnly={!isTenantAdmin}
+                  isSaving={updateConfigMutation.isPending}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="min-w-0">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
-              PROBE SOURCE
-            </span>
-            <div className="mt-[6px]">
-              <HealthProbeSourceSelect
-                value={activeSourceId}
-                onChange={(nextValue) => void handleProbeSourceChange(nextValue)}
-                readOnly={!isTenantAdmin}
-                isSaving={updateConfigMutation.isPending}
-              />
+          {/* Payload & Signature Reference Snippet */}
+          <div className="overflow-x-auto rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                <span className="font-semibold text-[#39d5e0]">HEADER</span>{" "}
+                <code className="text-[#cbd5e1]">
+                  X-Health-Signature-256: sha256=&lt;hmac&gt;
+                </code>
+              </span>
+              <span aria-hidden="true" className="text-[#566176]">
+                ·
+              </span>
+              <span>
+                <span className="font-semibold text-[#00e599]">PAYLOAD</span>{" "}
+                <code className="text-[#cbd5e1]">
+                  {"{"} &quot;status&quot;: &quot;FAIL&quot; | &quot;PASS&quot;,
+                  &quot;probe_source&quot;: &quot;{activeSourceMeta.payloadSource}
+                  &quot; {"}"}
+                </code>
+              </span>
             </div>
-          </div>
-        </div>
-
-        {/* Payload & Signature Reference Snippet */}
-        <div className="mt-[12px] overflow-x-auto rounded-[8px] border border-[#1e293b] bg-[#070a11] px-[12px] py-[8px] font-mono text-[11px]">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              <span className="font-semibold text-[#22d3ee]">HEADER</span>{" "}
-              <code className="text-[#cbd5e1]">
-                X-Health-Signature-256: sha256=&lt;hmac&gt;
-              </code>
-            </span>
-            <span aria-hidden="true" className="text-[#475569]">
-              ·
-            </span>
-            <span>
-              <span className="font-semibold text-[#00e599]">PAYLOAD</span>{" "}
-              <code className="text-[#cbd5e1]">
-                {"{"} &quot;status&quot;: &quot;FAIL&quot; | &quot;PASS&quot;,
-                &quot;probe_source&quot;: &quot;{activeSourceMeta.payloadSource}
-                &quot; {"}"}
-              </code>
-            </span>
           </div>
         </div>
       </section>
@@ -945,21 +947,21 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
       <section
         data-testid="recent-health-sessions-card"
         aria-labelledby="recent-health-sessions-heading"
-        className="min-w-0 overflow-hidden rounded-[12px] border border-[#1e293b] bg-[#0d121f]"
+        className="min-w-0 overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1e293b] px-[20px] py-[13px]">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
           <div className="flex items-center gap-2.5">
             <h2
               id="recent-health-sessions-heading"
-              className="font-mono text-[11px] font-semibold uppercase tracking-[0.6px] text-[#94a3b8]"
+              className="text-base font-semibold text-[#e2e8f0]"
             >
-              RECENT HEALTH SESSIONS
+              Recent Health Sessions
             </h2>
 
             {openSession ? (
               <span
                 data-testid="health-sessions-badge"
-                className="inline-flex h-[20px] items-center rounded-full border border-[#ef4444]/45 bg-[#2a1216] px-2 font-mono text-[10px] font-semibold text-[#f87171]"
+                className="inline-flex h-[20px] items-center rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2 font-mono text-[10px] font-semibold text-[#f87171]"
               >
                 1 OPEN
               </span>
@@ -967,10 +969,10 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               <span
                 data-testid="health-sessions-badge"
                 className={cn(
-                  "inline-flex h-[20px] min-w-[22px] items-center justify-center rounded-[5px] border px-1.5 font-mono text-[11px] font-semibold",
+                  "inline-flex h-[20px] min-w-[22px] items-center justify-center rounded border px-1.5 font-mono text-[10px] font-semibold",
                   sessions.length > 0
-                    ? "border-[#00e599]/35 bg-[#06241d] text-[#00e599]"
-                    : "border-[#262d3d] bg-[#131722] text-[#7c839b]",
+                    ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                    : "border-[#293651] bg-[#182033] text-[#929bad]",
                 )}
               >
                 {sessions.length}
@@ -982,7 +984,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             data-testid="health-sessions-summary"
             className={cn(
               "text-[11px]",
-              openSession ? "text-[#f87171]" : "text-[#7c839b]",
+              openSession ? "text-[#f87171]" : "text-[#929bad]",
             )}
           >
             {!isTenantAdmin
@@ -998,7 +1000,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
         </div>
 
         {signalsQuery.isLoading && sessions.length === 0 ? (
-          <div className="flex h-[150px] items-center justify-center text-[12px] text-[#94a3b8]">
+          <div className="flex h-[150px] items-center justify-center text-xs text-[#929bad]">
             <Loader2
               className="mr-2 size-4 animate-spin text-[#00e599]"
               aria-hidden="true"
@@ -1008,7 +1010,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
         ) : signalsQuery.isError && sessions.length === 0 ? (
           <div
             role="alert"
-            className="px-[20px] py-[28px] text-center text-[12px] text-[#fca5a5]"
+            className="px-5 py-7 text-center text-xs text-[#fca5a5]"
           >
             {signalsQuery.error instanceof Error
               ? signalsQuery.error.message
@@ -1017,15 +1019,15 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
         ) : sessions.length === 0 ? (
           <div
             data-testid="health-sessions-empty"
-            className="flex flex-col items-center justify-center px-[20px] py-[56px] text-center"
+            className="flex flex-col items-center justify-center px-5 py-14 text-center"
           >
-            <div className="flex size-[38px] items-center justify-center rounded-[9px] border border-[#00e599]/30 bg-[#06241d] text-[#00e599]">
+            <div className="flex size-10 items-center justify-center rounded-xl border border-[#103c32] bg-[#103c32] text-[#00e599]">
               <ShieldCheck className="size-[18px]" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-[13px] font-semibold text-[#f8fafc]">
+            <p className="mt-3 text-[13px] font-semibold text-[#e0e4ef]">
               No health sessions recorded yet
             </p>
-            <p className="mt-1 max-w-[440px] text-[12px] leading-[17px] text-[#7c839b]">
+            <p className="mt-1 max-w-[440px] text-xs leading-5 text-[#8998b0]">
               {!hasSecret
                 ? "Generate an HMAC signing secret above and point your production probe webhook to start tracking uptime & recovery."
                 : "Point your production probe webhook above and send a signed FAIL or PASS signal to track failure sessions and MTTR recovery."}
@@ -1035,26 +1037,26 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
           <div className="w-full overflow-x-auto">
             <table
               data-testid="health-sessions-table"
-              className="w-full min-w-[720px] border-collapse text-left text-[12px]"
+              className="w-full min-w-[720px] border-collapse text-left text-xs"
             >
               <caption className="sr-only">
                 Recent production health sessions and incident recovery times
               </caption>
               <thead>
-                <tr className="border-b border-[#1e293b] bg-[#0b0f1b] font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
-                  <th scope="col" className="px-[20px] py-[10px]">
+                <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                  <th scope="col" className="px-5 py-3.5">
                     Session Status
                   </th>
-                  <th scope="col" className="px-[16px] py-[10px]">
+                  <th scope="col" className="px-4 py-3.5">
                     Probe Source
                   </th>
-                  <th scope="col" className="px-[16px] py-[10px]">
+                  <th scope="col" className="px-4 py-3.5">
                     Started At
                   </th>
-                  <th scope="col" className="px-[16px] py-[10px]">
+                  <th scope="col" className="px-4 py-3.5">
                     Resolved At
                   </th>
-                  <th scope="col" className="px-[20px] py-[10px] text-right">
+                  <th scope="col" className="px-5 py-3.5 text-right">
                     Recovery Time
                   </th>
                 </tr>
@@ -1079,52 +1081,52 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                       key={session.id}
                       data-testid={`health-session-row-${session.id}`}
                       className={cn(
-                        "border-b border-[#1e293b]/70 last:border-b-0 transition-colors",
+                        "border-b border-[#252d3d]/70 last:border-b-0 transition-colors",
                         isOpen
                           ? "bg-[#241016]/55"
                           : isJustRecovered
-                            ? "bg-[#071c17]/65"
-                            : "hover:bg-[#131928]/60",
+                            ? "bg-[#103c32]/40"
+                            : "bg-[#191e2b]/65 hover:bg-[#202636]",
                       )}
                     >
-                      <td className="px-[20px] py-[13px] align-middle">
+                      <td className="px-5 py-3.5 align-middle">
                         {isOpen ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7f1d1d]/70 bg-[#2a1216] px-2.5 py-0.5 text-[11px] font-semibold text-[#f87171]">
-                            <span className="size-1.5 rounded-full bg-[#ef4444]" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2.5 py-0.5 text-[11px] font-semibold text-[#f87171]">
+                            <span className="size-1.5 rounded-full bg-[#f87171]" />
                             Open
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/35 bg-[#06241d] px-2.5 py-0.5 text-[11px] font-semibold text-[#00e599]">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 text-[11px] font-semibold text-[#00e599]">
                             <span className="size-1.5 rounded-full bg-[#00e599]" />
                             Resolved
                           </span>
                         )}
                       </td>
 
-                      <td className="px-[16px] py-[13px] align-middle">
-                        <span className="inline-flex items-center gap-2 text-[12px] font-medium text-[#e2e8f0]">
+                      <td className="px-4 py-3.5 align-middle">
+                        <span className="inline-flex items-center gap-2 text-xs font-medium text-[#e1e6f0]">
                           <span
                             aria-hidden="true"
                             className={cn(
                               "size-1.5 rounded-full",
-                              isOpen ? "bg-[#ef4444]" : "bg-[#38bdf8]",
+                              isOpen ? "bg-[#f87171]" : "bg-[#39d5e0]",
                             )}
                           />
                           {rowSourceMeta.label}
                         </span>
                       </td>
 
-                      <td className="px-[16px] py-[13px] align-middle whitespace-nowrap font-mono text-[11px] text-[#cbd5e1]">
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[11px] text-[#b3bdce]">
                         {formatHealthSessionTimestamp(session.started_at)}
                       </td>
 
-                      <td className="px-[16px] py-[13px] align-middle whitespace-nowrap font-mono text-[11px]">
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[11px]">
                         {isOpen || !session.resolved_at ? (
                           <span className="text-[#f87171]">
                             – (Incident active)
                           </span>
                         ) : (
-                          <span className="text-[#cbd5e1]">
+                          <span className="text-[#b3bdce]">
                             {formatHealthSessionTimestamp(session.resolved_at)}
                           </span>
                         )}
@@ -1132,12 +1134,12 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
 
                       <td
                         className={cn(
-                          "px-[20px] py-[13px] text-right align-middle whitespace-nowrap font-mono text-[11px]",
+                          "px-5 py-3.5 text-right align-middle whitespace-nowrap font-mono text-[11px]",
                           isOpen
                             ? "font-semibold text-[#f87171]"
                             : isJustRecovered
                               ? "font-semibold text-[#00e599]"
-                              : "font-medium text-[#e2e8f0]",
+                              : "font-medium text-[#e1e6f0]",
                         )}
                       >
                         {isOpen
