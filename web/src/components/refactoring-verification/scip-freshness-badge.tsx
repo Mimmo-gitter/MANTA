@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 import type { ScipFreshness } from "@/types/scip-index";
 
 const BADGE_CLASS_MAP: Record<ScipFreshness, string> = {
-  FRESH: "border-[#00e599]/45 bg-[#00e599]/15 text-[#00e599]",
-  STALE: "border-[#fbbf24]/45 bg-[#fbbf24]/15 text-[#fbbf24]",
-  MISSING: "border-[#ef4444]/45 bg-[#ef4444]/15 text-[#ef4444]",
+  FRESH: "border-[#00e599]/35 bg-[#103c32] text-[#00e599]",
+  STALE: "border-[#f4bd58]/40 bg-[#382d20] text-[#f4bd58]",
+  MISSING: "border-[#f87171]/40 bg-[#2b151c] text-[#f87171]",
 };
 
 export function ScipFreshnessBadge({
