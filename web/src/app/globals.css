@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "@xyflow/react/dist/style.css";
 
 @tailwind base;
 @tailwind components;
@@ -327,5 +328,57 @@ dialog::backdrop {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #64748b;
+  }
+}
+
+/* ============================================================================
+ * SCIP Call Graph Canvas (@xyflow/react) — Obsidian / Mint Theme (TASK-408-0)
+ * ============================================================================ */
+
+.manta-scip-flow {
+  --xy-background-color: #070b11;
+  --xy-node-background-color: #0d1117;
+  --xy-node-border-color: #1f2937;
+  --xy-node-color: #f8fafc;
+  --xy-edge-stroke: #475569;
+  --xy-edge-stroke-selected: #00e599;
+  --xy-controls-button-background-color: #0d1117;
+  --xy-controls-button-background-color-hover: #111827;
+  --xy-controls-button-color: #cbd5e1;
+  --xy-controls-button-border-color: #1f2937;
+  --xy-minimap-background-color: #0b101b;
+  --xy-minimap-mask-background-color: rgba(2, 6, 23, 0.72);
+  --xy-selection-background-color: rgba(0, 229, 153, 0.08);
+  --xy-selection-border-color: rgba(0, 229, 153, 0.5);
+  background-color: #070b11;
+  color: #f8fafc;
+}
+
+.manta-scip-flow .react-flow__controls {
+  border: 1px solid #1f2937;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.manta-scip-flow .react-flow__controls-button:focus-visible,
+.manta-scip-flow .react-flow__node:focus-visible {
+  outline: 2px solid #00e599;
+  outline-offset: 2px;
+}
+
+.manta-scip-flow .react-flow__minimap {
+  border: 1px solid #1f2937;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.manta-scip-flow .react-flow__attribution {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manta-scip-flow .react-flow__edge-path {
+    animation: none !important;
   }
 }
