@@ -92,6 +92,16 @@ _TIER1_FULL_MATCH_TOKEN_PATTERNS: tuple[tuple[str, re.Pattern[str], float], ...]
     ),
     ("gitlab_token", re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}\b"), 1.0),
     ("slack_token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"), 1.0),
+    (
+        "discord_bot_token",
+        re.compile(
+            r"(?<![A-Za-z0-9_.-])"
+            r"(?:[MNO][A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,40}"
+            r"|mfa\.[A-Za-z0-9_-]{84})"
+            r"(?![A-Za-z0-9_.-])"
+        ),
+        1.0,
+    ),
     ("aws_access_key", re.compile(r"\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b"), 1.0),
     ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"), 1.0),
     ("stripe_key", re.compile(r"\b(?:rk|pk)_(?:live|test)_[0-9A-Za-z]{16,}\b"), 1.0),
@@ -163,6 +173,7 @@ _TECH_ALLOWLIST = frozenset(
         "bitbucket",
         "jira",
         "slack",
+        "discord",
         "keycloak",
         "fastapi",
         "pydantic",

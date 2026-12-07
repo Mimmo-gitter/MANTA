@@ -3,10 +3,14 @@ SCRUM-322 & SCRUM-323: Pydantic schemas for Provider Connection & Webhook URLs.
 """
 
 from datetime import datetime
+import re
 from typing import Optional
 import uuid
 
 from pydantic import BaseModel, Field, field_validator
+
+DISCORD_SNOWFLAKE_RE = re.compile(r"^\d{17,20}$")
+ED25519_PUBLIC_KEY_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
 class GitHubConnectRequest(BaseModel):
@@ -97,6 +101,59 @@ class SlackConnectRequest(BaseModel):
         val = v.strip()
         if not val:
             raise ValueError("Slack signing secret cannot be empty")
+        return val
+
+
+class DiscordConnectRequest(BaseModel):
+    """Payload to connect a Discord Guild Bot integration (TASK-424-1)."""
+
+    bot_token: str = Field(
+        ...,
+        min_length=1,
+        description="Discord Bot Token from Discord Developer Portal -> Bot",
+    )
+    guild_id: str = Field(
+        ...,
+        min_length=17,
+        max_length=20,
+        description="Target Discord Guild (Server) Snowflake ID (17-20 digits)",
+    )
+    public_key: Optional[str] = Field(
+        None,
+        description=(
+            "Optional 64-hex Ed25519 Application Public Key for verifying Discord HTTP Interactions. "
+            "If omitted, M.A.N.T.A. resolves `verify_key` automatically via GET /oauth2/applications/@me."
+        ),
+    )
+
+    @field_validator("bot_token")
+    @classmethod
+    def validate_bot_token(cls, v: str) -> str:
+        val = v.strip()
+        if val.lower().startswith("bot "):
+            val = val[4:].strip()
+        if not val:
+            raise ValueError("Discord bot token cannot be empty")
+        return val
+
+    @field_validator("guild_id")
+    @classmethod
+    def validate_guild_id(cls, v: str) -> str:
+        val = v.strip()
+        if not DISCORD_SNOWFLAKE_RE.match(val):
+            raise ValueError("Discord guild_id must be a valid 17-20 digit Snowflake ID")
+        return val
+
+    @field_validator("public_key")
+    @classmethod
+    def validate_public_key(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip().lower()
+        if not val:
+            return None
+        if not ED25519_PUBLIC_KEY_HEX_RE.match(val):
+            raise ValueError("Discord public_key must be a 64-character hex Ed25519 public key")
         return val
 
 

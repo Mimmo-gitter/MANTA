@@ -276,8 +276,8 @@ async def upsert_issue(
             update_values["sprint_id"] = sprint_id
         if assignee_pseudonym_id is not None:
             update_values["assignee_pseudonym_id"] = assignee_pseudonym_id
-        issue.issue_links = n.links
-        issue.resolved_at = n.resolved_at
+        if n.resolved_at is not None:
+            update_values["resolved_at"] = n.resolved_at
         if incoming is not None:
             update_values["changelog_id"] = incoming
 

@@ -104,8 +104,9 @@ class Settings(BaseSettings):
 
     # AI / LLM Endpoints (US-41 / US-62: Zero Data Retention & Local Inference)
     LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"
-    LOCAL_LLM_MODEL: str = "llama3.1:8b"
+    LOCAL_LLM_MODEL: str = "qwen2.5:0.5b"
     LOCAL_EMBEDDING_MODEL: str = "bge-small-en-v1.5"
+    LOCAL_AI_FALLBACK_MODE: str = "auto"  # "auto" | "deterministic" | "off"
     CLOUD_ZDR_LLM_BASE_URL: str | None = None
     CLOUD_ZDR_API_KEY: str | None = None
     CLOUD_ZDR_LLM_MODEL: str = "gpt-4o-mini"
