@@ -57,6 +57,7 @@ from app.db.models.models import (
     AcceptanceCriteriaVersion,
     Deployment,
     DeploymentIncident,
+    Integration,
     Issue,
     IssueTransition,
     Project,
@@ -766,8 +767,9 @@ class TestJiraIssueIncidentIngestionLiveDB:
         """TC-JIRA-AC-001 & TC-JIRA-AC-002: Ingest Story creation with AC v1 then update with AC v2."""
         tenant_id, _ = await register_test_tenant("jira-ing-ac")
 
-        # Create active project + ProjectLink for Jira project key MANTA
+        # Create active project + tenant-level Jira Integration + ProjectLink for key MANTA
         proj_id = uuid.uuid4()
+        integ_id = uuid.uuid4()
         async with get_tenant_db_context(tenant_id) as session:
             project = Project(
                 id=proj_id,
@@ -775,12 +777,23 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 name="MANTA Platform",
                 slug=f"manta-{proj_id.hex[:6]}",
             )
+            integration = Integration(
+                id=integ_id,
+                tenant_id=tenant_id,
+                project_id=None,
+                provider="jira",
+                external_account_id=f"jira-ac-{proj_id.hex[:6]}",
+                webhook_secret_hash="test-jira-webhook-secret",
+                is_active=True,
+            )
             session.add(project)
+            session.add(integration)
             await session.flush()
             session.add(
                 ProjectLink(
                     tenant_id=tenant_id,
                     project_id=proj_id,
+                    integration_id=integ_id,
                     link_type="jira_project",
                     external_id="MANTA",
                 )
@@ -820,6 +833,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 tenant_id=tenant_id,
                 payload=created_payload,
                 event_id=uuid.uuid4(),
+                integration_id=integ_id,
             )
             assert res1.startswith("persisted_issue:")
 
@@ -874,6 +888,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 tenant_id=tenant_id,
                 payload=updated_payload,
                 event_id=uuid.uuid4(),
+                integration_id=integ_id,
             )
             assert res2.startswith("persisted_issue:")
 
