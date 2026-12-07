@@ -42,6 +42,7 @@ services:
     image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
     environment:
       - WEB_CONCURRENCY=${WEB_CONCURRENCY:-1}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-deterministic}
     mem_limit: 512m
 
   sweeper:
@@ -52,6 +53,8 @@ services:
   worker:
     build: !reset null
     image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
+    environment:
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-deterministic}
     mem_limit: 512m
 
   outbox-relay:

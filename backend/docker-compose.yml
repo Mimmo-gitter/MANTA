@@ -145,6 +145,10 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_APP:-manta-backend}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://ollama:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
+      - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-auto}
     volumes:
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
       - ../infra/keycloak/realm-export.json:/infra/keycloak/realm-export.json:ro
@@ -229,6 +233,10 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_WORKER:-manta-worker}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://ollama:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
+      - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-auto}
     volumes:
       - ../sandbox/seccomp:/sandbox/seccomp:ro
     networks:
@@ -376,9 +384,24 @@ services:
       start_period: 30s
 
 
+  # 6. Optional Local Ollama Inference Server (enable via `--profile local-llm`)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: manta_ollama
+    profiles: ["local-llm"]
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+    networks:
+      - manta_net
+    restart: unless-stopped
+
+
 volumes:
   pgdata:
   valkeydata:
+  ollamadata:
 
 networks:
   manta_net:

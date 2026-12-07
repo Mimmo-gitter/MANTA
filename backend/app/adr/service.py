@@ -200,7 +200,7 @@ async def list_tenant_adrs(
     """List tenant ADRs enriched with repository metadata, source path, and redaction counts."""
     async with get_tenant_db_context(tenant_id) as db:
         tenant = await db.scalar(select(Tenant).where(Tenant.id == tenant_id))
-        active_mode = tenant.ai_processing_mode if tenant is not None else "cloud_zdr"
+        active_mode = tenant.ai_processing_mode if tenant is not None else AI_MODE_LOCAL_ONLY
 
         count_rows = (
             await db.execute(
@@ -305,7 +305,7 @@ async def get_adr_diff(tenant_id: uuid.UUID, adr_id: uuid.UUID) -> ADRDiffRespon
     """Return raw ADR source joined with sanitized output, diff lines, and telemetry logs."""
     async with get_tenant_db_context(tenant_id) as db:
         tenant = await db.scalar(select(Tenant).where(Tenant.id == tenant_id))
-        active_mode = tenant.ai_processing_mode if tenant is not None else "cloud_zdr"
+        active_mode = tenant.ai_processing_mode if tenant is not None else AI_MODE_LOCAL_ONLY
 
         adr = await db.scalar(
             select(AnonymizedADR).where(
@@ -399,7 +399,7 @@ async def approve_tenant_adr(
     """Approve sanitized ADR, persist audit trail, and enqueue vector embedding."""
     async with get_tenant_db_context(tenant_id) as db:
         tenant = await db.scalar(select(Tenant).where(Tenant.id == tenant_id))
-        active_mode = tenant.ai_processing_mode if tenant is not None else "cloud_zdr"
+        active_mode = tenant.ai_processing_mode if tenant is not None else AI_MODE_LOCAL_ONLY
 
         adr = await db.scalar(
             select(AnonymizedADR).where(

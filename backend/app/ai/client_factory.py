@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from abc import ABC
 from dataclasses import dataclass
+import hashlib
 import ipaddress
+import json
+import logging
+import math
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -12,6 +16,8 @@ from urllib.parse import urlparse
 import httpx
 
 from app.config import settings
+
+logger = logging.getLogger("app.ai.client_factory")
 
 AI_MODE_LOCAL_ONLY = "local_only"
 AI_MODE_CLOUD_ZDR = "cloud_zdr"
@@ -21,6 +27,127 @@ LOCAL_EMBEDDING_DIMENSIONS = 384
 CLOUD_ZDR_EMBEDDING_DIMENSIONS = 1536
 
 _SINGLE_LABEL_HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
+_TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
+_FALLBACK_MODES: frozenset[str] = frozenset({"auto", "deterministic", "off"})
+_LOCAL_UNREACHABLE_ERRORS = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.ReadTimeout,
+    OSError,
+)
+_PATTERN_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Transactional Outbox", ("outbox", "cdc", "relay", "at-least-once")),
+    ("Multi-Tenant Row-Level Security", ("rls", "row-level security", "tenant_id", "partition")),
+    ("Event-Driven Messaging", ("webhook", "event", "queue", "stream", "async", "kafka", "redis")),
+    ("Zero-Trust Authentication", ("oidc", "jwks", "jwt", "rbac", "oauth", "ed25519", "hmac")),
+    ("Vector Semantic Search", ("pgvector", "embedding", "hnsw", "vector", "semantic")),
+    ("Sandboxed Execution", ("sandbox", "gvisor", "seccomp", "container", "ephemeral")),
+)
+
+
+def normalize_local_fallback_mode(mode: str | None) -> str:
+    cleaned = (mode or "auto").strip().lower()
+    if cleaned in _FALLBACK_MODES:
+        return cleaned
+    return "auto"
+
+
+def generate_deterministic_local_embedding(
+    text: str,
+    *,
+    dimensions: int = LOCAL_EMBEDDING_DIMENSIONS,
+) -> list[float]:
+    """Generate a deterministic, L2-normalized 384d feature-hashed embedding with zero WAN calls."""
+    vec = [0.0] * dimensions
+    normalized = (text or "").strip().lower()
+    tokens = _TOKEN_RE.findall(normalized)
+    features: list[str] = list(tokens)
+    for tok in tokens:
+        if len(tok) >= 4:
+            for idx in range(len(tok) - 2):
+                features.append(f"3g:{tok[idx : idx + 3]}")
+    if not features:
+        features = [normalized or "empty"]
+
+    for feat in features:
+        digest = hashlib.sha256(feat.encode("utf-8")).digest()
+        bucket = int.from_bytes(digest[:4], "big") % dimensions
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        weight = 1.0 if not feat.startswith("3g:") else 0.35
+        vec[bucket] += sign * weight
+
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm <= 0.0:
+        uniform = 1.0 / math.sqrt(dimensions)
+        return [round(uniform, 6)] * dimensions
+    return [round(v / norm, 6) for v in vec]
+
+
+def _infer_architecture_pattern(text: str) -> str:
+    lowered = text.lower()
+    for label, keywords in _PATTERN_KEYWORDS:
+        if any(kw in lowered for kw in keywords):
+            return label
+    return "Modular Service Architecture"
+
+
+def generate_deterministic_local_adr_json(messages: list[dict[str, str]]) -> str:
+    """Produce a schema-compliant GeneralizedADRPattern JSON payload strictly from scrubbed text."""
+    user_text = ""
+    for msg in reversed(messages):
+        if msg.get("role") == "user" and isinstance(msg.get("content"), str):
+            user_text = msg["content"]
+            break
+
+    title = "Generalized Architectural Decision"
+    body = user_text
+    if "Scrubbed ADR Title:" in user_text:
+        after_title = user_text.split("Scrubbed ADR Title:", 1)[1]
+        if "Scrubbed ADR Markdown:" in after_title:
+            raw_title, body = after_title.split("Scrubbed ADR Markdown:", 1)
+        else:
+            raw_title, body = after_title, ""
+        cleaned_title = (
+            raw_title.strip().splitlines()[0].strip("# ").strip() if raw_title.strip() else ""
+        )
+        if len(cleaned_title) >= 3:
+            title = cleaned_title[:300]
+
+    lines = [ln.strip() for ln in body.splitlines() if ln.strip()]
+    plain_lines = [ln.lstrip("#-* ").strip() for ln in lines if ln.lstrip("#-* ").strip()]
+    bullet_lines = [
+        ln.lstrip("-* ").strip()
+        for ln in lines
+        if ln.startswith(("-", "*")) and len(ln.lstrip("-* ").strip()) >= 3
+    ]
+
+    summary_blob = " ".join(plain_lines) if plain_lines else title
+    context_text = (
+        summary_blob[:1200]
+        if len(summary_blob) >= 10
+        else f"Context derived from scrubbed ADR: {title}"
+    )
+    decision_text = (
+        " ".join(plain_lines[1:])[:1200]
+        if len(plain_lines) > 1 and len(" ".join(plain_lines[1:])) >= 10
+        else f"Adopted generalized architectural approach described in {title}."
+    )
+    consequences = (
+        bullet_lines[:8]
+        if bullet_lines
+        else [f"Standardizes architectural guidance captured in {title}."]
+    )
+    pattern_name = _infer_architecture_pattern(f"{title}\n{summary_blob}")
+
+    payload = {
+        "title": title[:300],
+        "architecture_pattern": pattern_name[:128],
+        "context_and_problem": context_text[:4000],
+        "decision_outcome": decision_text[:4000],
+        "consequences": [item[:500] for item in consequences[:20]],
+        "quality_attributes": ["Maintainability", "Security", "Reliability"],
+    }
+    return json.dumps(payload, separators=(",", ":"))
 
 
 class AIClientError(RuntimeError):
@@ -268,7 +395,7 @@ class BaseAIClient(ABC):
 
 
 class LocalAIClient(BaseAIClient):
-    """384d local inference client (Ollama/vLLM) with fail-closed WAN isolation."""
+    """384d local inference client (Ollama/vLLM) with fail-closed WAN isolation & low-RAM fallback."""
 
     mode = AI_MODE_LOCAL_ONLY
     allows_outbound_wan = False
@@ -283,9 +410,20 @@ class LocalAIClient(BaseAIClient):
         embedding_model: str | None = None,
         timeout: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        fallback_mode: str | None = None,
     ) -> None:
         validated_url = assert_local_only_endpoint(
             base_url if base_url is not None else settings.LOCAL_LLM_BASE_URL
+        )
+        self._explicit_transport = transport is not None
+        self._fallback_mode = (
+            normalize_local_fallback_mode(fallback_mode)
+            if fallback_mode is not None
+            else (
+                "off"
+                if transport is not None
+                else normalize_local_fallback_mode(settings.LOCAL_AI_FALLBACK_MODE)
+            )
         )
 
         async def _guard_local_request(request: httpx.Request) -> None:
@@ -301,6 +439,70 @@ class LocalAIClient(BaseAIClient):
             transport=transport,
             event_hooks={"request": [_guard_local_request]},
         )
+
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        if self._fallback_mode == "deterministic":
+            return [
+                generate_deterministic_local_embedding(t, dimensions=self.embedding_dimensions)
+                for t in texts
+            ]
+        try:
+            return await super().embed_texts(texts)
+        except _LOCAL_UNREACHABLE_ERRORS as exc:
+            if self._fallback_mode == "auto":
+                logger.warning(
+                    "Local AI embedding endpoint unreachable (%s); serving deterministic 384d local fallback.",
+                    type(exc).__name__,
+                )
+                return [
+                    generate_deterministic_local_embedding(t, dimensions=self.embedding_dimensions)
+                    for t in texts
+                ]
+            raise
+
+    async def chat_complete_with_usage(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        response_format: dict[str, Any] | None = None,
+        temperature: float = 0.0,
+    ) -> ChatCompletionResult:
+        if self._fallback_mode == "deterministic":
+            content = generate_deterministic_local_adr_json(messages)
+            prompt_tokens = sum(len(str(m.get("content", "")).split()) for m in messages)
+            completion_tokens = len(content.split())
+            return ChatCompletionResult(
+                content=content,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=prompt_tokens + completion_tokens,
+                model=f"{self.llm_model}-deterministic-local",
+            )
+        try:
+            return await super().chat_complete_with_usage(
+                messages,
+                response_format=response_format,
+                temperature=temperature,
+            )
+        except _LOCAL_UNREACHABLE_ERRORS as exc:
+            if self._fallback_mode == "auto":
+                logger.warning(
+                    "Local AI chat endpoint unreachable (%s); serving deterministic local fallback.",
+                    type(exc).__name__,
+                )
+                content = generate_deterministic_local_adr_json(messages)
+                prompt_tokens = sum(len(str(m.get("content", "")).split()) for m in messages)
+                completion_tokens = len(content.split())
+                return ChatCompletionResult(
+                    content=content,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=prompt_tokens + completion_tokens,
+                    model=f"{self.llm_model}-deterministic-local",
+                )
+            raise
 
 
 class CloudZDRAIClient(BaseAIClient):
@@ -399,6 +601,7 @@ def create_ai_client(
     mode: str,
     *,
     local_base_url: str | None = None,
+    local_fallback_mode: str | None = None,
     cloud_base_url: str | None = None,
     cloud_api_key: str | None = None,
     llm_model: str | None = None,
@@ -415,6 +618,7 @@ def create_ai_client(
             embedding_model=embedding_model,
             timeout=timeout,
             transport=transport,
+            fallback_mode=local_fallback_mode,
         )
     return CloudZDRAIClient(
         base_url=cloud_base_url,

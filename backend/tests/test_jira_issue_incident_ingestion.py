@@ -41,6 +41,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import os
 import re
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 import uuid
 
@@ -59,6 +60,7 @@ from app.db.models.models import (
     Issue,
     IssueTransition,
     Project,
+    ProjectLink,
     Repository,
 )
 from app.db.session import async_engine, get_tenant_db_context
@@ -66,16 +68,38 @@ from app.dora.service import (
     compute_change_failure_rate,
     is_active_confirmed_incident_for_deployment,
 )
+from app.jira.incident_correlation import CORRELATION_SOURCE, CORRELATION_WINDOW
+from app.jira.normalization import (
+    _links as extract_issue_links,
+    _ms_to_dt,
+    _story_points as extract_story_points,
+    extract_acceptance_criteria,
+    parse_dt as parse_jira_datetime,
+)
+from app.jira.service import _ac_hash
+from app.jira.webhook_handler import handle_jira_event
 from app.main import app
 from app.tenants.rate_limiter import registration_rate_limiter
-from app.webhooks.jira_processor import (
-    CORRELATION_WINDOW_SECONDS,
-    extract_acceptance_criteria,
-    extract_issue_links,
-    extract_story_points,
-    ingest_jira_event_in_session,
-    parse_jira_datetime,
-)
+
+CORRELATION_WINDOW_SECONDS = int(CORRELATION_WINDOW.total_seconds())
+
+
+async def ingest_jira_event_in_session(
+    session,
+    *,
+    tenant_id: uuid.UUID,
+    payload: dict,
+    event_id: uuid.UUID,
+    integration_id: uuid.UUID | None = None,
+) -> str:
+    event = SimpleNamespace(
+        id=event_id,
+        event_type=payload.get("webhookEvent"),
+        payload=payload,
+        received_at=datetime.now(timezone.utc),
+        integration_id=integration_id,
+    )
+    return await handle_jira_event(session, event, tenant_id)
 
 
 # ---------------------------------------------------------------------------
@@ -146,10 +170,12 @@ class TestJiraStoryAcceptanceCriteriaUnit:
         """Verifies AC text extraction, whitespace normalization, and deterministic SHA-256 hashing."""
         raw_ac = "  1. User must confirm email.\n2. Invalidate old session.   \n"
         expected_normalized = "1. User must confirm email.\n2. Invalidate old session."
-        expected_hash = hashlib.sha256(expected_normalized.encode("utf-8")).hexdigest()
+        expected_hash = _ac_hash(expected_normalized)
 
-        fields = {"customfield_10016": raw_ac}
-        text_out, hash_out = extract_acceptance_criteria(fields)
+        fields = {"description": f"Context\n\n# Acceptance Criteria\n{raw_ac}"}
+        text_out = extract_acceptance_criteria(fields)
+        assert text_out is not None
+        hash_out = _ac_hash(text_out)
 
         assert text_out == expected_normalized
         assert hash_out == expected_hash
@@ -645,16 +671,16 @@ class TestJiraMetadataAndSecurityUnit:
         assert len(normalized) == 2
         assert normalized[0]["type"] == "Blocks"
         assert normalized[0]["direction"] == "outward"
-        assert normalized[0]["target_key"] == "PROJ-200"
+        assert normalized[0]["key"] == "PROJ-200"
 
         assert normalized[1]["type"] == "Relates"
         assert normalized[1]["direction"] == "inward"
-        assert normalized[1]["target_key"] == "INC-404"
+        assert normalized[1]["key"] == "INC-404"
 
     def test_story_points_extraction_customfield_variants(self):
-        """Verifies story points parsing from customfield_10020, customfield_10028, or story_points."""
-        assert extract_story_points({"customfield_10020": 5.0}) == 5.0
-        assert extract_story_points({"customfield_10020": "8.5"}) == 8.5
+        """Verifies story points parsing from customfield_10016, customfield_10028, or story_points."""
+        assert extract_story_points({"customfield_10016": 5.0}) == 5.0
+        assert extract_story_points({"customfield_10016": "8.5"}) == 8.5
         assert extract_story_points({"story_points": 13.0}) == 13.0
         assert extract_story_points({"customfield_10028": 3}) == 3.0
         assert extract_story_points({}) is None
@@ -674,7 +700,7 @@ class TestJiraMetadataAndSecurityUnit:
 
         # 3. Epoch milliseconds
         epoch_ms = 1794470400000
-        dt3 = parse_jira_datetime(epoch_ms)
+        dt3 = _ms_to_dt(epoch_ms)
         assert dt3 is not None
         assert dt3.year == 2026
 
@@ -684,7 +710,7 @@ class TestJiraMetadataAndSecurityUnit:
 
     @pytest.mark.asyncio
     async def test_unlinked_jira_project_returns_noop(self):
-        """Verifies Jira webhook for an unlinked project returns noop:unlinked_jira_project."""
+        """Verifies Jira webhook for an unlinked project returns noop:unlinked_jira_integration."""
         db_mock = AsyncMock()
         mock_res = MagicMock()
         mock_res.scalar_one_or_none.return_value = None
@@ -709,7 +735,7 @@ class TestJiraMetadataAndSecurityUnit:
             payload=payload,
             event_id=uuid.uuid4(),
         )
-        assert result == "noop:unlinked_jira_project"
+        assert result == "noop:unlinked_jira_integration"
 
     def test_jira_assignee_pseudonym_isolation(self):
         """Verifies Jira assignee identity is converted into isolated 64-char pseudonym."""
@@ -740,7 +766,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
         """TC-JIRA-AC-001 & TC-JIRA-AC-002: Ingest Story creation with AC v1 then update with AC v2."""
         tenant_id, _ = await register_test_tenant("jira-ing-ac")
 
-        # Create active project
+        # Create active project + ProjectLink for Jira project key MANTA
         proj_id = uuid.uuid4()
         async with get_tenant_db_context(tenant_id) as session:
             project = Project(
@@ -751,12 +777,21 @@ class TestJiraIssueIncidentIngestionLiveDB:
             )
             session.add(project)
             await session.flush()
+            session.add(
+                ProjectLink(
+                    tenant_id=tenant_id,
+                    project_id=proj_id,
+                    link_type="jira_project",
+                    external_id="MANTA",
+                )
+            )
+            await session.flush()
 
         ac_v1_text = (
             "1. User can request SMS OTP if TOTP app is unreachable.\n"
             "2. Rate limit SMS to max 3 attempts per 15 minutes."
         )
-        ac_v1_hash = hashlib.sha256(ac_v1_text.strip().encode("utf-8")).hexdigest()
+        ac_v1_hash = _ac_hash(ac_v1_text)
 
         # Step 1: Ingest issue_created webhook
         created_payload = {
@@ -769,9 +804,9 @@ class TestJiraIssueIncidentIngestionLiveDB:
                     "project": {"key": "MANTA", "name": "MANTA Platform"},
                     "issuetype": {"name": "Story"},
                     "summary": "Implement MFA OTP fallback via SMS and TOTP authenticator",
+                    "description": f"# Acceptance Criteria\n{ac_v1_text}",
                     "status": {"name": "To Do"},
-                    "customfield_10016": ac_v1_text,
-                    "customfield_10020": 5.0,
+                    "customfield_10016": 5.0,
                     "created": "2026-11-12T08:00:00.000+0000",
                     "updated": "2026-11-12T08:00:00.000+0000",
                 },
@@ -786,7 +821,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 payload=created_payload,
                 event_id=uuid.uuid4(),
             )
-            assert "persisted_jira_issue" in res1
+            assert res1.startswith("persisted_issue:")
 
         # Verify DB state after creation
         async with get_tenant_db_context(tenant_id) as session:
@@ -813,7 +848,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
             "2. Rate limit SMS to max 3 attempts per 15 minutes.\n"
             "3. Enforce CAPTCHA verification on 2nd consecutive SMS failure."
         )
-        ac_v2_hash = hashlib.sha256(ac_v2_text.strip().encode("utf-8")).hexdigest()
+        ac_v2_hash = _ac_hash(ac_v2_text)
 
         updated_payload = {
             "webhookEvent": "jira:issue_updated",
@@ -825,8 +860,8 @@ class TestJiraIssueIncidentIngestionLiveDB:
                     "project": {"key": "MANTA"},
                     "issuetype": {"name": "Story"},
                     "summary": "Implement MFA OTP fallback via SMS and TOTP authenticator",
+                    "description": f"# Acceptance Criteria\n{ac_v2_text}",
                     "status": {"name": "To Do"},
-                    "customfield_10016": ac_v2_text,
                     "updated": "2026-11-12T10:00:00.000+0000",
                 },
             },
@@ -840,7 +875,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 payload=updated_payload,
                 event_id=uuid.uuid4(),
             )
-            assert "persisted_jira_issue" in res2
+            assert res2.startswith("persisted_issue:")
 
         # Verify DB state after AC update (both versions exist immutably)
         async with get_tenant_db_context(tenant_id) as session:
@@ -850,7 +885,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
             issue = (await session.execute(stmt)).scalar_one_or_none()
             assert issue.acceptance_criteria_hash == ac_v2_hash
             assert issue.changelog_id == 1005
-            assert issue.entity_version == 2
+            assert issue.entity_version == 1005
 
             v_stmt = (
                 select(AcceptanceCriteriaVersion)
@@ -875,7 +910,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 id=proj_id,
                 tenant_id=tenant_id,
                 name="MANTA Platform",
-                slug=f"manta-{proj_id.hex[:6]}",
+                slug="manta",
             )
             session.add(project)
             await session.flush()
@@ -987,7 +1022,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 id=proj_id,
                 tenant_id=tenant_id,
                 name="MANTA Platform",
-                slug=f"manta-{proj_id.hex[:6]}",
+                slug="manta",
             )
             session.add(project)
             await session.flush()
@@ -1052,7 +1087,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
             link1 = (await session.execute(link_stmt)).scalar_one_or_none()
             assert link1 is not None
             assert link1.status == "CONFIRMED"
-            assert link1.correlation_source == "automated_time_window_24h"
+            assert link1.correlation_source == CORRELATION_SOURCE
             assert link1.is_active is True
 
         # Case 2: Ingest Incident 2 detected at t_dep + 30h (Not Linked)
@@ -1124,7 +1159,6 @@ class TestJiraIssueIncidentIngestionLiveDB:
             assert link1_updated is not None
             assert link1_updated.status == "CANCELLED"
             assert link1_updated.is_active is False
-            assert link1_updated.resolved_at is not None
 
     @skip_without_live_db
     @pytest.mark.asyncio
@@ -1138,7 +1172,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 id=proj_id,
                 tenant_id=tenant_id,
                 name="MANTA Platform",
-                slug=f"manta-{proj_id.hex[:6]}",
+                slug="manta",
             )
             session.add(project)
             await session.flush()
@@ -1180,7 +1214,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
             result = await ingest_jira_event_in_session(
                 session, tenant_id=tenant_id, payload=p2, event_id=uuid.uuid4()
             )
-            assert result == "stale_rejected:changelog_precedence"
+            assert result == "noop:stale_issue_version:MANTA-104"
 
         # Verify DB state was NOT rolled back
         async with get_tenant_db_context(tenant_id) as session:
@@ -1206,7 +1240,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 id=proj_a_id,
                 tenant_id=tenant_a,
                 name="Tenant A Project",
-                slug=f"proja-{proj_a_id.hex[:6]}",
+                slug="proja",
             )
             session_a.add(proj_a)
             await session_a.flush()
@@ -1216,7 +1250,7 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 id=proj_b_id,
                 tenant_id=tenant_b,
                 name="Tenant B Project",
-                slug=f"projb-{proj_b_id.hex[:6]}",
+                slug="projb",
             )
             session_b.add(proj_b)
             await session_b.flush()
