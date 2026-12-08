@@ -105,15 +105,16 @@ async def create_project(
 @router.get(
     "",
     response_model=list[ProjectResponse],
-    summary="List all tenant projects",
-    description="Retrieves all active projects and linked repositories for the caller's tenant.",
+    summary="List accessible projects",
+    description="Returns projects accessible to the authenticated user.",
 )
 async def list_projects(
     user: TokenClaims = Depends(require_project_view),
 ) -> list[ProjectResponse]:
-    """Lists all active projects belonging to the caller's tenant under RLS isolation."""
-    return await list_projects_service(user.tenant_uuid)
-
+    return await list_projects_service(
+        user.tenant_uuid,
+        user,
+    )
 
 @router.get(
     "/{project_id}",
@@ -123,7 +124,7 @@ async def list_projects(
 )
 async def get_project(
     project_id: uuid.UUID,
-    user: TokenClaims = Depends(require_project_view),
+    user: TokenClaims = Depends(require_project_member_dora),
 ) -> ProjectResponse:
     """Retrieves project details. Returns HTTP 404 if project is missing or cross-tenant."""
     return await get_project_service(user.tenant_uuid, project_id)

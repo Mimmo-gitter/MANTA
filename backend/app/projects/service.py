@@ -17,6 +17,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.auth.schemas import TokenClaims
+from app.auth.permissions import resolve_caller_roles
+from app.projects.access import has_tenant_wide_access
 from app.db.models.models import (
     Incident,
     Integration,
@@ -144,11 +146,19 @@ async def create_project(
         return ProjectResponse.model_validate(refreshed)
 
 
-async def list_projects(tenant_id: uuid.UUID) -> list[ProjectResponse]:
+async def list_projects(
+    tenant_id: uuid.UUID,
+    user: TokenClaims,
+) -> list[ProjectResponse]:
     """
-    Lists all non-deleted projects for the given tenant,
-    with their associated repositories eagerly loaded.
+    Lists active projects visible to the authenticated user.
+
+    Tenant admins and portfolio roles see all tenant projects.
+    Other roles see only projects they are assigned to.
     """
+    roles = await resolve_caller_roles(user)
+    has_global_access = has_tenant_wide_access(roles)
+
     async with get_tenant_db_context(tenant_id) as session:
         stmt = (
             select(Project)
@@ -157,11 +167,42 @@ async def list_projects(tenant_id: uuid.UUID) -> list[ProjectResponse]:
                 Project.tenant_id == tenant_id,
                 Project.deleted_at.is_(None),
             )
-            .order_by(Project.created_at.desc())
         )
-        res = await session.execute(stmt)
-        projects = res.scalars().all()
-        return [ProjectResponse.model_validate(p) for p in projects]
+
+        if not has_global_access:
+            identity_conditions = [User.google_sub == user.sub]
+
+            if user.email:
+                identity_conditions.append(User.email == user.email)
+
+            stmt = (
+                stmt
+                .join(
+                    ProjectMember,
+                    ProjectMember.project_id == Project.id,
+                )
+                .join(
+                    User,
+                    User.id == ProjectMember.user_id,
+                )
+                .where(
+                    ProjectMember.tenant_id == tenant_id,
+                    User.tenant_id == tenant_id,
+                    User.is_active.is_(True),
+                    User.deleted_at.is_(None),
+                    or_(*identity_conditions),
+                )
+            )
+
+        stmt = stmt.order_by(Project.created_at.desc())
+
+        result = await session.execute(stmt)
+        projects = result.scalars().unique().all()
+
+        return [
+            ProjectResponse.model_validate(project)
+            for project in projects
+        ]
 
 
 async def get_project(tenant_id: uuid.UUID, project_id: uuid.UUID) -> ProjectResponse:
