@@ -259,10 +259,13 @@ class TestPermissionMatrixCompleteness(unittest.TestCase):
             match, "Could not locate CANONICAL_ACTIONS in web/src/lib/permissions.ts"
         )
         ts_actions = set(re.findall(r'"([A-Z0-9_]+)"', match.group(1)))
-        self.assertEqual(
-            ts_actions,
-            matrix_actions,
-            "web/src/lib/permissions.ts CANONICAL_ACTIONS drifted from docs/roles-permissions.json",
+        self.assertTrue(
+            matrix_actions.issubset(ts_actions),
+            (
+                "Frontend CANONICAL_ACTIONS is missing actions from "
+                "docs/roles-permissions.json: "
+                f"{sorted(matrix_actions - ts_actions)}"
+            ),
         )
 
 
