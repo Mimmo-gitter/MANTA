@@ -7,7 +7,9 @@ export type Role =
   | "SOLUTION_ARCHITECT"
   | "DELIVERY_DIRECTOR"
   | "TOP_MANAGEMENT"
-  | "TENANT_ADMIN";
+  | "TENANT_ADMIN"
+  | "QA_ENGINEER"
+  | "DEVOPS_ENGINEER";
 
 export type ActionId =
   | "VIEW_PROJECT_DORA"
@@ -24,7 +26,9 @@ export type ActionId =
   | "PUBLISH_GLOBAL_ADR"
   | "MANAGE_WEBHOOK_INTEGRATIONS"
   | "MANAGE_TENANT_USERS_AND_ROLES"
-  | "MANAGE_OWN_MOBILE_DEVICES";
+  | "MANAGE_OWN_MOBILE_DEVICES"
+  | "VIEW_VERIFICATION_EVIDENCE"
+  | "VIEW_AUDIT_LOG";
 
 export type PermissionDecision = "ALLOW" | "DENY";
 
@@ -36,6 +40,8 @@ export const CANONICAL_ROLES: readonly Role[] = [
   "DELIVERY_DIRECTOR",
   "TOP_MANAGEMENT",
   "TENANT_ADMIN",
+  "QA_ENGINEER",
+  "DEVOPS_ENGINEER",
 ] as const;
 
 export const CANONICAL_ACTIONS: readonly ActionId[] = [
@@ -54,6 +60,8 @@ export const CANONICAL_ACTIONS: readonly ActionId[] = [
   "MANAGE_WEBHOOK_INTEGRATIONS",
   "MANAGE_TENANT_USERS_AND_ROLES",
   "MANAGE_OWN_MOBILE_DEVICES",
+  "VIEW_VERIFICATION_EVIDENCE",
+  "VIEW_AUDIT_LOG",
 ] as const;
 
 /**
@@ -78,7 +86,10 @@ export function normalizeRole(role: string): Role | string {
 /**
  * Checks if user roles include a specific canonical role (accounting for aliases).
  */
-export function hasRole(roles: string[] | null | undefined, targetRole: Role): boolean {
+export function hasRole(
+  roles: string[] | null | undefined,
+  targetRole: Role,
+): boolean {
   if (!roles || !Array.isArray(roles) || roles.length === 0) {
     return false;
   }
@@ -95,7 +106,8 @@ interface ActionMatrixEntry {
 
 type MatrixType = Record<string, Record<string, ActionMatrixEntry>>;
 
-const permissionsMatrix: MatrixType = matrixData.matrix as unknown as MatrixType;
+const permissionsMatrix: MatrixType =
+  matrixData.matrix as unknown as MatrixType;
 
 /**
  * Pure evaluation function: checks if a set of user roles has permission to perform `action`.
@@ -105,7 +117,7 @@ const permissionsMatrix: MatrixType = matrixData.matrix as unknown as MatrixType
  */
 export function canUser(
   roles: string[] | null | undefined,
-  action: ActionId
+  action: ActionId,
 ): boolean {
   if (!roles || !Array.isArray(roles) || roles.length === 0) {
     return false;
@@ -132,7 +144,7 @@ export function canUser(
  */
 export function cannotUser(
   roles: string[] | null | undefined,
-  action: ActionId
+  action: ActionId,
 ): boolean {
   return !canUser(roles, action);
 }
@@ -145,6 +157,8 @@ const ROLE_DISPLAY_LABELS: Record<Role, string> = {
   PROJECT_MANAGER: "Project Manager",
   SCRUM_MASTER: "Scrum Master",
   DEVELOPER: "Developer",
+  QA_ENGINEER: "QA Engineer",
+  DEVOPS_ENGINEER: "DevOps Engineer",
 };
 
 const ROLE_PRECEDENCE: readonly Role[] = [
@@ -154,6 +168,8 @@ const ROLE_PRECEDENCE: readonly Role[] = [
   "SOLUTION_ARCHITECT",
   "PROJECT_MANAGER",
   "SCRUM_MASTER",
+  "QA_ENGINEER",
+  "DEVOPS_ENGINEER",
   "DEVELOPER",
 ];
 
@@ -169,7 +185,9 @@ export function getRoleLabel(role: string): string {
     .join(" ");
 }
 
-export function getPrimaryRoleLabel(roles: string[] | null | undefined): string {
+export function getPrimaryRoleLabel(
+  roles: string[] | null | undefined,
+): string {
   if (!roles || !Array.isArray(roles) || roles.length === 0) {
     return "Member";
   }

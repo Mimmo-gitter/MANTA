@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAVIGATION_SECTIONS } from "@/config/navigation";
+import { NAVIGATION_SECTIONS, canAccessNavItem } from "@/config/navigation";
 import { useShellState } from "@/components/layout/shell-context";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
@@ -86,24 +86,7 @@ export function Sidebar({
 
   const visibleNavigationSections = NAVIGATION_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => {
-      if (item.requiredAction && !can(item.requiredAction)) {
-        return false;
-      }
-
-      if (item.requiredRole && !hasRole(item.requiredRole)) {
-        return false;
-      }
-
-      if (
-        item.requiredAnyRole &&
-        !item.requiredAnyRole.some((role) => hasRole(role))
-      ) {
-        return false;
-      }
-
-      return true;
-    }),
+    items: section.items.filter((item) => canAccessNavItem(item, can, hasRole)),
   })).filter((section) => section.items.length > 0);
   const [logoHovered, setLogoHovered] = useState(false);
 

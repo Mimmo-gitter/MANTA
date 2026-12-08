@@ -38,6 +38,8 @@ from app.projects.health_service import (
 )
 from app.projects.schemas import (
     DeploymentSignalResponse,
+    ProjectMemberAssignRequest,
+    ProjectMemberResponse,
     DeploymentSignalUpdateRequest,
     HealthProbeConfigResponse,
     HealthProbeConfigUpdateRequest,
@@ -52,6 +54,8 @@ from app.projects.schemas import (
 )
 from app.projects.service import (
     archive_project as archive_project_service,
+    assign_project_member as assign_project_member_service,
+    list_project_members as list_project_members_service,
     create_project as create_project_service,
     get_deployment_signal as get_deployment_signal_service,
     get_project as get_project_service,
@@ -101,14 +105,16 @@ async def create_project(
 @router.get(
     "",
     response_model=list[ProjectResponse],
-    summary="List all tenant projects",
-    description="Retrieves all active projects and linked repositories for the caller's tenant.",
+    summary="List accessible projects",
+    description="Returns projects accessible to the authenticated user.",
 )
 async def list_projects(
     user: TokenClaims = Depends(require_project_view),
 ) -> list[ProjectResponse]:
-    """Lists all active projects belonging to the caller's tenant under RLS isolation."""
-    return await list_projects_service(user.tenant_uuid)
+    return await list_projects_service(
+        user.tenant_uuid,
+        user,
+    )
 
 
 @router.get(
@@ -119,7 +125,7 @@ async def list_projects(
 )
 async def get_project(
     project_id: uuid.UUID,
-    user: TokenClaims = Depends(require_project_view),
+    user: TokenClaims = Depends(require_project_member_dora),
 ) -> ProjectResponse:
     """Retrieves project details. Returns HTTP 404 if project is missing or cross-tenant."""
     return await get_project_service(user.tenant_uuid, project_id)
@@ -506,3 +512,34 @@ async def reassign_pr_reviewer(
 ) -> StubEndpointResponse:
     """Execute privileged reviewer nudge or reassignment via mobile companion or dashboard."""
     return build_stub_response(Permission.REASSIGN_PR_REVIEWER_MOBILE)
+
+
+@router.get(
+    "/{project_id}/members",
+    response_model=list[ProjectMemberResponse],
+)
+async def list_project_members(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+):
+    return await list_project_members_service(
+        user.tenant_uuid,
+        project_id,
+    )
+
+
+@router.post(
+    "/{project_id}/members",
+    response_model=ProjectMemberResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def assign_project_member(
+    project_id: uuid.UUID,
+    payload: ProjectMemberAssignRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+):
+    return await assign_project_member_service(
+        user.tenant_uuid,
+        project_id,
+        payload,
+    )

@@ -3,12 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  ArrowLeft,
-  Plus,
-  RefreshCw,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, Plus, RefreshCw } from "lucide-react";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   useProjectQuery,
@@ -21,6 +16,7 @@ import { LinkedRepositoriesTab } from "@/components/projects/linked-repositories
 import { DeploymentSignalTab } from "@/components/projects/deployment-signal-tab";
 import { DiscordAlertsTab } from "@/components/projects/discord-alerts-tab";
 import { HealthSourcesTab } from "@/components/projects/health-sources-tab";
+import { TeamMembersTab } from "@/components/projects/team-members-tab";
 import { SlackAlertsTab } from "@/components/projects/slack-alerts-tab";
 import { DiscordMark } from "@/components/integrations/discord-connect-dialog";
 import {
@@ -33,7 +29,8 @@ type SettingsTabId =
   | "deployment-signal"
   | "health-sources"
   | "chat-alerts"
-  | "general";
+  | "general"
+  | "team-members";
 
 type ChatAlertProvider = "slack" | "discord";
 
@@ -43,6 +40,7 @@ const TAB_LABELS: Record<SettingsTabId, string> = {
   "health-sources": "Health Sources",
   "chat-alerts": "Chat Alerts",
   general: "General Settings",
+  "team-members": "Team Members",
 };
 
 const TAB_HELP: Record<SettingsTabId, GovernancePageHelp> = {
@@ -126,6 +124,19 @@ const TAB_HELP: Record<SettingsTabId, GovernancePageHelp> = {
       },
     ],
   },
+  "team-members": {
+    summary: "Manage developers assigned to this project and their allocation.",
+    points: [
+      {
+        label: "Project Assignment",
+        detail: "Assign active Developers from your workspace to this project.",
+      },
+      {
+        label: "DORA Access",
+        detail: "Assigned Developers can access this project's DORA metrics.",
+      },
+    ],
+  },
 };
 
 function parseSettingsTab(rawTab: string | null): SettingsTabId {
@@ -133,7 +144,8 @@ function parseSettingsTab(rawTab: string | null): SettingsTabId {
     rawTab === "repositories" ||
     rawTab === "deployment-signal" ||
     rawTab === "health-sources" ||
-    rawTab === "general"
+    rawTab === "general" ||
+    rawTab === "team-members"
   ) {
     return rawTab;
   }
@@ -231,7 +243,9 @@ function ProjectSettingsContent() {
   const [formSlaHours, setFormSlaHours] = useState("24");
   const [formWipLimit, setFormWipLimit] = useState("5");
   const [formPrStaleHours, setFormPrStaleHours] = useState("48");
-  const [formLeadTimeStrategy, setFormLeadTimeStrategy] = useState("feature_branch_root");
+  const [formLeadTimeStrategy, setFormLeadTimeStrategy] = useState(
+    "feature_branch_root",
+  );
   const [saveFeedback, setSaveFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -322,7 +336,8 @@ function ProjectSettingsContent() {
             Project not found
           </h1>
           <p className="mt-1.5 max-w-[420px] text-xs text-[#929bad]">
-            No project matching &ldquo;{slugParam}&rdquo; exists in this workspace.
+            No project matching &ldquo;{slugParam}&rdquo; exists in this
+            workspace.
           </p>
           <Link
             href="/projects"
@@ -368,7 +383,8 @@ function ProjectSettingsContent() {
     ) {
       setSaveFeedback({
         type: "error",
-        message: "Thresholds must stay within valid ranges (SLA 1-720h, WIP 1-50, PR stale 1-720h).",
+        message:
+          "Thresholds must stay within valid ranges (SLA 1-720h, WIP 1-50, PR stale 1-720h).",
       });
       return;
     }
@@ -395,7 +411,9 @@ function ProjectSettingsContent() {
       setSaveFeedback({
         type: "error",
         message:
-          err instanceof Error ? err.message : "Failed to save project settings.",
+          err instanceof Error
+            ? err.message
+            : "Failed to save project settings.",
       });
     }
   };
@@ -451,6 +469,7 @@ function ProjectSettingsContent() {
             { id: "health-sources", label: "Health Sources" },
             { id: "chat-alerts", label: "Chat Alerts" },
             { id: "general", label: "General Settings" },
+            { id: "team-members", label: "Team Members" },
           ] as const
         ).map((tab) => {
           const isSelected = activeTab === tab.id;
@@ -498,10 +517,11 @@ function ProjectSettingsContent() {
         <DeploymentSignalTab project={project} />
       )}
 
-      {activeTab === "health-sources" && (
-        <HealthSourcesTab project={project} />
-      )}
+      {activeTab === "health-sources" && <HealthSourcesTab project={project} />}
 
+      {activeTab === "team-members" && (
+        <TeamMembersTab projectId={project.id} isTenantAdmin={isTenantAdmin} />
+      )}
       {activeTab === "chat-alerts" && (
         <div className="space-y-3" data-testid="chat-alerts-workspace">
           <div
@@ -531,8 +551,22 @@ function ProjectSettingsContent() {
                 <rect x="2" y="8" width="9" height="4" rx="2" fill="#36C5F0" />
                 <rect x="12" y="2" width="4" height="9" rx="2" fill="#2EB67D" />
                 <rect x="13" y="8" width="9" height="4" rx="2" fill="#2EB67D" />
-                <rect x="12" y="13" width="4" height="9" rx="2" fill="#ECB22E" />
-                <rect x="13" y="12" width="9" height="4" rx="2" fill="#ECB22E" />
+                <rect
+                  x="12"
+                  y="13"
+                  width="4"
+                  height="9"
+                  rx="2"
+                  fill="#ECB22E"
+                />
+                <rect
+                  x="13"
+                  y="12"
+                  width="9"
+                  height="4"
+                  rx="2"
+                  fill="#ECB22E"
+                />
                 <rect x="8" y="13" width="4" height="9" rx="2" fill="#E01E5A" />
                 <rect x="2" y="12" width="9" height="4" rx="2" fill="#E01E5A" />
               </svg>
@@ -577,7 +611,6 @@ function ProjectSettingsContent() {
           </div>
 
           <div className="space-y-4 p-5">
-
             {saveFeedback && (
               <div
                 role={saveFeedback.type === "error" ? "alert" : "status"}
