@@ -1,15 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
 from app.auth.permissions import Permission, require_permission
 from app.auth.schemas import TokenClaims
-from app.compliance.schemas import AnonymizeContributorRequest
-from app.compliance.service import ContributorNotFoundError, anonymize_contributor
 from app.contributors.schemas import (
     ContributorErasureResponse,
     ContributorSummaryResponse,
 )
-from app.contributors.service import get_decrypted_contributor
+from app.contributors.service import erase_contributor_pii, get_decrypted_contributor
 from app.db.models import Contributor
 from app.db.session import get_tenant_db_context
 
@@ -59,29 +57,19 @@ async def get_contributor(
 @router.delete("/{pseudonym_id}/erase", response_model=ContributorErasureResponse)
 async def erase_contributor(
     pseudonym_id: str,
-    request: Request,
     user: TokenClaims = Depends(require_anonymize_contributor),
 ) -> ContributorErasureResponse:
     """Execute GDPR Article 17 cryptographic erasure for a contributor."""
-    kms_override = getattr(request.app.state, "kms_destroyer", None)
-    redis_override = getattr(request.app.state, "compliance_redis", None)
-    try:
-        resp = await anonymize_contributor(
-            tenant_id=user.tenant_uuid,
-            req=AnonymizeContributorRequest(pseudonym_id=pseudonym_id),
-            current_user=user,
-            request=request,
-            kms_destroyer=kms_override,
-            redis_client=redis_override,
-        )
-    except ContributorNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Contributor '{pseudonym_id}' not found.",
-        ) from exc
+    async with get_tenant_db_context(user.tenant_uuid) as session:
+        erased = await erase_contributor_pii(session, user.tenant_uuid, pseudonym_id)
+        if not erased:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Contributor '{pseudonym_id}' not found.",
+            )
 
     return ContributorErasureResponse(
-        pseudonym_id=resp.pseudonym_id,
+        pseudonym_id=pseudonym_id,
         erased=True,
-        detail=resp.detail,
+        detail="Contributor PII and cryptographic salt permanently destroyed (GDPR Article 17).",
     )
