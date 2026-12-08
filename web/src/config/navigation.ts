@@ -271,7 +271,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         href: "/dead-letters",
         section: "ADMINISTRATION",
         requiredAction: "MANAGE_WEBHOOK_INTEGRATIONS",
-        requiredRole: "TENANT_ADMIN",
+        requiredAnyRole: ["TENANT_ADMIN", "DEVOPS_ENGINEER"],
         icon: "/icons/shell/597b1.svg",
         activeIcon: "/icons/shell/597b1-active.svg",
         tabletCollapsedIcon: "/icons/shell/c1f3b.svg",

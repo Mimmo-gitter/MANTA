@@ -65,20 +65,21 @@ export const ROLE_PILL_STYLES: Record<
     dot: "bg-[#a78bfa]",
   },
   PROJECT_MANAGER: {
-    label: "Project Manager / Scrum Master",
-    description: "Velocity, sprint burndowns, blockers & WIP limits",
+    label: "Project Manager",
+    description:
+      "Project planning, delivery tracking, dependencies & coordination",
     bg: "bg-[rgba(0,194,203,0.1)]",
     border: "border-[rgba(0,194,203,0.28)]",
     text: "text-[#00c2cb]",
     dot: "bg-[#00c2cb]",
   },
   SCRUM_MASTER: {
-    label: "Project Manager / Scrum Master",
-    description: "Velocity, sprint burndowns, blockers & WIP limits",
-    bg: "bg-[rgba(0,194,203,0.1)]",
-    border: "border-[rgba(0,194,203,0.28)]",
-    text: "text-[#00c2cb]",
-    dot: "bg-[#00c2cb]",
+    label: "Scrum Master",
+    description: "Sprint ceremonies, team velocity, blockers & WIP limits",
+    bg: "bg-[rgba(167,139,250,0.1)]",
+    border: "border-[rgba(167,139,250,0.28)]",
+    text: "text-[#a78bfa]",
+    dot: "bg-[#a78bfa]",
   },
   SOLUTION_ARCHITECT: {
     label: "Solution Architect",
@@ -103,6 +104,22 @@ export const ROLE_PILL_STYLES: Record<
     border: "border-[rgba(245,158,11,0.28)]",
     text: "text-[#fbbf24]",
     dot: "bg-[#fbbf24]",
+  },
+  QA_ENGINEER: {
+    label: "QA Engineer",
+    description: "Verification evidence, test results & quality assurance",
+    bg: "bg-[rgba(56,189,248,0.1)]",
+    border: "border-[rgba(56,189,248,0.28)]",
+    text: "text-[#38bdf8]",
+    dot: "bg-[#38bdf8]",
+  },
+  DEVOPS_ENGINEER: {
+    label: "DevOps Engineer",
+    description: "Deployment operations, dead-letter queues & infrastructure",
+    bg: "bg-[rgba(245,158,11,0.1)]",
+    border: "border-[rgba(245,158,11,0.28)]",
+    text: "text-[#f59e0b]",
+    dot: "bg-[#f59e0b]",
   },
 };
 
@@ -346,20 +363,16 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
   }, [members]);
 
   const roleCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      TENANT_ADMIN: 0,
-      DELIVERY_DIRECTOR: 0,
-      PROJECT_MANAGER: 0,
-      SOLUTION_ARCHITECT: 0,
-      DEVELOPER: 0,
-    };
-    for (const m of members) {
-      if (m.role === "PROJECT_MANAGER" || m.role === "SCRUM_MASTER") {
-        counts.PROJECT_MANAGER++;
-      } else if (counts[m.role] !== undefined) {
-        counts[m.role]++;
+    const counts: Record<string, number> = Object.fromEntries(
+      CANONICAL_ROLES.map((role) => [role, 0]),
+    );
+
+    for (const member of members) {
+      if (member.role in counts) {
+        counts[member.role]++;
       }
     }
+
     return counts;
   }, [members]);
 
@@ -373,11 +386,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
         if (!matchesName && !matchesEmail) return false;
       }
       if (roleFilter !== "ALL") {
-        if (roleFilter === "PROJECT_MANAGER") {
-          if (m.role !== "PROJECT_MANAGER" && m.role !== "SCRUM_MASTER") {
-            return false;
-          }
-        } else if (m.role !== roleFilter) {
+        if (m.role !== roleFilter) {
           return false;
         }
       }
@@ -843,7 +852,9 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                 className="sr-only"
                 aria-label="Filter members by role"
               >
-                <option value="ALL">All roles (5)</option>
+                <option value="ALL">
+                  All roles ({CANONICAL_ROLES.length})
+                </option>
                 {CANONICAL_ROLES.map((r) => (
                   <option key={r} value={r}>
                     {ROLE_PILL_STYLES[r]?.label || r}
@@ -872,7 +883,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
               >
                 <span className="whitespace-nowrap">
                   {roleFilter === "ALL"
-                    ? "All roles (5)"
+                    ? `All roles (${CANONICAL_ROLES.length})`
                     : ROLE_PILL_STYLES[roleFilter]?.label || roleFilter}
                 </span>
                 <ChevronDown
