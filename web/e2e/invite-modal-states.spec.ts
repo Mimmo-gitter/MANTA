@@ -209,13 +209,8 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
           await fulfillCorsJson(route, 204);
           return;
         }
-        if (failDispatch) {
-          await fulfillCorsJson(route, 502, {
-            detail: "SMTP relay gateway returned 502 Bad Gateway",
-          });
-          return;
-        }
-        await fulfillCorsJson(route, 201, { status: "sent" });
+
+        await fulfillCorsJson(route, 200, []);
       },
     );
 
