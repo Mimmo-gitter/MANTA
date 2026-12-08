@@ -20,7 +20,10 @@ export interface GovernanceToneStyle {
   badgeBackground: string;
 }
 
-export const GOVERNANCE_TONE_STYLES: Record<GovernanceTone, GovernanceToneStyle> = {
+export const GOVERNANCE_TONE_STYLES: Record<
+  GovernanceTone,
+  GovernanceToneStyle
+> = {
   amber: {
     cardBackground:
       "linear-gradient(135deg, #211f27 0%, #29232a 55%, #302329 100%)",
@@ -105,7 +108,10 @@ function GovernanceHelpTooltip({
 
     const top =
       spaceBelow >= panelH || spaceBelow >= spaceAbove
-        ? Math.min(rect.bottom + 8, Math.max(16, window.innerHeight - panelH - 16))
+        ? Math.min(
+            rect.bottom + 8,
+            Math.max(16, window.innerHeight - panelH - 16),
+          )
         : Math.max(16, rect.top - panelH - 8);
 
     panel.style.position = "fixed";
@@ -262,8 +268,8 @@ function GovernanceHelpTooltip({
         aria-controls={popoverId}
         {...({
           interestfor: popoverId,
-          popovertarget: popoverId,
-          popovertargetaction: "show",
+          popoverTarget: popoverId,
+          popoverTargetAction: "show",
         } as Record<string, string>)}
         onMouseEnter={() => {
           if (closeTimerRef.current !== null) {
