@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "@xyflow/react/dist/style.css";
 
 @tailwind base;
@@ -7,77 +7,109 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    /* M.A.N.T.A. — SRS 3.7 Design Tokens */
+    --background: 210 22% 8%; /* #0F1419 */
+    --foreground: 210 27% 93%; /* #E6EDF3 */
+
+    --card: 210 22% 15%; /* #1D2630 */
+    --card-foreground: 210 27% 93%;
+
+    --popover: 210 22% 11%; /* #171E26 */
+    --popover-foreground: 210 27% 93%;
+
+    --primary: 158 84% 39%; /* #10B981 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 22% 15%; /* #1D2630 */
+    --secondary-foreground: 210 27% 93%;
+
+    --muted: 210 22% 11%; /* #171E26 */
+    --muted-foreground: 212 10% 56%; /* #8B949E */
+
+    --accent: 158 48% 15%; /* #13382E */
+    --accent-foreground: 158 84% 55%;
+
+    --destructive: 0 100% 65%; /* #FF4D4D */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 210 18% 20%;
+    --input: 210 22% 11%; /* #182028 */
+    --ring: 158 84% 39%; /* #10B981 */
+
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --background: 210 22% 8%;
+    --foreground: 210 27% 93%;
+    --card: 210 22% 15%;
+    --card-foreground: 210 27% 93%;
+    --popover: 210 22% 11%;
+    --popover-foreground: 210 27% 93%;
+    --primary: 158 84% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 22% 15%;
+    --secondary-foreground: 210 27% 93%;
+    --muted: 210 22% 11%;
+    --muted-foreground: 212 10% 56%;
+    --accent: 158 48% 15%;
+    --accent-foreground: 158 84% 55%;
+    --destructive: 0 100% 65%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 18% 20%;
+    --input: 210 22% 11%;
+    --ring: 158 84% 39%;
   }
 }
 
 @layer base {
   * {
     @apply border-border;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
   }
   .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+    font-family:
+      "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
   }
   .font-sans {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
   }
   html {
     color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
   }
   /* Prevent browser autocomplete / suggested fill from overriding dark background with white */
   input:-webkit-autofill,
-  input:-webkit-autofill:hover, 
-  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #0A0E18 inset !important;
-    -webkit-text-fill-color: #DFE2F1 !important;
-    caret-color: #DFE2F1 !important;
+    -webkit-box-shadow: 0 0 0 1000px #0a0e18 inset !important;
+    -webkit-text-fill-color: #dfe2f1 !important;
+    caret-color: #dfe2f1 !important;
     transition: background-color 5000s ease-in-out 0s;
   }
   input {
@@ -91,7 +123,6 @@
 input[type="password"]::-ms-reveal {
   display: none;
 }
-
 
 .wip-progress > div {
   display: block !important;
@@ -192,7 +223,9 @@ dialog::backdrop {
   background-color: #161d2e;
   background-image: none;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .manta-switch::after {
@@ -203,7 +236,9 @@ dialog::backdrop {
   height: 12px;
   border-radius: 9999px;
   background-color: #94a3b8;
-  transition: transform 0.16s ease, background-color 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .manta-switch:checked {
@@ -262,7 +297,10 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   .manta-disclosure::details-content {
-    transition: block-size 0.24s ease-in-out, content-visibility 0.24s ease-in-out, display 0.24s ease-in-out;
+    transition:
+      block-size 0.24s ease-in-out,
+      content-visibility 0.24s ease-in-out,
+      display 0.24s ease-in-out;
     transition-behavior: allow-discrete;
   }
 }
@@ -322,7 +360,7 @@ dialog::backdrop {
     content: attr(data-label) ": ";
     display: inline-block;
     margin-inline-end: 0.5rem;
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
