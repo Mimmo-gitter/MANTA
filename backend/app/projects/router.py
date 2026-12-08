@@ -116,6 +116,7 @@ async def list_projects(
         user,
     )
 
+
 @router.get(
     "/{project_id}",
     response_model=ProjectResponse,
@@ -511,8 +512,6 @@ async def reassign_pr_reviewer(
 ) -> StubEndpointResponse:
     """Execute privileged reviewer nudge or reassignment via mobile companion or dashboard."""
     return build_stub_response(Permission.REASSIGN_PR_REVIEWER_MOBILE)
-
-
 
 
 @router.get(

@@ -107,15 +107,10 @@ export const ROLE_PILL_STYLES: Record<
 };
 
 /**
- * The 5 SRS roles displayed in the Figma Popover (513:3083) and Role Filter Menu.
+ * All canonical RBAC roles displayed in the Role Filter Menu
+ * and Inline Role Selector.
  */
-const SRS_ROLE_OPTIONS: Role[] = [
-  "TENANT_ADMIN",
-  "DELIVERY_DIRECTOR",
-  "PROJECT_MANAGER",
-  "SOLUTION_ARCHITECT",
-  "DEVELOPER",
-];
+const SRS_ROLE_OPTIONS: readonly Role[] = CANONICAL_ROLES;
 
 export function getInitials(name: string, email: string): string {
   if (name && name.trim()) {
@@ -1444,10 +1439,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
                             {SRS_ROLE_OPTIONS.map((roleOpt) => {
                               const optStyle = ROLE_PILL_STYLES[roleOpt];
-                              const isSelected =
-                                member.role === roleOpt ||
-                                (roleOpt === "PROJECT_MANAGER" &&
-                                  member.role === "SCRUM_MASTER");
+                              const isSelected = member.role === roleOpt;
 
                               return (
                                 <button

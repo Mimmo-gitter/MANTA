@@ -176,8 +176,7 @@ async def list_projects(
                 identity_conditions.append(User.email == user.email)
 
             stmt = (
-                stmt
-                .join(
+                stmt.join(
                     ProjectMember,
                     ProjectMember.project_id == Project.id,
                 )
@@ -199,10 +198,7 @@ async def list_projects(
         result = await session.execute(stmt)
         projects = result.scalars().unique().all()
 
-        return [
-            ProjectResponse.model_validate(project)
-            for project in projects
-        ]
+        return [ProjectResponse.model_validate(project) for project in projects]
 
 
 async def get_project(tenant_id: uuid.UUID, project_id: uuid.UUID) -> ProjectResponse:
