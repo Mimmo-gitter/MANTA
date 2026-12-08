@@ -1265,7 +1265,7 @@ export function InviteMemberDialog({
                   </span>
                 ) : isCurrentState2SelectRole ? (
                   <span className="text-[#64748b]">
-                    {SRS_ROLES.length} available roles
+                    {SRS_ROLES.length} official roles
                   </span>
                 ) : isBatchMode ? (
                   <span className="text-[#64748b]">

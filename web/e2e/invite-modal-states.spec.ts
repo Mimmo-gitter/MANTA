@@ -4,6 +4,7 @@ import {
   mockAuthenticatedSession,
   mockMembersEndpoints,
 } from "./helpers/mock-auth";
+import { SRS_ROLES } from "@/components/members/invite-member-dialog";
 
 const EXISTING_MEMBERS = [
   { id: "m-001", email: "p.zhuk@company.com", role: "TENANT_ADMIN" },
@@ -69,27 +70,41 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
 
     await expect(dialog.getByText("SELECT ROLE")).toBeVisible();
     await expect(
-      dialog.getByText("Choose the least-privilege system role defined in M.A.N.T.A."),
+      dialog.getByText(
+        "Choose the least-privilege system role defined in M.A.N.T.A.",
+      ),
     ).toBeVisible();
 
     const listbox = dialog.getByRole("listbox");
     await expect(listbox).toBeVisible();
-    await expect(listbox.getByRole("option", { name: /Tenant Administrator/i })).toBeVisible();
-    await expect(listbox.getByRole("option", { name: /Delivery Director/i })).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /Tenant Administrator/i }),
+    ).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /Delivery Director/i }),
+    ).toBeVisible();
     await expect(
       listbox.getByRole("option", { name: /Project Manager \/ Scrum Master/i }),
     ).toBeVisible();
-    await expect(listbox.getByRole("option", { name: /Solution Architect/i })).toBeVisible();
-    await expect(listbox.getByRole("option", { name: /Developer/i })).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /Solution Architect/i }),
+    ).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /Developer/i }),
+    ).toBeVisible();
 
-    await expect(dialog.getByText("5 official roles")).toBeVisible();
+    await expect(
+      dialog.getByText(`${SRS_ROLES.length} official roles`),
+    ).toBeVisible();
 
     await listbox.getByRole("option", { name: /Developer/i }).click();
     await expect(dialog.getByText("SELECT ROLE")).not.toBeVisible();
     await expect(
       page
         .getByTestId("invite-role-preview")
-        .getByText("Grants access to assigned repositories, developer telemetry"),
+        .getByText(
+          "Grants access to assigned repositories, developer telemetry",
+        ),
     ).toBeVisible();
   });
 
@@ -100,7 +115,9 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
 
     await page.getByTestId("invite-batch-add-btn").click();
     await expect(dialog.getByText("BATCH INVITATION · 2 QUEUED")).toBeVisible();
-    await expect(dialog.getByText("Invite Multiple Team Members")).toBeVisible();
+    await expect(
+      dialog.getByText("Invite Multiple Team Members"),
+    ).toBeVisible();
     await expect(page.getByTestId("invite-email-input-1")).toBeVisible();
     await expect(page.getByTestId("invite-batch-add-btn")).toContainText(
       "Add another member (8 slots remaining)",
@@ -125,11 +142,17 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
     await page.getByTestId("invite-email-input").fill("v.dziubin@company.com");
     await page.getByTestId("invite-submit-btn").click();
 
-    await expect(dialog.getByText("INVITATION DISPATCHED · 48H ACTIVE")).toBeVisible();
-    await expect(dialog.getByText("Invitation Sent Successfully")).toBeVisible();
+    await expect(
+      dialog.getByText("INVITATION DISPATCHED · 48H ACTIVE"),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText("Invitation Sent Successfully"),
+    ).toBeVisible();
     await expect(dialog.getByText("Expires in 48h")).toBeVisible();
     await expect(
-      dialog.getByText("Single-use activation link sent directly to recipient inbox."),
+      dialog.getByText(
+        "Single-use activation link sent directly to recipient inbox.",
+      ),
     ).toBeVisible();
     await expect(dialog.getByText(/tkn_01J9XK/)).not.toBeAttached();
 
@@ -164,7 +187,9 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
     await page.getByTestId("invite-email-input-1").fill("m.bielei@company.com");
     await page.getByTestId("invite-email-input-1").blur();
 
-    await expect(dialog.getByText("VALIDATION BLOCKED · 2 ISSUES")).toBeVisible();
+    await expect(
+      dialog.getByText("VALIDATION BLOCKED · 2 ISSUES"),
+    ).toBeVisible();
     await expect(dialog.getByTestId("invite-email-error")).toContainText(
       /m\.bielei@company\.com is already a member/i,
     );
@@ -197,7 +222,9 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
     await page.getByTestId("invite-email-input").fill("retry.user@company.com");
     await page.getByTestId("invite-submit-btn").click();
 
-    await expect(dialog.getByText("DELIVERY FAILED", { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByText("DELIVERY FAILED", { exact: true }),
+    ).toBeVisible();
     await expect(
       dialog.getByText("SMTP relay gateway returned 502 Bad Gateway"),
     ).toBeVisible();
@@ -210,6 +237,8 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
 
     failDispatch = false;
     await retryBtn.click();
-    await expect(dialog.getByText("Invitation Sent Successfully")).toBeVisible();
+    await expect(
+      dialog.getByText("Invitation Sent Successfully"),
+    ).toBeVisible();
   });
 });
