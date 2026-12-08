@@ -5,13 +5,15 @@ import uuid
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.permissions import Permission, require_permission
+from app.auth.permissions import Permission
 from app.auth.schemas import TokenClaims
 from app.db.session import get_tenant_db
 from app.deployments.schemas import DirectDeploymentIngestRequest, DirectDeploymentResponse
 from app.deployments.service import ingest_direct_deployment
+from app.projects.access import require_project_access
 
 router = APIRouter(prefix="/api/v1/projects", tags=["Projects & Deployments"])
+require_deployment_ingest = require_project_access(Permission.INGEST_PROJECT_DEPLOYMENTS)
 
 
 @router.post(
@@ -29,7 +31,7 @@ async def create_project_deployment(
     project_id: uuid.UUID,
     payload: DirectDeploymentIngestRequest,
     response: Response,
-    user: TokenClaims = Depends(require_permission(Permission.INGEST_PROJECT_DEPLOYMENTS)),
+    user: TokenClaims = Depends(require_deployment_ingest),
     db: AsyncSession = Depends(get_tenant_db),
 ) -> DirectDeploymentResponse:
     """Persist a direct deployment event with normalized environment and pseudonymized actor."""

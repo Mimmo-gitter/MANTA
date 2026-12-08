@@ -1011,6 +1011,11 @@ async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
 
             return await process_sandbox_verification_job(parsed_payload)
 
+        if job_type == "compliance.destroy_salt":
+            from app.compliance.service import process_salt_destruction_job
+
+            return await process_salt_destruction_job(parsed_payload)
+
         if job_type == "webhook.process" or "event_id" in parsed_payload:
             from app.webhooks.processor import process_webhook_job
 
@@ -1086,6 +1091,15 @@ async def process_sandbox_verification_arq(
     return await process_sandbox_verification_job(parsed_payload)
 
 
+async def process_compliance_destroy_salt_arq(
+    ctx: dict[str, Any], parsed_payload: dict[str, Any]
+) -> Any:
+    """ARQ-compatible retry wrapper delegating to process_salt_destruction_job (SCRUM-655)."""
+    from app.compliance.service import process_salt_destruction_job
+
+    return await process_salt_destruction_job(parsed_payload)
+
+
 async def run_blocker_detector_arq(ctx: dict[str, Any]) -> dict[str, Any]:
     """ARQ scheduled 15-minute blocker detector cron/task entrypoint (TASK-307-1)."""
     from .blocker_detector import run_blocker_detector_cron
@@ -1142,6 +1156,7 @@ class WorkerSettings:
         process_adr_reembed_arq,
         process_adr_generalize_arq,
         process_sandbox_verification_arq,
+        process_compliance_destroy_salt_arq,
         run_blocker_detector_arq,
         run_ws_group_cleanup_arq,
     ]
@@ -1333,6 +1348,7 @@ __all__ = [
     "process_adr_extract_arq",
     "process_adr_generalize_arq",
     "process_adr_reembed_arq",
+    "process_compliance_destroy_salt_arq",
     "process_sandbox_verification_arq",
     "reclaim_expired_leases",
     "release_job_lease",

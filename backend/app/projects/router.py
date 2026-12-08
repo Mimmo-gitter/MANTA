@@ -496,24 +496,6 @@ async def get_scope_creep_alerts(
     return build_stub_response(Permission.RECEIVE_SCOPE_CREEP_ALERT)
 
 
-@router.post(
-    "/{project_id}/pull-requests/{pr_id}/reassign-reviewer",
-    tags=["Stubs"],
-    **stub_route_kwargs(
-        Permission.REASSIGN_PR_REVIEWER_MOBILE,
-        summary="Reassign Pull Request Reviewer",
-        description="Execute privileged one-tap reviewer nudge or reassignment via mobile client companion or web dashboard.",
-    ),
-)
-async def reassign_pr_reviewer(
-    project_id: str,
-    pr_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.REASSIGN_PR_REVIEWER_MOBILE)),
-) -> StubEndpointResponse:
-    """Execute privileged reviewer nudge or reassignment via mobile companion or dashboard."""
-    return build_stub_response(Permission.REASSIGN_PR_REVIEWER_MOBILE)
-
-
 @router.get(
     "/{project_id}/members",
     response_model=list[ProjectMemberResponse],

@@ -13,11 +13,13 @@ from app.auth.permissions import (
     Permission,
     build_stub_response,
     require_permission,
+    resolve_caller_roles,
     stub_route_kwargs,
 )
 from app.auth.schemas import StubEndpointResponse, TokenClaims
 from app.db.models.models import Commit, Project, Repository
 from app.db.session import get_tenant_db_context
+from app.projects import access as project_access
 from app.refactoring.schemas import (
     AnalyzeRefactoringRequest,
     RefactoringAnalysisResponse,
@@ -46,6 +48,12 @@ router = APIRouter(prefix="/api/v1/refactoring", tags=["Code Intelligence & Refa
 
 require_scip_view = require_permission(Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH)
 require_refactor_trigger = require_permission(Permission.TRIGGER_REFACTOR_ANALYSIS)
+require_project_scip_view = project_access.require_project_access(
+    Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH
+)
+require_project_refactor_trigger = project_access.require_project_access(
+    Permission.TRIGGER_REFACTOR_ANALYSIS
+)
 
 
 def _node_to_schema(node: SymbolNode) -> ScipGraphNode:
@@ -85,12 +93,26 @@ async def list_scip_indexes(
     project_id: Optional[uuid.UUID] = Query(default=None),
     user: TokenClaims = Depends(require_scip_view),
 ) -> ScipIndexStatusListResponse:
+    if project_id is not None:
+        await project_access.assert_project_access(user, project_id)
     async with get_tenant_db_context(user.tenant_uuid) as db:
         items = await list_repository_scip_statuses(
             db,
             tenant_id=user.tenant_uuid,
             project_id=project_id,
         )
+    if project_id is None and items:
+        roles = await resolve_caller_roles(user)
+        if not project_access.has_tenant_wide_access(roles):
+            allowed_projects: dict[uuid.UUID, bool] = {}
+            filtered_items = []
+            for item in items:
+                pid = item["project_id"]
+                if pid not in allowed_projects:
+                    allowed_projects[pid] = await project_access.is_project_member(user, pid)
+                if allowed_projects[pid]:
+                    filtered_items.append(item)
+            items = filtered_items
     return ScipIndexStatusListResponse(
         repositories=[ScipRepositoryStatusItem(**item) for item in items],
         total=len(items),
@@ -125,7 +147,10 @@ async def trigger_scip_indexing(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Repository {repository_id} not found",
             )
+        repo_project_id = repo.project_id
+    await project_access.assert_project_access(user, repo_project_id)
 
+    async with get_tenant_db_context(user.tenant_uuid) as db:
         commit_sha = body.commit_sha
         if not commit_sha:
             commit_sha = (
@@ -165,7 +190,7 @@ async def get_tech_debt_and_scip_graph(
     root_symbol: Optional[str] = Query(default=None),
     depth: int = Query(default=1, ge=1, le=4),
     limit: int = Query(default=100, ge=1, le=500),
-    user: TokenClaims = Depends(require_scip_view),
+    user: TokenClaims = Depends(require_project_scip_view),
 ) -> ScipGraphResponse:
     """Explore SCIP symbol call graph nodes and edges from the tenant's RAM symbol graph."""
     async with get_tenant_db_context(user.tenant_uuid) as db:
@@ -266,6 +291,10 @@ async def query_scip_symbol_callers(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Repository {repository_id} not found",
             )
+        repo_project_id = repo.project_id
+    await project_access.assert_project_access(user, repo_project_id)
+
+    async with get_tenant_db_context(user.tenant_uuid) as db:
         scip_row = await get_latest_scip_index(
             db,
             tenant_id=user.tenant_uuid,
@@ -337,7 +366,7 @@ async def trigger_refactor_analysis(
     request: Request,
     repository_id: Optional[uuid.UUID] = Query(default=None),
     payload: Optional[AnalyzeRefactoringRequest] = Body(default=None),
-    user: TokenClaims = Depends(require_refactor_trigger),
+    user: TokenClaims = Depends(require_project_refactor_trigger),
 ) -> RefactoringAnalysisResponse:
     """
     Trigger refactoring analysis after enforcing `repository_head_sha == scip_index_metadata_sha`.

@@ -69,7 +69,7 @@ class TestPermissionMatrixCompleteness(unittest.TestCase):
     def test_current_matrix_completeness_baseline(self) -> None:
         """
         Baseline completeness verification:
-        Every role x action cell must have an explicit ALLOW or DENY decision across all 7 roles x 15 actions (105 cells).
+        Every role x action cell must have an explicit ALLOW or DENY decision across all 9 roles x 21 actions (189 cells).
         """
         errors = validate_permission_matrix_completeness(self.docs_matrix_data)
         self.assertEqual(
@@ -85,8 +85,8 @@ class TestPermissionMatrixCompleteness(unittest.TestCase):
         actions = self.docs_matrix_data.get("actions", [])
         matrix = self.docs_matrix_data.get("matrix", {})
 
-        self.assertEqual(len(roles), 7, f"Expected 7 roles, found {len(roles)}")
-        self.assertEqual(len(actions), 15, f"Expected 15 actions, found {len(actions)}")
+        self.assertEqual(len(roles), 9, f"Expected 9 roles, found {len(roles)}")
+        self.assertEqual(len(actions), 21, f"Expected 21 actions, found {len(actions)}")
 
         total_cells = 0
         for r in roles:
@@ -105,8 +105,8 @@ class TestPermissionMatrixCompleteness(unittest.TestCase):
 
         self.assertEqual(
             total_cells,
-            105,
-            f"Expected exactly 105 explicit decisions (7 roles x 15 actions), counted {total_cells}",
+            189,
+            f"Expected exactly 189 explicit decisions (9 roles x 21 actions), counted {total_cells}",
         )
 
     def test_adding_action_without_decision_fails_completeness_check(self) -> None:
