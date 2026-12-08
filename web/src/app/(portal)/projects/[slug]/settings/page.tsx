@@ -517,6 +517,8 @@ function ProjectSettingsContent() {
         <DeploymentSignalTab project={project} />
       )}
 
+      {activeTab === "health-sources" && <HealthSourcesTab project={project} />}
+
       {activeTab === "team-members" && (
         <TeamMembersTab projectId={project.id} isTenantAdmin={isTenantAdmin} />
       )}

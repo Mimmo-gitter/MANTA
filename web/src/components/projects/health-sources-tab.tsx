@@ -175,18 +175,14 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
   } | null>(null);
 
   const config: HealthProbeConfig | undefined = configQuery.data;
-  const sessions = useMemo(
-    () => signalsQuery.data ?? [],
-    [signalsQuery.data],
-  );
+  const sessions = useMemo(() => signalsQuery.data ?? [], [signalsQuery.data]);
 
   const openSession = useMemo(
     () => sessions.find((session) => session.status === "OPEN") ?? null,
     [sessions],
   );
 
-  const isFailing =
-    config?.health_status === "FAILING" || Boolean(openSession);
+  const isFailing = config?.health_status === "FAILING" || Boolean(openSession);
 
   useEffect(() => {
     setPollStatusHint(isFailing ? "FAILING" : "HEALTHY");
@@ -299,7 +295,35 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
   }
 
   if (!config) {
-    return null;
+    return (
+      <div
+        data-testid="health-sources-empty-state"
+        className="flex flex-col items-center gap-3 rounded-xl border border-amber-500/30 bg-[#111522] px-6 py-12 text-center"
+      >
+        <AlertCircle className="size-7 text-amber-400" />
+
+        <h2 className="text-base font-semibold text-white">
+          Health Sources configuration unavailable
+        </h2>
+
+        <p className="max-w-lg text-sm text-slate-400">
+          No health configuration was returned for this project.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => {
+            void configQuery.refetch();
+            void signalsQuery.refetch();
+          }}
+          className="rounded-md border border-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800"
+        >
+          Retry
+        </button>
+
+        <p className="text-xs text-slate-500">Project ID: {project.id}</p>
+      </div>
+    );
   }
 
   const activeSourceId = normalizeProbeSource(config.health_probe_source);
@@ -557,7 +581,9 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                   <span
                     className={cn(
                       "inline-block size-[10px] rounded-full bg-[#05080f] transition-transform",
-                      isProbeEnabled ? "translate-x-[12px]" : "translate-x-[2px]",
+                      isProbeEnabled
+                        ? "translate-x-[12px]"
+                        : "translate-x-[2px]",
                     )}
                   />
                 </span>
@@ -639,8 +665,8 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 Role: {roleLabel}
               </span>
               <span>
-                Only Tenant Administrators can reveal HMAC signing secrets, change
-                probe sources, or rotate credentials.
+                Only Tenant Administrators can reveal HMAC signing secrets,
+                change probe sources, or rotate credentials.
               </span>
             </div>
           )}
@@ -910,7 +936,9 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               <div className="mt-1.5">
                 <HealthProbeSourceSelect
                   value={activeSourceId}
-                  onChange={(nextValue) => void handleProbeSourceChange(nextValue)}
+                  onChange={(nextValue) =>
+                    void handleProbeSourceChange(nextValue)
+                  }
                   readOnly={!isTenantAdmin}
                   isSaving={updateConfigMutation.isPending}
                 />
@@ -934,7 +962,8 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 <span className="font-semibold text-[#00e599]">PAYLOAD</span>{" "}
                 <code className="text-[#cbd5e1]">
                   {"{"} &quot;status&quot;: &quot;FAIL&quot; | &quot;PASS&quot;,
-                  &quot;probe_source&quot;: &quot;{activeSourceMeta.payloadSource}
+                  &quot;probe_source&quot;: &quot;
+                  {activeSourceMeta.payloadSource}
                   &quot; {"}"}
                 </code>
               </span>
@@ -1066,7 +1095,9 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                   const isOpen = session.status === "OPEN";
                   const isJustRecovered =
                     !isOpen && recoveredHighlight?.id === session.id;
-                  const rowSourceMeta = getProbeSourceMeta(session.probe_source);
+                  const rowSourceMeta = getProbeSourceMeta(
+                    session.probe_source,
+                  );
                   const liveOrRecordedSeconds = isOpen
                     ? Math.max(
                         0,
