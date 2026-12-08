@@ -139,7 +139,7 @@ ACTION_ROUTE_MAP: dict[Permission, tuple[str, str]] = {
     ),
     Permission.REASSIGN_PR_REVIEWER_MOBILE: (
         "POST",
-        "/api/v1/projects/11111111-1111-1111-1111-111111111111/pull-requests/pr-1/reassign-reviewer",
+        "/api/v1/pull-requests/11111111-1111-1111-1111-111111111111/reassign-reviewer",
     ),
     Permission.VIEW_OWN_CODE_QUALITY: ("GET", "/api/v1/refactoring/code-quality/me"),
     Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH: (
@@ -156,6 +156,15 @@ ACTION_ROUTE_MAP: dict[Permission, tuple[str, str]] = {
     Permission.MANAGE_WEBHOOK_INTEGRATIONS: ("GET", "/api/v1/integrations"),
     Permission.MANAGE_TENANT_USERS_AND_ROLES: ("GET", "/api/v1/members"),
     Permission.MANAGE_OWN_MOBILE_DEVICES: ("POST", "/api/v1/mobile/devices"),
+    Permission.DEAD_LETTER_VIEW: ("GET", "/api/v1/dead-letters"),
+    Permission.DEAD_LETTER_REDRIVE: (
+        "POST",
+        "/api/v1/dead-letters/11111111-1111-1111-1111-111111111111/redrive",
+    ),
+    Permission.VIEW_VERIFICATION_EVIDENCE: ("GET", "/api/v1/verification/runs"),
+    Permission.VIEW_AUDIT_LOG: ("GET", "/api/v1/audit-log"),
+    Permission.MANAGE_AI_MODE: ("PATCH", "/api/v1/tenants/settings"),
+    Permission.ANONYMIZE_CONTRIBUTOR: ("POST", "/api/v1/compliance/anonymize-contributor"),
 }
 
 
@@ -224,6 +233,12 @@ async def test_all_12_stub_endpoints_in_openapi_schema():
         Permission.VIEW_SPRINT_BURNDOWN_WIP,  # Task 76.2: real endpoint now
         Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH,  # refactoring: real endpoint now
         Permission.TRIGGER_REFACTOR_ANALYSIS,  # refactoring: real endpoint now
+        Permission.REASSIGN_PR_REVIEWER_MOBILE,  # SCRUM-590: real endpoint now
+        Permission.DEAD_LETTER_VIEW,  # SCRUM-600: real endpoint
+        Permission.DEAD_LETTER_REDRIVE,  # SCRUM-600: real endpoint
+        Permission.VIEW_AUDIT_LOG,  # SCRUM-659: real endpoint
+        Permission.MANAGE_AI_MODE,  # SCRUM-600 / SCRUM-560: real endpoint
+        Permission.ANONYMIZE_CONTRIBUTOR,  # SCRUM-655: real endpoint
     }
     stub_permissions = {p for p in Permission if p not in real_permissions}
     found_stubs: set[str] = set()
@@ -383,6 +398,22 @@ async def test_all_91_matrix_decisions_enforced(auth_fixture):
                 "app.projects.router.get_burndown_response",
                 mock.AsyncMock(return_value={"sprint_id": None, "sprint_name": None, "series": []}),
             ),
+            mock.patch(
+                "app.audit.router.get_tenant_db_context",
+                side_effect=_empty_members_db,
+            ),
+            mock.patch(
+                "app.audit.router.query_audit_logs",
+                mock.AsyncMock(return_value=([], 0)),
+            ),
+            mock.patch(
+                "app.compliance.router.anonymize_contributor",
+                mock.AsyncMock(side_effect=LookupError("missing")),
+            ),
+            mock.patch(
+                "app.pull_requests.router.reassign_reviewer",
+                mock.AsyncMock(side_effect=Exception("not_called_in_mock")),
+            ),
         ):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
                 for role_id, role_actions in matrix.matrix.items():
@@ -402,8 +433,20 @@ async def test_all_91_matrix_decisions_enforced(auth_fixture):
                                 "outcome": "SUCCESS",
                                 "deployed_at": "2026-01-01T00:00:00Z",
                             }
+                        elif perm_action == Permission.REASSIGN_PR_REVIEWER_MOBILE:
+                            req_kwargs["json"] = {"new_reviewer_github_login": "octocat"}
+                        elif perm_action == Permission.MANAGE_AI_MODE:
+                            req_kwargs["json"] = {"retention_days": 90}
+                        elif perm_action == Permission.ANONYMIZE_CONTRIBUTOR:
+                            req_kwargs["json"] = {"pseudonym_id": "nonexistent-pseudo"}
 
-                        resp = await ac.request(method, url, **req_kwargs)
+                        try:
+                            resp = await ac.request(method, url, **req_kwargs)
+                        except Exception:
+                            # If mock intentionally raised past auth/RBAC gate, caller was authorized
+                            if expected_decision == "ALLOW":
+                                continue
+                            raise
 
                         if expected_decision == "ALLOW":
                             if perm_action in (

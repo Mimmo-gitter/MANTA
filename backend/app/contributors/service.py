@@ -9,7 +9,6 @@ Features:
 - GDPR Article 17 ("Right to Erasure") cryptographic data nullification and salt zeroization.
 """
 
-from datetime import datetime, timezone
 import hashlib
 import hmac
 import logging
@@ -136,6 +135,9 @@ async def resolve_or_create_contributor_pseudonym(
     return pseudonym_id
 
 
+DELETED_SENTINEL = "[DELETED]"
+
+
 async def erase_contributor_pii(
     db: AsyncSession,
     tenant_id: uuid.UUID,
@@ -143,27 +145,22 @@ async def erase_contributor_pii(
 ) -> bool:
     """
     Executes GDPR Article 17 cryptographic erasure for a contributor record.
-    Permanently nullifies raw identity columns, destroys the salt secret, and marks is_erased = True.
+    Permanently overwrites raw identity columns and salt with "[DELETED]", and runs
+    downstream cleanup via the canonical compliance service.
     """
-    stmt = select(Contributor).where(
-        Contributor.tenant_id == tenant_id,
-        Contributor.pseudonym_id == pseudonym_id,
-    )
-    result = await db.execute(stmt)
-    contributor = result.scalar_one_or_none()
+    from app.compliance.schemas import AnonymizeContributorRequest
+    from app.compliance.service import ContributorNotFoundError, anonymize_contributor_in_session
 
-    if contributor is None or contributor.is_erased:
+    try:
+        resp = await anonymize_contributor_in_session(
+            db,
+            tenant_id=tenant_id,
+            req=AnonymizeContributorRequest(pseudonym_id=pseudonym_id),
+        )
+    except ContributorNotFoundError:
         return False
 
-    contributor.raw_name = None
-    contributor.raw_email = None
-    contributor.raw_handle = None
-    contributor.salt_secret = ""
-    contributor.is_erased = True
-    contributor.erased_at = datetime.now(timezone.utc)
-
-    await db.flush()
-    return True
+    return resp.status == "ERASED"
 
 
 async def get_decrypted_contributor(
@@ -191,9 +188,9 @@ async def get_decrypted_contributor(
             "tenant_id": contributor.tenant_id,
             "provider": contributor.provider,
             "external_actor_id": contributor.external_actor_id,
-            "raw_name": None,
-            "raw_email": None,
-            "raw_handle": None,
+            "raw_name": DELETED_SENTINEL,
+            "raw_email": DELETED_SENTINEL,
+            "raw_handle": DELETED_SENTINEL,
             "is_erased": True,
             "erased_at": contributor.erased_at,
         }

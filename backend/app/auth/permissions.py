@@ -31,7 +31,7 @@ FORBIDDEN_RESPONSE = {"detail": FORBIDDEN_DETAIL}
 
 
 class Role(StrEnum):
-    """The seven canonical M.A.N.T.A. roles (SRS §2.3)."""
+    """The nine canonical M.A.N.T.A. roles (SRS §2.3 + SCRUM-600)."""
 
     DEVELOPER = "DEVELOPER"
     SCRUM_MASTER = "SCRUM_MASTER"
@@ -40,10 +40,12 @@ class Role(StrEnum):
     DELIVERY_DIRECTOR = "DELIVERY_DIRECTOR"
     TOP_MANAGEMENT = "TOP_MANAGEMENT"
     TENANT_ADMIN = "TENANT_ADMIN"
+    QA_ENGINEER = "QA_ENGINEER"
+    DEVOPS_ENGINEER = "DEVOPS_ENGINEER"
 
 
 class Permission(StrEnum):
-    """The fifteen platform actions defined in the role-permission matrix."""
+    """The twenty-one platform actions defined in the role-permission matrix."""
 
     VIEW_PROJECT_DORA = "VIEW_PROJECT_DORA"
     VIEW_PORTFOLIO_OVERVIEW = "VIEW_PORTFOLIO_OVERVIEW"
@@ -60,6 +62,12 @@ class Permission(StrEnum):
     MANAGE_WEBHOOK_INTEGRATIONS = "MANAGE_WEBHOOK_INTEGRATIONS"
     MANAGE_TENANT_USERS_AND_ROLES = "MANAGE_TENANT_USERS_AND_ROLES"
     MANAGE_OWN_MOBILE_DEVICES = "MANAGE_OWN_MOBILE_DEVICES"
+    DEAD_LETTER_VIEW = "DEAD_LETTER_VIEW"
+    DEAD_LETTER_REDRIVE = "DEAD_LETTER_REDRIVE"
+    VIEW_VERIFICATION_EVIDENCE = "VIEW_VERIFICATION_EVIDENCE"
+    VIEW_AUDIT_LOG = "VIEW_AUDIT_LOG"
+    MANAGE_AI_MODE = "MANAGE_AI_MODE"
+    ANONYMIZE_CONTRIBUTOR = "ANONYMIZE_CONTRIBUTOR"
 
 
 class PermissionMatrix:
@@ -312,6 +320,34 @@ async def authenticate_websocket(
     return user
 
 
+async def _audit_rbac_denied(
+    *,
+    conn: HTTPConnection | None,
+    user: TokenClaims,
+    required_permissions: frozenset[str],
+    caller_roles: set[str],
+) -> None:
+    """Emit structured DENIED audit log and best-effort persist an AuditLog row."""
+    try:
+        from app.audit.service import persist_denied_access_audit
+
+        req = conn if isinstance(conn, Request) else None
+        method = req.method if req is not None else "WEBSOCKET"
+        path = conn.url.path if conn is not None else "/"
+        await persist_denied_access_audit(
+            tenant_id=user.tenant_uuid,
+            actor_sub=user.sub,
+            actor_email=user.email,
+            required_permissions=required_permissions,
+            caller_roles=caller_roles,
+            request=req,
+            method=method,
+            path=path,
+        )
+    except Exception as exc:
+        logger.debug("RBAC DENIED audit hook skipped: %s", exc)
+
+
 class PermissionChecker:
     """
     Dual-purpose permission enforcement callable for HTTP and WebSocket routes:
@@ -356,6 +392,12 @@ class PermissionChecker:
 
             roles = await resolve_caller_roles(user)
             if not get_permission_matrix().is_allowed(roles, self._required_permissions):
+                await _audit_rbac_denied(
+                    conn=conn,
+                    user=user,
+                    required_permissions=self._required_permissions,
+                    caller_roles=roles,
+                )
                 if is_ws:
                     raise WebSocketException(
                         code=status.WS_1008_POLICY_VIOLATION,
@@ -419,6 +461,12 @@ class PermissionChecker:
 
                 roles = await resolve_caller_roles(user)
                 if not get_permission_matrix().is_allowed(roles, perms):
+                    await _audit_rbac_denied(
+                        conn=ws if ws is not None else req,
+                        user=user,
+                        required_permissions=perms,
+                        caller_roles=roles,
+                    )
                     if ws is not None:
                         raise WebSocketException(
                             code=status.WS_1008_POLICY_VIOLATION,

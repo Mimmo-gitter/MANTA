@@ -26,13 +26,12 @@ from app.ai.client_factory import (
     normalize_ai_processing_mode,
 )
 from app.ai.reindex_service import enqueue_adr_embed_job
+from app.audit.service import record_audit_event
 from app.auth.schemas import TokenClaims
-from app.core.uuidv7 import generate_uuidv7
 from app.db.models.models import (
     ADRSanitizationLog,
     ADRSource,
     AnonymizedADR,
-    AuditLog,
     Repository,
     Tenant,
     User,
@@ -436,21 +435,23 @@ async def approve_tenant_adr(
             "visibility": adr.visibility,
             "rationale": rationale,
         }
-        db.add(
-            AuditLog(
-                id=generate_uuidv7(),
-                tenant_id=tenant_id,
-                actor_id=actor_id,
-                action="adr.approved",
-                entity_type="anonymized_adr",
-                entity_id=str(adr.id),
-                ip_address=client_ip,
-                user_agent=user_agent,
-                payload_before=payload_before,
-                payload_after=payload_after,
-            )
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="adr.approved",
+            entity_type="anonymized_adr",
+            entity_id=str(adr.id),
+            outcome="ALLOWED",
+            component="adr",
+            severity="INFO",
+            actor_id=actor_id,
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            payload_before=payload_before,
+            payload_after=payload_after,
+            db=db,
         )
-        await db.flush()
 
     meta = get_mode_metadata(active_mode)
     embed_info = await enqueue_adr_embed_job(
@@ -517,21 +518,23 @@ async def reject_tenant_adr(
             "visibility": adr.visibility,
             "rationale": rationale,
         }
-        db.add(
-            AuditLog(
-                id=generate_uuidv7(),
-                tenant_id=tenant_id,
-                actor_id=actor_id,
-                action="adr.rejected",
-                entity_type="anonymized_adr",
-                entity_id=str(adr.id),
-                ip_address=client_ip,
-                user_agent=user_agent,
-                payload_before=payload_before,
-                payload_after=payload_after,
-            )
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="adr.rejected",
+            entity_type="anonymized_adr",
+            entity_id=str(adr.id),
+            outcome="ALLOWED",
+            component="adr",
+            severity="INFO",
+            actor_id=actor_id,
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            payload_before=payload_before,
+            payload_after=payload_after,
+            db=db,
         )
-        await db.flush()
 
     return ADRDecisionResponse(
         id=adr.id,

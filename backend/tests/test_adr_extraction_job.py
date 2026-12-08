@@ -86,6 +86,8 @@ from workers.worker import (
     process_adr_extract_arq,
 )
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 def _is_live_db_available() -> bool:
     """Return True only when MANTA PostgreSQL is reachable and `adr_sources` exists."""

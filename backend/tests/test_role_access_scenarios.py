@@ -45,6 +45,8 @@ from app.main import app
 
 TENANT_ID = "11111111-1111-1111-1111-111111111111"
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 class MockJWKSServer:
     def __init__(self, jwk: dict[str, Any]) -> None:
@@ -220,7 +222,7 @@ async def test_project_manager_denied_reassign_pr_reviewer(auth_fixture):
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         resp = await ac.post(
-            f"/api/v1/projects/{TENANT_ID}/pull-requests/pr-1/reassign-reviewer",
+            f"/api/v1/pull-requests/{TENANT_ID}/reassign-reviewer",
             headers={"Authorization": f"Bearer {token}"},
         )
 
