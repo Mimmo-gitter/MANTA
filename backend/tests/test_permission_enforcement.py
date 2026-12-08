@@ -239,6 +239,7 @@ async def test_all_12_stub_endpoints_in_openapi_schema():
         Permission.VIEW_AUDIT_LOG,  # SCRUM-659: real endpoint
         Permission.MANAGE_AI_MODE,  # SCRUM-600 / SCRUM-560: real endpoint
         Permission.ANONYMIZE_CONTRIBUTOR,  # SCRUM-655: real endpoint
+        Permission.PUBLISH_GLOBAL_ADR,  # SCRUM-611: real endpoint now
     }
     stub_permissions = {p for p in Permission if p not in real_permissions}
     found_stubs: set[str] = set()
