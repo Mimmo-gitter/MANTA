@@ -8,9 +8,13 @@ import { InviteMemberDialog } from "@/components/members/invite-member-dialog";
 import { GovernancePageHeader } from "@/components/ui/governance-theme";
 import { getMembers } from "@/lib/members-api";
 import type { WorkspaceMember } from "@/types/member";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export default function AccessRolesPage() {
   const { email } = useAuth();
+  const { can } = usePermissions();
+
+  const canManageAccess = can("MANAGE_TENANT_USERS_AND_ROLES");
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
@@ -26,7 +30,9 @@ export default function AccessRolesPage() {
       setHasLoadedOnce(true);
     } catch (err) {
       setLoadError(
-        err instanceof Error ? err.message : "Failed to load workspace members.",
+        err instanceof Error
+          ? err.message
+          : "Failed to load workspace members.",
       );
     } finally {
       setIsLoading(false);
@@ -40,10 +46,7 @@ export default function AccessRolesPage() {
   return (
     <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
       <GovernancePageHeader
-        breadcrumbs={[
-          { label: "Administration" },
-          { label: "Access & Roles" },
-        ]}
+        breadcrumbs={[{ label: "Administration" }, { label: "Access & Roles" }]}
         breadcrumbLabel="Members Breadcrumb"
         breadcrumbTestId="members-page-breadcrumb"
         title="Members & Access"
@@ -70,14 +73,16 @@ export default function AccessRolesPage() {
           ],
         }}
         action={
-          <button
-            type="button"
-            data-testid="invite-member-btn"
-            onClick={() => setIsInviteDialogOpen(true)}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#16d99b] px-4 text-sm font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d]"
-          >
-            <span className="whitespace-pre">+  Invite Member</span>
-          </button>
+          canManageAccess ? (
+            <button
+              type="button"
+              data-testid="invite-member-btn"
+              onClick={() => setIsInviteDialogOpen(true)}
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#16d99b] px-4 text-sm font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d]"
+            >
+              <span className="whitespace-pre">+ Invite Member</span>
+            </button>
+          ) : null
         }
       />
 
@@ -85,7 +90,10 @@ export default function AccessRolesPage() {
       {isLoading && !hasLoadedOnce ? (
         <div className="flex h-[300px] w-full items-center justify-center rounded-xl border border-[#292e3d] bg-[#111522]">
           <div className="flex flex-col items-center gap-3 text-[#929bad]">
-            <Users className="size-8 animate-pulse text-[#00e599]" aria-hidden="true" />
+            <Users
+              className="size-8 animate-pulse text-[#00e599]"
+              aria-hidden="true"
+            />
             <span className="text-[13px]">Loading workspace members...</span>
           </div>
         </div>
@@ -118,13 +126,17 @@ export default function AccessRolesPage() {
         <MembersTable
           members={members}
           onMembersChange={loadMembers}
-          onOpenInviteDialog={() => setIsInviteDialogOpen(true)}
+          onOpenInviteDialog={() => {
+            if (canManageAccess) {
+              setIsInviteDialogOpen(true);
+            }
+          }}
         />
       )}
 
       {/* Invite Member Dialog Modal */}
       <InviteMemberDialog
-        isOpen={isInviteDialogOpen}
+        isOpen={canManageAccess && isInviteDialogOpen}
         onClose={() => setIsInviteDialogOpen(false)}
         onSuccess={loadMembers}
         existingMembers={members}
