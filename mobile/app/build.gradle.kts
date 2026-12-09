@@ -112,8 +112,9 @@ dependencies {
     // Encrypted DataStore + Tink
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.tink.android)
-    // Biometrics
+    // Biometrics & Fragment
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment.ktx)
     // Firebase
     implementation(libs.firebase.messaging)
     // Vico
