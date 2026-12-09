@@ -1151,7 +1151,8 @@ async def test_live_db_outage_preserves_existing_records_and_rls_isolation():
                 full_name=f"acme/{proj_a}",
             )
         )
-        await handle_pull_request(
+        await db.flush()
+        pr_res = await handle_pull_request(
             db,
             service.make_event(
                 "pull_request",
@@ -1163,6 +1164,7 @@ async def test_live_db_outage_preserves_existing_records_and_rls_isolation():
             ),
             tenant_a,
         )
+        assert pr_res.startswith("persisted_pr:")
 
     def outage_handler(_req):
         return httpx.Response(503)

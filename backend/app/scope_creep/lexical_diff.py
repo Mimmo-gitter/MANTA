@@ -290,17 +290,20 @@ def align_sentences(
     """Greedy best-match pairing of sentences by shared content words."""
     old_sets = [content_tokens(tokens) for tokens in old_tokens]
     new_sets = [content_tokens(tokens) for tokens in new_tokens]
-    candidates: list[tuple[float, int, int]] = []
+    candidates: list[tuple[float, float, int, int]] = []
     for i, old_set in enumerate(old_sets):
         for j, new_set in enumerate(new_sets):
             score = jaccard(old_set, new_set)
-            if score >= SENTENCE_MATCH_THRESHOLD:
-                candidates.append((score, i, j))
-    candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+            shared = len(old_set & new_set)
+            min_len = min(len(old_set), len(new_set))
+            overlap = (shared / min_len) if min_len else 0.0
+            if score >= SENTENCE_MATCH_THRESHOLD or (shared >= 3 and overlap >= 0.80):
+                candidates.append((score, overlap, i, j))
+    candidates.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
     used_old: set[int] = set()
     used_new: set[int] = set()
     pairs: list[tuple[int, int]] = []
-    for _score, i, j in candidates:
+    for _score, _overlap, i, j in candidates:
         if i in used_old or j in used_new:
             continue
         used_old.add(i)

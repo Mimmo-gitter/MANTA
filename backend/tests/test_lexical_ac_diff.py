@@ -206,3 +206,16 @@ def test_record_columns_clamp_extreme_ratio_for_numeric_column():
     result = compute_lexical_diff(old, new)
     columns = record_to_columns(result)
     assert columns["volume_change_ratio"] == 9999.9999
+
+
+def test_expanded_single_sentence_still_detects_polarity_and_volume():
+    old = "1. THE API SHALL return stale data within 0.9 seconds!"
+    new = (
+        "1. The API shall return stale data except emergency fallback within 900 ms "
+        "and emit structured audit telemetry to the compliance log."
+    )
+    result = compute_lexical_diff(old, new)
+    assert "polarity" in result.change_types
+    assert "volume_expansion" in result.change_types
+    assert result.scope_expansion is True
+    assert result.volume_change_ratio > 0.20
