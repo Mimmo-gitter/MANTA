@@ -123,8 +123,12 @@ npm run test:e2e
 ```
 
 ### Mobile App (Android)
+Before building locally, ensure `mobile/app/google-services.json` exists (it is git-ignored and must **never** be committed). Either download the real file from Firebase Console or copy the mock template for local builds and unit tests:
 ```bash
 cd mobile
+
+# One-time local setup (mock config for local builds/tests; never commit google-services.json)
+cp app/google-services.json.example app/google-services.json
 
 # Code format check (Ktlint)
 ./gradlew ktlintCheck
@@ -200,6 +204,7 @@ Configure the following in **Repository $\rightarrow$ Settings $\rightarrow$ Sec
 | `GITHUB_TOKEN` | Built-in | Authenticates `docker login ghcr.io` to push/pull `manta-backend` and `manta-web` |
 | `MANTA_HEALTH_WEBHOOK_URL` | Variable | Optional MANTA health signal webhook URL for deploy PASS/FAIL reporting |
 | `MANTA_HEALTH_WEBHOOK_SECRET` | Secret | HMAC/header secret (`X-Webhook-Secret`) for the health webhook |
+| `GOOGLE_SERVICES_JSON` | Secret | Base64-encoded `mobile/app/google-services.json` for Mobile CI (optional; falls back to `mobile/app/google-services.json.example` if unset) |
 
 Runtime application secrets (database credentials, `ENCRYPTION_MASTER_KEY`, `OIDC_*`, `SMTP_*`, `CORS_ORIGINS`) reside in `~/apps/manta/backend/.env.prod` on the VM (see [devops-production-setup-guide.md](./devops-production-setup-guide.md)).
 

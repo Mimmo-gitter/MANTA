@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+import subprocess
 import unittest
 import yaml
 
@@ -129,6 +131,49 @@ class TestCIWorkflowOptimizations(unittest.TestCase):
             "assembleDevDebug",
         ):
             self.assertIn(task, commands)
+
+    def test_mobile_google_services_is_untracked_and_ci_has_mock_fallback(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        example_path = root / "mobile" / "app" / "google-services.json.example"
+        self.assertTrue(example_path.is_file(), "Mock google-services.json.example must exist")
+
+        example_raw = example_path.read_text(encoding="utf-8")
+        self.assertNotIn("AIza", example_raw, "Example file must not contain real Google API keys")
+
+        example_json = json.loads(example_raw)
+        packages = {
+            c["client_info"]["android_client_info"]["package_name"]
+            for c in example_json.get("client", [])
+        }
+        self.assertEqual(
+            packages,
+            {"com.manta.mobile", "com.manta.mobile.dev", "com.manta.mobile.stage"},
+        )
+
+        mobile_gitignore = (root / "mobile" / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("google-services.json", mobile_gitignore.splitlines())
+
+        steps = self.mobile_data["jobs"]["mobile-ci"]["steps"]
+        provision_runs = "\n".join(
+            step.get("run", "") for step in steps if "google-services.json" in step.get("run", "")
+        )
+        provision_envs = " ".join(
+            f"{k}={v}" for step in steps for k, v in step.get("env", {}).items()
+        )
+        self.assertIn("secrets.GOOGLE_SERVICES_JSON", provision_envs)
+        self.assertIn("app/google-services.json.example", provision_runs)
+
+        if (root / ".git").exists():
+            tracked = subprocess.check_output(
+                ["git", "ls-files", "--", "mobile/app/google-services.json"],
+                cwd=root,
+                text=True,
+            ).strip()
+            self.assertEqual(
+                tracked,
+                "",
+                "mobile/app/google-services.json must never be tracked in Git",
+            )
 
 
 if __name__ == "__main__":
