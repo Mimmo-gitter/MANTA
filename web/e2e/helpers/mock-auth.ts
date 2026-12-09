@@ -26,6 +26,11 @@ import type {
   SlackUserItem,
 } from "../../src/types/slack-mappings";
 import type {
+  AuditLogEntry,
+  AuditLogListResponse,
+  AuditOutcome,
+} from "../../src/types/audit-log";
+import type {
   DiscordChannelItem,
   DiscordMemberItem,
   GithubDiscordMappingItem,
@@ -2464,5 +2469,113 @@ export async function setupStatefulScipIndexApi(
     getTriggeredPayloads: () => triggeredPayloads,
     getGraphRequests: () => graphRequests,
     getCallerRequests: () => callerRequests,
+  };
+}
+
+export interface MockAuditLogApiOptions {
+  canView?: boolean;
+  entries?: AuditLogEntry[];
+}
+
+export interface RecordedAuditLogRequest {
+  actor: string | null;
+  operation: string | null;
+  outcome: string | null;
+  from_date: string | null;
+  to_date: string | null;
+  limit: number;
+  offset: number;
+}
+
+export async function setupStatefulAuditLogApi(
+  page: Page,
+  options: MockAuditLogApiOptions = {},
+) {
+  const canView = options.canView ?? true;
+  const entries = [...(options.entries ?? [])];
+  const requests: RecordedAuditLogRequest[] = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/audit-log",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_AUDIT_LOG",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const actor = url.searchParams.get("actor");
+      const operation = url.searchParams.get("operation");
+      const outcome = url.searchParams.get("outcome") as AuditOutcome | null;
+      const fromDate = url.searchParams.get("from_date");
+      const toDate = url.searchParams.get("to_date");
+      const limit = Math.min(
+        200,
+        Math.max(1, Number(url.searchParams.get("limit") ?? 50)),
+      );
+      const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0));
+
+      requests.push({
+        actor,
+        operation,
+        outcome,
+        from_date: fromDate,
+        to_date: toDate,
+        limit,
+        offset,
+      });
+
+      const filtered = entries.filter((entry) => {
+        if (actor && actor.trim()) {
+          const needle = actor.trim().toLowerCase();
+          const haystack = [
+            entry.actor,
+            entry.actor_email ?? "",
+            entry.actor_name ?? "",
+            entry.actor_id ?? "",
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(needle)) return false;
+        }
+        if (operation && operation.trim()) {
+          const opNeedle = operation.trim().toLowerCase();
+          if (!entry.operation.toLowerCase().includes(opNeedle)) return false;
+        }
+        if (outcome === "ALLOWED" || outcome === "DENIED") {
+          if (entry.outcome !== outcome) return false;
+        }
+        if (fromDate) {
+          if (Date.parse(entry.occurred_at) < Date.parse(fromDate)) return false;
+        }
+        if (toDate) {
+          if (Date.parse(entry.occurred_at) > Date.parse(toDate)) return false;
+        }
+        return true;
+      });
+
+      const payload: AuditLogListResponse = {
+        items: filtered.slice(offset, offset + limit),
+        total: filtered.length,
+        limit,
+        offset,
+      };
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  return {
+    getRequests: () => requests,
   };
 }
