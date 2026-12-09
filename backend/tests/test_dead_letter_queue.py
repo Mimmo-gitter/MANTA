@@ -1028,12 +1028,18 @@ async def test_unauthenticated_requests_receive_http_401():
 
 
 def test_dlq_routes_declare_manage_webhook_integrations_permission():
-    """Route reflection verifies MANAGE_WEBHOOK_INTEGRATIONS is declared on all dead-letter routes."""
+    """Route reflection verifies dedicated DLQ permissions (DEAD_LETTER_VIEW / DEAD_LETTER_REDRIVE)."""
     from app.dead_letters.router import router
 
     for route in router.routes:
         perms = get_route_declared_permissions(route)
-        assert (
-            Permission.MANAGE_WEBHOOK_INTEGRATIONS in perms
-            or Permission.MANAGE_WEBHOOK_INTEGRATIONS.value in perms
-        ), f"Route {route.path} missing MANAGE_WEBHOOK_INTEGRATIONS permission"
+        methods = getattr(route, "methods", set()) or set()
+        if "GET" in methods:
+            expected = Permission.DEAD_LETTER_VIEW
+        elif "POST" in methods:
+            expected = Permission.DEAD_LETTER_REDRIVE
+        else:
+            expected = Permission.DEAD_LETTER_VIEW
+        assert expected in perms or expected.value in perms, (
+            f"Route {route.path} missing {expected.value} permission"
+        )

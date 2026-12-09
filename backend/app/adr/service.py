@@ -8,7 +8,7 @@ from typing import Any, Optional
 import uuid
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adr.schemas import (
@@ -26,18 +26,19 @@ from app.ai.client_factory import (
     normalize_ai_processing_mode,
 )
 from app.ai.reindex_service import enqueue_adr_embed_job
+from app.audit.service import record_audit_event
 from app.auth.schemas import TokenClaims
-from app.core.uuidv7 import generate_uuidv7
 from app.db.models.models import (
     ADRSanitizationLog,
     ADRSource,
     AnonymizedADR,
-    AuditLog,
     Repository,
     Tenant,
     User,
 )
 from app.db.session import get_tenant_db_context
+
+GLOBAL_ADR_TENANT_ID = uuid.UUID("00000000-0000-0000-0000-000000000000")
 
 
 def extract_redaction_summary(
@@ -436,21 +437,23 @@ async def approve_tenant_adr(
             "visibility": adr.visibility,
             "rationale": rationale,
         }
-        db.add(
-            AuditLog(
-                id=generate_uuidv7(),
-                tenant_id=tenant_id,
-                actor_id=actor_id,
-                action="adr.approved",
-                entity_type="anonymized_adr",
-                entity_id=str(adr.id),
-                ip_address=client_ip,
-                user_agent=user_agent,
-                payload_before=payload_before,
-                payload_after=payload_after,
-            )
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="adr.approved",
+            entity_type="anonymized_adr",
+            entity_id=str(adr.id),
+            outcome="ALLOWED",
+            component="adr",
+            severity="INFO",
+            actor_id=actor_id,
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            payload_before=payload_before,
+            payload_after=payload_after,
+            db=db,
         )
-        await db.flush()
 
     meta = get_mode_metadata(active_mode)
     embed_info = await enqueue_adr_embed_job(
@@ -517,19 +520,102 @@ async def reject_tenant_adr(
             "visibility": adr.visibility,
             "rationale": rationale,
         }
-        db.add(
-            AuditLog(
-                id=generate_uuidv7(),
-                tenant_id=tenant_id,
-                actor_id=actor_id,
-                action="adr.rejected",
-                entity_type="anonymized_adr",
-                entity_id=str(adr.id),
-                ip_address=client_ip,
-                user_agent=user_agent,
-                payload_before=payload_before,
-                payload_after=payload_after,
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="adr.rejected",
+            entity_type="anonymized_adr",
+            entity_id=str(adr.id),
+            outcome="ALLOWED",
+            component="adr",
+            severity="INFO",
+            actor_id=actor_id,
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            payload_before=payload_before,
+            payload_after=payload_after,
+            db=db,
+        )
+
+    return ADRDecisionResponse(
+        id=adr.id,
+        tenant_id=adr.tenant_id,
+        status=adr.status,
+        sanitization_verified=adr.sanitization_verified,
+        visibility=adr.visibility,
+        approved_by=adr.approved_by,
+        approved_at=adr.approved_at,
+        embedding_queued=False,
+        embedding_job_id=None,
+        target_embedding_dimensions=None,
+        rationale=rationale,
+        updated_at=adr.updated_at,
+    )
+
+
+async def publish_global_adr(
+    tenant_id: uuid.UUID,
+    adr_id: uuid.UUID,
+    *,
+    current_user: TokenClaims,
+    client_ip: Optional[str] = None,
+    user_agent: Optional[str] = None,
+) -> ADRDecisionResponse:
+    """Promote an approved, sanitization-verified tenant ADR into `anonymized_adrs_global`."""
+    async with get_tenant_db_context(tenant_id) as db:
+        adr = await db.scalar(
+            select(AnonymizedADR).where(
+                AnonymizedADR.tenant_id == tenant_id,
+                AnonymizedADR.id == adr_id,
             )
+        )
+        if adr is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ADR not found")
+
+        if adr.status != "approved" or adr.sanitization_verified is not True:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    "Only approved ADRs with sanitization_verified=true may be published globally."
+                ),
+            )
+
+        actor_id = await _resolve_actor_user_id(db, current_user)
+        payload_before = {
+            "status": adr.status,
+            "sanitization_verified": adr.sanitization_verified,
+            "visibility": adr.visibility,
+        }
+
+        await db.execute(
+            text("SELECT public.publish_adr_to_global(:tid, :aid, :uid)"),
+            {"tid": tenant_id, "aid": adr_id, "uid": actor_id},
+        )
+        await db.refresh(adr)
+
+        payload_after = {
+            "status": adr.status,
+            "sanitization_verified": adr.sanitization_verified,
+            "visibility": adr.visibility,
+            "global_partition_tenant_id": str(GLOBAL_ADR_TENANT_ID),
+        }
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="adr.published_global",
+            entity_type="anonymized_adr",
+            entity_id=str(adr.id),
+            outcome="ALLOWED",
+            component="adr",
+            severity="INFO",
+            actor_id=actor_id,
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            ip_address=client_ip,
+            user_agent=user_agent,
+            payload_before=payload_before,
+            payload_after=payload_after,
+            db=db,
         )
         await db.flush()
 
@@ -544,6 +630,6 @@ async def reject_tenant_adr(
         embedding_queued=False,
         embedding_job_id=None,
         target_embedding_dimensions=None,
-        rationale=rationale,
+        rationale=None,
         updated_at=adr.updated_at,
     )

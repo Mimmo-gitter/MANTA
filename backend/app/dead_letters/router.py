@@ -27,7 +27,8 @@ logger = logging.getLogger("app.dead_letters.router")
 
 router = APIRouter(prefix="/api/v1/dead-letters", tags=["Dead Letters"])
 
-require_dlq_admin = require_permission(Permission.MANAGE_WEBHOOK_INTEGRATIONS)
+require_dlq_view = require_permission(Permission.DEAD_LETTER_VIEW)
+require_dlq_redrive = require_permission(Permission.DEAD_LETTER_REDRIVE)
 
 
 @router.get("", response_model=DeadLetterListResponse, summary="List quarantined DLQ items")
@@ -35,7 +36,7 @@ async def list_dead_letters(
     status_filter: Literal["unresolved", "all"] = Query("unresolved", alias="status"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    user: TokenClaims = Depends(require_dlq_admin),
+    user: TokenClaims = Depends(require_dlq_view),
 ) -> DeadLetterListResponse:
     tenant_id = user.tenant_uuid
     async with get_tenant_db_context(tenant_id) as session:
@@ -60,7 +61,7 @@ async def list_dead_letters(
 )
 async def redrive_dead_letter(
     id: uuid.UUID,
-    user: TokenClaims = Depends(require_dlq_admin),
+    user: TokenClaims = Depends(require_dlq_redrive),
 ) -> RedriveResponse:
     tenant_id = user.tenant_uuid
     try:

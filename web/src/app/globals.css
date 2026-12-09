@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "@xyflow/react/dist/style.css";
 
 @tailwind base;
@@ -7,77 +7,115 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
-  }
+    /* M.A.N.T.A. — SRS 3.7 Design Tokens */
+    --background: 210 25% 7.84%;
+    --foreground: 210 35.9% 92.75%;
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --card: 210 24.7% 15.1%;
+    --card-foreground: 210 35.9% 92.75%;
+
+    --popover: 210 24.6% 11.96%;
+    --popover-foreground: 210 35.9% 92.75%;
+
+    --primary: 162 84.1% 39.4%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 24.7% 15.1%;
+    --secondary-foreground: 210 35.9% 92.75%;
+
+    --muted: 210 24.6% 11.96%;
+    --muted-foreground: 212 10% 56%;
+
+    --accent: 164 49.3% 14.7%;
+    --accent-foreground: 162 84.1% 39.4%;
+
+    --destructive: 0 100% 65.1%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 210 15% 24%;
+    --input: 210 25% 12.55%;
+    --ring: 162 84.1% 39.4%;
+
+    --radius: 0.75rem;
   }
+}
+
+:root {
+  --manta-obsidian: #0f1419;
+  --manta-surface: #171e26;
+  --manta-card: #1d2630;
+  --manta-input: #182028;
+
+  --manta-text-primary: #e6edf3;
+  --manta-text-secondary: #8b949e;
+  --manta-text-muted: #6e7681;
+
+  --manta-mint: #10b981;
+  --manta-mint-bright: #00e599;
+  --manta-mint-muted: #13382e;
+
+  --manta-cyan: #38bdf8;
+  --manta-blue: #58a6ff;
+
+  --manta-warning: #f59e0b;
+  --manta-warning-light: #fcd34d;
+
+  --manta-error: #ff4d4d;
+  --manta-error-dark: #b91c1c;
+
+  --manta-radius-sm: 8px;
+  --manta-radius-md: 12px;
+  --manta-radius-lg: 16px;
 }
 
 @layer base {
   * {
     @apply border-border;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
   }
   .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+    font-family:
+      "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
   }
   .font-sans {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
   }
   html {
     color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
   }
   /* Prevent browser autocomplete / suggested fill from overriding dark background with white */
   input:-webkit-autofill,
-  input:-webkit-autofill:hover, 
-  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #0A0E18 inset !important;
-    -webkit-text-fill-color: #DFE2F1 !important;
-    caret-color: #DFE2F1 !important;
+    -webkit-box-shadow: 0 0 0 1000px var(--manta-input) inset !important;
+    -webkit-text-fill-color: var(--manta-text-primary) !important;
+    caret-color: var(--manta-text-primary) !important;
     transition: background-color 5000s ease-in-out 0s;
   }
   input {
@@ -92,7 +130,6 @@ input[type="password"]::-ms-reveal {
   display: none;
 }
 
-
 .wip-progress > div {
   display: block !important;
   width: 100% !important;
@@ -100,7 +137,7 @@ input[type="password"]::-ms-reveal {
   min-height: 7px !important;
   overflow: hidden !important;
   border-radius: 9999px !important;
-  background: #343844 !important;
+  background: var(--manta-surface) !important;
 }
 
 .wip-progress > div > div {
@@ -116,9 +153,9 @@ input[type="password"]::-ms-reveal {
   border: 0 solid;
   overflow: clip;
   border-radius: 9999px;
-  background: #152a40;
+  background: var(--manta-surface);
   container-type: inline-size;
-  --manta-progress-fill: #38bdf8;
+  --manta-progress-fill: var(--manta-cyan);
   --manta-progress-indeterminate-duration: 1.5s;
 }
 
@@ -188,11 +225,13 @@ dialog::backdrop {
   height: 18px;
   flex-shrink: 0;
   border-radius: 9999px;
-  border: 1px solid #2d374d;
-  background-color: #161d2e;
+  border: 1px solid var(--manta-text-muted);
+  background-color: var(--manta-surface);
   background-image: none;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .manta-switch::after {
@@ -202,23 +241,25 @@ dialog::backdrop {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background-color: #94a3b8;
-  transition: transform 0.16s ease, background-color 0.16s ease;
+  background-color: var(--manta-text-muted);
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .manta-switch:checked {
-  border-color: rgba(0, 229, 153, 0.55);
-  background-color: #00e599;
+  border-color: color-mix(in srgb, var(--manta-mint-bright) 55%, transparent);
+  background-color: var(--manta-mint-bright);
   background-image: none;
 }
 
 .manta-switch:checked::after {
   transform: translateX(16px);
-  background-color: #062a1c;
+  background-color: var(--manta-mint-muted);
 }
 
 .manta-switch:focus-visible {
-  outline: 2px solid #00e599;
+  outline: 2px solid var(--manta-mint-bright);
   outline-offset: 2px;
 }
 
@@ -262,7 +303,10 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   .manta-disclosure::details-content {
-    transition: block-size 0.24s ease-in-out, content-visibility 0.24s ease-in-out, display 0.24s ease-in-out;
+    transition:
+      block-size 0.24s ease-in-out,
+      content-visibility 0.24s ease-in-out,
+      display 0.24s ease-in-out;
     transition-behavior: allow-discrete;
   }
 }
@@ -289,7 +333,7 @@ dialog::backdrop {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  background-color: #070a12;
+  background-color: var(--manta-surface);
 }
 
 @container (width < 720px) {
@@ -308,7 +352,7 @@ dialog::backdrop {
 
   .manta-scip-table tbody tr {
     margin-block-end: 0.75rem;
-    border-bottom: 1px solid #1e2636;
+    border-bottom: 1px solid var(--manta-text-muted);
     padding: 0.75rem;
   }
 
@@ -322,12 +366,12 @@ dialog::backdrop {
     content: attr(data-label) ": ";
     display: inline-block;
     margin-inline-end: 0.5rem;
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #64748b;
+    color: var(--manta-text-secondary);
   }
 }
 
@@ -336,26 +380,26 @@ dialog::backdrop {
  * ============================================================================ */
 
 .manta-scip-flow {
-  --xy-background-color: #070b11;
-  --xy-node-background-color: #0d1117;
-  --xy-node-border-color: #1f2937;
-  --xy-node-color: #f8fafc;
-  --xy-edge-stroke: #475569;
-  --xy-edge-stroke-selected: #00e599;
-  --xy-controls-button-background-color: #0d1117;
-  --xy-controls-button-background-color-hover: #111827;
-  --xy-controls-button-color: #cbd5e1;
-  --xy-controls-button-border-color: #1f2937;
-  --xy-minimap-background-color: #0b101b;
-  --xy-minimap-mask-background-color: rgba(2, 6, 23, 0.72);
+  --xy-background-color: var(--manta-obsidian);
+  --xy-node-background-color: var(--manta-card);
+  --xy-node-border-color: var(--manta-text-muted);
+  --xy-node-color: var(--manta-text-primary);
+  --xy-edge-stroke: var(--manta-text-muted);
+  --xy-edge-stroke-selected: var(--manta-mint-bright);
+  --xy-controls-button-background-color: var(--manta-card);
+  --xy-controls-button-background-color-hover: var(--manta-surface);
+  --xy-controls-button-color: var(--manta-text-primary);
+  --xy-controls-button-border-color: var(--manta-text-muted);
+  --xy-minimap-background-color: var(--manta-surface);
+  --xy-minimap-mask-background-color: rgba(15, 20, 25, 0.72);
   --xy-selection-background-color: rgba(0, 229, 153, 0.08);
   --xy-selection-border-color: rgba(0, 229, 153, 0.5);
-  background-color: #070b11;
-  color: #f8fafc;
+  background-color: var(--manta-obsidian);
+  color: var(--manta-text-primary);
 }
 
 .manta-scip-flow .react-flow__controls {
-  border: 1px solid #1f2937;
+  border: 1px solid var(--manta-text-muted);
   border-radius: 0.5rem;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -363,12 +407,12 @@ dialog::backdrop {
 
 .manta-scip-flow .react-flow__controls-button:focus-visible,
 .manta-scip-flow .react-flow__node:focus-visible {
-  outline: 2px solid #00e599;
+  outline: 2px solid var(--manta-mint-bright);
   outline-offset: 2px;
 }
 
 .manta-scip-flow .react-flow__minimap {
-  border: 1px solid #1f2937;
+  border: 1px solid var(--manta-text-muted);
   border-radius: 0.5rem;
   overflow: hidden;
 }

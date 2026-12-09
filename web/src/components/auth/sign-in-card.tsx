@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,6 +31,11 @@ export function SignInCard({
   const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const validateEmail = (val: string): string | null => {
     const trimmed = val.trim();
@@ -60,7 +65,10 @@ export function SignInCard({
       await initiateLogin();
     } catch (err: unknown) {
       setIsLoadingSso(false);
-      const msg = err instanceof Error ? err.message : "Failed to initiate SSO authentication";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to initiate SSO authentication";
       setErrorMessage(msg);
     }
   };
@@ -75,7 +83,7 @@ export function SignInCard({
 
     if (emailErr || passErr) {
       setErrorMessage(
-        "Authentication failed\nInvalid credentials or SSO sign-in was cancelled. Verify your email and password."
+        "Authentication failed\nInvalid credentials or SSO sign-in was cancelled. Verify your email and password.",
       );
       return;
     }
@@ -87,7 +95,9 @@ export function SignInCard({
 
       let destination = "/";
       if (typeof window !== "undefined") {
-        const storedReturnTo = window.sessionStorage.getItem("manta_auth_return_to");
+        const storedReturnTo = window.sessionStorage.getItem(
+          "manta_auth_return_to",
+        );
         window.sessionStorage.removeItem("manta_auth_return_to");
         if (
           storedReturnTo &&
@@ -114,7 +124,8 @@ export function SignInCard({
       aria-labelledby="signin-heading"
       className="relative flex flex-col items-center w-full max-w-[380px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-4 sm:p-8 shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.4)] isolate text-white select-none transition-all"
       style={{
-        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontFamily:
+          "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
       {/* Header */}
@@ -151,7 +162,10 @@ export function SignInCard({
           className="mb-3.5 sm:mb-4 flex w-full flex-row items-center gap-[8px] sm:gap-[10px] rounded-[6px] border border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.1)] p-[10px_12px]"
           style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
         >
-          <div className="shrink-0 size-[8px] rounded-full bg-[#F59E0B]" aria-hidden="true" />
+          <div
+            className="shrink-0 size-[8px] rounded-full bg-[#F59E0B]"
+            aria-hidden="true"
+          />
           <div className="flex flex-col gap-[2px] text-left">
             <span className="text-[12px] font-semibold text-[#FCD34D] leading-[16px]">
               Session Expired
@@ -172,7 +186,10 @@ export function SignInCard({
           className="mb-3.5 sm:mb-4 flex w-full flex-row items-center gap-[8px] sm:gap-[10px] rounded-[4px] border border-[rgba(0,229,153,0.45)] bg-[rgba(0,229,153,0.09)] p-[10px_10px] sm:p-[11px_12px]"
           style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
         >
-          <div className="shrink-0 size-[8px] rounded-full bg-[#00E599]" aria-hidden="true" />
+          <div
+            className="shrink-0 size-[8px] rounded-full bg-[#00E599]"
+            aria-hidden="true"
+          />
           <div className="flex flex-col gap-[2px] text-left">
             <span className="text-[12px] font-semibold text-[#00E599] leading-[16px]">
               Workspace provisioned successfully
@@ -205,7 +222,8 @@ export function SignInCard({
             <span className="text-[11px] font-normal text-[#EBBEBE] leading-[15px] sm:leading-[15.5px]">
               {errorMessage.includes("\n")
                 ? errorMessage.split("\n")[1]
-                : errorMessage || "Invalid credentials or SSO sign-in was cancelled. Verify your email and password."}
+                : errorMessage ||
+                  "Invalid credentials or SSO sign-in was cancelled. Verify your email and password."}
             </span>
           </div>
         </div>
@@ -216,6 +234,7 @@ export function SignInCard({
         <button
           type="button"
           data-testid="company-sso-button"
+          data-hydrated={isHydrated}
           onClick={handleCompanySso}
           disabled={isLoadingSso}
           aria-busy={isLoadingSso}
@@ -223,13 +242,18 @@ export function SignInCard({
         >
           <div className="absolute left-3 sm:left-4 flex items-center justify-center pointer-events-none">
             {isLoadingSso ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#006B43]" aria-hidden="true" />
+              <Loader2
+                className="h-4 w-4 animate-spin text-[#006B43]"
+                aria-hidden="true"
+              />
             ) : (
               <SsoShieldIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
           </div>
           <span className="text-center select-none whitespace-nowrap">
-            {isLoadingSso ? "Connecting to SSO..." : "Continue with Company SSO"}
+            {isLoadingSso
+              ? "Connecting to SSO..."
+              : "Continue with Company SSO"}
           </span>
         </button>
       </div>
@@ -269,9 +293,19 @@ export function SignInCard({
                 : "border-[#262A35] focus-within:border-[#00C2CB] focus-within:ring-1 focus-within:ring-[#00C2CB]"
             }`}
           >
-            <label htmlFor="work-email" className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer">
-              <span className="text-[10px] font-medium text-[#94A3B8]">Work email</span>
-              <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+            <label
+              htmlFor="work-email"
+              className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
+            >
+              <span className="text-[10px] font-medium text-[#94A3B8]">
+                Work email
+              </span>
+              <span
+                className="text-[12px] font-bold text-[#FF4D4D] leading-none"
+                aria-hidden="true"
+              >
+                *
+              </span>
               <span className="sr-only">(required)</span>
             </label>
             <input
@@ -314,9 +348,19 @@ export function SignInCard({
             }`}
           >
             <div className="flex items-center justify-between h-[14px] leading-none">
-              <label htmlFor="password" className="flex items-center gap-[3px] cursor-pointer">
-                <span className="text-[10px] font-medium text-[#94A3B8]">Password</span>
-                <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+              <label
+                htmlFor="password"
+                className="flex items-center gap-[3px] cursor-pointer"
+              >
+                <span className="text-[10px] font-medium text-[#94A3B8]">
+                  Password
+                </span>
+                <span
+                  className="text-[12px] font-bold text-[#FF4D4D] leading-none"
+                  aria-hidden="true"
+                >
+                  *
+                </span>
                 <span className="sr-only">(required)</span>
               </label>
               <a
@@ -343,7 +387,9 @@ export function SignInCard({
               required
               aria-required="true"
               aria-invalid={!!passwordError}
-              aria-describedby={passwordError ? "password-error-message" : undefined}
+              aria-describedby={
+                passwordError ? "password-error-message" : undefined
+              }
             />
           </div>
           {passwordError && (
@@ -393,7 +439,9 @@ export function SignInCard({
 
         {/* Sign-Up / Organization Registration Link Row */}
         <div className="flex flex-col items-center justify-center gap-1 pt-3 pb-1 text-center text-[12px] leading-tight">
-          <span className="text-[#94A3B8]">Need a workspace for your team?</span>
+          <span className="text-[#94A3B8]">
+            Need a workspace for your team?
+          </span>
           <Link
             href="/register"
             data-testid="register-organization-link"

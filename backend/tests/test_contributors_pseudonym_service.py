@@ -229,18 +229,18 @@ async def test_contributor_gdpr_cryptographic_erasure():
         assert row is not None
         salt_secret, enc_name, enc_email, handle, is_erased, erased_at = row
 
-        assert salt_secret == "", "Salt was not zeroized"
-        assert enc_name is None, "Name was not nullified"
-        assert enc_email is None, "Email was not nullified"
-        assert handle is None, "Handle was not nullified"
+        assert salt_secret == "[DELETED]", "Salt was not overwritten with [DELETED]"
+        assert enc_name == "[DELETED]", "Name was not overwritten with [DELETED]"
+        assert enc_email == "[DELETED]", "Email was not overwritten with [DELETED]"
+        assert handle == "[DELETED]", "Handle was not overwritten with [DELETED]"
         assert is_erased is True
         assert erased_at is not None
 
-        # Verify decrypted view returns None PII
+        # Verify decrypted view returns [DELETED] sentinel cleanly
         decrypted = await get_decrypted_contributor(session, tenant_id, pseudonym)
         assert decrypted is not None
-        assert decrypted["raw_name"] is None
-        assert decrypted["raw_email"] is None
+        assert decrypted["raw_name"] == "[DELETED]"
+        assert decrypted["raw_email"] == "[DELETED]"
         assert decrypted["is_erased"] is True
 
 

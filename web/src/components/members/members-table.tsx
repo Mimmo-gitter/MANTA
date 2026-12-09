@@ -1,7 +1,7 @@
 "use client";
 
 import { GovernanceKpiCard } from "@/components/ui/governance-theme";
-
+import { usePermissions } from "@/hooks/use-permissions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -65,20 +65,21 @@ export const ROLE_PILL_STYLES: Record<
     dot: "bg-[#a78bfa]",
   },
   PROJECT_MANAGER: {
-    label: "Project Manager / Scrum Master",
-    description: "Velocity, sprint burndowns, blockers & WIP limits",
+    label: "Project Manager",
+    description:
+      "Project planning, delivery tracking, dependencies & coordination",
     bg: "bg-[rgba(0,194,203,0.1)]",
     border: "border-[rgba(0,194,203,0.28)]",
     text: "text-[#00c2cb]",
     dot: "bg-[#00c2cb]",
   },
   SCRUM_MASTER: {
-    label: "Project Manager / Scrum Master",
-    description: "Velocity, sprint burndowns, blockers & WIP limits",
-    bg: "bg-[rgba(0,194,203,0.1)]",
-    border: "border-[rgba(0,194,203,0.28)]",
-    text: "text-[#00c2cb]",
-    dot: "bg-[#00c2cb]",
+    label: "Scrum Master",
+    description: "Sprint ceremonies, team velocity, blockers & WIP limits",
+    bg: "bg-[rgba(167,139,250,0.1)]",
+    border: "border-[rgba(167,139,250,0.28)]",
+    text: "text-[#a78bfa]",
+    dot: "bg-[#a78bfa]",
   },
   SOLUTION_ARCHITECT: {
     label: "Solution Architect",
@@ -104,18 +105,29 @@ export const ROLE_PILL_STYLES: Record<
     text: "text-[#fbbf24]",
     dot: "bg-[#fbbf24]",
   },
+  QA_ENGINEER: {
+    label: "QA Engineer",
+    description: "Verification evidence, test results & quality assurance",
+    bg: "bg-[rgba(56,189,248,0.1)]",
+    border: "border-[rgba(56,189,248,0.28)]",
+    text: "text-[#38bdf8]",
+    dot: "bg-[#38bdf8]",
+  },
+  DEVOPS_ENGINEER: {
+    label: "DevOps Engineer",
+    description: "Deployment operations, dead-letter queues & infrastructure",
+    bg: "bg-[rgba(245,158,11,0.1)]",
+    border: "border-[rgba(245,158,11,0.28)]",
+    text: "text-[#f59e0b]",
+    dot: "bg-[#f59e0b]",
+  },
 };
 
 /**
- * The 5 SRS roles displayed in the Figma Popover (513:3083) and Role Filter Menu.
+ * All canonical RBAC roles displayed in the Role Filter Menu
+ * and Inline Role Selector.
  */
-const SRS_ROLE_OPTIONS: Role[] = [
-  "TENANT_ADMIN",
-  "DELIVERY_DIRECTOR",
-  "PROJECT_MANAGER",
-  "SOLUTION_ARCHITECT",
-  "DEVELOPER",
-];
+const SRS_ROLE_OPTIONS: readonly Role[] = CANONICAL_ROLES;
 
 export function getInitials(name: string, email: string): string {
   if (name && name.trim()) {
@@ -204,10 +216,9 @@ const TOAST_VARIANT_STYLES: Record<
   },
 };
 
-export function MembersTable({
-  members,
-  onMembersChange,
-}: MembersTableProps) {
+export function MembersTable({ members, onMembersChange }: MembersTableProps) {
+  const { can } = usePermissions();
+  const canManageAccess = can("MANAGE_TENANT_USERS_AND_ROLES");
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -216,8 +227,12 @@ export function MembersTable({
   // Mutual-exclusive popover states (only ONE open at a time)
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
-  const [activeRoleSelectorMemberId, setActiveRoleSelectorMemberId] = useState<string | null>(null);
-  const [activeMenuMemberId, setActiveMenuMemberId] = useState<string | null>(null);
+  const [activeRoleSelectorMemberId, setActiveRoleSelectorMemberId] = useState<
+    string | null
+  >(null);
+  const [activeMenuMemberId, setActiveMenuMemberId] = useState<string | null>(
+    null,
+  );
   const [showSoleAdminTooltip, setShowSoleAdminTooltip] = useState(false);
 
   const [resendingId, setResendingId] = useState<string | null>(null);
@@ -225,10 +240,19 @@ export function MembersTable({
   const [toastCopied, setToastCopied] = useState(false);
 
   // Action Confirmation Dialog States
-  const [reissueMember, setReissueMember] = useState<WorkspaceMember | null>(null);
-  const [roleChangeTarget, setRoleChangeTarget] = useState<{ member: WorkspaceMember; newRole: Role } | null>(null);
-  const [revokeTarget, setRevokeTarget] = useState<WorkspaceMember | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<WorkspaceMember | null>(null);
+  const [reissueMember, setReissueMember] = useState<WorkspaceMember | null>(
+    null,
+  );
+  const [roleChangeTarget, setRoleChangeTarget] = useState<{
+    member: WorkspaceMember;
+    newRole: Role;
+  } | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<WorkspaceMember | null>(
+    null,
+  );
+  const [removeTarget, setRemoveTarget] = useState<WorkspaceMember | null>(
+    null,
+  );
 
   const roleDropdownRef = useRef<HTMLDivElement>(null);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -272,7 +296,7 @@ export function MembersTable({
           subtitle?: string;
           copyLink?: string;
           variant?: ToastVariant;
-        }
+        },
   ) => {
     if (typeof content === "string") {
       const lower = content.toLowerCase();
@@ -339,20 +363,16 @@ export function MembersTable({
   }, [members]);
 
   const roleCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      TENANT_ADMIN: 0,
-      DELIVERY_DIRECTOR: 0,
-      PROJECT_MANAGER: 0,
-      SOLUTION_ARCHITECT: 0,
-      DEVELOPER: 0,
-    };
-    for (const m of members) {
-      if (m.role === "PROJECT_MANAGER" || m.role === "SCRUM_MASTER") {
-        counts.PROJECT_MANAGER++;
-      } else if (counts[m.role] !== undefined) {
-        counts[m.role]++;
+    const counts: Record<string, number> = Object.fromEntries(
+      CANONICAL_ROLES.map((role) => [role, 0]),
+    );
+
+    for (const member of members) {
+      if (member.role in counts) {
+        counts[member.role]++;
       }
     }
+
     return counts;
   }, [members]);
 
@@ -366,11 +386,7 @@ export function MembersTable({
         if (!matchesName && !matchesEmail) return false;
       }
       if (roleFilter !== "ALL") {
-        if (roleFilter === "PROJECT_MANAGER") {
-          if (m.role !== "PROJECT_MANAGER" && m.role !== "SCRUM_MASTER") {
-            return false;
-          }
-        } else if (m.role !== roleFilter) {
+        if (m.role !== roleFilter) {
           return false;
         }
       }
@@ -394,7 +410,11 @@ export function MembersTable({
     showToast(`Email ${email} copied to clipboard`);
   };
 
-  const handleConfirmReissue = async (targetMember: WorkspaceMember, role: Role) => {
+  const handleConfirmReissue = async (
+    targetMember: WorkspaceMember,
+    role: Role,
+  ) => {
+    if (!canManageAccess) return;
     setResendingId(targetMember.id);
     try {
       await sendInvitation({
@@ -424,6 +444,7 @@ export function MembersTable({
   };
 
   const handleResend = async (member: WorkspaceMember) => {
+    if (!canManageAccess) return;
     setResendingId(member.id);
     try {
       await sendInvitation({
@@ -455,6 +476,7 @@ export function MembersTable({
   };
 
   const handleConfirmRoleChange = async (memberId: string, newRole: Role) => {
+    if (!canManageAccess) return;
     try {
       const memberObj = members.find((m) => m.id === memberId);
       const isInvitation =
@@ -487,6 +509,7 @@ export function MembersTable({
   };
 
   const handleCopyInviteLink = async (member: WorkspaceMember) => {
+    if (!canManageAccess) return;
     try {
       let url = member.inviteUrl || getCachedInviteUrl(member.email, member.id);
       if (!url) {
@@ -522,7 +545,11 @@ export function MembersTable({
     }
   };
 
-  const handleConfirmRevokeInvite = async (invitationId: string, email: string) => {
+  const handleConfirmRevokeInvite = async (
+    invitationId: string,
+    email: string,
+  ) => {
+    if (!canManageAccess) return;
     try {
       const wasExpired = revokeTarget?.status === "EXPIRED";
       await revokeInvitation(invitationId);
@@ -544,7 +571,11 @@ export function MembersTable({
     }
   };
 
-  const handleConfirmRemoveMember = async (memberId: string, displayName: string) => {
+  const handleConfirmRemoveMember = async (
+    memberId: string,
+    displayName: string,
+  ) => {
+    if (!canManageAccess) return;
     try {
       await removeMember(memberId);
       onMembersChange();
@@ -573,8 +604,14 @@ export function MembersTable({
           data-testid="notification-toast"
           className={cn(
             "fixed top-[58px] right-[24px] z-[100] flex w-[410px] min-h-[56px] items-center justify-between rounded-[10px] border bg-[#131a26] pl-[14px] pr-[12px] py-[12px] backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200",
-            (TOAST_VARIANT_STYLES[toast.variant || "green"] || TOAST_VARIANT_STYLES.green).border,
-            (TOAST_VARIANT_STYLES[toast.variant || "green"] || TOAST_VARIANT_STYLES.green).glow,
+            (
+              TOAST_VARIANT_STYLES[toast.variant || "green"] ||
+              TOAST_VARIANT_STYLES.green
+            ).border,
+            (
+              TOAST_VARIANT_STYLES[toast.variant || "green"] ||
+              TOAST_VARIANT_STYLES.green
+            ).glow,
           )}
         >
           {/* Left Block: Check / Status Icon + Titles */}
@@ -582,18 +619,62 @@ export function MembersTable({
             <div
               className={cn(
                 "flex size-[28px] shrink-0 items-center justify-center rounded-full",
-                (TOAST_VARIANT_STYLES[toast.variant || "green"] || TOAST_VARIANT_STYLES.green).iconBg,
+                (
+                  TOAST_VARIANT_STYLES[toast.variant || "green"] ||
+                  TOAST_VARIANT_STYLES.green
+                ).iconBg,
               )}
             >
               {toast.variant === "amber" ? (
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" className="shrink-0">
-                  <circle cx="7" cy="7" r="5" stroke="#F59E0B" strokeWidth="1.25" />
-                  <line x1="3.5" y1="3.5" x2="10.5" y2="10.5" stroke="#F59E0B" strokeWidth="1.25" strokeLinecap="round" />
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  aria-hidden="true"
+                  className="shrink-0"
+                >
+                  <circle
+                    cx="7"
+                    cy="7"
+                    r="5"
+                    stroke="#F59E0B"
+                    strokeWidth="1.25"
+                  />
+                  <line
+                    x1="3.5"
+                    y1="3.5"
+                    x2="10.5"
+                    y2="10.5"
+                    stroke="#F59E0B"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
                 </svg>
               ) : toast.variant === "red" ? (
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" className="shrink-0">
-                  <path d="M7 2L12.5 11.5H1.5L7 2Z" stroke="#FF4D4D" strokeWidth="1.25" strokeLinejoin="round" />
-                  <line x1="7" y1="5.5" x2="7" y2="8" stroke="#FF4D4D" strokeWidth="1.25" strokeLinecap="round" />
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  aria-hidden="true"
+                  className="shrink-0"
+                >
+                  <path
+                    d="M7 2L12.5 11.5H1.5L7 2Z"
+                    stroke="#FF4D4D"
+                    strokeWidth="1.25"
+                    strokeLinejoin="round"
+                  />
+                  <line
+                    x1="7"
+                    y1="5.5"
+                    x2="7"
+                    y2="8"
+                    stroke="#FF4D4D"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
                   <circle cx="7" cy="9.8" r="0.6" fill="#FF4D4D" />
                 </svg>
               ) : (
@@ -607,7 +688,12 @@ export function MembersTable({
                 >
                   <path
                     d="M3.0625 6.5625L5.6875 9.1875L10.9375 3.0625"
-                    stroke={(TOAST_VARIANT_STYLES[toast.variant || "green"] || TOAST_VARIANT_STYLES.green).iconStroke}
+                    stroke={
+                      (
+                        TOAST_VARIANT_STYLES[toast.variant || "green"] ||
+                        TOAST_VARIANT_STYLES.green
+                      ).iconStroke
+                    }
                     strokeWidth="1.4875"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -641,7 +727,9 @@ export function MembersTable({
                 }}
                 className={cn(
                   "font-sans text-[11px] font-semibold leading-[14px] transition-colors hover:underline focus:outline-none",
-                  toast.variant === "cyan" ? "text-[#00c2cb]" : "text-[#00e599]",
+                  toast.variant === "cyan"
+                    ? "text-[#00c2cb]"
+                    : "text-[#00e599]",
                 )}
               >
                 {toastCopied ? "Copied!" : "Copy link"}
@@ -655,7 +743,13 @@ export function MembersTable({
               aria-label="Dismiss notification"
               className="flex size-[14px] items-center justify-center text-[#64748b] transition-colors hover:text-[#94a3b8] focus:outline-none"
             >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                fill="none"
+                aria-hidden="true"
+              >
                 <path
                   d="M3 3L9 9M9 3L3 9"
                   stroke="#64748B"
@@ -723,7 +817,10 @@ export function MembersTable({
           <div className="flex items-center gap-[8px]">
             {/* Search Input */}
             <div className="relative flex h-[30px] w-[236px] shrink-0 items-center gap-[8px] rounded-[6px] border border-[#252d3d] bg-[#0e121e] px-[10px] transition-colors focus-within:border-[#00e599]">
-              <Search className="size-[14px] shrink-0 text-[#64748b]" aria-hidden="true" />
+              <Search
+                className="size-[14px] shrink-0 text-[#64748b]"
+                aria-hidden="true"
+              />
               <input
                 data-testid="members-search-input"
                 type="text"
@@ -755,7 +852,9 @@ export function MembersTable({
                 className="sr-only"
                 aria-label="Filter members by role"
               >
-                <option value="ALL">All roles (5)</option>
+                <option value="ALL">
+                  All roles ({CANONICAL_ROLES.length})
+                </option>
                 {CANONICAL_ROLES.map((r) => (
                   <option key={r} value={r}>
                     {ROLE_PILL_STYLES[r]?.label || r}
@@ -784,7 +883,7 @@ export function MembersTable({
               >
                 <span className="whitespace-nowrap">
                   {roleFilter === "ALL"
-                    ? "All roles (5)"
+                    ? `All roles (${CANONICAL_ROLES.length})`
                     : ROLE_PILL_STYLES[roleFilter]?.label || roleFilter}
                 </span>
                 <ChevronDown
@@ -830,11 +929,27 @@ export function MembersTable({
                   >
                     <div className="flex items-center gap-[7px]">
                       {roleFilter === "ALL" ? (
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0">
-                          <path d="M2.625 6.375L4.875 8.625L9.375 3.375" stroke="#00E599" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 12 12"
+                          fill="none"
+                          aria-hidden="true"
+                          className="shrink-0"
+                        >
+                          <path
+                            d="M2.625 6.375L4.875 8.625L9.375 3.375"
+                            stroke="#00E599"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
                         </svg>
                       ) : (
-                        <span className="size-[6px] shrink-0 rounded-full bg-[#64748b]" aria-hidden="true" />
+                        <span
+                          className="size-[6px] shrink-0 rounded-full bg-[#64748b]"
+                          aria-hidden="true"
+                        />
                       )}
                       <span
                         className={cn(
@@ -876,12 +991,28 @@ export function MembersTable({
                       >
                         <div className="flex items-center gap-[7px] truncate pr-2">
                           {isSelected ? (
-                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0">
-                              <path d="M2.625 6.375L4.875 8.625L9.375 3.375" stroke="#00E599" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 12 12"
+                              fill="none"
+                              aria-hidden="true"
+                              className="shrink-0"
+                            >
+                              <path
+                                d="M2.625 6.375L4.875 8.625L9.375 3.375"
+                                stroke="#00E599"
+                                strokeWidth="1.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
                             </svg>
                           ) : (
                             <span
-                              className={cn("size-[6px] shrink-0 rounded-full", pill?.dot)}
+                              className={cn(
+                                "size-[6px] shrink-0 rounded-full",
+                                pill?.dot,
+                              )}
                               aria-hidden="true"
                             />
                           )}
@@ -993,11 +1124,27 @@ export function MembersTable({
                   >
                     <div className="flex items-center gap-[7px]">
                       {statusFilter === "ALL" ? (
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0">
-                          <path d="M2.625 6.375L4.875 8.625L9.375 3.375" stroke="#00E599" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 12 12"
+                          fill="none"
+                          aria-hidden="true"
+                          className="shrink-0"
+                        >
+                          <path
+                            d="M2.625 6.375L4.875 8.625L9.375 3.375"
+                            stroke="#00E599"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
                         </svg>
                       ) : (
-                        <span className="size-[6px] shrink-0 rounded-full bg-[#64748b]" aria-hidden="true" />
+                        <span
+                          className="size-[6px] shrink-0 rounded-full bg-[#64748b]"
+                          aria-hidden="true"
+                        />
                       )}
                       <span
                         className={cn(
@@ -1017,9 +1164,24 @@ export function MembersTable({
 
                   {/* Individual statuses (Figma 513:3068, 513:3073, 513:3078) */}
                   {[
-                    { key: "ACTIVE", label: "Active", dot: "bg-[#00e599]", count: kpiCounts.active },
-                    { key: "INVITE_SENT", label: "Invite Sent (48h)", dot: "bg-[#00c2cb]", count: kpiCounts.inviteSent },
-                    { key: "EXPIRED", label: "Expired", dot: "bg-[#f59e0b]", count: kpiCounts.expired },
+                    {
+                      key: "ACTIVE",
+                      label: "Active",
+                      dot: "bg-[#00e599]",
+                      count: kpiCounts.active,
+                    },
+                    {
+                      key: "INVITE_SENT",
+                      label: "Invite Sent (48h)",
+                      dot: "bg-[#00c2cb]",
+                      count: kpiCounts.inviteSent,
+                    },
+                    {
+                      key: "EXPIRED",
+                      label: "Expired",
+                      dot: "bg-[#f59e0b]",
+                      count: kpiCounts.expired,
+                    },
                   ].map((s) => {
                     const isSelected = statusFilter === s.key;
                     return (
@@ -1041,11 +1203,30 @@ export function MembersTable({
                       >
                         <div className="flex items-center gap-[7px]">
                           {isSelected ? (
-                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0">
-                              <path d="M2.625 6.375L4.875 8.625L9.375 3.375" stroke="#00E599" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 12 12"
+                              fill="none"
+                              aria-hidden="true"
+                              className="shrink-0"
+                            >
+                              <path
+                                d="M2.625 6.375L4.875 8.625L9.375 3.375"
+                                stroke="#00E599"
+                                strokeWidth="1.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
                             </svg>
                           ) : (
-                            <span className={cn("size-[6px] shrink-0 rounded-full", s.dot)} aria-hidden="true" />
+                            <span
+                              className={cn(
+                                "size-[6px] shrink-0 rounded-full",
+                                s.dot,
+                              )}
+                              aria-hidden="true"
+                            />
                           )}
                           <span
                             className={cn(
@@ -1110,7 +1291,8 @@ export function MembersTable({
               const initials = getInitials(member.name, member.email);
               const avatarCls = getAvatarStyles(member.avatarColor);
               const isMenuOpen = activeMenuMemberId === member.id;
-              const isRoleSelectorOpen = activeRoleSelectorMemberId === member.id;
+              const isRoleSelectorOpen =
+                activeRoleSelectorMemberId === member.id;
               const openUpwards = index >= 4;
 
               return (
@@ -1157,14 +1339,17 @@ export function MembersTable({
                   <div className="flex items-center" data-role-selector>
                     <div className="relative inline-flex items-center">
                       {/* Hidden native select for E2E test compatibility */}
-                      {!member.isCurrentUser && (
+                      {canManageAccess && !member.isCurrentUser && (
                         <select
                           data-testid={`member-role-select-${member.id}`}
                           value={member.role}
                           onChange={(e) => {
                             const nextRole = e.target.value as Role;
                             if (nextRole !== member.role) {
-                              setRoleChangeTarget({ member, newRole: nextRole });
+                              setRoleChangeTarget({
+                                member,
+                                newRole: nextRole,
+                              });
                             }
                           }}
                           aria-label={`Change role for ${member.name || member.email}`}
@@ -1179,7 +1364,7 @@ export function MembersTable({
                       )}
 
                       {/* Styled Figma Role Pill Button */}
-                      {member.isCurrentUser ? (
+                      {member.isCurrentUser || !canManageAccess ? (
                         <div
                           className={cn(
                             "inline-flex items-center gap-[6px] rounded-[6px] border px-[8px] py-[4px] font-sans text-[11px] font-medium leading-normal",
@@ -1189,7 +1374,10 @@ export function MembersTable({
                           )}
                         >
                           <span
-                            className={cn("size-[6px] shrink-0 rounded-full", pillStyle.dot)}
+                            className={cn(
+                              "size-[6px] shrink-0 rounded-full",
+                              pillStyle.dot,
+                            )}
                             aria-hidden="true"
                           />
                           <span className="whitespace-nowrap font-sans font-medium">
@@ -1219,7 +1407,10 @@ export function MembersTable({
                           )}
                         >
                           <span
-                            className={cn("size-[6px] shrink-0 rounded-full", pillStyle.dot)}
+                            className={cn(
+                              "size-[6px] shrink-0 rounded-full",
+                              pillStyle.dot,
+                            )}
                             aria-hidden="true"
                           />
                           <span className="whitespace-nowrap font-sans font-medium">
@@ -1237,95 +1428,100 @@ export function MembersTable({
                       )}
 
                       {/* Popover — Inline SRS Role Selector (Figma 513:3083) */}
-                      {isRoleSelectorOpen && !member.isCurrentUser && (
-                        <div
-                          role="listbox"
-                          data-testid={`inline-role-popover-${member.id}`}
-                          className={cn(
-                            "absolute left-0 z-50 flex w-[366px] flex-col gap-[3px] rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
-                            openUpwards
-                              ? "bottom-[calc(100%+6px)]"
-                              : "top-[calc(100%+6px)]",
-                          )}
-                        >
-                          <div className="px-[6px] pb-[4px]">
-                            <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#94a3b8] uppercase">
-                              ASSIGN — {(member.name || member.email).toUpperCase()}
-                            </span>
-                          </div>
+                      {canManageAccess &&
+                        isRoleSelectorOpen &&
+                        !member.isCurrentUser && (
+                          <div
+                            role="listbox"
+                            data-testid={`inline-role-popover-${member.id}`}
+                            className={cn(
+                              "absolute left-0 z-50 flex w-[366px] flex-col gap-[3px] rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
+                              openUpwards
+                                ? "bottom-[calc(100%+6px)]"
+                                : "top-[calc(100%+6px)]",
+                            )}
+                          >
+                            <div className="px-[6px] pb-[4px]">
+                              <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#94a3b8] uppercase">
+                                ASSIGN —{" "}
+                                {(member.name || member.email).toUpperCase()}
+                              </span>
+                            </div>
 
-                          {SRS_ROLE_OPTIONS.map((roleOpt) => {
-                            const optStyle = ROLE_PILL_STYLES[roleOpt];
-                            const isSelected =
-                              member.role === roleOpt ||
-                              (roleOpt === "PROJECT_MANAGER" &&
-                                member.role === "SCRUM_MASTER");
+                            {SRS_ROLE_OPTIONS.map((roleOpt) => {
+                              const optStyle = ROLE_PILL_STYLES[roleOpt];
+                              const isSelected = member.role === roleOpt;
 
-                            return (
-                              <button
-                                key={roleOpt}
-                                type="button"
-                                role="option"
-                                aria-selected={isSelected}
-                                onClick={() => {
-                                  if (roleOpt !== member.role) {
-                                    setRoleChangeTarget({ member, newRole: roleOpt });
-                                  }
-                                  setActiveRoleSelectorMemberId(null);
-                                }}
-                                className={cn(
-                                  "flex w-full items-center justify-between rounded-[7px] px-[8px] py-[6px] text-left transition-colors",
-                                  isSelected
-                                    ? "border border-[rgba(96,165,250,0.35)] bg-[rgba(96,165,250,0.14)]"
-                                    : "border border-transparent hover:bg-[rgba(248,250,252,0.06)]",
-                                )}
-                              >
-                                <div className="flex flex-col gap-[2px]">
-                                  <div className="flex items-center gap-[6px]">
-                                    <span
-                                      className={cn(
-                                        "size-[6px] shrink-0 rounded-full",
-                                        optStyle.dot,
-                                      )}
-                                      aria-hidden="true"
-                                    />
-                                    <span
-                                      className={cn(
-                                        "font-sans text-[12px] font-semibold leading-[15px]",
-                                        isSelected ? "text-[#60a5fa]" : "text-[#f8fafc]",
-                                      )}
-                                    >
-                                      {optStyle.label}
+                              return (
+                                <button
+                                  key={roleOpt}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onClick={() => {
+                                    if (roleOpt !== member.role) {
+                                      setRoleChangeTarget({
+                                        member,
+                                        newRole: roleOpt,
+                                      });
+                                    }
+                                    setActiveRoleSelectorMemberId(null);
+                                  }}
+                                  className={cn(
+                                    "flex w-full items-center justify-between rounded-[7px] px-[8px] py-[6px] text-left transition-colors",
+                                    isSelected
+                                      ? "border border-[rgba(96,165,250,0.35)] bg-[rgba(96,165,250,0.14)]"
+                                      : "border border-transparent hover:bg-[rgba(248,250,252,0.06)]",
+                                  )}
+                                >
+                                  <div className="flex flex-col gap-[2px]">
+                                    <div className="flex items-center gap-[6px]">
+                                      <span
+                                        className={cn(
+                                          "size-[6px] shrink-0 rounded-full",
+                                          optStyle.dot,
+                                        )}
+                                        aria-hidden="true"
+                                      />
+                                      <span
+                                        className={cn(
+                                          "font-sans text-[12px] font-semibold leading-[15px]",
+                                          isSelected
+                                            ? "text-[#60a5fa]"
+                                            : "text-[#f8fafc]",
+                                        )}
+                                      >
+                                        {optStyle.label}
+                                      </span>
+                                    </div>
+                                    <span className="font-sans text-[10.5px] font-normal leading-[13px] text-[#94a3b8]">
+                                      {optStyle.description}
                                     </span>
                                   </div>
-                                  <span className="font-sans text-[10.5px] font-normal leading-[13px] text-[#94a3b8]">
-                                    {optStyle.description}
-                                  </span>
-                                </div>
 
-                                {isSelected && (
-                                  <svg
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 14 14"
-                                    fill="none"
-                                    aria-hidden="true"
-                                    className="shrink-0"
-                                  >
-                                    <path
-                                      d="M3.0625 7.4375L5.6875 10.0625L10.9375 3.9375"
-                                      stroke="#60A5FA"
-                                      strokeWidth="1.4"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    />
-                                  </svg>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
+                                  {isSelected && (
+                                    <svg
+                                      width="14"
+                                      height="14"
+                                      viewBox="0 0 14 14"
+                                      fill="none"
+                                      aria-hidden="true"
+                                      className="shrink-0"
+                                    >
+                                      <path
+                                        d="M3.0625 7.4375L5.6875 10.0625L10.9375 3.9375"
+                                        stroke="#60A5FA"
+                                        strokeWidth="1.4"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                      />
+                                    </svg>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                     </div>
                   </div>
 
@@ -1333,7 +1529,10 @@ export function MembersTable({
                   <div className="flex items-center gap-[6px]">
                     {member.status === "ACTIVE" && (
                       <div className="inline-flex items-center gap-[6px] rounded-[99px] border border-[rgba(0,229,153,0.32)] bg-[rgba(0,229,153,0.12)] px-[8px] py-[3px] font-sans text-[11px] font-semibold leading-normal text-[#00e599]">
-                        <span className="size-[6px] shrink-0 rounded-full bg-[#00e599]" aria-hidden="true" />
+                        <span
+                          className="size-[6px] shrink-0 rounded-full bg-[#00e599]"
+                          aria-hidden="true"
+                        />
                         <span>Active</span>
                       </div>
                     )}
@@ -1341,7 +1540,10 @@ export function MembersTable({
                     {member.status === "INVITE_SENT" && (
                       <div className="flex items-center gap-[6px]">
                         <div className="inline-flex items-center gap-[6px] rounded-[99px] border border-[rgba(0,194,203,0.32)] bg-[rgba(0,194,203,0.12)] px-[8px] py-[3px] font-sans text-[11px] font-semibold leading-normal text-[#00c2cb]">
-                          <span className="size-[6px] shrink-0 rounded-full bg-[#00c2cb]" aria-hidden="true" />
+                          <span
+                            className="size-[6px] shrink-0 rounded-full bg-[#00c2cb]"
+                            aria-hidden="true"
+                          />
                           <span>Invite Sent</span>
                         </div>
                         {member.expiresIn && (
@@ -1355,7 +1557,10 @@ export function MembersTable({
                     {member.status === "EXPIRED" && (
                       <div className="flex items-center gap-[6px]">
                         <div className="inline-flex items-center gap-[6px] rounded-[99px] border border-[rgba(245,158,11,0.32)] bg-[rgba(245,158,11,0.12)] px-[8px] py-[3px] font-sans text-[11px] font-semibold leading-normal text-[#f59e0b]">
-                          <span className="size-[6px] shrink-0 rounded-full bg-[#f59e0b]" aria-hidden="true" />
+                          <span
+                            className="size-[6px] shrink-0 rounded-full bg-[#f59e0b]"
+                            aria-hidden="true"
+                          />
                           <span>Expired</span>
                         </div>
                         {member.expiredAgo && (
@@ -1384,16 +1589,38 @@ export function MembersTable({
                         role="tooltip"
                         className="absolute bottom-[calc(100%+6px)] right-0 z-50 flex w-[378px] items-start gap-[10px] rounded-xl border border-[rgba(0,229,153,0.45)] bg-[#111522] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
                       >
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="mt-0.5 shrink-0">
-                          <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="#00E599" strokeWidth="1.3" />
-                          <path d="M5.5 7V5C5.5 3.61929 6.61929 2.5 8 2.5C9.38071 2.5 10.5 3.61929 10.5 5V7" stroke="#00E599" strokeWidth="1.3" strokeLinecap="round" />
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                          className="mt-0.5 shrink-0"
+                        >
+                          <rect
+                            x="3"
+                            y="7"
+                            width="10"
+                            height="7"
+                            rx="1.5"
+                            stroke="#00E599"
+                            strokeWidth="1.3"
+                          />
+                          <path
+                            d="M5.5 7V5C5.5 3.61929 6.61929 2.5 8 2.5C9.38071 2.5 10.5 3.61929 10.5 5V7"
+                            stroke="#00E599"
+                            strokeWidth="1.3"
+                            strokeLinecap="round"
+                          />
                         </svg>
                         <div className="flex flex-col gap-[2px] text-left">
                           <span className="font-sans text-[11.5px] font-semibold leading-[14px] text-[#00e599]">
                             Sole Tenant Administrator Protected
                           </span>
                           <span className="font-sans text-[11px] font-normal leading-[14px] text-[#cbd5e1]">
-                            You cannot demote or remove yourself while you are the sole active Tenant Administrator. Assign another admin first.
+                            You cannot demote or remove yourself while you are
+                            the sole active Tenant Administrator. Assign another
+                            admin first.
                           </span>
                         </div>
                       </div>
@@ -1412,23 +1639,35 @@ export function MembersTable({
                         title="Invitation links are emailed directly and not exposed by the API"
                         className="inline-flex items-center gap-[4px] rounded-[6px] border border-[#292e3d] bg-[#0e121e] px-[7px] py-[4px] font-sans text-[11px] font-medium leading-normal text-[#929bad] opacity-50 cursor-not-allowed"
                       >
-                        <Link2 className="size-[11px] shrink-0 text-[#929bad]" aria-hidden="true" />
+                        <Link2
+                          className="size-[11px] shrink-0 text-[#929bad]"
+                          aria-hidden="true"
+                        />
                         <span>Copy link</span>
                       </button>
                     ) : member.status === "EXPIRED" ? (
-                      <button
-                        type="button"
-                        data-testid={`resend-btn-${member.id}`}
-                        disabled={resendingId === member.id}
-                        onClick={() => setReissueMember(member)}
-                        className="inline-flex items-center gap-[4px] rounded-[6px] border border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.14)] px-[8px] py-[4px] font-sans text-[11px] font-semibold leading-normal text-[#fbbf24] transition-colors hover:bg-[rgba(245,158,11,0.22)]"
-                      >
-                        <RotateCw
-                          className={cn("size-[11px] shrink-0 text-[#fbbf24]", resendingId === member.id && "animate-spin")}
-                          aria-hidden="true"
-                        />
-                        <span>Resend</span>
-                      </button>
+                      canManageAccess ? (
+                        <button
+                          type="button"
+                          data-testid={`resend-btn-${member.id}`}
+                          disabled={resendingId === member.id}
+                          onClick={() => setReissueMember(member)}
+                          className="inline-flex items-center gap-[4px] rounded-[6px] border border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.14)] px-[8px] py-[4px] font-sans text-[11px] font-semibold leading-normal text-[#fbbf24] transition-colors hover:bg-[rgba(245,158,11,0.22)]"
+                        >
+                          <RotateCw
+                            className={cn(
+                              "size-[11px] shrink-0 text-[#fbbf24]",
+                              resendingId === member.id && "animate-spin",
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>Resend</span>
+                        </button>
+                      ) : (
+                        <span className="whitespace-nowrap font-sans text-[11px] font-normal leading-normal text-[#64748b]">
+                          Expired
+                        </span>
+                      )
                     ) : (
                       <span className="whitespace-nowrap font-sans text-[11px] font-normal leading-normal text-[#64748b]">
                         {member.lastActive || "Active recently"}
@@ -1436,39 +1675,46 @@ export function MembersTable({
                     )}
 
                     {/* Context Row Menu Trigger (Vertical 3 dots "⋮") */}
-                    <button
-                      type="button"
-                      aria-label={`More actions for ${member.name || member.email}`}
-                      disabled={member.isCurrentUser}
-                      onClick={() => {
-                        setActiveMenuMemberId(isMenuOpen ? null : member.id);
-                        setActiveRoleSelectorMemberId(null);
-                        setIsRoleDropdownOpen(false);
-                        setIsStatusDropdownOpen(false);
-                      }}
-                      className={cn(
-                        "flex size-[26px] shrink-0 items-center justify-center rounded-[6px] border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
-                        member.isCurrentUser
-                          ? "border-[rgba(38,45,61,0.4)] bg-[rgba(10,14,24,0.4)] text-[#64748b] opacity-40 cursor-not-allowed"
-                          : isMenuOpen
-                            ? member.status === "EXPIRED"
-                              ? "border-[#f59e0b] bg-[rgba(245,158,11,0.14)] text-[#fbbf24]"
-                              : member.status === "INVITE_SENT"
-                                ? "border-[#00c2cb] bg-[rgba(0,194,203,0.14)] text-[#00c2cb]"
-                                : "border-[#00e599] bg-[rgba(0,229,153,0.14)] text-[#00e599]"
-                            : "border-[#292e3d] bg-[#0e121e] text-[#929bad] hover:border-[#64748b]/50 hover:text-[#e2e8f0]",
-                      )}
-                    >
-                      <MoreVertical className="size-[14px]" aria-hidden="true" />
-                    </button>
+                    {canManageAccess && (
+                      <button
+                        type="button"
+                        aria-label={`More actions for ${member.name || member.email}`}
+                        disabled={member.isCurrentUser}
+                        onClick={() => {
+                          setActiveMenuMemberId(isMenuOpen ? null : member.id);
+                          setActiveRoleSelectorMemberId(null);
+                          setIsRoleDropdownOpen(false);
+                          setIsStatusDropdownOpen(false);
+                        }}
+                        className={cn(
+                          "flex size-[26px] shrink-0 items-center justify-center rounded-[6px] border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                          member.isCurrentUser
+                            ? "border-[rgba(38,45,61,0.4)] bg-[rgba(10,14,24,0.4)] text-[#64748b] opacity-40 cursor-not-allowed"
+                            : isMenuOpen
+                              ? member.status === "EXPIRED"
+                                ? "border-[#f59e0b] bg-[rgba(245,158,11,0.14)] text-[#fbbf24]"
+                                : member.status === "INVITE_SENT"
+                                  ? "border-[#00c2cb] bg-[rgba(0,194,203,0.14)] text-[#00c2cb]"
+                                  : "border-[#00e599] bg-[rgba(0,229,153,0.14)] text-[#00e599]"
+                              : "border-[#292e3d] bg-[#0e121e] text-[#929bad] hover:border-[#64748b]/50 hover:text-[#e2e8f0]",
+                        )}
+                      >
+                        <MoreVertical
+                          className="size-[14px]"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
 
                     {/* Context Menu Popover (Only ONE open at a time) */}
-                    {isMenuOpen && (
+                    {canManageAccess && isMenuOpen && (
                       <div
                         role="menu"
                         className={cn(
                           "absolute right-0 z-50 flex flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[7px] shadow-[0px_14px_34px_rgba(0,0,0,0.75)]",
-                          member.status === "ACTIVE" ? "w-[250px]" : "w-[258px]",
+                          member.status === "ACTIVE"
+                            ? "w-[250px]"
+                            : "w-[258px]",
                           openUpwards
                             ? "bottom-[calc(100%+6px)]"
                             : "top-[calc(100%+6px)]",
@@ -1479,7 +1725,8 @@ export function MembersTable({
                             {/* Context Menu — Active Member (Figma 513:3530) */}
                             <div className="px-[8px] pb-[4px] pt-[2px] text-left">
                               <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#64748b] uppercase">
-                                {(member.name || member.email).toUpperCase()} · ACTIVE
+                                {(member.name || member.email).toUpperCase()} ·
+                                ACTIVE
                               </span>
                             </div>
 
@@ -1492,9 +1739,26 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] bg-[rgba(248,250,252,0.1)] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] text-[#f8fafc] transition-colors hover:bg-[rgba(248,250,252,0.16)]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M7.71875 4.46875C7.71875 5.59058 6.80933 6.5 5.6875 6.5C4.56567 6.5 3.65625 5.59058 3.65625 4.46875C3.65625 3.34692 4.56567 2.4375 5.6875 2.4375C6.80933 2.4375 7.71875 3.34692 7.71875 4.46875Z" stroke="#F8FAFC" strokeWidth="1.05625" />
-                                <path d="M2.03125 10.5625C2.03125 8.775 3.65625 7.71875 5.6875 7.71875M8.53125 10.1562L10.9688 7.71875L9.75 6.5L7.3125 8.9375V10.1562H8.53125Z" stroke="#F8FAFC" strokeWidth="1.05625" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M7.71875 4.46875C7.71875 5.59058 6.80933 6.5 5.6875 6.5C4.56567 6.5 3.65625 5.59058 3.65625 4.46875C3.65625 3.34692 4.56567 2.4375 5.6875 2.4375C6.80933 2.4375 7.71875 3.34692 7.71875 4.46875Z"
+                                  stroke="#F8FAFC"
+                                  strokeWidth="1.05625"
+                                />
+                                <path
+                                  d="M2.03125 10.5625C2.03125 8.775 3.65625 7.71875 5.6875 7.71875M8.53125 10.1562L10.9688 7.71875L9.75 6.5L7.3125 8.9375V10.1562H8.53125Z"
+                                  stroke="#F8FAFC"
+                                  strokeWidth="1.05625"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>Change assigned role...</span>
                             </button>
@@ -1508,9 +1772,24 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-medium leading-[15px] text-[#cbd5e1] transition-colors hover:bg-[rgba(248,250,252,0.08)] hover:text-[#f8fafc]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M5.6875 4.46875H9.34375C10.0168 4.46875 10.5625 5.0144 10.5625 5.6875V9.34375C10.5625 10.0168 10.0168 10.5625 9.34375 10.5625H5.6875C5.0144 10.5625 4.46875 10.0168 4.46875 9.34375V5.6875C4.46875 5.0144 5.0144 4.46875 5.6875 4.46875Z" stroke="#CBD5E1" strokeWidth="1.05625" />
-                                <path d="M8.53125 4.46875V3.25C8.53125 2.92677 8.40285 2.61677 8.17429 2.38821C7.94573 2.15965 7.63573 2.03125 7.3125 2.03125H3.25C2.92677 2.03125 2.61677 2.15965 2.38821 2.38821C2.15965 2.61677 2.03125 2.92677 2.03125 3.25V7.3125C2.03125 7.63573 2.15965 7.94573 2.38821 8.17429C2.61677 8.40285 2.92677 8.53125 3.25 8.53125H4.46875" stroke="#CBD5E1" strokeWidth="1.05625" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M5.6875 4.46875H9.34375C10.0168 4.46875 10.5625 5.0144 10.5625 5.6875V9.34375C10.5625 10.0168 10.0168 10.5625 9.34375 10.5625H5.6875C5.0144 10.5625 4.46875 10.0168 4.46875 9.34375V5.6875C4.46875 5.0144 5.0144 4.46875 5.6875 4.46875Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                />
+                                <path
+                                  d="M8.53125 4.46875V3.25C8.53125 2.92677 8.40285 2.61677 8.17429 2.38821C7.94573 2.15965 7.63573 2.03125 7.3125 2.03125H3.25C2.92677 2.03125 2.61677 2.15965 2.38821 2.38821C2.15965 2.61677 2.03125 2.92677 2.03125 3.25V7.3125C2.03125 7.63573 2.15965 7.94573 2.38821 8.17429C2.61677 8.40285 2.92677 8.53125 3.25 8.53125H4.46875"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                />
                               </svg>
                               <span>Copy work email</span>
                             </button>
@@ -1524,8 +1803,20 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-medium leading-[15px] text-[#cbd5e1] transition-colors hover:bg-[rgba(248,250,252,0.08)] hover:text-[#f8fafc]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M6.5 1.625L10.5625 3.25V6.3375C10.5625 8.85625 8.85625 10.8875 6.5 11.5375C4.14375 10.8875 2.4375 8.85625 2.4375 6.3375V3.25L6.5 1.625Z" stroke="#CBD5E1" strokeWidth="1.05625" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M6.5 1.625L10.5625 3.25V6.3375C10.5625 8.85625 8.85625 10.8875 6.5 11.5375C4.14375 10.8875 2.4375 8.85625 2.4375 6.3375V3.25L6.5 1.625Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>View role permissions</span>
                             </button>
@@ -1562,8 +1853,21 @@ export function MembersTable({
                                       : "text-[#ff6b6b] hover:bg-[rgba(255,107,107,0.12)] cursor-pointer",
                                   )}
                                 >
-                                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                    <path d="M2.4375 3.65625H3.65625M3.65625 3.65625H4.875M3.65625 3.65625L4.225 10.5625C4.225 10.778 4.3106 10.9847 4.46298 11.137C4.61535 11.2894 4.82201 11.375 5.0375 11.375H7.9625C8.17799 11.375 8.38465 11.2894 8.53702 11.137C8.6894 10.9847 8.775 10.778 8.775 10.5625L9.34375 3.65625M4.875 3.65625H8.125M4.875 3.65625V2.4375C4.875 2.22201 4.9606 2.01535 5.11298 1.86298C5.26535 1.7106 5.47201 1.625 5.6875 1.625H7.3125C7.52799 1.625 7.73465 1.7106 7.88702 1.86298C8.0394 2.01535 8.125 2.22201 8.125 2.4375V3.65625M8.125 3.65625H9.34375M9.34375 3.65625H10.5625" stroke="#FF6B6B" strokeWidth="1.05625" strokeLinecap="round" strokeLinejoin="round" />
+                                  <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 13 13"
+                                    fill="none"
+                                    aria-hidden="true"
+                                    className="shrink-0"
+                                  >
+                                    <path
+                                      d="M2.4375 3.65625H3.65625M3.65625 3.65625H4.875M3.65625 3.65625L4.225 10.5625C4.225 10.778 4.3106 10.9847 4.46298 11.137C4.61535 11.2894 4.82201 11.375 5.0375 11.375H7.9625C8.17799 11.375 8.38465 11.2894 8.53702 11.137C8.6894 10.9847 8.775 10.778 8.775 10.5625L9.34375 3.65625M4.875 3.65625H8.125M4.875 3.65625V2.4375C4.875 2.22201 4.9606 2.01535 5.11298 1.86298C5.26535 1.7106 5.47201 1.625 5.6875 1.625H7.3125C7.52799 1.625 7.73465 1.7106 7.88702 1.86298C8.0394 2.01535 8.125 2.22201 8.125 2.4375V3.65625M8.125 3.65625H9.34375M9.34375 3.65625H10.5625"
+                                      stroke="#FF6B6B"
+                                      strokeWidth="1.05625"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
                                   </svg>
                                   <span>Remove from workspace...</span>
                                 </button>
@@ -1577,7 +1881,9 @@ export function MembersTable({
                             {/* Context Menu — Invite Sent (Figma 513:3957) */}
                             <div className="px-[8px] pb-[4px] pt-[2px] text-left">
                               <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#00c2cb] uppercase">
-                                INVITE SENT · {(member.expiresIn || "48h left").toUpperCase()} ({getFirstName(member).toUpperCase()})
+                                INVITE SENT ·{" "}
+                                {(member.expiresIn || "48h left").toUpperCase()}{" "}
+                                ({getFirstName(member).toUpperCase()})
                               </span>
                             </div>
 
@@ -1590,8 +1896,20 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] bg-[rgba(0,194,203,0.1)] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] text-[#00c2cb] transition-colors hover:bg-[rgba(0,194,203,0.16)] cursor-pointer"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M5.28119 7.71869L7.71869 5.28119M4.46869 6.09369L3.65619 6.90619C3.33296 7.22942 3.15137 7.66782 3.15137 8.12494C3.15137 8.58206 3.33296 9.02046 3.65619 9.34369C3.97942 9.66692 4.41782 9.84851 4.87494 9.84851C5.33206 9.84851 5.77046 9.66692 6.09369 9.34369L6.90619 8.53119M8.53119 6.90619L9.34369 6.09369C9.66692 5.77046 9.84851 5.33206 9.84851 4.87494C9.84851 4.41782 9.66692 3.97942 9.34369 3.65619C9.02046 3.33296 8.58206 3.15137 8.12494 3.15137C7.66782 3.15137 7.22942 3.33296 6.90619 3.65619L6.09369 4.46869" stroke="#00C2CB" strokeWidth="1.05625" strokeLinecap="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M5.28119 7.71869L7.71869 5.28119M4.46869 6.09369L3.65619 6.90619C3.33296 7.22942 3.15137 7.66782 3.15137 8.12494C3.15137 8.58206 3.33296 9.02046 3.65619 9.34369C3.97942 9.66692 4.41782 9.84851 4.87494 9.84851C5.33206 9.84851 5.77046 9.66692 6.09369 9.34369L6.90619 8.53119M8.53119 6.90619L9.34369 6.09369C9.66692 5.77046 9.84851 5.33206 9.84851 4.87494C9.84851 4.41782 9.66692 3.97942 9.34369 3.65619C9.02046 3.33296 8.58206 3.15137 8.12494 3.15137C7.66782 3.15137 7.22942 3.33296 6.90619 3.65619L6.09369 4.46869"
+                                  stroke="#00C2CB"
+                                  strokeWidth="1.05625"
+                                  strokeLinecap="round"
+                                />
                               </svg>
                               <span>Copy one-time invite link</span>
                             </button>
@@ -1605,8 +1923,21 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-medium leading-[15px] text-[#e2e8f0] transition-colors hover:bg-[rgba(248,250,252,0.08)]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M10.5626 6.5C10.576 7.4405 10.2626 8.35651 9.67593 9.09172C9.08927 9.82694 8.26566 10.3358 7.34564 10.5315C6.42562 10.7272 5.46621 10.5975 4.63111 10.1647C3.79602 9.73189 3.13698 9.0227 2.76646 8.15816C2.39594 7.29361 2.3369 6.32729 2.59941 5.42406C2.86192 4.52084 3.42971 3.7367 4.2059 3.20543C4.9821 2.67416 5.91859 2.42869 6.85558 2.51091C7.79258 2.59312 8.67201 2.99793 9.34383 3.65625M10.5626 2.4375V4.875H8.12508" stroke="#E2E8F0" strokeWidth="1.1375" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M10.5626 6.5C10.576 7.4405 10.2626 8.35651 9.67593 9.09172C9.08927 9.82694 8.26566 10.3358 7.34564 10.5315C6.42562 10.7272 5.46621 10.5975 4.63111 10.1647C3.79602 9.73189 3.13698 9.0227 2.76646 8.15816C2.39594 7.29361 2.3369 6.32729 2.59941 5.42406C2.86192 4.52084 3.42971 3.7367 4.2059 3.20543C4.9821 2.67416 5.91859 2.42869 6.85558 2.51091C7.79258 2.59312 8.67201 2.99793 9.34383 3.65625M10.5626 2.4375V4.875H8.12508"
+                                  stroke="#E2E8F0"
+                                  strokeWidth="1.1375"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>Resend invitation email</span>
                             </button>
@@ -1620,9 +1951,26 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-medium leading-[15px] text-[#cbd5e1] transition-colors hover:bg-[rgba(248,250,252,0.08)] hover:text-[#f8fafc]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M7.71875 4.46875C7.71875 5.59058 6.80933 6.5 5.6875 6.5C4.56567 6.5 3.65625 5.59058 3.65625 4.46875C3.65625 3.34692 4.56567 2.4375 5.6875 2.4375C6.80933 2.4375 7.71875 3.34692 7.71875 4.46875Z" stroke="#CBD5E1" strokeWidth="1.05625" />
-                                <path d="M2.03125 10.5625C2.03125 8.775 3.65625 7.71875 5.6875 7.71875M8.53125 10.1562L10.9688 7.71875L9.75 6.5L7.3125 8.9375V10.1562H8.53125Z" stroke="#CBD5E1" strokeWidth="1.05625" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M7.71875 4.46875C7.71875 5.59058 6.80933 6.5 5.6875 6.5C4.56567 6.5 3.65625 5.59058 3.65625 4.46875C3.65625 3.34692 4.56567 2.4375 5.6875 2.4375C6.80933 2.4375 7.71875 3.34692 7.71875 4.46875Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                />
+                                <path
+                                  d="M2.03125 10.5625C2.03125 8.775 3.65625 7.71875 5.6875 7.71875M8.53125 10.1562L10.9688 7.71875L9.75 6.5L7.3125 8.9375V10.1562H8.53125Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>Change invited role...</span>
                             </button>
@@ -1638,9 +1986,24 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] text-[#ff6b6b] transition-colors hover:bg-[rgba(255,107,107,0.12)] cursor-pointer"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M11.2126 6.5001C11.2126 9.10274 9.10274 11.2126 6.5001 11.2126C3.89746 11.2126 1.7876 9.10274 1.7876 6.5001C1.7876 3.89746 3.89746 1.7876 6.5001 1.7876C9.10274 1.7876 11.2126 3.89746 11.2126 6.5001Z" stroke="#FF6B6B" strokeWidth="1.05625" />
-                                <path d="M3.25 9.75L9.75 3.25" stroke="#FF6B6B" strokeWidth="1.05625" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M11.2126 6.5001C11.2126 9.10274 9.10274 11.2126 6.5001 11.2126C3.89746 11.2126 1.7876 9.10274 1.7876 6.5001C1.7876 3.89746 3.89746 1.7876 6.5001 1.7876C9.10274 1.7876 11.2126 3.89746 11.2126 6.5001Z"
+                                  stroke="#FF6B6B"
+                                  strokeWidth="1.05625"
+                                />
+                                <path
+                                  d="M3.25 9.75L9.75 3.25"
+                                  stroke="#FF6B6B"
+                                  strokeWidth="1.05625"
+                                />
                               </svg>
                               <span>Revoke invitation...</span>
                             </button>
@@ -1652,7 +2015,9 @@ export function MembersTable({
                             {/* Context Menu — Expired Invite (Figma 513:3979) */}
                             <div className="px-[8px] pb-[4px] pt-[2px] text-left">
                               <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#fbbf24] uppercase">
-                                EXPIRED · {(member.expiredAgo || "2d ago").toUpperCase()} ({getFirstName(member).toUpperCase()})
+                                EXPIRED ·{" "}
+                                {(member.expiredAgo || "2d ago").toUpperCase()}{" "}
+                                ({getFirstName(member).toUpperCase()})
                               </span>
                             </div>
 
@@ -1665,8 +2030,21 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] bg-[rgba(251,191,36,0.1)] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] text-[#fbbf24] transition-colors hover:bg-[rgba(251,191,36,0.16)]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M10.5626 6.5C10.576 7.4405 10.2626 8.35651 9.67593 9.09172C9.08927 9.82694 8.26566 10.3358 7.34564 10.5315C6.42562 10.7272 5.46621 10.5975 4.63111 10.1647C3.79602 9.73189 3.13698 9.0227 2.76646 8.15816C2.39594 7.29361 2.3369 6.32729 2.59941 5.42406C2.86192 4.52084 3.42971 3.7367 4.2059 3.20543C4.9821 2.67416 5.91859 2.42869 6.85558 2.51091C7.79258 2.59312 8.67201 2.99793 9.34383 3.65625M10.5626 2.4375V4.875H8.12508" stroke="#FBBF24" strokeWidth="1.1375" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M10.5626 6.5C10.576 7.4405 10.2626 8.35651 9.67593 9.09172C9.08927 9.82694 8.26566 10.3358 7.34564 10.5315C6.42562 10.7272 5.46621 10.5975 4.63111 10.1647C3.79602 9.73189 3.13698 9.0227 2.76646 8.15816C2.39594 7.29361 2.3369 6.32729 2.59941 5.42406C2.86192 4.52084 3.42971 3.7367 4.2059 3.20543C4.9821 2.67416 5.91859 2.42869 6.85558 2.51091C7.79258 2.59312 8.67201 2.99793 9.34383 3.65625M10.5626 2.4375V4.875H8.12508"
+                                  stroke="#FBBF24"
+                                  strokeWidth="1.1375"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>Re-issue invite (new 48h)...</span>
                             </button>
@@ -1680,9 +2058,26 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-medium leading-[15px] text-[#cbd5e1] transition-colors hover:bg-[rgba(248,250,252,0.08)] hover:text-[#f8fafc]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M7.71875 4.46875C7.71875 5.59058 6.80933 6.5 5.6875 6.5C4.56567 6.5 3.65625 5.59058 3.65625 4.46875C3.65625 3.34692 4.56567 2.4375 5.6875 2.4375C6.80933 2.4375 7.71875 3.34692 7.71875 4.46875Z" stroke="#CBD5E1" strokeWidth="1.05625" />
-                                <path d="M2.03125 10.5625C2.03125 8.775 3.65625 7.71875 5.6875 7.71875M8.53125 10.1562L10.9688 7.71875L9.75 6.5L7.3125 8.9375V10.1562H8.53125Z" stroke="#CBD5E1" strokeWidth="1.05625" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M7.71875 4.46875C7.71875 5.59058 6.80933 6.5 5.6875 6.5C4.56567 6.5 3.65625 5.59058 3.65625 4.46875C3.65625 3.34692 4.56567 2.4375 5.6875 2.4375C6.80933 2.4375 7.71875 3.34692 7.71875 4.46875Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                />
+                                <path
+                                  d="M2.03125 10.5625C2.03125 8.775 3.65625 7.71875 5.6875 7.71875M8.53125 10.1562L10.9688 7.71875L9.75 6.5L7.3125 8.9375V10.1562H8.53125Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>Change invited role...</span>
                             </button>
@@ -1696,9 +2091,24 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-medium leading-[15px] text-[#cbd5e1] transition-colors hover:bg-[rgba(248,250,252,0.08)] hover:text-[#f8fafc]"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M5.6875 4.46875H9.34375C10.0168 4.46875 10.5625 5.0144 10.5625 5.6875V9.34375C10.5625 10.0168 10.0168 10.5625 9.34375 10.5625H5.6875C5.0144 10.5625 4.46875 10.0168 4.46875 9.34375V5.6875C4.46875 5.0144 5.0144 4.46875 5.6875 4.46875Z" stroke="#CBD5E1" strokeWidth="1.05625" />
-                                <path d="M8.53125 4.46875V3.25C8.53125 2.92677 8.40285 2.61677 8.17429 2.38821C7.94573 2.15965 7.63573 2.03125 7.3125 2.03125H3.25C2.92677 2.03125 2.61677 2.15965 2.38821 2.38821C2.15965 2.61677 2.03125 2.92677 2.03125 3.25V7.3125C2.03125 7.63573 2.15965 7.94573 2.38821 8.17429C2.61677 8.40285 2.92677 8.53125 3.25 8.53125H4.46875" stroke="#CBD5E1" strokeWidth="1.05625" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M5.6875 4.46875H9.34375C10.0168 4.46875 10.5625 5.0144 10.5625 5.6875V9.34375C10.5625 10.0168 10.0168 10.5625 9.34375 10.5625H5.6875C5.0144 10.5625 4.46875 10.0168 4.46875 9.34375V5.6875C4.46875 5.0144 5.0144 4.46875 5.6875 4.46875Z"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                />
+                                <path
+                                  d="M8.53125 4.46875V3.25C8.53125 2.92677 8.40285 2.61677 8.17429 2.38821C7.94573 2.15965 7.63573 2.03125 7.3125 2.03125H3.25C2.92677 2.03125 2.61677 2.15965 2.38821 2.38821C2.15965 2.61677 2.03125 2.92677 2.03125 3.25V7.3125C2.03125 7.63573 2.15965 7.94573 2.38821 8.17429C2.61677 8.40285 2.92677 8.53125 3.25 8.53125H4.46875"
+                                  stroke="#CBD5E1"
+                                  strokeWidth="1.05625"
+                                />
                               </svg>
                               <span>Copy work email</span>
                             </button>
@@ -1714,8 +2124,21 @@ export function MembersTable({
                               }}
                               className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] text-[#ff6b6b] transition-colors hover:bg-[rgba(255,107,107,0.12)] cursor-pointer"
                             >
-                              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true" className="shrink-0">
-                                <path d="M2.4375 3.65625H3.65625M3.65625 3.65625H4.875M3.65625 3.65625L4.225 10.5625C4.225 10.778 4.3106 10.9847 4.46298 11.137C4.61535 11.2894 4.82201 11.375 5.0375 11.375H7.9625C8.17799 11.375 8.38465 11.2894 8.53702 11.137C8.6894 10.9847 8.775 10.778 8.775 10.5625L9.34375 3.65625M4.875 3.65625H8.125M4.875 3.65625V2.4375C4.875 2.22201 4.9606 2.01535 5.11298 1.86298C5.26535 1.7106 5.47201 1.625 5.6875 1.625H7.3125C7.52799 1.625 7.73465 1.7106 7.88702 1.86298C8.0394 2.01535 8.125 2.22201 8.125 2.4375V3.65625M8.125 3.65625H9.34375M9.34375 3.65625H10.5625" stroke="#FF6B6B" strokeWidth="1.05625" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 13 13"
+                                fill="none"
+                                aria-hidden="true"
+                                className="shrink-0"
+                              >
+                                <path
+                                  d="M2.4375 3.65625H3.65625M3.65625 3.65625H4.875M3.65625 3.65625L4.225 10.5625C4.225 10.778 4.3106 10.9847 4.46298 11.137C4.61535 11.2894 4.82201 11.375 5.0375 11.375H7.9625C8.17799 11.375 8.38465 11.2894 8.53702 11.137C8.6894 10.9847 8.775 10.778 8.775 10.5625L9.34375 3.65625M4.875 3.65625H8.125M4.875 3.65625V2.4375C4.875 2.22201 4.9606 2.01535 5.11298 1.86298C5.26535 1.7106 5.47201 1.625 5.6875 1.625H7.3125C7.52799 1.625 7.73465 1.7106 7.88702 1.86298C8.0394 2.01535 8.125 2.22201 8.125 2.4375V3.65625M8.125 3.65625H9.34375M9.34375 3.65625H10.5625"
+                                  stroke="#FF6B6B"
+                                  strokeWidth="1.05625"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                               <span>Delete expired invite...</span>
                             </button>
@@ -1734,7 +2157,8 @@ export function MembersTable({
         <div className="flex min-h-[42px] w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-2 text-[11px] font-normal text-[#929bad]">
           <span>
             Showing {filteredMembers.length === 0 ? 0 : startIndex + 1}–
-            {Math.min(startIndex + PAGE_SIZE, filteredMembers.length)} of {filteredMembers.length} workspace members
+            {Math.min(startIndex + PAGE_SIZE, filteredMembers.length)} of{" "}
+            {filteredMembers.length} workspace members
           </span>
 
           <div className="flex items-center gap-[4px] font-mono text-[10px] leading-normal">
@@ -1792,15 +2216,16 @@ export function MembersTable({
       </div>
 
       {/* 4 Action Confirmation Dialogs (Figma 513:7655, 513:8103, 513:8545, 513:8986) */}
+      {/* 4 Action Confirmation Dialogs */}
       <ReissueInviteDialog
-        isOpen={Boolean(reissueMember)}
+        isOpen={canManageAccess && Boolean(reissueMember)}
         member={reissueMember}
         onClose={() => setReissueMember(null)}
         onConfirm={handleConfirmReissue}
       />
 
       <ConfirmRoleChangeDialog
-        isOpen={Boolean(roleChangeTarget)}
+        isOpen={canManageAccess && Boolean(roleChangeTarget)}
         member={roleChangeTarget?.member || null}
         newRole={roleChangeTarget?.newRole || "DEVELOPER"}
         onClose={() => setRoleChangeTarget(null)}
@@ -1808,14 +2233,14 @@ export function MembersTable({
       />
 
       <RevokeInviteDialog
-        isOpen={Boolean(revokeTarget)}
+        isOpen={canManageAccess && Boolean(revokeTarget)}
         member={revokeTarget}
         onClose={() => setRevokeTarget(null)}
         onConfirm={handleConfirmRevokeInvite}
       />
 
       <RemoveMemberDialog
-        isOpen={Boolean(removeTarget)}
+        isOpen={canManageAccess && Boolean(removeTarget)}
         member={removeTarget}
         onClose={() => setRemoveTarget(null)}
         onConfirm={handleConfirmRemoveMember}

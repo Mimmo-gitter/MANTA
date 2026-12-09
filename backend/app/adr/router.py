@@ -19,18 +19,15 @@ from app.adr.service import (
     approve_tenant_adr,
     get_adr_diff,
     list_tenant_adrs,
+    publish_global_adr as publish_adr_to_global_service,
     reject_tenant_adr,
 )
-from app.auth.permissions import (
-    Permission,
-    build_stub_response,
-    require_permission,
-    stub_route_kwargs,
-)
-from app.auth.schemas import StubEndpointResponse, TokenClaims
+from app.auth.permissions import Permission, require_permission
+from app.auth.schemas import TokenClaims
 
 router = APIRouter(prefix="/api/v1/adrs", tags=["ADR Knowledge Management"])
 require_adr_reviewer = require_permission(Permission.APPROVE_ADR_TENANT_PRIVATE)
+require_global_adr_publisher = require_permission(Permission.PUBLISH_GLOBAL_ADR)
 
 
 def _safe_client_ip(request: Request) -> Optional[str]:
@@ -133,16 +130,23 @@ async def reject_adr_tenant_private(
 
 @router.post(
     "/{adr_id}/publish-global",
-    tags=["ADR Knowledge Management", "Stubs"],
-    **stub_route_kwargs(
-        Permission.PUBLISH_GLOBAL_ADR,
-        summary="Publish Global ADR",
-        description="Promote an approved ADR from tenant-private to GLOBAL visibility across all enterprise tenants on the platform.",
+    response_model=ADRDecisionResponse,
+    summary="Publish Global ADR",
+    description=(
+        "Promote an approved, sanitization-verified ADR from tenant-private to GLOBAL "
+        "visibility in the anonymized_adrs_global partition."
     ),
 )
 async def publish_global_adr(
-    adr_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.PUBLISH_GLOBAL_ADR)),
-) -> StubEndpointResponse:
-    """Promote an approved ADR from tenant-private to GLOBAL visibility across all tenants."""
-    return build_stub_response(Permission.PUBLISH_GLOBAL_ADR)
+    adr_id: uuid.UUID,
+    request: Request,
+    user: TokenClaims = Depends(require_global_adr_publisher),
+) -> ADRDecisionResponse:
+    """Promote an approved, sanitization-verified ADR to GLOBAL visibility."""
+    return await publish_adr_to_global_service(
+        user.tenant_uuid,
+        adr_id,
+        current_user=user,
+        client_ip=_safe_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )

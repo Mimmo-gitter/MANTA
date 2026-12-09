@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 import httpx
 from sqlalchemy import select
 
-from app.adr.service import extract_redaction_summary
+from app.adr.service import GLOBAL_ADR_TENANT_ID, extract_redaction_summary
 from app.ai.client_factory import (
     AI_MODE_LOCAL_ONLY,
     AIClientError,
@@ -109,13 +109,23 @@ async def search_tenant_adrs(
             ai_client=ai_client,
         )
 
+    normalized_visibility = (
+        visibility.strip().upper() if visibility and visibility.strip() else None
+    )
+    if normalized_visibility == "GLOBAL":
+        partition_tenants = [GLOBAL_ADR_TENANT_ID]
+    elif normalized_visibility == "TENANT_PRIVATE" or project_id is not None:
+        partition_tenants = [tenant_id]
+    else:
+        partition_tenants = [tenant_id, GLOBAL_ADR_TENANT_ID]
+
     async with get_tenant_db_context(tenant_id) as db:
         available_patterns = list(
             (
                 await db.scalars(
                     select(AnonymizedADR.architecture_pattern)
                     .where(
-                        AnonymizedADR.tenant_id == tenant_id,
+                        AnonymizedADR.tenant_id.in_(partition_tenants),
                         AnonymizedADR.status == "approved",
                         AnonymizedADR.sanitization_verified.is_(True),
                         AnonymizedADR.architecture_pattern.is_not(None),
@@ -127,18 +137,19 @@ async def search_tenant_adrs(
         )
 
         filters = [
-            AnonymizedADR.tenant_id == tenant_id,
+            AnonymizedADR.tenant_id.in_(partition_tenants),
             AnonymizedADR.status == "approved",
             AnonymizedADR.sanitization_verified.is_(True),
         ]
         if architecture_pattern and architecture_pattern.strip():
             filters.append(AnonymizedADR.architecture_pattern == architecture_pattern.strip())
-        if visibility and visibility.strip():
-            filters.append(AnonymizedADR.visibility == visibility.strip().upper())
+        if normalized_visibility:
+            filters.append(AnonymizedADR.visibility == normalized_visibility)
         if project_id is not None:
             filters.append(AnonymizedADR.project_id == project_id)
 
-        scored_rows: list[tuple[AnonymizedADR, Optional[float]]] = []
+        query_limit = min(limit * 2 + 10, 200) if len(partition_tenants) > 1 else limit
+        raw_scored_rows: list[tuple[AnonymizedADR, Optional[float]]] = []
         if query_vector is not None:
             embedding_col = (
                 AnonymizedADR.embedding_384
@@ -154,12 +165,12 @@ async def search_tenant_adrs(
             )
             if min_similarity > 0.0:
                 stmt = stmt.where(similarity_expr >= min_similarity)
-            stmt = stmt.order_by(distance_expr.asc()).limit(limit)
+            stmt = stmt.order_by(distance_expr.asc()).limit(query_limit)
 
             rows = (await db.execute(stmt)).all()
             for adr_obj, dist in rows:
                 sim = round(float(1.0 - float(dist)), 6) if dist is not None else None
-                scored_rows.append((adr_obj, sim))
+                raw_scored_rows.append((adr_obj, sim))
         else:
             stmt = (
                 select(AnonymizedADR)
@@ -169,10 +180,25 @@ async def search_tenant_adrs(
                     AnonymizedADR.created_at.desc(),
                     AnonymizedADR.id.desc(),
                 )
-                .limit(limit)
+                .limit(query_limit)
             )
             for adr_obj in (await db.scalars(stmt)).all():
-                scored_rows.append((adr_obj, None))
+                raw_scored_rows.append((adr_obj, None))
+
+        # Deduplicate ADRs published from the caller's own partition to GLOBAL, keeping best rank
+        # and preferring the tenant's own record (preserving redaction telemetry / provenance).
+        dedup_map: dict[uuid.UUID, tuple[int, AnonymizedADR, Optional[float]]] = {}
+        for rank_idx, (adr_obj, sim) in enumerate(raw_scored_rows):
+            existing = dedup_map.get(adr_obj.id)
+            if existing is None:
+                dedup_map[adr_obj.id] = (rank_idx, adr_obj, sim)
+            elif existing[1].tenant_id != tenant_id and adr_obj.tenant_id == tenant_id:
+                dedup_map[adr_obj.id] = (existing[0], adr_obj, existing[2])
+
+        scored_rows = [
+            (adr_obj, sim)
+            for _, adr_obj, sim in sorted(dedup_map.values(), key=lambda entry: entry[0])[:limit]
+        ]
 
         redaction_counts: dict[uuid.UUID, int] = {}
         adr_ids = [adr.id for adr, _ in scored_rows]
