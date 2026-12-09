@@ -44,7 +44,9 @@ class Tenant(Base):
     tier: Mapped[str] = mapped_column(String(32), default="starter", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
     max_projects: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
-    ai_processing_mode: Mapped[str] = mapped_column(String(32), default="cloud_zdr", nullable=False)
+    ai_processing_mode: Mapped[str] = mapped_column(
+        String(32), default="local_only", nullable=False
+    )
     retention_days: Mapped[int] = mapped_column(Integer, default=90, nullable=False)
     adr_deny_list: Mapped[Dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False
@@ -250,6 +252,7 @@ class Project(Base):
     wip_limit_per_dev: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     pr_stale_threshold_hours: Mapped[int] = mapped_column(Integer, default=48, nullable=False)
     slack_channel_id: Mapped[Optional[str]] = mapped_column(String(64))
+    discord_channel_id: Mapped[Optional[str]] = mapped_column(String(64))
     health_probe_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     health_probe_source: Mapped[str] = mapped_column(String(64), default="webhook", nullable=False)
     health_webhook_secret_hash: Mapped[Optional[str]] = mapped_column(Text)
@@ -880,6 +883,14 @@ class RequirementChange(Base):
     )
     scope_expansion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     volatility_score: Mapped[Optional[float]] = mapped_column(Numeric(5, 2), default=0.0)
+    constraint_changes: Mapped[List[Dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    change_types: Mapped[List[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    volume_change_ratio: Mapped[Optional[float]] = mapped_column(Numeric(8, 4))
+    diff_elapsed_ms: Mapped[Optional[float]] = mapped_column(Numeric(10, 3))
     ai_summary: Mapped[Optional[str]] = mapped_column(Text)
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
@@ -1693,6 +1704,32 @@ class GithubSlackMapping(Base):
     )
     github_login: Mapped[str] = mapped_column(String(255), nullable=False)
     slack_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class GithubDiscordMapping(Base):
+    """TASK-424-1: tenant-scoped GitHub login -> Discord user snowflake id mapping."""
+
+    __tablename__ = "github_discord_mappings"
+    __table_args__ = (
+        Index("idx_github_discord_mappings_tenant_id", "tenant_id"),
+        UniqueConstraint("tenant_id", "github_login", name="uq_github_discord_tenant_login"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    github_login: Mapped[str] = mapped_column(String(255), nullable=False)
+    discord_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )

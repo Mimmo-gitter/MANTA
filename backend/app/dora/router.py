@@ -12,8 +12,10 @@ from app.auth.permissions import (
 from app.auth.schemas import StubEndpointResponse, TokenClaims
 from app.dora.schemas import DoraMetricsResponse, DoraWindow
 from app.dora.service import get_project_dora_metrics, resolve_dora_timeframe_days
+from app.projects.access import require_project_access
 
 router = APIRouter(prefix="/api/v1/dora", tags=["DORA & Delivery Analytics"])
+require_project_dora = require_project_access(Permission.VIEW_PROJECT_DORA)
 
 
 @router.get(
@@ -38,7 +40,7 @@ async def get_project_dora(
         default=None,
         include_in_schema=False,
     ),
-    user: TokenClaims = Depends(require_permission(Permission.VIEW_PROJECT_DORA)),
+    user: TokenClaims = Depends(require_project_dora),
 ) -> DoraMetricsResponse:
     """Retrieve verified DORA metrics for an assigned project under tenant RLS."""
     resolved_days = resolve_dora_timeframe_days(

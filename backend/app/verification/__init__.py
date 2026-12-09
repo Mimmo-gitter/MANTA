@@ -16,6 +16,7 @@ from app.verification.policy import (
     validate_timeout_seconds,
     validate_workspace_path,
 )
+from app.verification.router import router as verification_router
 from app.verification.runner import EphemeralSandboxRunner
 from app.verification.schemas import (
     DEFAULT_SANDBOX_TIMEOUT_SECONDS,
@@ -74,4 +75,5 @@ __all__ = [
     "validate_sandbox_env",
     "validate_timeout_seconds",
     "validate_workspace_path",
+    "verification_router",
 ]

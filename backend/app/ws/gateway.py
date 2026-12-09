@@ -9,7 +9,9 @@ from contextlib import suppress
 from dataclasses import dataclass
 import json
 import logging
+import os
 import re
+import socket
 import time
 from typing import Any, Literal
 import uuid
@@ -27,6 +29,7 @@ from app.observability.tracing import (
     start_linked_span,
 )
 from app.outbox.relay import DEFAULT_STREAM_MAXLEN, build_stream_key
+from app.ws.group_cleanup import ensure_pod_consumer_group
 
 logger = logging.getLogger("app.ws.gateway")
 
@@ -236,6 +239,8 @@ class WebSocketGatewayManager:
         send_timeout_seconds: float = 1.5,
         dedup_cache_size: int = 5000,
         replay_buffer_size: int | None = None,
+        pod_id: str | None = None,
+        use_consumer_groups: bool = True,
     ) -> None:
         resolved_replay_size = (
             replay_buffer_size
@@ -244,6 +249,15 @@ class WebSocketGatewayManager:
         )
         if resolved_replay_size <= 0:
             raise ValueError("replay_buffer_size must be a positive integer")
+
+        resolved_pod_id = (
+            pod_id.strip()
+            if isinstance(pod_id, str) and pod_id.strip()
+            else (
+                os.getenv("POD_NAME", "").strip()
+                or f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+            )
+        )
 
         self._redis_override = redis_client
         self._loop_redis_clients: WeakKeyDictionary[asyncio.AbstractEventLoop, Any] = (
@@ -254,6 +268,10 @@ class WebSocketGatewayManager:
         self.send_timeout_seconds = send_timeout_seconds
         self.dedup_cache_size = dedup_cache_size
         self.replay_buffer_size = resolved_replay_size
+        self.pod_id = resolved_pod_id
+        self.consumer_group_name = f"ws-pod-{resolved_pod_id}"
+        self.consumer_name = resolved_pod_id
+        self.use_consumer_groups = use_consumer_groups
 
         self._subscribers: dict[str, set[Any]] = defaultdict(set)
         self._cursors: dict[str, str] = {}
@@ -261,6 +279,30 @@ class WebSocketGatewayManager:
         self._locks: dict[str, asyncio.Lock] = {}
         self._recent_event_ids: dict[str, OrderedDict[str, None]] = defaultdict(OrderedDict)
         self._replay_buffers: dict[Any, _SubscriberReplayBuffer] = {}
+        self._active_groups: set[str] = set()
+
+    def _supports_consumer_groups(self, client: Any) -> bool:
+        return (
+            self.use_consumer_groups
+            and callable(getattr(client, "xgroup_create", None))
+            and callable(getattr(client, "xreadgroup", None))
+        )
+
+    async def _ensure_tenant_group(
+        self,
+        client: Any,
+        stream_key: str,
+        *,
+        start_id: str,
+    ) -> None:
+        await ensure_pod_consumer_group(
+            client,
+            stream_key,
+            self.consumer_group_name,
+            start_id=start_id,
+            mkstream=True,
+        )
+        self._active_groups.add(stream_key)
 
     def set_redis_client(self, client: Any) -> None:
         """Override the Redis client used by this gateway instance (primarily for tests)."""
@@ -558,6 +600,7 @@ class WebSocketGatewayManager:
     ) -> None:
         """Register a connected WebSocket client and start the pod-local tenant reader."""
         tenant_key = str(tenant_id)
+        stream_key = build_stream_key(tenant_key)
         async with self._get_lock(tenant_key):
             self._subscribers[tenant_key].add(websocket)
             if tenant_key not in self._cursors:
@@ -565,6 +608,13 @@ class WebSocketGatewayManager:
                     initial_cursor
                     if initial_cursor is not None
                     else await self.snapshot_stream_tail(tenant_key)
+                )
+            client = self._get_redis()
+            if self._supports_consumer_groups(client) and stream_key not in self._active_groups:
+                await self._ensure_tenant_group(
+                    client,
+                    stream_key,
+                    start_id=self._cursors[tenant_key],
                 )
             existing_task = self._reader_tasks.get(tenant_key)
             if existing_task is None or existing_task.done():
@@ -788,6 +838,7 @@ class WebSocketGatewayManager:
             return ReplayResult(outcome="live_only")
 
         tenant_key = str(tenant_id)
+        stream_key = build_stream_key(tenant_key)
         buf = _SubscriberReplayBuffer(
             pending=deque(),
             max_pending=self.replay_buffer_size,
@@ -800,6 +851,13 @@ class WebSocketGatewayManager:
                     initial_cursor
                     if initial_cursor is not None
                     else await self.snapshot_stream_tail(tenant_key)
+                )
+            client = self._get_redis()
+            if self._supports_consumer_groups(client) and stream_key not in self._active_groups:
+                await self._ensure_tenant_group(
+                    client,
+                    stream_key,
+                    start_id=self._cursors[tenant_key],
                 )
             existing_task = self._reader_tasks.get(tenant_key)
             if existing_task is None or existing_task.done():
@@ -855,6 +913,7 @@ class WebSocketGatewayManager:
                 if not subs:
                     self._subscribers.pop(tenant_key, None)
                     self._cursors.pop(tenant_key, None)
+                    self._active_groups.discard(build_stream_key(tenant_key))
                     task_to_cancel = self._reader_tasks.pop(tenant_key, None)
         if task_to_cancel is not None and not task_to_cancel.done():
             task_to_cancel.cancel()
@@ -946,8 +1005,8 @@ class WebSocketGatewayManager:
         block_ms: int | None = None,
     ) -> int:
         """
-        Execute one non-destructive `XREAD` poll for `tenant_id` and fan out any new entries
-        to all locally connected subscribers of that tenant.
+        Execute one Redis Stream poll for `tenant_id` (via per-pod `XREADGROUP` when
+        supported, or stateless `XREAD` fallback) and fan out new entries to local sockets.
         """
         tenant_key = str(tenant_id)
         targets = self._subscribers.get(tenant_key)
@@ -958,15 +1017,42 @@ class WebSocketGatewayManager:
         stream_key = build_stream_key(tenant_key)
         effective_block = self.xread_block_ms if block_ms is None else block_ms
         client = self._get_redis()
+        using_group = self._supports_consumer_groups(client)
 
-        batches = await client.xread(
-            {stream_key: cursor},
-            count=self.batch_count,
-            block=effective_block,
-        )
+        if using_group:
+            if stream_key not in self._active_groups:
+                await self._ensure_tenant_group(client, stream_key, start_id=cursor)
+            try:
+                batches = await client.xreadgroup(
+                    groupname=self.consumer_group_name,
+                    consumername=self.consumer_name,
+                    streams={stream_key: ">"},
+                    count=self.batch_count,
+                    block=effective_block,
+                )
+            except ResponseError as exc:
+                if "nogroup" not in str(exc).lower():
+                    raise
+                self._active_groups.discard(stream_key)
+                await self._ensure_tenant_group(client, stream_key, start_id=cursor)
+                batches = await client.xreadgroup(
+                    groupname=self.consumer_group_name,
+                    consumername=self.consumer_name,
+                    streams={stream_key: ">"},
+                    count=self.batch_count,
+                    block=effective_block,
+                )
+        else:
+            batches = await client.xread(
+                {stream_key: cursor},
+                count=self.batch_count,
+                block=effective_block,
+            )
+
         if not batches:
             return 0
 
+        xack_fn = getattr(client, "xack", None) if using_group else None
         delivered = 0
         for _raw_skey, entries in batches:
             for entry_id, raw_fields in entries:
@@ -974,6 +1060,8 @@ class WebSocketGatewayManager:
                 self._cursors[tenant_key] = entry_id_str
                 if await self._broadcast_entry(tenant_key, stream_key, entry_id_str, raw_fields):
                     delivered += 1
+                if callable(xack_fn):
+                    await xack_fn(stream_key, self.consumer_group_name, entry_id_str)
         return delivered
 
     async def _tenant_reader_loop(self, tenant_key: str) -> None:
@@ -1004,6 +1092,7 @@ class WebSocketGatewayManager:
         self._cursors.clear()
         self._recent_event_ids.clear()
         self._replay_buffers.clear()
+        self._active_groups.clear()
 
         for task in tasks:
             if not task.done():

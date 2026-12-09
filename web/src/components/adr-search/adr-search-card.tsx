@@ -46,11 +46,11 @@ export function ADRSearchCard({
       onClick={() => onSelect(item)}
       data-testid={`adr-result-card-${item.id}`}
       className={cn(
-        "group block w-full rounded-[8px] border bg-[#0f1422] text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
-        variant === "ranked" ? "px-4 py-3.5" : "flex h-full flex-col p-4",
+        "group block w-full rounded-lg border bg-[#191e2b] text-left transition-colors hover:bg-[#202636] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+        variant === "ranked" ? "px-5 py-4" : "flex h-full flex-col p-5",
         isTopMatch
-          ? "border-[#00e599]/35 hover:border-[#00e599]/65"
-          : "border-[#1e2636] hover:border-[#38bdf8]/45",
+          ? "border-[#00e599]/40 hover:border-[#00e599]/70"
+          : "border-[#252d3d] hover:border-[#36d5df]/45",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -66,26 +66,26 @@ export function ADRSearchCard({
               {similarityPct} match
             </span>
           )}
-          <span className="rounded border border-[#94a3b8]/25 bg-[#94a3b8]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#cbd5e1]">
+          <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#36d5df]">
             {shortAdrId}
           </span>
           {item.architecture_pattern && (
-            <span className="rounded border border-[#38bdf8]/35 bg-[#38bdf8]/10 px-2 py-0.5 text-[10.5px] font-medium text-[#38bdf8]">
+            <span className="rounded border border-[#39d5e0]/35 bg-[#39d5e0]/10 px-2 py-0.5 text-[10.5px] font-medium text-[#39d5e0]">
               {item.architecture_pattern}
             </span>
           )}
           <span
             className={cn(
-              "rounded border px-2 py-0.5 font-mono text-[10px] font-medium",
+              "rounded border px-2 py-0.5 font-mono text-[9.5px] font-medium",
               item.visibility === "GLOBAL"
                 ? "border-[#a78bfa]/35 bg-[#a78bfa]/15 text-[#a78bfa]"
-                : "border-[#64748b]/30 bg-[#64748b]/10 text-[#94a3b8]",
+                : "border-[#293651] bg-[#182033] text-[#9aa8bf]",
             )}
           >
             {item.visibility}
           </span>
           {variant === "ranked" && (
-            <span className="inline-flex items-center gap-1 rounded border border-[#00e599]/25 bg-[#00e599]/[0.08] px-2 py-0.5 font-mono text-[10px] font-medium text-[#00e599]">
+            <span className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32]/70 px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#00e599]">
               <ShieldCheck className="size-3" aria-hidden="true" />
               <span>
                 {item.redaction_count}{" "}
@@ -96,29 +96,29 @@ export function ADRSearchCard({
         </div>
 
         {variant === "ranked" && (
-          <span className="font-mono text-[10.5px] text-[#64748b]">
+          <span className="font-mono text-[10.5px] text-[#929bad]">
             {shortCommit ? `commit ${shortCommit} · ` : ""}Approved{" "}
             {approvedDate}
           </span>
         )}
       </div>
 
-      <h2 className="mt-2 text-[14px] font-semibold leading-[20px] text-[#f8fafc] transition-colors group-hover:text-[#00e599]">
+      <h2 className="mt-2.5 text-[14px] font-semibold leading-[20px] text-[#e1e6f0] transition-colors group-hover:text-[#00e599]">
         {item.title}
       </h2>
 
-      <p className="mt-1.5 line-clamp-2 text-[12px] leading-[17px] text-[#94a3b8]">
+      <p className="mt-1.5 line-clamp-2 text-[12px] leading-[17px] text-[#a0aabc]">
         {item.decision_summary?.trim() ||
           "Approved tenant architecture decision record."}
       </p>
 
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2 pt-2.5",
+          "flex flex-wrap items-center justify-between gap-2 pt-3",
           variant === "catalog" && "mt-auto",
         )}
       >
-        <span className="font-mono text-[10.5px] text-[#64748b]">
+        <span className="font-mono text-[10.5px] text-[#929bad]">
           {variant === "ranked"
             ? `Project: ${projectName} · Status: ${item.status.toUpperCase()} · ${item.sanitization_verified ? "Sanitization Verified" : "Pending"}`
             : `${projectName} · ${item.redaction_count} ${item.redaction_count === 1 ? "redaction" : "redactions"} · Approved ${approvedDate}`}

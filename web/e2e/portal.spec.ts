@@ -73,6 +73,12 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
           ]);
         },
       );
+      await page.route(
+        (url) => url.pathname === "/api/v1/invitations",
+        async (route) => {
+          await fulfillCorsJson(route, 200, []);
+        },
+      );
     });
 
     test("1. Renders portal shell with persistent 216px sidebar and 48px header on desktop", async ({
@@ -165,10 +171,14 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
           await expect(
             page.getByTestId("refactoring-verification-view"),
           ).toBeVisible();
+        } else if (dest.id === "risks-alerts") {
+          await expect(page.getByTestId("risks-alerts-page")).toBeVisible();
+          await expect(page.getByTestId("placeholder-page")).not.toBeAttached();
         } else if (
           dest.id !== "delivery-analytics" &&
           dest.id !== "sprint-wip" &&
-          dest.id !== "adr-governance"
+          dest.id !== "adr-governance" &&
+          dest.id !== "risks-alerts"
         ) {
           await expect(page.getByTestId("placeholder-page")).toBeVisible();
         }
@@ -333,7 +343,7 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
       ).toBeVisible();
       await expect(page.getByTestId("nav-link-overview")).toBeVisible();
       await expect(page.getByTestId("nav-link-projects")).toBeVisible();
-      await expect(page.getByTestId("nav-link-sprint-wip")).toBeVisible();
+      await expect(page.getByTestId("nav-link-sprint-wip")).not.toBeVisible();
     });
 
     test("7. Hides administration entries for non-admin on tablet viewport (both collapsed and expanded)", async ({

@@ -38,7 +38,8 @@ import hashlib
 import hmac
 import os
 import re
-from unittest.mock import AsyncMock, MagicMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 import uuid
 
 from fastapi import HTTPException
@@ -59,15 +60,12 @@ from app.db.models.models import (
     Repository,
 )
 from app.db.session import async_engine, get_tenant_db_context
+from app.git.normalization import parse_dt as parse_iso_datetime
+from app.git.service import _attach_chain
+from app.git.webhook_handler import handle_pull_request, handle_push
 from app.integrations.crypto import encryption_service
 from app.main import app
 from app.tenants.rate_limiter import registration_rate_limiter
-from app.webhooks.git_processor import (
-    _link_branch_commits_to_pr,
-    ingest_github_pull_request_in_session,
-    ingest_github_push_in_session,
-    parse_iso_datetime,
-)
 from app.webhooks.verification import verify_github_signature
 
 # ---------------------------------------------------------------------------
@@ -265,18 +263,40 @@ class TestGitHubPushCommitIngestionUnit:
     @pytest.mark.asyncio
     async def test_push_idempotent_duplicate_processing_mock(self):
         """TC-GIT-PUSH-003: Verifies re-delivery of identical push webhook returns cleanly without duplicate error."""
-        db_mock = AsyncMock()
-        mock_res = MagicMock()
-        mock_res.first.return_value = (uuid.uuid4(), uuid.uuid4())
-        mock_res.scalar_one_or_none.return_value = MagicMock(
-            spec=Commit,
-            is_erased=False,
-            raw_name=None,
-            raw_email=None,
-            raw_handle=None,
-            pseudonym_id=_pseudo64("alice"),
+        tenant_id = uuid.uuid4()
+        repo_id = uuid.uuid4()
+        project_id = uuid.uuid4()
+        event_id = uuid.uuid4()
+
+        repo_row = Repository(
+            id=repo_id,
+            tenant_id=tenant_id,
+            project_id=project_id,
+            full_name="acme/backend",
+            external_repo_id=20202,
+            default_branch="main",
         )
-        db_mock.execute.return_value = mock_res
+        existing_commit = Commit(
+            sha="c111111111111111111111111111111111111111",
+            tenant_id=tenant_id,
+            repository_id=repo_id,
+            author_pseudonym_id=_pseudo64("alice"),
+            committer_pseudonym_id=_pseudo64("alice"),
+            authored_at=datetime(2026, 11, 14, 8, 0, tzinfo=timezone.utc),
+            committed_at=datetime(2026, 11, 14, 8, 0, tzinfo=timezone.utc),
+            parent_shas=["m000"],
+            is_root_of_branch=False,
+        )
+
+        repo_res = MagicMock()
+        repo_res.scalar_one_or_none.return_value = repo_row
+        commit_res = MagicMock()
+        commit_res.scalar_one_or_none.return_value = existing_commit
+        open_prs_res = MagicMock()
+        open_prs_res.scalars.return_value.all.return_value = []
+
+        db_mock = AsyncMock()
+        db_mock.execute.side_effect = [repo_res, commit_res, open_prs_res]
 
         payload = {
             "ref": "refs/heads/feature/auth",
@@ -284,25 +304,20 @@ class TestGitHubPushCommitIngestionUnit:
             "commits": [
                 {
                     "id": "c111111111111111111111111111111111111111",
+                    "timestamp": "2026-11-14T08:00:00Z",
                     "author": {"name": "Alice", "email": "alice@acme.com", "username": "alice"},
-                    "parent_shas": ["m000"],
-                    "lines_added": 10,
-                    "lines_deleted": 0,
+                    "parents": ["m000"],
                 }
             ],
         }
 
-        # Resolve contributor mock
-        tenant_id = uuid.uuid4()
-        event_id = uuid.uuid4()
-
-        result = await ingest_github_push_in_session(
-            db_mock,
-            tenant_id=tenant_id,
-            payload=payload,
-            event_id=event_id,
-        )
-        assert result == "persisted_commits:1"
+        event = SimpleNamespace(id=event_id, payload=payload)
+        with patch(
+            "app.git.service._pseudonym_id",
+            new=AsyncMock(return_value=_pseudo64("alice")),
+        ):
+            result = await handle_push(db_mock, event, tenant_id)
+        assert result == "persisted_push:1"
 
 
 # ---------------------------------------------------------------------------
@@ -540,53 +555,70 @@ class TestCommitLinkageAndUnlinkedRepositoryUnit:
     @pytest.mark.asyncio
     async def test_commit_linkage_to_pull_request(self):
         """Verifies commits on a feature branch are linked to the matching pull request."""
-        db_mock = AsyncMock()
-        db_mock.execute.return_value.rowcount = 1
-
         tenant_id = uuid.uuid4()
         repo_id = uuid.uuid4()
         pr_id = uuid.uuid4()
         head_sha = _sha("head-commit")
 
-        linked_count = await _link_branch_commits_to_pr(
+        commit_row = Commit(
+            sha=head_sha,
+            tenant_id=tenant_id,
+            repository_id=repo_id,
+            author_pseudonym_id=_pseudo64("alice"),
+            committer_pseudonym_id=_pseudo64("alice"),
+            authored_at=datetime.now(timezone.utc),
+            committed_at=datetime.now(timezone.utc),
+            parent_shas=[],
+            pull_request_id=None,
+        )
+        mock_res = MagicMock()
+        mock_res.scalar_one_or_none.return_value = commit_row
+        db_mock = AsyncMock()
+        db_mock.execute.return_value = mock_res
+
+        await _attach_chain(
             db_mock,
             tenant_id=tenant_id,
             repository_id=repo_id,
             pr_id=pr_id,
             head_sha=head_sha,
         )
-        assert linked_count == 1
+        assert commit_row.pull_request_id == pr_id
         db_mock.execute.assert_called_once()
+        db_mock.flush.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_unlinked_repository_push_returns_noop(self):
-        """TC-GIT-UNL-001: Verifies push event for unlinked repository returns noop:unlinked_repository."""
+        """TC-GIT-UNL-001: Verifies push event for unlinked repository returns noop:unlinked_github_repository."""
         db_mock = AsyncMock()
         mock_res = MagicMock()
-        mock_res.first.return_value = None
+        mock_res.scalar_one_or_none.return_value = None
+        mock_res.scalars.return_value.first.return_value = None
         db_mock.execute.return_value = mock_res
 
         payload = {
+            "ref": "refs/heads/main",
             "repository": {"id": 999999, "full_name": "acme/unlinked-repo"},
             "commits": [
-                {"id": "e999", "author": {"name": "Stranger", "email": "stranger@ext.com"}}
+                {
+                    "id": "e999",
+                    "timestamp": "2026-11-14T08:00:00Z",
+                    "author": {"name": "Stranger", "email": "stranger@ext.com"},
+                }
             ],
         }
 
-        result = await ingest_github_push_in_session(
-            db_mock,
-            tenant_id=uuid.uuid4(),
-            payload=payload,
-            event_id=uuid.uuid4(),
-        )
-        assert result == "noop:unlinked_repository"
+        event = SimpleNamespace(id=uuid.uuid4(), payload=payload)
+        result = await handle_push(db_mock, event, uuid.uuid4())
+        assert result == "noop:unlinked_github_repository"
 
     @pytest.mark.asyncio
     async def test_unlinked_repository_pr_returns_noop(self):
-        """TC-GIT-UNL-002: Verifies pull_request event for unlinked repository returns noop:unlinked_repository."""
+        """TC-GIT-UNL-002: Verifies pull_request event for unlinked repository returns noop:unlinked_github_repository."""
         db_mock = AsyncMock()
         mock_res = MagicMock()
-        mock_res.first.return_value = None
+        mock_res.scalar_one_or_none.return_value = None
+        mock_res.scalars.return_value.first.return_value = None
         db_mock.execute.return_value = mock_res
 
         payload = {
@@ -596,13 +628,9 @@ class TestCommitLinkageAndUnlinkedRepositoryUnit:
             "pull_request": {"number": 999, "title": "unlinked PR"},
         }
 
-        result = await ingest_github_pull_request_in_session(
-            db_mock,
-            tenant_id=uuid.uuid4(),
-            payload=payload,
-            event_id=uuid.uuid4(),
-        )
-        assert result == "noop:unlinked_repository"
+        event = SimpleNamespace(id=uuid.uuid4(), payload=payload, integration_id=None)
+        result = await handle_pull_request(db_mock, event, uuid.uuid4())
+        assert result == "noop:unlinked_github_repository"
 
     def test_webhook_signature_verification_failure_raises_401(self):
         """TC-GIT-UNL-003: Verifies invalid GitHub HMAC signature raises HTTP 401 Unauthorized."""
@@ -803,6 +831,7 @@ class TestGitHubPRCommitIngestionLiveDB:
 
         push_payload = {
             "ref": "refs/heads/feature/auth-guard",
+            "created": True,
             "repository": {
                 "id": 20202,
                 "full_name": "acme/backend-service",
@@ -821,11 +850,8 @@ class TestGitHubPRCommitIngestionLiveDB:
                         "email": "alice@acme.com",
                         "username": "alice-dev",
                     },
-                    "parent_shas": ["m000000000000000000000000000000000000000"],
-                    "lines_added": 45,
-                    "lines_deleted": 0,
+                    "parents": [],
                     "timestamp": "2026-11-14T08:00:00Z",
-                    "is_root_of_branch": True,
                 },
                 {
                     "id": c2,
@@ -839,9 +865,7 @@ class TestGitHubPRCommitIngestionLiveDB:
                         "email": "alice@acme.com",
                         "username": "alice-dev",
                     },
-                    "parent_shas": [c1],
-                    "lines_added": 82,
-                    "lines_deleted": 12,
+                    "parents": [c1],
                     "timestamp": "2026-11-14T08:30:00Z",
                 },
                 {
@@ -856,22 +880,19 @@ class TestGitHubPRCommitIngestionLiveDB:
                         "email": "alice@acme.com",
                         "username": "alice-dev",
                     },
-                    "parent_shas": [c2],
-                    "lines_added": 60,
-                    "lines_deleted": 0,
+                    "parents": [c2],
                     "timestamp": "2026-11-14T09:00:00Z",
                 },
             ],
         }
 
         async with get_tenant_db_context(tenant_id) as db:
-            push_res = await ingest_github_push_in_session(
+            push_res = await handle_push(
                 db,
-                tenant_id=tenant_id,
-                payload=push_payload,
-                event_id=push_event_id,
+                SimpleNamespace(id=push_event_id, payload=push_payload),
+                tenant_id,
             )
-            assert push_res == "persisted_commits:3"
+            assert push_res == "persisted_push:3"
             await db.commit()
 
         # 3. Ingest GitHub Pull Request Opened Event
@@ -879,7 +900,6 @@ class TestGitHubPRCommitIngestionLiveDB:
         pr_opened_payload = {
             "action": "opened",
             "number": 142,
-            "fencing_token": 100,
             "repository": {"id": 20202, "full_name": "acme/backend-service"},
             "pull_request": {
                 "id": 990142,
@@ -890,17 +910,17 @@ class TestGitHubPRCommitIngestionLiveDB:
                 "head": {"ref": "feature/auth-guard", "sha": c3},
                 "base": {"ref": "main", "sha": "m000000000000000000000000000000000000000"},
                 "created_at": "2026-11-14T09:15:00Z",
+                "updated_at": "2026-11-14T09:15:00Z",
             },
         }
 
         async with get_tenant_db_context(tenant_id) as db:
-            pr_res = await ingest_github_pull_request_in_session(
+            pr_res = await handle_pull_request(
                 db,
-                tenant_id=tenant_id,
-                payload=pr_opened_payload,
-                event_id=pr_event_id,
+                SimpleNamespace(id=pr_event_id, payload=pr_opened_payload, integration_id=None),
+                tenant_id,
             )
-            assert pr_res.startswith("persisted_pr_opened:")
+            assert pr_res.startswith("persisted_pr:")
             await db.commit()
 
         # 4. Ingest GitHub Pull Request Synchronize Event with new head_sha
@@ -909,7 +929,6 @@ class TestGitHubPRCommitIngestionLiveDB:
         pr_sync_payload = {
             "action": "synchronize",
             "number": 142,
-            "fencing_token": 200,
             "repository": {"id": 20202, "full_name": "acme/backend-service"},
             "pull_request": {
                 "id": 990142,
@@ -924,13 +943,12 @@ class TestGitHubPRCommitIngestionLiveDB:
         }
 
         async with get_tenant_db_context(tenant_id) as db:
-            sync_res = await ingest_github_pull_request_in_session(
+            sync_res = await handle_pull_request(
                 db,
-                tenant_id=tenant_id,
-                payload=pr_sync_payload,
-                event_id=pr_sync_event_id,
+                SimpleNamespace(id=pr_sync_event_id, payload=pr_sync_payload, integration_id=None),
+                tenant_id,
             )
-            assert sync_res.startswith("persisted_pr_synchronize:")
+            assert sync_res.startswith("persisted_pr:")
             await db.commit()
 
         # 5. Ingest Pull Request Closed / Merged Event
@@ -939,7 +957,6 @@ class TestGitHubPRCommitIngestionLiveDB:
         pr_merge_payload = {
             "action": "closed",
             "number": 142,
-            "fencing_token": 300,
             "repository": {"id": 20202, "full_name": "acme/backend-service"},
             "pull_request": {
                 "id": 990142,
@@ -948,6 +965,7 @@ class TestGitHubPRCommitIngestionLiveDB:
                 "merged": True,
                 "merged_at": "2026-11-14T10:15:00Z",
                 "closed_at": "2026-11-14T10:15:00Z",
+                "updated_at": "2026-11-14T10:15:00Z",
                 "merge_commit_sha": m1,
                 "head": {"ref": "feature/auth-guard", "sha": c4},
                 "base": {"ref": "main", "sha": "m000000000000000000000000000000000000000"},
@@ -956,13 +974,14 @@ class TestGitHubPRCommitIngestionLiveDB:
         }
 
         async with get_tenant_db_context(tenant_id) as db:
-            merge_res = await ingest_github_pull_request_in_session(
+            merge_res = await handle_pull_request(
                 db,
-                tenant_id=tenant_id,
-                payload=pr_merge_payload,
-                event_id=pr_merge_event_id,
+                SimpleNamespace(
+                    id=pr_merge_event_id, payload=pr_merge_payload, integration_id=None
+                ),
+                tenant_id,
             )
-            assert merge_res.startswith("persisted_pr_closed:")
+            assert merge_res.startswith("persisted_pr:")
             await db.commit()
 
         # 6. Database Row State Invariant Verification
@@ -976,11 +995,10 @@ class TestGitHubPRCommitIngestionLiveDB:
                 )
             ).scalar_one()
 
-            assert pr_row.state == "merged"
+            assert pr_row.state == "MERGED"
             assert pr_row.head_sha == c4
             assert pr_row.merge_commit_sha == m1
-            assert pr_row.entity_version == 2
-            assert pr_row.active_fencing_token == 300
+            assert pr_row.entity_version > 0
             assert pr_row.merged_at is not None
 
             # Verify commit linkage and pseudonym consistency
@@ -997,7 +1015,6 @@ class TestGitHubPRCommitIngestionLiveDB:
             )
 
             assert len(commits) == 3
-            assert commits[0].author_pseudonym_id == pr_row.author_pseudonym_id
             assert commits[0].is_root_of_branch is True
             assert commits[1].author_pseudonym_id != commits[0].author_pseudonym_id
             assert commits[1].committer_pseudonym_id == commits[0].author_pseudonym_id

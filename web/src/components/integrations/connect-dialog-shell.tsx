@@ -321,11 +321,13 @@ export function ConnectingStep({
 export function FailedStep({
   icon,
   providerName,
+  errorDetail,
   onClose,
   onRetry,
 }: {
   icon: React.ReactNode;
   providerName: string;
+  errorDetail?: string | null;
   onClose: () => void;
   onRetry: () => void;
 }) {
@@ -359,7 +361,9 @@ export function FailedStep({
           Unable to connect to {providerName}
         </h2>
         <p className="mt-1 text-[11px] leading-[16px] text-[#7c839b]">
-          Please check your settings and try again.
+          {errorDetail && errorDetail.trim().length > 0
+            ? errorDetail
+            : "Please check your settings and try again."}
         </p>
       </div>
     </ModalShell>
@@ -374,13 +378,19 @@ export function ConnectedWebhookCredentials({
   webhookUrl,
   webhookSecret,
   webhookSecretMasked,
+  urlLabel = "Webhook payload URL",
   urlDescription,
+  secretLabel = "Webhook signing secret",
+  secretDescription,
   verifiedBadge,
 }: {
   webhookUrl?: string;
   webhookSecret?: string | null;
   webhookSecretMasked?: string | null;
+  urlLabel?: string;
   urlDescription?: string;
+  secretLabel?: string;
+  secretDescription?: string;
   verifiedBadge?: string;
 }) {
   const [copiedField, setCopiedField] = useState<"url" | "secret" | null>(null);
@@ -409,7 +419,7 @@ export function ConnectedWebhookCredentials({
       {webhookUrl && (
         <section>
           <div className="flex items-center justify-between gap-2">
-            <SectionLabel>Webhook payload URL</SectionLabel>
+            <SectionLabel>{urlLabel}</SectionLabel>
             {verifiedBadge && (
               <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#22d3ee]">
                 {verifiedBadge}
@@ -451,7 +461,7 @@ export function ConnectedWebhookCredentials({
       {(webhookSecret || webhookSecretMasked) && (
         <section>
           <div className="flex items-center justify-between gap-2">
-            <SectionLabel>Webhook signing secret</SectionLabel>
+            <SectionLabel>{secretLabel}</SectionLabel>
             <Badge tone={webhookSecret ? "amber" : "muted"}>
               {webhookSecret ? "Shown once — store securely" : "Configured"}
             </Badge>
@@ -460,8 +470,8 @@ export function ConnectedWebhookCredentials({
           {webhookSecret ? (
             <>
               <p className="mt-1.5 text-[11px] leading-[16px] text-[#7c839b]">
-                Save this HMAC-SHA256 signing secret now. For security, the
-                plaintext secret cannot be viewed again after closing this dialog.
+                {secretDescription ??
+                  "Save this HMAC-SHA256 signing secret now. For security, the plaintext secret cannot be viewed again after closing this dialog."}
               </p>
               <div className="mt-2 flex items-stretch gap-2">
                 <input

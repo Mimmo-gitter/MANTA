@@ -8,7 +8,9 @@ from app.auth.members_router import router as members_router
 from app.notifications.router import router as invitations_router
 
 from app.adr import adr_router
+from app.audit import audit_router
 from app.auth import JWKSClient, JWTAuthMiddleware, auth_router
+from app.compliance import compliance_router
 from app.config import settings
 from app.contributors.router import router as contributors_router
 from app.db.session import async_engine
@@ -32,10 +34,13 @@ from app.refactoring import refactoring_router
 from app.search import search_router
 from app.tenants import router as tenants_router
 from app.tenants import settings_router as tenants_settings_router
+from app.verification import verification_router
 from app.webhooks import webhooks_router
 from app.mobile import mobile_router
 from app.ws import WebSocketGatewayManager, ws_router
+from app.reconciliation import reconciliation_router
 from app.slack_mappings import slack_mappings_router
+from app.discord_mappings import discord_mappings_router
 
 
 @asynccontextmanager
@@ -92,12 +97,16 @@ app.add_middleware(
 # Include authentication endpoints
 app.include_router(auth_router)
 app.include_router(slack_mappings_router)
+app.include_router(discord_mappings_router)
+app.include_router(reconciliation_router)
 # Include tenant registration and workspace settings endpoints (SCRUM-289, SCRUM-560)
 app.include_router(tenants_router)
 app.include_router(tenants_settings_router)
 
 # Include contributor pseudonym & GDPR erasure endpoints
 app.include_router(contributors_router)
+app.include_router(compliance_router)
+app.include_router(audit_router)
 
 # Include webhook intake endpoints (SCRUM-335)
 app.include_router(webhooks_router)
@@ -120,6 +129,7 @@ app.include_router(search_router)
 app.include_router(adr_router)
 app.include_router(adr_extraction_router)
 app.include_router(pull_requests_router)
+app.include_router(verification_router)
 
 # Mobile FCM token registration endpoints (SCRUM-494)
 app.include_router(mobile_router)

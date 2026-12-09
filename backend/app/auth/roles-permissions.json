@@ -5,13 +5,13 @@
   "parent_story": "SCRUM-247 (US-11 Role-based access control)",
   "task": "SCRUM-306 (Define role permission matrix for the seven roles)",
   "sources": [
-    "AI-Augmented Engineering Intelligence Platform Architectural Blueprint & Defensible Technical Specification v3.0 §6.2, §6.5, §7.5, §10.3, §11.1, §11.2",
-    "M.A.N.T.A. Software Requirements Specification v1.0 §1.2, §2.3, §2.4.1, §3.1.1, §3.2.1, §3.2.5, §3.2.6, §3.2.7, §3.2.8, §3.2.9, §3.2.11"
+    "AI-Augmented Engineering Intelligence Platform Architectural Blueprint & Defensible Technical Specification v3.0 \u00a76.2, \u00a76.5, \u00a77.5, \u00a710.3, \u00a711.1, \u00a711.2",
+    "M.A.N.T.A. Software Requirements Specification v1.0 \u00a71.2, \u00a72.3, \u00a72.4.1, \u00a73.1.1, \u00a73.2.1, \u00a73.2.5, \u00a73.2.6, \u00a73.2.7, \u00a73.2.8, \u00a73.2.9, \u00a73.2.11"
   ],
   "scope_rules": {
-    "tenant_isolation": "Strict multi-tenant boundary enforced at PostgreSQL database layer via Row-Level Security (RLS) on app.current_tenant_id (Architecture §6.3, SRS §2.4.1).",
-    "project_scoping": "Within an authorized tenant, access to project data is further restricted to explicitly assigned projects by ABAC policy (SRS §2.4.1, §3.2.1.3).",
-    "contributor_data_scoping": "Developers may view only their own personal code quality and review telemetry; cross-contributor telemetry is restricted (SRS §2.3, §2.4.1)."
+    "tenant_isolation": "Strict multi-tenant boundary enforced at PostgreSQL database layer via Row-Level Security (RLS) on app.current_tenant_id (Architecture \u00a76.3, SRS \u00a72.4.1).",
+    "project_scoping": "Within an authorized tenant, access to project data is further restricted to explicitly assigned projects by ABAC policy (SRS \u00a72.4.1, \u00a73.2.1.3).",
+    "contributor_data_scoping": "Developers may view only their own personal code quality and review telemetry; cross-contributor telemetry is restricted (SRS \u00a72.3, \u00a72.4.1)."
   },
   "roles": [
     {
@@ -19,28 +19,28 @@
       "display_name": "Developer",
       "description": "Software engineer responsible for feature implementation, code quality tracking, AST/SCIP call-tree exploration, and triggering refactor analysis.",
       "aliases": [],
-      "source": "SRS §2.3, Architecture §6.2"
+      "source": "SRS \u00a72.3, Architecture \u00a76.2"
     },
     {
       "id": "SCRUM_MASTER",
       "display_name": "Scrum Master",
       "description": "Agile facilitator responsible for sprint velocity, team burndown charts, WIP limit monitoring, and operational roadblock mitigation including reviewer reassignment.",
       "aliases": [],
-      "source": "SRS §2.3, Architecture §6.2"
+      "source": "SRS \u00a72.3, Architecture \u00a76.2"
     },
     {
       "id": "PROJECT_MANAGER",
       "display_name": "Project Manager",
       "description": "Project manager responsible for sprint planning, delivery milestone tracking, and primary evaluation and resolution of Jira Acceptance Criteria scope creep alerts.",
       "aliases": [],
-      "source": "SRS §2.3, §3.2.5"
+      "source": "SRS \u00a72.3, \u00a73.2.5"
     },
     {
       "id": "SOLUTION_ARCHITECT",
       "display_name": "Solution Architect",
       "description": "System architecture authority responsible for technical debt analysis, SCIP call graph lookups, mandatory review gate for sanitized ADRs, and sign-off for global pattern publishing.",
       "aliases": [],
-      "source": "SRS §2.3, Architecture §6.2, §6.5, §7.5"
+      "source": "SRS \u00a72.3, Architecture \u00a76.2, \u00a76.5, \u00a77.5"
     },
     {
       "id": "DELIVERY_DIRECTOR",
@@ -49,21 +49,35 @@
       "aliases": [
         "DELIVERY_EXEC"
       ],
-      "source": "SRS §2.3, Architecture §6.2, §11.2"
+      "source": "SRS \u00a72.3, Architecture \u00a76.2, \u00a711.2"
     },
     {
       "id": "TOP_MANAGEMENT",
       "display_name": "Top Management",
       "description": "Executive leadership with read-only strategic oversight of portfolio delivery health, deadline risks, and high-level DORA benchmarks.",
       "aliases": [],
-      "source": "SRS §2.3"
+      "source": "SRS \u00a72.3"
     },
     {
       "id": "TENANT_ADMIN",
       "display_name": "Tenant Administrator",
       "description": "Organization administrator with full administrative authority over tenant settings, user roles, webhook integration credentials, and GDPR Article 17 erasure requests.",
       "aliases": [],
-      "source": "SRS §2.3, Architecture §6.2, §10.3"
+      "source": "SRS \u00a72.3, Architecture \u00a76.2, \u00a710.3"
+    },
+    {
+      "id": "QA_ENGINEER",
+      "display_name": "QA Engineer",
+      "description": "Quality assurance engineer responsible for verification evidence review, test quality tracking, and deterministic sandbox check inspection.",
+      "aliases": [],
+      "source": "SCRUM-600 / US-59, SRS \u00a73.2.10"
+    },
+    {
+      "id": "DEVOPS_ENGINEER",
+      "display_name": "DevOps Engineer",
+      "description": "DevOps reliability engineer responsible for deployment signal ingestion, webhook Dead-Letter Queue inspection and replay, and pipeline stability.",
+      "aliases": [],
+      "source": "SCRUM-600 / US-23, SRS \u00a73.2.3"
     }
   ],
   "actions": [
@@ -75,7 +89,7 @@
         "Authenticated tenant context verified via JWT",
         "User assigned to target project (ABAC)"
       ],
-      "source": "Architecture Blueprint §6.2, SRS §3.2.3"
+      "source": "Architecture Blueprint \u00a76.2, SRS \u00a73.2.3"
     },
     {
       "id": "VIEW_PORTFOLIO_OVERVIEW",
@@ -84,7 +98,7 @@
       "preconditions": [
         "Authenticated tenant context verified via JWT"
       ],
-      "source": "SRS §2.3, §3.2.1.4"
+      "source": "SRS \u00a72.3, \u00a73.2.1.4"
     },
     {
       "id": "INGEST_PROJECT_DEPLOYMENTS",
@@ -95,7 +109,7 @@
         "Authorized role or CI/CD automation credential verified",
         "Target project belongs to authenticated tenant and user is authorized"
       ],
-      "source": "SRS §2.4.2, §3.2.1, §3.2.3"
+      "source": "SRS \u00a72.4.2, \u00a73.2.1, \u00a73.2.3"
     },
     {
       "id": "VIEW_SPRINT_BURNDOWN_WIP",
@@ -105,7 +119,7 @@
         "Authenticated tenant context verified via JWT",
         "User assigned to target project (ABAC)"
       ],
-      "source": "SRS §2.3, §3.2.4, §3.2.6"
+      "source": "SRS \u00a72.3, \u00a73.2.4, \u00a73.2.6"
     },
     {
       "id": "RECEIVE_SCOPE_CREEP_ALERT",
@@ -115,7 +129,7 @@
         "Jira webhook AC modification detected and verified",
         "Targeted LLM verifier emits structured scope alert JSON"
       ],
-      "source": "SRS §3.2.5.4, Architecture §8.3"
+      "source": "SRS \u00a73.2.5.4, Architecture \u00a78.3"
     },
     {
       "id": "REASSIGN_PR_REVIEWER_MOBILE",
@@ -125,7 +139,7 @@
         "Server-side biometric token or session authorization verified",
         "PR pending review exceeds 48-hour threshold"
       ],
-      "source": "Architecture Blueprint §6.2, §11.2, SRS §3.2.4.4"
+      "source": "Architecture Blueprint \u00a76.2, \u00a711.2, SRS \u00a73.2.4.4"
     },
     {
       "id": "VIEW_OWN_CODE_QUALITY",
@@ -134,7 +148,7 @@
       "preconditions": [
         "Authenticated user identity matches requested contributor scope (ABAC own-data)"
       ],
-      "source": "SRS §2.3, §2.4.1"
+      "source": "SRS \u00a72.3, \u00a72.4.1"
     },
     {
       "id": "VIEW_TECH_DEBT_AND_SCIP_GRAPH",
@@ -144,7 +158,7 @@
         "Authenticated tenant context verified via JWT",
         "Repository SCIP index precomputed and cached in RAM"
       ],
-      "source": "SRS §2.3, §3.1.1, §3.2.6, Architecture §9.2, §11.1"
+      "source": "SRS \u00a72.3, \u00a73.1.1, \u00a73.2.6, Architecture \u00a79.2, \u00a711.1"
     },
     {
       "id": "TRIGGER_REFACTOR_ANALYSIS",
@@ -154,7 +168,7 @@
         "ASSERT repository_head_sha == scip_index_metadata_sha",
         "Execution contained within gVisor/Firecracker sandbox (--network none)"
       ],
-      "source": "Architecture Blueprint §6.2, §9.1, SRS §3.2.9, §3.2.10"
+      "source": "Architecture Blueprint \u00a76.2, \u00a79.1, SRS \u00a73.2.9, \u00a73.2.10"
     },
     {
       "id": "SEARCH_ADR",
@@ -163,7 +177,7 @@
       "preconditions": [
         "PostgreSQL RLS filter: tenant_id == current_setting('app.current_tenant_id') OR visibility == 'GLOBAL'"
       ],
-      "source": "Architecture Blueprint §7.2, SRS §3.2.8"
+      "source": "Architecture Blueprint \u00a77.2, SRS \u00a73.2.8"
     },
     {
       "id": "APPROVE_ADR_TENANT_PRIVATE",
@@ -173,7 +187,7 @@
         "Mandatory Human-in-the-Loop review of Presidio PII scrub report and LLM abstraction diff",
         "Transition record status from pending_review to approved"
       ],
-      "source": "Architecture Blueprint §6.2, §7.5, SRS §3.2.7.4"
+      "source": "Architecture Blueprint \u00a76.2, \u00a77.5, SRS \u00a73.2.7.4"
     },
     {
       "id": "PUBLISH_GLOBAL_ADR",
@@ -183,7 +197,7 @@
         "Strict RBAC Gate: User role is SOLUTION_ARCHITECT or TENANT_ADMIN (HTTP 403 otherwise)",
         "Mandatory Precondition: ASSERT adr.status == 'approved' AND adr.sanitization_verified == true (HTTP 422 otherwise)"
       ],
-      "source": "Architecture Blueprint §6.2, §6.5, SRS §3.2.7, §3.2.8"
+      "source": "Architecture Blueprint \u00a76.2, \u00a76.5, SRS \u00a73.2.7, \u00a73.2.8"
     },
     {
       "id": "MANAGE_WEBHOOK_INTEGRATIONS",
@@ -193,7 +207,7 @@
         "Authenticated TENANT_ADMIN role",
         "Secrets encrypted via integration credential vault prior to PostgreSQL persistence"
       ],
-      "source": "Architecture Blueprint §6.2, SRS §3.2.11"
+      "source": "Architecture Blueprint \u00a76.2, SRS \u00a73.2.11"
     },
     {
       "id": "MANAGE_TENANT_USERS_AND_ROLES",
@@ -203,7 +217,7 @@
         "Authenticated TENANT_ADMIN role",
         "GDPR erasure permanently purges user salt in KMS and overwrites PII with [DELETED]"
       ],
-      "source": "SRS §2.3, §3.2.11, Architecture §10.3"
+      "source": "SRS \u00a72.3, \u00a73.2.11, Architecture \u00a710.3"
     },
     {
       "id": "MANAGE_OWN_MOBILE_DEVICES",
@@ -214,6 +228,66 @@
         "Operation is scoped to the authenticated user's own device registrations"
       ],
       "source": "SCRUM_494"
+    },
+    {
+      "id": "DEAD_LETTER_VIEW",
+      "domain": "Tenant Administration & Compliance",
+      "description": "Inspect quarantined webhook payloads, stack traces, and retry diagnostics in the Dead-Letter Queue.",
+      "preconditions": [
+        "Authenticated tenant context verified via JWT",
+        "Role holds DEAD_LETTER_VIEW privilege (TENANT_ADMIN or DEVOPS_ENGINEER)"
+      ],
+      "source": "SCRUM-600 / SRS \u00a73.5.2"
+    },
+    {
+      "id": "DEAD_LETTER_REDRIVE",
+      "domain": "Tenant Administration & Compliance",
+      "description": "Reset failed webhook events and re-drive dead-letter items into the high-priority worker queue.",
+      "preconditions": [
+        "Authenticated tenant context verified via JWT",
+        "Role holds DEAD_LETTER_REDRIVE privilege (TENANT_ADMIN or DEVOPS_ENGINEER)"
+      ],
+      "source": "SCRUM-600 / SRS \u00a73.5.2"
+    },
+    {
+      "id": "VIEW_VERIFICATION_EVIDENCE",
+      "domain": "Code Intelligence & Refactoring",
+      "description": "Inspect deterministic sandbox test runs, mutation testing kill-rates, and structured verification evidence reports.",
+      "preconditions": [
+        "Authenticated tenant context verified via JWT",
+        "User assigned to target project or holds tenant-wide architectural/admin access"
+      ],
+      "source": "SCRUM-600 / SRS \u00a73.2.10"
+    },
+    {
+      "id": "VIEW_AUDIT_LOG",
+      "domain": "Tenant Administration & Compliance",
+      "description": "Inspect filtered tenant security audit trail entries, RBAC DENIED events, and state-change payload diffs.",
+      "preconditions": [
+        "Authenticated TENANT_ADMIN role",
+        "PostgreSQL Row-Level Security isolates audit_log queries to caller tenant"
+      ],
+      "source": "SCRUM-600, SCRUM-659 / SRS \u00a73.4.46"
+    },
+    {
+      "id": "MANAGE_AI_MODE",
+      "domain": "Tenant Administration & Compliance",
+      "description": "Configure tenant AI processing compliance policy (local_only vs cloud_zdr), retention policies, and ADR redaction deny lists.",
+      "preconditions": [
+        "Authenticated TENANT_ADMIN role",
+        "local_only policy asserts loopback/cluster-internal LLM endpoints before persistence"
+      ],
+      "source": "SCRUM-600 / SRS \u00a72.4.1, \u00a73.6"
+    },
+    {
+      "id": "ANONYMIZE_CONTRIBUTOR",
+      "domain": "Tenant Administration & Compliance",
+      "description": "Execute irreversible GDPR Article 17 contributor erasure, cryptographic salt destruction, and downstream PII purging.",
+      "preconditions": [
+        "Authenticated TENANT_ADMIN role",
+        "Permanently destroys KMS salt and overwrites contributor PII columns with [DELETED]"
+      ],
+      "source": "SCRUM-600, SCRUM-655 / SRS \u00a73.2.11"
     }
   ],
   "matrix": {
@@ -293,7 +367,7 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Regular developers are strictly restricted to TENANT_PRIVATE scope (Architecture §6.5)."
+        "notes": "Regular developers are strictly restricted to TENANT_PRIVATE scope (Architecture \u00a76.5)."
       },
       "MANAGE_WEBHOOK_INTEGRATIONS": {
         "decision": "DENY",
@@ -322,6 +396,48 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DEVELOPER denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DEVELOPER denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DEVELOPER permitted for VIEW_VERIFICATION_EVIDENCE."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DEVELOPER denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DEVELOPER denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DEVELOPER denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     },
     "SCRUM_MASTER": {
@@ -379,7 +495,7 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied in Architecture §6.2."
+        "notes": "Explicitly denied in Architecture \u00a76.2."
       },
       "SEARCH_ADR": {
         "decision": "ALLOW",
@@ -393,21 +509,21 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied in Architecture §6.2."
+        "notes": "Explicitly denied in Architecture \u00a76.2."
       },
       "PUBLISH_GLOBAL_ADR": {
         "decision": "DENY",
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied in Architecture §6.2."
+        "notes": "Explicitly denied in Architecture \u00a76.2."
       },
       "MANAGE_WEBHOOK_INTEGRATIONS": {
         "decision": "DENY",
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied in Architecture §6.2."
+        "notes": "Explicitly denied in Architecture \u00a76.2."
       },
       "MANAGE_TENANT_USERS_AND_ROLES": {
         "decision": "DENY",
@@ -429,6 +545,48 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SCRUM_MASTER denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SCRUM_MASTER denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SCRUM_MASTER denied VIEW_VERIFICATION_EVIDENCE per least-privilege RBAC policy."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SCRUM_MASTER denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SCRUM_MASTER denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SCRUM_MASTER denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     },
     "PROJECT_MANAGER": {
@@ -451,14 +609,14 @@
         "source": "SRS_DERIVED",
         "condition": "assigned_project_only",
         "needs_ba_review": false,
-        "notes": "Project Managers track team velocity, milestones, and WIP limits (SRS §2.3)."
+        "notes": "Project Managers track team velocity, milestones, and WIP limits (SRS \u00a72.3)."
       },
       "RECEIVE_SCOPE_CREEP_ALERT": {
         "decision": "ALLOW",
         "source": "SRS_DERIVED",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Primary recipient of two-stage Acceptance Criteria scope alerts (SRS §3.2.5.4)."
+        "notes": "Primary recipient of two-stage Acceptance Criteria scope alerts (SRS \u00a73.2.5.4)."
       },
       "REASSIGN_PR_REVIEWER_MOBILE": {
         "decision": "DENY",
@@ -536,6 +694,48 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "PROJECT_MANAGER denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "PROJECT_MANAGER denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "PROJECT_MANAGER denied VIEW_VERIFICATION_EVIDENCE per least-privilege RBAC policy."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "PROJECT_MANAGER denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "PROJECT_MANAGER denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "PROJECT_MANAGER denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     },
     "SOLUTION_ARCHITECT": {
@@ -572,7 +772,7 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied in Architecture §6.2."
+        "notes": "Explicitly denied in Architecture \u00a76.2."
       },
       "VIEW_OWN_CODE_QUALITY": {
         "decision": "DENY",
@@ -586,7 +786,7 @@
         "source": "SRS_DERIVED",
         "condition": "assigned_project_only",
         "needs_ba_review": false,
-        "notes": "Core responsibility: SCIP symbol hierarchy and caller/callee trees exploration (SRS §2.3, §3.1.1)."
+        "notes": "Core responsibility: SCIP symbol hierarchy and caller/callee trees exploration (SRS \u00a72.3, \u00a73.1.1)."
       },
       "TRIGGER_REFACTOR_ANALYSIS": {
         "decision": "ALLOW",
@@ -607,21 +807,21 @@
         "source": "ARCHITECTURE_6.2",
         "condition": "mandatory_human_gate",
         "needs_ba_review": false,
-        "notes": "Mandatory Gate: Human-in-the-loop review of PII sanitization diff (Architecture §6.2, §7.5)."
+        "notes": "Mandatory Gate: Human-in-the-loop review of PII sanitization diff (Architecture \u00a76.2, \u00a77.5)."
       },
       "PUBLISH_GLOBAL_ADR": {
         "decision": "ALLOW",
         "source": "ARCHITECTURE_6.2",
         "condition": "status_approved_and_sanitization_verified",
         "needs_ba_review": false,
-        "notes": "Sign-Off: Explicitly authorized to promote patterns to GLOBAL visibility (Architecture §6.2, §6.5)."
+        "notes": "Sign-Off: Explicitly authorized to promote patterns to GLOBAL visibility (Architecture \u00a76.2, \u00a76.5)."
       },
       "MANAGE_WEBHOOK_INTEGRATIONS": {
         "decision": "DENY",
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied in Architecture §6.2."
+        "notes": "Explicitly denied in Architecture \u00a76.2."
       },
       "MANAGE_TENANT_USERS_AND_ROLES": {
         "decision": "DENY",
@@ -643,6 +843,48 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SOLUTION_ARCHITECT denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SOLUTION_ARCHITECT denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SOLUTION_ARCHITECT permitted for VIEW_VERIFICATION_EVIDENCE."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SOLUTION_ARCHITECT denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SOLUTION_ARCHITECT denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "SOLUTION_ARCHITECT denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     },
     "DELIVERY_DIRECTOR": {
@@ -651,14 +893,14 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Mapped from DELIVERY_EXEC in Architecture §6.2."
+        "notes": "Mapped from DELIVERY_EXEC in Architecture \u00a76.2."
       },
       "VIEW_PORTFOLIO_OVERVIEW": {
         "decision": "ALLOW",
         "source": "SRS_DERIVED",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "High-level overview of delivery health across entire project portfolio (SRS §2.3)."
+        "notes": "High-level overview of delivery health across entire project portfolio (SRS \u00a72.3)."
       },
       "VIEW_SPRINT_BURNDOWN_WIP": {
         "decision": "ALLOW",
@@ -679,7 +921,7 @@
         "source": "ARCHITECTURE_6.2",
         "condition": "review_pending_over_48h",
         "needs_ba_review": false,
-        "notes": "Mapped from DELIVERY_EXEC: privileged mobile roadblock mitigation (Architecture §6.2, §11.2)."
+        "notes": "Mapped from DELIVERY_EXEC: privileged mobile roadblock mitigation (Architecture \u00a76.2, \u00a711.2)."
       },
       "VIEW_OWN_CODE_QUALITY": {
         "decision": "DENY",
@@ -700,7 +942,7 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture §6.2."
+        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture \u00a76.2."
       },
       "SEARCH_ADR": {
         "decision": "ALLOW",
@@ -714,21 +956,21 @@
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture §6.2."
+        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture \u00a76.2."
       },
       "PUBLISH_GLOBAL_ADR": {
         "decision": "DENY",
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture §6.2."
+        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture \u00a76.2."
       },
       "MANAGE_WEBHOOK_INTEGRATIONS": {
         "decision": "DENY",
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture §6.2."
+        "notes": "Explicitly denied for DELIVERY_EXEC in Architecture \u00a76.2."
       },
       "MANAGE_TENANT_USERS_AND_ROLES": {
         "decision": "DENY",
@@ -750,6 +992,48 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DELIVERY_DIRECTOR denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DELIVERY_DIRECTOR denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DELIVERY_DIRECTOR denied VIEW_VERIFICATION_EVIDENCE per least-privilege RBAC policy."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DELIVERY_DIRECTOR denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DELIVERY_DIRECTOR denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DELIVERY_DIRECTOR denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     },
     "TOP_MANAGEMENT": {
@@ -758,14 +1042,14 @@
         "source": "SRS_DERIVED",
         "condition": null,
         "needs_ba_review": true,
-        "notes": "Top Management requires delivery performance metrics (SRS §2.3)."
+        "notes": "Top Management requires delivery performance metrics (SRS \u00a72.3)."
       },
       "VIEW_PORTFOLIO_OVERVIEW": {
         "decision": "ALLOW",
         "source": "SRS_DERIVED",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "High-level overview of delivery health and deadline risk trends (SRS §2.3)."
+        "notes": "High-level overview of delivery health and deadline risk trends (SRS \u00a72.3)."
       },
       "VIEW_SPRINT_BURNDOWN_WIP": {
         "decision": "DENY",
@@ -857,6 +1141,48 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TOP_MANAGEMENT denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TOP_MANAGEMENT denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TOP_MANAGEMENT denied VIEW_VERIFICATION_EVIDENCE per least-privilege RBAC policy."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TOP_MANAGEMENT denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TOP_MANAGEMENT denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TOP_MANAGEMENT denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     },
     "TENANT_ADMIN": {
@@ -928,21 +1254,21 @@
         "source": "ARCHITECTURE_6.2",
         "condition": "administrative_override",
         "needs_ba_review": false,
-        "notes": "Tenant Admin possesses administrative approval authority (Architecture §6.2)."
+        "notes": "Tenant Admin possesses administrative approval authority (Architecture \u00a76.2)."
       },
       "PUBLISH_GLOBAL_ADR": {
         "decision": "ALLOW",
         "source": "ARCHITECTURE_6.2",
         "condition": "status_approved_and_sanitization_verified",
         "needs_ba_review": false,
-        "notes": "Tenant Admin authorized to publish global patterns subject to preconditions (Architecture §6.2, §6.5)."
+        "notes": "Tenant Admin authorized to publish global patterns subject to preconditions (Architecture \u00a76.2, \u00a76.5)."
       },
       "MANAGE_WEBHOOK_INTEGRATIONS": {
         "decision": "ALLOW",
         "source": "ARCHITECTURE_6.2",
         "condition": null,
         "needs_ba_review": false,
-        "notes": "Sole role authorized to configure third-party integration vaults (Architecture §6.2)."
+        "notes": "Sole role authorized to configure third-party integration vaults (Architecture \u00a76.2)."
       },
       "MANAGE_TENANT_USERS_AND_ROLES": {
         "decision": "ALLOW",
@@ -964,6 +1290,346 @@
         "condition": "authenticated_user_devices_only",
         "needs_ba_review": false,
         "notes": "All roles may manage only their own mobile device registrations."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TENANT_ADMIN permitted for DEAD_LETTER_VIEW."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TENANT_ADMIN permitted for DEAD_LETTER_REDRIVE."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TENANT_ADMIN permitted for VIEW_VERIFICATION_EVIDENCE."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TENANT_ADMIN permitted for VIEW_AUDIT_LOG."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TENANT_ADMIN permitted for MANAGE_AI_MODE."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "TENANT_ADMIN permitted for ANONYMIZE_CONTRIBUTOR."
+      }
+    },
+    "QA_ENGINEER": {
+      "VIEW_PROJECT_DORA": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "assigned_project_only",
+        "needs_ba_review": false,
+        "notes": "QA Engineer permitted for VIEW_PROJECT_DORA."
+      },
+      "VIEW_PORTFOLIO_OVERVIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied VIEW_PORTFOLIO_OVERVIEW per least-privilege RBAC policy."
+      },
+      "INGEST_PROJECT_DEPLOYMENTS": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied INGEST_PROJECT_DEPLOYMENTS per least-privilege RBAC policy."
+      },
+      "VIEW_SPRINT_BURNDOWN_WIP": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "assigned_project_only",
+        "needs_ba_review": false,
+        "notes": "QA Engineer permitted for VIEW_SPRINT_BURNDOWN_WIP."
+      },
+      "RECEIVE_SCOPE_CREEP_ALERT": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied RECEIVE_SCOPE_CREEP_ALERT per least-privilege RBAC policy."
+      },
+      "REASSIGN_PR_REVIEWER_MOBILE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied REASSIGN_PR_REVIEWER_MOBILE per least-privilege RBAC policy."
+      },
+      "VIEW_OWN_CODE_QUALITY": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "contributor_self_only",
+        "needs_ba_review": false,
+        "notes": "QA Engineer permitted for VIEW_OWN_CODE_QUALITY."
+      },
+      "VIEW_TECH_DEBT_AND_SCIP_GRAPH": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied VIEW_TECH_DEBT_AND_SCIP_GRAPH per least-privilege RBAC policy."
+      },
+      "TRIGGER_REFACTOR_ANALYSIS": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied TRIGGER_REFACTOR_ANALYSIS per least-privilege RBAC policy."
+      },
+      "SEARCH_ADR": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "tenant_or_global",
+        "needs_ba_review": false,
+        "notes": "QA Engineer permitted for SEARCH_ADR."
+      },
+      "APPROVE_ADR_TENANT_PRIVATE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied APPROVE_ADR_TENANT_PRIVATE per least-privilege RBAC policy."
+      },
+      "PUBLISH_GLOBAL_ADR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied PUBLISH_GLOBAL_ADR per least-privilege RBAC policy."
+      },
+      "MANAGE_WEBHOOK_INTEGRATIONS": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied MANAGE_WEBHOOK_INTEGRATIONS per least-privilege RBAC policy."
+      },
+      "MANAGE_TENANT_USERS_AND_ROLES": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied MANAGE_TENANT_USERS_AND_ROLES per least-privilege RBAC policy."
+      },
+      "MANAGE_OWN_MOBILE_DEVICES": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "authenticated_user_devices_only",
+        "needs_ba_review": false,
+        "notes": "QA Engineer permitted for MANAGE_OWN_MOBILE_DEVICES."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied DEAD_LETTER_VIEW per least-privilege RBAC policy."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied DEAD_LETTER_REDRIVE per least-privilege RBAC policy."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "assigned_project_only",
+        "needs_ba_review": false,
+        "notes": "QA Engineer permitted for VIEW_VERIFICATION_EVIDENCE."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "QA Engineer denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
+      }
+    },
+    "DEVOPS_ENGINEER": {
+      "VIEW_PROJECT_DORA": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "assigned_project_only",
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for VIEW_PROJECT_DORA."
+      },
+      "VIEW_PORTFOLIO_OVERVIEW": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied VIEW_PORTFOLIO_OVERVIEW per least-privilege RBAC policy."
+      },
+      "INGEST_PROJECT_DEPLOYMENTS": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "assigned_project_only",
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for INGEST_PROJECT_DEPLOYMENTS."
+      },
+      "VIEW_SPRINT_BURNDOWN_WIP": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied VIEW_SPRINT_BURNDOWN_WIP per least-privilege RBAC policy."
+      },
+      "RECEIVE_SCOPE_CREEP_ALERT": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied RECEIVE_SCOPE_CREEP_ALERT per least-privilege RBAC policy."
+      },
+      "REASSIGN_PR_REVIEWER_MOBILE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied REASSIGN_PR_REVIEWER_MOBILE per least-privilege RBAC policy."
+      },
+      "VIEW_OWN_CODE_QUALITY": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "contributor_self_only",
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for VIEW_OWN_CODE_QUALITY."
+      },
+      "VIEW_TECH_DEBT_AND_SCIP_GRAPH": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied VIEW_TECH_DEBT_AND_SCIP_GRAPH per least-privilege RBAC policy."
+      },
+      "TRIGGER_REFACTOR_ANALYSIS": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied TRIGGER_REFACTOR_ANALYSIS per least-privilege RBAC policy."
+      },
+      "SEARCH_ADR": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "tenant_or_global",
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for SEARCH_ADR."
+      },
+      "APPROVE_ADR_TENANT_PRIVATE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied APPROVE_ADR_TENANT_PRIVATE per least-privilege RBAC policy."
+      },
+      "PUBLISH_GLOBAL_ADR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied PUBLISH_GLOBAL_ADR per least-privilege RBAC policy."
+      },
+      "MANAGE_WEBHOOK_INTEGRATIONS": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied MANAGE_WEBHOOK_INTEGRATIONS per least-privilege RBAC policy."
+      },
+      "MANAGE_TENANT_USERS_AND_ROLES": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied MANAGE_TENANT_USERS_AND_ROLES per least-privilege RBAC policy."
+      },
+      "MANAGE_OWN_MOBILE_DEVICES": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": "authenticated_user_devices_only",
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for MANAGE_OWN_MOBILE_DEVICES."
+      },
+      "DEAD_LETTER_VIEW": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for DEAD_LETTER_VIEW."
+      },
+      "DEAD_LETTER_REDRIVE": {
+        "decision": "ALLOW",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer permitted for DEAD_LETTER_REDRIVE."
+      },
+      "VIEW_VERIFICATION_EVIDENCE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied VIEW_VERIFICATION_EVIDENCE per least-privilege RBAC policy."
+      },
+      "VIEW_AUDIT_LOG": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied VIEW_AUDIT_LOG per least-privilege RBAC policy."
+      },
+      "MANAGE_AI_MODE": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied MANAGE_AI_MODE per least-privilege RBAC policy."
+      },
+      "ANONYMIZE_CONTRIBUTOR": {
+        "decision": "DENY",
+        "source": "SRS_DERIVED",
+        "condition": null,
+        "needs_ba_review": false,
+        "notes": "DevOps Engineer denied ANONYMIZE_CONTRIBUTOR per least-privilege RBAC policy."
       }
     }
   }

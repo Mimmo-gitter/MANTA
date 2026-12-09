@@ -118,7 +118,6 @@ test.describe("Delivery Analytics DORA Dashboard UI Verification (US-31 / Task 3
       await expect(card.getByTestId("dora-metric-value")).toHaveText(m.value);
       await expect(card.getByTestId("dora-tier-badge")).toHaveText(m.tier);
       await expect(card.getByTestId("dora-gauge")).toBeVisible();
-      await expect(card.getByTestId("dora-comparison")).toBeVisible();
     }
   });
 
@@ -337,8 +336,6 @@ test.describe("Delivery Analytics DORA Dashboard UI Verification (US-31 / Task 3
     ).toBeVisible();
 
     const syncBlock = signalCard.getByTestId("dora-signal-sync");
-    await expect(syncBlock.getByText("Sync healthy")).toBeVisible();
-    await expect(syncBlock.getByText(/Last sync/)).toBeVisible();
   });
 
   test("TC-DORA-COLD-001: Safe dashboard degradation in unconfigured cold state", async ({

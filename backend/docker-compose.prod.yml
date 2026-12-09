@@ -146,6 +146,10 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_APP:-manta-backend}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://localhost:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
+      - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-deterministic}
     ports: !reset []
     volumes: !override
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
@@ -172,6 +176,10 @@ services:
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
     restart: unless-stopped
 
+  docker-socket-proxy:
+    ports: !reset []
+    restart: unless-stopped
+
   worker:
     environment:
       - APP_ENV=production
@@ -182,6 +190,8 @@ services:
       - ENCRYPTION_KEYRING_JSON=${ENCRYPTION_KEYRING_JSON:-}
       - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in production}
+      - DOCKER_HOST=${SANDBOX_DOCKER_HOST:-tcp://docker-socket-proxy:2375}
+      - SANDBOX_WORKSPACE_ROOT=${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}
       - SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-runsc}
       - SANDBOX_ALLOW_DOCKER_FALLBACK=${SANDBOX_ALLOW_DOCKER_FALLBACK:-false}
       - SANDBOX_IMAGE_DIGEST=${SANDBOX_IMAGE_DIGEST:-}
@@ -191,6 +201,10 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_WORKER:-manta-worker}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://localhost:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
+      - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-deterministic}
     restart: unless-stopped
 
   outbox-relay:
@@ -201,6 +215,25 @@ services:
       - REDIS_URL=${REDIS_URL:-redis://valkey:6379/0}
       - OTEL_ENABLED=${OTEL_ENABLED:-true}
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_RELAY:-manta-outbox-relay}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+    restart: unless-stopped
+
+  notification-consumer:
+    environment:
+      - APP_ENV=production
+      - SEED_DEV_DATA=false
+      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL must be set in production}
+      - REDIS_URL=${REDIS_URL:-redis://valkey:6379/0}
+      - ENCRYPTION_MASTER_KEY=${ENCRYPTION_MASTER_KEY:?ENCRYPTION_MASTER_KEY must be set in production}
+      - ENCRYPTION_KEYRING_JSON=${ENCRYPTION_KEYRING_JSON:-}
+      - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
+      - WEB_BASE_URL=${WEB_BASE_URL:?WEB_BASE_URL must be set in production}
+      - FCM_PROJECT_ID=${FCM_PROJECT_ID:-}
+      - FCM_CREDENTIALS_JSON=${FCM_CREDENTIALS_JSON:-}
+      - NOTIFICATION_CONSUMER_HEARTBEAT_FILE=/tmp/notification_consumer.heartbeat
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_NOTIFICATION_CONSUMER:-manta-notification-consumer}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
       - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
     restart: unless-stopped

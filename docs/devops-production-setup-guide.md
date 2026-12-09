@@ -29,6 +29,7 @@
    ```bash
    docker compose version
    ```
+   Для продакшн-верифікації пісочниці (`TASK-409-1`, gVisor `runsc` `--platform=systrap` або seccomp fallback) див. [`docs/sandbox-runtime-host-setup.md`](./sandbox-runtime-host-setup.md).
 2. **Публічний домен** (`<domain>`, наприклад `example.com`) із налаштованими DNS A/AAAA-записами на IP сервера:
    - `manta.<domain>` — Web Portal (Next.js)
    - `api.manta.<domain>` — FastAPI Backend

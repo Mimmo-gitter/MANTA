@@ -285,9 +285,9 @@ class TestPrometheusStaleEventMetric:
     def test_counter_registered_and_all_providers_pre_initialized(self) -> None:
         assert DROPPED_STALE_EVENT_TOTAL is not None
         assert dropped_stale_event_total is DROPPED_STALE_EVENT_TOTAL
-        assert SUPPORTED_STALE_EVENT_PROVIDERS == frozenset({"github", "jira", "slack"})
+        assert SUPPORTED_STALE_EVENT_PROVIDERS == frozenset({"github", "jira", "slack", "discord"})
 
-        for provider in ("github", "jira", "slack"):
+        for provider in ("github", "jira", "slack", "discord"):
             sample_val = _metric_sample(provider)
             assert sample_val == get_dropped_stale_event_count(provider)
 

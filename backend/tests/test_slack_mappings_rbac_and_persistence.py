@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
 import os
@@ -74,7 +75,9 @@ def _create_jwt(
 
 
 @pytest.mark.asyncio
-async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_routes() -> None:
+async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_routes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     tenant_id = uuid.uuid4()
     project_id = uuid.uuid4()
     mapping_id = uuid.uuid4()
@@ -87,6 +90,12 @@ async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_rou
         raise AssertionError("DB dependency must not be called when RBAC denies access")
         yield  # pragma: no cover
 
+    @asynccontextmanager
+    async def _no_db_ctx(_tenant_uuid):
+        raise OSError("DB not required for JWT fallback role check")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr("app.auth.permissions.get_tenant_db_context", _no_db_ctx)
     app.dependency_overrides[get_tenant_db] = _never_called_db
     try:
         dev_token = _create_jwt(
@@ -95,12 +104,20 @@ async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_rou
         scrum_token = _create_jwt(
             private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="SCRUM_MASTER"
         )
+        director_token = _create_jwt(
+            private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="DELIVERY_DIRECTOR"
+        )
+        pm_token = _create_jwt(
+            private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="PROJECT_MANAGER"
+        )
         arch_token = _create_jwt(
             private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="SOLUTION_ARCHITECT"
         )
+        top_token = _create_jwt(
+            private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="TOP_MANAGEMENT"
+        )
 
-        routes_and_bodies = (
-            ("GET", "/api/v1/slack/mappings", None),
+        admin_only_routes_and_bodies = (
             (
                 "POST",
                 "/api/v1/slack/mappings",
@@ -122,6 +139,10 @@ async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_rou
             ("GET", "/api/v1/slack/channels", None),
             ("GET", "/api/v1/slack/users", None),
         )
+        all_routes_and_bodies = (
+            ("GET", "/api/v1/slack/mappings", None),
+            *admin_only_routes_and_bodies,
+        )
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Unauthenticated -> 401
@@ -133,13 +154,13 @@ async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_rou
                 )
             ).status_code == 401
 
-            # DEVELOPER & other non-admin roles -> 403 Forbidden
+            # DEVELOPER, SOLUTION_ARCHITECT, TOP_MANAGEMENT -> 403 Forbidden on ALL routes (incl. GET /mappings)
             for role_name, token in (
                 ("DEVELOPER", dev_token),
-                ("SCRUM_MASTER", scrum_token),
                 ("SOLUTION_ARCHITECT", arch_token),
+                ("TOP_MANAGEMENT", top_token),
             ):
-                for method, path, body in routes_and_bodies:
+                for method, path, body in all_routes_and_bodies:
                     resp = await client.request(
                         method,
                         path,
@@ -149,6 +170,49 @@ async def test_developer_and_non_admins_receive_403_across_all_slack_mapping_rou
                     assert resp.status_code == 403, (
                         f"Expected 403 for {role_name} on {method} {path}, got {resp.status_code}"
                     )
+
+            # SCRUM_MASTER, DELIVERY_DIRECTOR, PROJECT_MANAGER -> 403 on admin-only write/lookup routes
+            for role_name, token in (
+                ("SCRUM_MASTER", scrum_token),
+                ("DELIVERY_DIRECTOR", director_token),
+                ("PROJECT_MANAGER", pm_token),
+            ):
+                for method, path, body in admin_only_routes_and_bodies:
+                    resp = await client.request(
+                        method,
+                        path,
+                        headers={"Authorization": f"Bearer {token}"},
+                        json=body,
+                    )
+                    assert resp.status_code == 403, (
+                        f"Expected 403 for {role_name} on {method} {path}, got {resp.status_code}"
+                    )
+
+        # TASK-424-1 split RBAC: GET /api/v1/slack/mappings allows manager roles (200)
+        from app.slack_mappings import router as slack_router
+
+        async def _empty_list(_db, _tid: uuid.UUID):
+            return []
+
+        async def _dummy_db():
+            yield object()
+
+        monkeypatch.setattr(slack_router, "list_mappings", _empty_list)
+        app.dependency_overrides[get_tenant_db] = _dummy_db
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            for role_name, token in (
+                ("SCRUM_MASTER", scrum_token),
+                ("DELIVERY_DIRECTOR", director_token),
+                ("PROJECT_MANAGER", pm_token),
+            ):
+                resp = await client.get(
+                    "/api/v1/slack/mappings",
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+                assert resp.status_code == 200, (
+                    f"Expected 200 for {role_name} on GET /api/v1/slack/mappings, got {resp.status_code}"
+                )
+                assert resp.json() == []
     finally:
         app.dependency_overrides.pop(get_tenant_db, None)
         app.state.jwks_client = orig_jwks
@@ -260,6 +324,12 @@ async def test_slack_mappings_crud_persistence_and_tenant_isolation(
     async def _dummy_db():
         yield object()
 
+    @asynccontextmanager
+    async def _no_db_ctx(_tenant_uuid):
+        raise OSError("DB not required for JWT fallback role check")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr("app.auth.permissions.get_tenant_db_context", _no_db_ctx)
     app.dependency_overrides[get_tenant_db] = _dummy_db
     try:
         admin_a_token = _create_jwt(

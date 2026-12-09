@@ -60,6 +60,18 @@ export const ROLE_DETAILS: Record<
     grants:
       "Executive high-level portfolio overview and organizational reporting.",
   },
+  QA_ENGINEER: {
+    label: "QA Engineer",
+    dotColor: "#38bdf8",
+    grants:
+      "Access to verification evidence, test results, quality assurance and testing workflows.",
+  },
+  DEVOPS_ENGINEER: {
+    label: "DevOps Engineer",
+    dotColor: "#f59e0b",
+    grants:
+      "Access to deployment operations, dead-letter queues and infrastructure workflows.",
+  },
 };
 
 function getInitials(name?: string, email?: string): string {
@@ -160,7 +172,9 @@ export function ReissueInviteDialog({
               <span
                 className={cn(
                   "size-[5px] rounded-full",
-                  member.status === "INVITE_SENT" ? "bg-[#00c2cb]" : "bg-[#f59e0b]",
+                  member.status === "INVITE_SENT"
+                    ? "bg-[#00c2cb]"
+                    : "bg-[#f59e0b]",
                 )}
                 aria-hidden="true"
               />
@@ -234,7 +248,9 @@ export function ReissueInviteDialog({
             <span
               className={cn(
                 "font-mono text-[10.5px] font-medium leading-none",
-                member.status === "INVITE_SENT" ? "text-[#00c2cb]" : "text-[#fbbf24]",
+                member.status === "INVITE_SENT"
+                  ? "text-[#00c2cb]"
+                  : "text-[#fbbf24]",
               )}
             >
               {member.status === "INVITE_SENT"
@@ -314,7 +330,9 @@ export function ReissueInviteDialog({
                         {cfg.label}
                       </span>
                     </div>
-                    {isSelected && <Check className="size-3.5 text-[#00c2cb]" />}
+                    {isSelected && (
+                      <Check className="size-3.5 text-[#00c2cb]" />
+                    )}
                   </button>
                 );
               })}
@@ -324,9 +342,13 @@ export function ReissueInviteDialog({
 
         {/* Security Callout (Figma 513:7685) */}
         <div className="mt-3.5 flex items-start gap-[10px] rounded-[8px] border border-[#262d3d] bg-[#0a0e18] p-[10px_12px]">
-          <Shield className="mt-0.5 size-4 shrink-0 text-[#00c2cb]" aria-hidden="true" />
+          <Shield
+            className="mt-0.5 size-4 shrink-0 text-[#00c2cb]"
+            aria-hidden="true"
+          />
           <p className="font-sans text-[11px] leading-[14px] text-[#94a3b8]">
-            Previous expired invitation token is permanently invalidated. A new single-use 48-hour cryptographic link will be dispatched.
+            Previous expired invitation token is permanently invalidated. A new
+            single-use 48-hour cryptographic link will be dispatched.
           </p>
         </div>
 
@@ -433,7 +455,10 @@ export function ConfirmRoleChangeDialog({
         <header className="flex shrink-0 items-start justify-between">
           <div className="flex flex-col gap-1">
             <div className="inline-flex w-fit items-center gap-[5px] rounded-[99px] border border-[rgba(96,165,250,0.35)] bg-[rgba(96,165,250,0.12)] px-[7px] py-[2px]">
-              <span className="size-[5px] rounded-full bg-[#60a5fa]" aria-hidden="true" />
+              <span
+                className="size-[5px] rounded-full bg-[#60a5fa]"
+                aria-hidden="true"
+              />
               <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#60a5fa] uppercase">
                 SRS RBAC POLICY UPDATE
               </span>
@@ -447,7 +472,8 @@ export function ConfirmRoleChangeDialog({
             </h2>
 
             <p className="font-sans text-[12px] leading-[15px] text-[#94a3b8]">
-              Update workspace role permissions for {member.name || member.email} ({member.email}).
+              Update workspace role permissions for{" "}
+              {member.name || member.email} ({member.email}).
             </p>
           </div>
 
@@ -498,18 +524,24 @@ export function ConfirmRoleChangeDialog({
             + Grants: {newCfg.grants}
           </p>
           <p className="font-sans text-[11px] font-normal leading-[14px] text-[#94a3b8]">
-            = Retains: Personal code quality metrics, AI refactoring PRs &amp; sandbox test verification.
+            = Retains: Personal code quality metrics, AI refactoring PRs &amp;
+            sandbox test verification.
           </p>
           <p className="font-sans text-[11px] font-normal leading-[14px] text-[#64748b]">
-            ✕ Restricted: Tenant billing, OAuth integrations &amp; GDPR Art. 17 erasure remain Admin-only.
+            ✕ Restricted: Tenant billing, OAuth integrations &amp; GDPR Art. 17
+            erasure remain Admin-only.
           </p>
         </div>
 
         {/* Security Callout (Figma 513:8127) */}
         <div className="mt-3.5 flex items-start gap-[10px] rounded-[8px] border border-[#262d3d] bg-[#0a0e18] p-[10px_12px]">
-          <Shield className="mt-0.5 size-4 shrink-0 text-[#00c2cb]" aria-hidden="true" />
+          <Shield
+            className="mt-0.5 size-4 shrink-0 text-[#00c2cb]"
+            aria-hidden="true"
+          />
           <p className="font-sans text-[11px] leading-[14px] text-[#94a3b8]">
-            Active JWT claims session policies refresh immediately upon confirmation without forcing sign-out.
+            Active JWT claims session policies refresh immediately upon
+            confirmation without forcing sign-out.
           </p>
         </div>
 
@@ -609,7 +641,10 @@ export function RevokeInviteDialog({
         <header className="flex shrink-0 items-start justify-between">
           <div className="flex flex-col gap-1">
             <div className="inline-flex w-fit items-center gap-[5px] rounded-[99px] border border-[rgba(255,77,77,0.35)] bg-[rgba(255,77,77,0.12)] px-[7px] py-[2px]">
-              <span className="size-[5px] rounded-full bg-[#ff4d4d]" aria-hidden="true" />
+              <span
+                className="size-[5px] rounded-full bg-[#ff4d4d]"
+                aria-hidden="true"
+              />
               <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#ff4d4d] uppercase">
                 DESTRUCTIVE ACTION · TOKEN BURN
               </span>
@@ -623,7 +658,8 @@ export function RevokeInviteDialog({
             </h2>
 
             <p className="font-sans text-[12px] leading-[15px] text-[#94a3b8]">
-              Immediately invalidate the active 48-hour onboarding link sent to {member.name || member.email}.
+              Immediately invalidate the active 48-hour onboarding link sent to{" "}
+              {member.name || member.email}.
             </p>
           </div>
 
@@ -663,16 +699,21 @@ export function RevokeInviteDialog({
         {/* Consequences Bullet Points (Figma 513:8565) */}
         <div className="mt-3.5 flex flex-col gap-[5px] px-[4px]">
           <p className="font-sans text-[11.5px] leading-[14px] text-[#cbd5e1]">
-            • Visiting the emailed invitation URL will return HTTP 410 (Invitation Revoked).
+            • Visiting the emailed invitation URL will return HTTP 410
+            (Invitation Revoked).
           </p>
           <p className="font-sans text-[11.5px] leading-[14px] text-[#94a3b8]">
-            • No workspace account is created. You can invite {member.email} again later.
+            • No workspace account is created. You can invite {member.email}{" "}
+            again later.
           </p>
         </div>
 
         {/* Security Callout (Figma 513:8568) */}
         <div className="mt-3.5 flex items-start gap-[10px] rounded-[8px] border border-[#262d3d] bg-[#0a0e18] p-[10px_12px]">
-          <Shield className="mt-0.5 size-4 shrink-0 text-[#00c2cb]" aria-hidden="true" />
+          <Shield
+            className="mt-0.5 size-4 shrink-0 text-[#00c2cb]"
+            aria-hidden="true"
+          />
           <p className="font-sans text-[11px] leading-[14px] text-[#94a3b8]">
             Token hash is purged immediately from the tenant OIDC allowlist.
           </p>
@@ -779,7 +820,10 @@ export function RemoveMemberDialog({
         <header className="flex shrink-0 items-start justify-between">
           <div className="flex flex-col gap-1">
             <div className="inline-flex w-fit items-center gap-[5px] rounded-[99px] border border-[rgba(255,77,77,0.35)] bg-[rgba(255,77,77,0.12)] px-[7px] py-[2px]">
-              <span className="size-[5px] rounded-full bg-[#ff4d4d]" aria-hidden="true" />
+              <span
+                className="size-[5px] rounded-full bg-[#ff4d4d]"
+                aria-hidden="true"
+              />
               <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#ff4d4d] uppercase">
                 REVOKE TENANT ACCESS · US-12
               </span>
@@ -793,7 +837,8 @@ export function RemoveMemberDialog({
             </h2>
 
             <p className="font-sans text-[12px] leading-[15px] text-[#94a3b8]">
-              Immediately terminate workspace access for {member.name || member.email}.
+              Immediately terminate workspace access for{" "}
+              {member.name || member.email}.
             </p>
           </div>
 
@@ -836,7 +881,8 @@ export function RemoveMemberDialog({
             • All active OAuth2 / JWT browser sessions are revoked immediately.
           </p>
           <p className="font-sans text-[11px] leading-[14px] text-[#94a3b8]">
-            • Sanitized ADR records &amp; sprint velocity history remain preserved for tenant analytics.
+            • Sanitized ADR records &amp; sprint velocity history remain
+            preserved for tenant analytics.
           </p>
           <div className="flex items-center gap-[5px] text-[11px] leading-[14px]">
             <span className="font-sans font-medium text-[#94a3b8]">

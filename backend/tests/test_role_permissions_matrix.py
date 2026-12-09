@@ -19,6 +19,8 @@ EXPECTED_ROLES = {
     "DELIVERY_DIRECTOR",
     "TOP_MANAGEMENT",
     "TENANT_ADMIN",
+    "QA_ENGINEER",
+    "DEVOPS_ENGINEER",
 }
 
 EXPECTED_ACTIONS = {
@@ -37,6 +39,12 @@ EXPECTED_ACTIONS = {
     "MANAGE_WEBHOOK_INTEGRATIONS",
     "MANAGE_TENANT_USERS_AND_ROLES",
     "MANAGE_OWN_MOBILE_DEVICES",
+    "DEAD_LETTER_VIEW",
+    "DEAD_LETTER_REDRIVE",
+    "VIEW_VERIFICATION_EVIDENCE",
+    "VIEW_AUDIT_LOG",
+    "MANAGE_AI_MODE",
+    "ANONYMIZE_CONTRIBUTOR",
 }
 
 # Verbatim Architecture Blueprint §6.2 matrix (using canonical DELIVERY_DIRECTOR for DELIVERY_EXEC)
@@ -185,7 +193,7 @@ class TestRolePermissionsMatrix(unittest.TestCase):
                 total_decisions += 1
 
         self.assertEqual(
-            total_decisions, 7 * 15, f"Expected 105 explicit decisions, counted {total_decisions}"
+            total_decisions, 9 * 21, f"Expected 189 explicit decisions, counted {total_decisions}"
         )
 
     def test_architecture_6_2_baseline_parity(self):

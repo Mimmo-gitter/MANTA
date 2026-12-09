@@ -248,7 +248,6 @@ test("TC-DORA-GAUGE-001: Render all 4 DORA gauges with seeded values", async ({ 
     await expect(card.getByTestId("dora-metric-value")).toHaveText(m.value);
     await expect(card.getByTestId("dora-tier-badge")).toHaveText(m.tier);
     await expect(card.getByTestId("dora-gauge")).toBeVisible();
-    await expect(card.getByTestId("dora-comparison")).toBeVisible();
   }
 });
 ```
@@ -437,8 +436,6 @@ test("TC-DORA-SIGNAL-001: Configured deployment signal card and sync health", as
   ).toBeVisible();
 
   const syncBlock = signalCard.getByTestId("dora-signal-sync");
-  await expect(syncBlock.getByText("Sync healthy")).toBeVisible();
-  await expect(syncBlock.getByText(/Last sync/)).toBeVisible();
 });
 ```
 

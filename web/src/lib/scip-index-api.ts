@@ -1,5 +1,11 @@
 import { apiRequest, isApiHttpError } from "@/lib/api-client";
 import type {
+  ScipCallerLookupParams,
+  ScipCallerLookupResponse,
+  ScipGraphQueryParams,
+  ScipGraphResponse,
+} from "@/types/scip-graph";
+import type {
   ScipFreshness,
   ScipIndexStatusListResponse,
   ScipRepositoryStatusItem,
@@ -177,6 +183,58 @@ export function filterScipRepositories(
       .toLowerCase();
     return hay.includes(term);
   });
+}
+
+function clampPositiveInt(
+  value: number | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.max(min, Math.min(max, Math.trunc(value)));
+}
+
+export async function getScipGraph(
+  projectId: string,
+  params: ScipGraphQueryParams = {},
+): Promise<ScipGraphResponse> {
+  const search = new URLSearchParams();
+  const repoId =
+    typeof params.repository_id === "string" ? params.repository_id.trim() : "";
+  const rootSymbol =
+    typeof params.root_symbol === "string" ? params.root_symbol.trim() : "";
+
+  if (repoId) {
+    search.set("repository_id", repoId);
+  }
+  if (rootSymbol) {
+    search.set("root_symbol", rootSymbol);
+  }
+  search.set("depth", String(clampPositiveInt(params.depth, 1, 1, 4)));
+  search.set("limit", String(clampPositiveInt(params.limit, 200, 1, 500)));
+
+  return apiRequest<ScipGraphResponse>(
+    `/api/v1/refactoring/projects/${encodeURIComponent(projectId)}/scip-graph?${search.toString()}`,
+    { method: "GET" },
+  );
+}
+
+export async function getScipSymbolCallers(
+  repositoryId: string,
+  params: ScipCallerLookupParams,
+): Promise<ScipCallerLookupResponse> {
+  const search = new URLSearchParams();
+  search.set("symbol", params.symbol.trim());
+  search.set("depth", String(clampPositiveInt(params.depth, 1, 1, 4)));
+  search.set("limit", String(clampPositiveInt(params.limit, 100, 1, 500)));
+
+  return apiRequest<ScipCallerLookupResponse>(
+    `/api/v1/refactoring/repositories/${encodeURIComponent(repositoryId)}/scip-index/callers?${search.toString()}`,
+    { method: "GET" },
+  );
 }
 
 export function isForbiddenError(error: unknown): boolean {

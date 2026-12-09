@@ -11,6 +11,10 @@ import type {
   ADRSearchResultItem,
 } from "../../src/types/adr-search";
 import type {
+  ScipCallerLookupResponse,
+  ScipGraphResponse,
+} from "../../src/types/scip-graph";
+import type {
   ScipIndexStatusListResponse,
   ScipRepositoryStatusItem,
   TriggerScipIndexRequest,
@@ -21,6 +25,16 @@ import type {
   SlackChannelItem,
   SlackUserItem,
 } from "../../src/types/slack-mappings";
+import type {
+  AuditLogEntry,
+  AuditLogListResponse,
+  AuditOutcome,
+} from "../../src/types/audit-log";
+import type {
+  DiscordChannelItem,
+  DiscordMemberItem,
+  GithubDiscordMappingItem,
+} from "../../src/types/discord-mappings";
 
 export interface MockMemberRow {
   id: string;
@@ -1694,6 +1708,336 @@ export async function setupStatefulSlackMappingsApi(
   };
 }
 
+export interface StatefulDiscordMappingsOptions {
+  connected?: boolean;
+  isAdmin?: boolean;
+  guildId?: string;
+  initialChannelId?: string | null;
+  initialMappings?: GithubDiscordMappingItem[];
+  channels?: DiscordChannelItem[];
+  members?: DiscordMemberItem[];
+  channelsPermissionWarning?: string | null;
+  membersPermissionWarning?: string | null;
+  failTestAlertMessage?: string | null;
+}
+
+export const DEFAULT_MOCK_DISCORD_CHANNELS: DiscordChannelItem[] = [
+  {
+    id: "100000000000000003",
+    name: "alerts-payments",
+    type: 0,
+    parent_id: "100000000000000001",
+    position: 1,
+  },
+  {
+    id: "100000000000000004",
+    name: "sec-incidents",
+    type: 0,
+    parent_id: "100000000000000001",
+    position: 2,
+  },
+  {
+    id: "100000000000000005",
+    name: "release-announces",
+    type: 5,
+    parent_id: null,
+    position: 3,
+  },
+];
+
+export const DEFAULT_MOCK_DISCORD_MEMBERS: DiscordMemberItem[] = [
+  {
+    id: "200000000000000001",
+    username: "olena.k",
+    global_name: "Olena Kovalenko",
+    nick: "Olena (BE)",
+    display_name: "Olena (BE)",
+  },
+  {
+    id: "200000000000000002",
+    username: "dmytro.m",
+    global_name: "Dmytro Moroz",
+    nick: null,
+    display_name: "Dmytro Moroz",
+  },
+  {
+    id: "200000000000000003",
+    username: "max.l",
+    global_name: "Max Lysenko",
+    nick: null,
+    display_name: "Max Lysenko",
+  },
+  {
+    id: "200000000000000004",
+    username: "pavlo.z",
+    global_name: "Pavlo Zhuk",
+    nick: null,
+    display_name: "Pavlo Zhuk",
+  },
+];
+
+export async function setupStatefulDiscordMappingsApi(
+  page: Page,
+  projectId: string,
+  options: StatefulDiscordMappingsOptions = {},
+) {
+  const connected = options.connected ?? true;
+  const isAdmin = options.isAdmin ?? true;
+  const guildId = options.guildId ?? "123456789012345678";
+  let projectChannelId: string | null = options.initialChannelId ?? null;
+  let mappings: GithubDiscordMappingItem[] = (options.initialMappings ?? []).map(
+    (item) => ({ ...item }),
+  );
+  let channelsList: DiscordChannelItem[] = (
+    options.channels ?? DEFAULT_MOCK_DISCORD_CHANNELS
+  ).map((ch) => ({ ...ch }));
+  const membersList: DiscordMemberItem[] = (
+    options.members ?? DEFAULT_MOCK_DISCORD_MEMBERS
+  ).map((m) => ({ ...m }));
+  let mappingCounter = mappings.length + 1;
+  let discordApiRequestCount = 0;
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/integrations",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method === "GET") {
+        const list: MockIntegrationRow[] = [
+          {
+            id: "int-gh-1",
+            provider: "github",
+            external_account_id: "acme-consulting",
+            webhook_url: "https://api.manta.local/api/v1/webhooks/github",
+            webhook_secret_masked: "****1234",
+            is_active: true,
+            created_at: "2026-10-01T10:00:00Z",
+          },
+          ...(connected
+            ? [
+                {
+                  id: "int-discord-1",
+                  provider: "discord",
+                  external_account_id: guildId,
+                  webhook_url:
+                    "https://api.manta.local/api/v1/webhooks/integrations/int-discord-1",
+                  webhook_secret_masked: "****aaaa",
+                  is_active: true,
+                  created_at: "2026-10-02T10:00:00Z",
+                },
+              ]
+            : []),
+        ];
+        await fulfillCorsJson(route, 200, list);
+        return;
+      }
+      await route.fallback();
+    },
+  );
+
+  await page.route(
+    (url) => url.pathname.startsWith("/api/v1/discord/"),
+    async (route) => {
+      const request = route.request();
+      const method = request.method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+
+      discordApiRequestCount += 1;
+      if (!isAdmin) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: requires MANAGE_WEBHOOK_INTEGRATIONS permission",
+        });
+        return;
+      }
+
+      const url = new URL(request.url());
+      const path = url.pathname;
+
+      if (path === "/api/v1/discord/channels" && method === "GET") {
+        await fulfillCorsJson(route, 200, {
+          connected,
+          channels:
+            connected && !options.channelsPermissionWarning ? channelsList : [],
+          permission_warning: options.channelsPermissionWarning ?? null,
+        });
+        return;
+      }
+
+      if (path === "/api/v1/discord/members" && method === "GET") {
+        await fulfillCorsJson(route, 200, {
+          connected,
+          members:
+            connected && !options.membersPermissionWarning ? membersList : [],
+          permission_warning: options.membersPermissionWarning ?? null,
+        });
+        return;
+      }
+
+      if (path === `/api/v1/discord/projects/${projectId}/channel`) {
+        if (method === "GET") {
+          await fulfillCorsJson(route, 200, {
+            project_id: projectId,
+            discord_channel_id: projectChannelId,
+          });
+          return;
+        }
+        if (method === "PUT") {
+          const body = (request.postDataJSON() ?? {}) as {
+            discord_channel_id?: string | null;
+          };
+          const nextChannel = body.discord_channel_id
+            ? String(body.discord_channel_id).trim()
+            : null;
+          projectChannelId = nextChannel;
+          await fulfillCorsJson(route, 200, {
+            project_id: projectId,
+            discord_channel_id: projectChannelId,
+          });
+          return;
+        }
+      }
+
+      if (
+        path === `/api/v1/discord/projects/${projectId}/test-alert` &&
+        method === "POST"
+      ) {
+        if (!connected) {
+          await fulfillCorsJson(route, 400, {
+            detail: "Discord integration is not connected.",
+          });
+          return;
+        }
+        if (options.failTestAlertMessage) {
+          await fulfillCorsJson(route, 502, {
+            detail: options.failTestAlertMessage,
+          });
+          return;
+        }
+        const body = (request.postDataJSON() ?? {}) as {
+          discord_channel_id?: string | null;
+        };
+        const targetChannel =
+          (body.discord_channel_id
+            ? String(body.discord_channel_id).trim()
+            : null) || projectChannelId;
+        if (!targetChannel) {
+          await fulfillCorsJson(route, 400, {
+            detail: "No Discord alert channel is configured for this project.",
+          });
+          return;
+        }
+        await fulfillCorsJson(route, 200, {
+          ok: true,
+          project_id: projectId,
+          discord_channel_id: targetChannel,
+          message_id: "1314555666777888999",
+          latency_ms: 185,
+        });
+        return;
+      }
+
+      if (path === "/api/v1/discord/mappings") {
+        if (method === "GET") {
+          await fulfillCorsJson(route, 200, mappings);
+          return;
+        }
+        if (method === "POST") {
+          const body = (request.postDataJSON() ?? {}) as {
+            github_login?: string;
+            discord_user_id?: string;
+          };
+          const gh = String(body.github_login ?? "")
+            .trim()
+            .replace(/^@+/, "")
+            .toLowerCase();
+          const du = String(body.discord_user_id ?? "").trim();
+          if (mappings.some((item) => item.github_login === gh)) {
+            await fulfillCorsJson(route, 409, {
+              detail: `GitHub user '${gh}' already has a Discord mapping.`,
+            });
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const created: GithubDiscordMappingItem = {
+            id: `00000000-0000-4000-8000-0000000002${String(mappingCounter++).padStart(2, "0")}`,
+            github_login: gh,
+            discord_user_id: du,
+            created_at: nowIso,
+            updated_at: nowIso,
+          };
+          mappings = [...mappings, created];
+          await fulfillCorsJson(route, 201, created);
+          return;
+        }
+      }
+
+      const mappingMatch = path.match(/^\/api\/v1\/discord\/mappings\/([^/]+)$/);
+      if (mappingMatch) {
+        const mappingId = decodeURIComponent(mappingMatch[1]);
+        const idx = mappings.findIndex((item) => item.id === mappingId);
+        if (idx === -1) {
+          await fulfillCorsJson(route, 404, {
+            detail: "GitHub-to-Discord mapping not found.",
+          });
+          return;
+        }
+        if (method === "PUT") {
+          const body = (request.postDataJSON() ?? {}) as {
+            github_login?: string;
+            discord_user_id?: string;
+          };
+          const gh = String(body.github_login ?? "")
+            .trim()
+            .replace(/^@+/, "")
+            .toLowerCase();
+          const du = String(body.discord_user_id ?? "").trim();
+          if (
+            mappings.some(
+              (item) => item.id !== mappingId && item.github_login === gh,
+            )
+          ) {
+            await fulfillCorsJson(route, 409, {
+              detail: `GitHub user '${gh}' already has a Discord mapping.`,
+            });
+            return;
+          }
+          const updated: GithubDiscordMappingItem = {
+            ...mappings[idx],
+            github_login: gh,
+            discord_user_id: du,
+            updated_at: new Date().toISOString(),
+          };
+          mappings = mappings.map((item, i) => (i === idx ? updated : item));
+          await fulfillCorsJson(route, 200, updated);
+          return;
+        }
+        if (method === "DELETE") {
+          mappings = mappings.filter((item) => item.id !== mappingId);
+          await fulfillCorsJson(route, 204);
+          return;
+        }
+      }
+
+      await route.fallback();
+    },
+  );
+
+  return {
+    getChannelId: () => projectChannelId,
+    getMappings: () => mappings,
+    getDiscordApiRequestCount: () => discordApiRequestCount,
+    setChannels: (next: DiscordChannelItem[]) => {
+      channelsList = next;
+    },
+  };
+}
+
 export interface StatefulAdrSearchOptions {
   tenantId?: string;
   items: ADRSearchResultItem[];
@@ -1865,6 +2209,11 @@ export interface StatefulScipIndexOptions {
   canView?: boolean;
   canTrigger?: boolean;
   completeAfterPolls?: number;
+  graphsByRepo?: Record<
+    string,
+    ScipGraphResponse | ((url: URL) => ScipGraphResponse)
+  >;
+  callersByRepo?: Record<string, Record<string, ScipCallerLookupResponse>>;
 }
 
 export async function setupStatefulScipIndexApi(
@@ -1879,6 +2228,17 @@ export async function setupStatefulScipIndexApi(
   const triggeredPayloads: Array<{
     repositoryId: string;
     payload: TriggerScipIndexRequest;
+  }> = [];
+  const graphRequests: Array<{
+    projectId: string;
+    repositoryId: string | null;
+    rootSymbol: string | null;
+    depth: string | null;
+  }> = [];
+  const callerRequests: Array<{
+    repositoryId: string;
+    symbol: string;
+    depth: string | null;
   }> = [];
   const pendingCompletions = new Map<
     string,
@@ -1993,7 +2353,229 @@ export async function setupStatefulScipIndexApi(
     },
   );
 
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/refactoring\/projects\/[^/]+\/scip-graph$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_TECH_DEBT_AND_SCIP_GRAPH",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const match = url.pathname.match(
+        /^\/api\/v1\/refactoring\/projects\/([^/]+)\/scip-graph$/,
+      );
+      const projectId = match ? decodeURIComponent(match[1]) : "";
+      const repoId = url.searchParams.get("repository_id");
+      const rootSymbol = url.searchParams.get("root_symbol");
+      const depth = url.searchParams.get("depth");
+      graphRequests.push({ projectId, repositoryId: repoId, rootSymbol, depth });
+
+      const targetRepo =
+        repos.find((r) => (repoId ? r.repository_id === repoId : r.project_id === projectId)) ??
+        null;
+
+      if (!targetRepo) {
+        await fulfillCorsJson(route, 404, { detail: "Repository not found" });
+        return;
+      }
+
+      const handlerOrGraph = options.graphsByRepo?.[targetRepo.repository_id];
+      const payload: ScipGraphResponse = handlerOrGraph
+        ? typeof handlerOrGraph === "function"
+          ? handlerOrGraph(url)
+          : handlerOrGraph
+        : {
+            project_id: projectId,
+            repository_id: targetRepo.repository_id,
+            commit_sha: targetRepo.commit_sha,
+            freshness: targetRepo.freshness,
+            symbols_count: targetRepo.symbols_count,
+            nodes: [],
+            edges: [],
+            lookup_ms: 0.4,
+          };
+
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/refactoring\/repositories\/[^/]+\/scip-index\/callers$/.test(
+        url.pathname,
+      ),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_TECH_DEBT_AND_SCIP_GRAPH",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const match = url.pathname.match(
+        /^\/api\/v1\/refactoring\/repositories\/([^/]+)\/scip-index\/callers$/,
+      );
+      const repositoryId = match ? decodeURIComponent(match[1]) : "";
+      const symbol = url.searchParams.get("symbol") ?? "";
+      const depth = url.searchParams.get("depth");
+      callerRequests.push({ repositoryId, symbol, depth });
+
+      const repoItem = repos.find((r) => r.repository_id === repositoryId);
+      const repoLookupMap = options.callersByRepo?.[repositoryId] ?? {};
+      const matched = repoLookupMap[symbol];
+
+      if (matched) {
+        await fulfillCorsJson(route, 200, matched);
+        return;
+      }
+
+      const fallbackResponse: ScipCallerLookupResponse = {
+        repository_id: repositoryId,
+        commit_sha: repoItem?.commit_sha ?? "0000000",
+        target_symbol: symbol,
+        node: null,
+        callers: [],
+        callees: [],
+        lookup_ms: 0.35,
+      };
+      await fulfillCorsJson(route, 200, fallbackResponse);
+    },
+  );
+
   return {
     getTriggeredPayloads: () => triggeredPayloads,
+    getGraphRequests: () => graphRequests,
+    getCallerRequests: () => callerRequests,
+  };
+}
+
+export interface MockAuditLogApiOptions {
+  canView?: boolean;
+  entries?: AuditLogEntry[];
+}
+
+export interface RecordedAuditLogRequest {
+  actor: string | null;
+  operation: string | null;
+  outcome: string | null;
+  from_date: string | null;
+  to_date: string | null;
+  limit: number;
+  offset: number;
+}
+
+export async function setupStatefulAuditLogApi(
+  page: Page,
+  options: MockAuditLogApiOptions = {},
+) {
+  const canView = options.canView ?? true;
+  const entries = [...(options.entries ?? [])];
+  const requests: RecordedAuditLogRequest[] = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/audit-log",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_AUDIT_LOG",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const actor = url.searchParams.get("actor");
+      const operation = url.searchParams.get("operation");
+      const outcome = url.searchParams.get("outcome") as AuditOutcome | null;
+      const fromDate = url.searchParams.get("from_date");
+      const toDate = url.searchParams.get("to_date");
+      const limit = Math.min(
+        200,
+        Math.max(1, Number(url.searchParams.get("limit") ?? 50)),
+      );
+      const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0));
+
+      requests.push({
+        actor,
+        operation,
+        outcome,
+        from_date: fromDate,
+        to_date: toDate,
+        limit,
+        offset,
+      });
+
+      const filtered = entries.filter((entry) => {
+        if (actor && actor.trim()) {
+          const needle = actor.trim().toLowerCase();
+          const haystack = [
+            entry.actor,
+            entry.actor_email ?? "",
+            entry.actor_name ?? "",
+            entry.actor_id ?? "",
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(needle)) return false;
+        }
+        if (operation && operation.trim()) {
+          const opNeedle = operation.trim().toLowerCase();
+          if (!entry.operation.toLowerCase().includes(opNeedle)) return false;
+        }
+        if (outcome === "ALLOWED" || outcome === "DENIED") {
+          if (entry.outcome !== outcome) return false;
+        }
+        if (fromDate) {
+          if (Date.parse(entry.occurred_at) < Date.parse(fromDate)) return false;
+        }
+        if (toDate) {
+          if (Date.parse(entry.occurred_at) > Date.parse(toDate)) return false;
+        }
+        return true;
+      });
+
+      const payload: AuditLogListResponse = {
+        items: filtered.slice(offset, offset + limit),
+        total: filtered.length,
+        limit,
+        offset,
+      };
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  return {
+    getRequests: () => requests,
   };
 }

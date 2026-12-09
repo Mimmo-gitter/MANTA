@@ -32,6 +32,7 @@ from scripts.verify_cd_cve_gate import evaluate_cve_report, validate_cd_workflow
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = REPO_ROOT / "backend" / "scripts"
 CD_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "cd.yml"
+CI_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 DEPLOY_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "deploy.yml"
 
 
@@ -192,7 +193,44 @@ def test_repo_cd_or_deploy_workflow_health_and_gate_integrity() -> None:
 
     assert DEPLOY_WORKFLOW_PATH.exists(), "Expected .github/workflows/deploy.yml to exist"
     deploy_text = DEPLOY_WORKFLOW_PATH.read_text(encoding="utf-8")
+    deploy_data = yaml.safe_load(deploy_text)
+    assert validate_cd_workflow(deploy_data) == []
+
+    cve_job = deploy_data["jobs"]["cve-scan-gate"]
+    scanned_refs = [
+        step.get("with", {}).get("image-ref", "")
+        for step in cve_job["steps"]
+        if "trivy-action" in str(step.get("uses", "")).lower()
+    ]
+    assert any("manta-backend:" in ref for ref in scanned_refs)
+    assert any("manta-web:" in ref for ref in scanned_refs)
+    assert any("manta-sandbox-python:" in ref for ref in scanned_refs)
+    for step in cve_job["steps"]:
+        if "trivy-action" in str(step.get("uses", "")).lower():
+            assert step.get("continue-on-error") is not True
+            assert "CRITICAL" in str(step["with"]["severity"]).upper()
+            assert str(step["with"]["exit-code"]) == "1"
+
+    assert "cve-scan-gate" in deploy_data["jobs"]["deploy"]["needs"]
     assert "/health" in deploy_text
+    assert "manta_notification_consumer" in deploy_text
+
+
+def test_ci_workflow_triggers_on_sandbox_and_runs_web_unit_tests() -> None:
+    """ci.yml must trigger on sandbox/** changes and run npm run test:unit in web-checks."""
+    assert CI_WORKFLOW_PATH.exists(), "Expected .github/workflows/ci.yml to exist"
+    ci_data = yaml.safe_load(CI_WORKFLOW_PATH.read_text(encoding="utf-8"))
+    filter_step = next(
+        step for step in ci_data["jobs"]["changes"]["steps"] if step.get("id") == "filter"
+    )
+    filters_yaml = yaml.safe_load(filter_step["with"]["filters"])
+    assert "sandbox/**" in filters_yaml["backend"]
+    assert "sandbox/**" in filters_yaml["backend_security"]
+    assert "sandbox/**" in filters_yaml["sandbox_docker"]
+    assert "sandbox-docker-build" in ci_data["jobs"]["ci-gate"]["needs"]
+
+    web_steps = ci_data["jobs"]["web-checks"]["steps"]
+    assert any("npm run test:unit" in str(step.get("run", "")) for step in web_steps)
 
 
 # ---------------------------------------------------------------------------

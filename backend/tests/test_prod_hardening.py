@@ -35,6 +35,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DOCKERFILE = REPO_ROOT / "backend" / "Dockerfile"
 DEV_COMPOSE_PATH = REPO_ROOT / "backend" / "docker-compose.yml"
 PROD_COMPOSE_PATH = REPO_ROOT / "backend" / "docker-compose.prod.yml"
+CD_COMPOSE_PATH = REPO_ROOT / "backend" / "docker-compose.cd.yml"
+DEPLOY_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "deploy.yml"
 ENV_PROD_EXAMPLE_PATH = REPO_ROOT / "backend" / ".env.prod.example"
 ROLES_MATRIX_PATH = REPO_ROOT / "docs" / "roles-permissions.json"
 RENDER_REALM_SCRIPT = REPO_ROOT / "infra" / "keycloak" / "render_prod_realm.py"
@@ -308,6 +310,54 @@ class TestDockerComposeProductionHardening:
         app_env = _env_to_dict(dev["services"]["app"]["environment"])
         for key in ("APP_ENV", "CORS_ORIGINS", "OIDC_JWKS_URL", "ENCRYPTION_MASTER_KEY"):
             assert key in app_env, f"backend/docker-compose.yml app missing {key}"
+
+    def test_notification_consumer_hardened_across_prod_cd_and_deploy_workflow(self) -> None:
+        dev = yaml.safe_load(DEV_COMPOSE_PATH.read_text(encoding="utf-8"))
+        dev_consumer = dev["services"]["notification-consumer"]
+        dev_env = _env_to_dict(dev_consumer["environment"])
+        assert "ENCRYPTION_MASTER_KEY" in dev_env
+        assert "healthcheck" in dev_consumer
+        assert "/tmp/notification_consumer.heartbeat" in " ".join(
+            dev_consumer["healthcheck"]["test"]
+        )
+
+        prod = _load_compose_yaml(PROD_COMPOSE_PATH)
+        prod_env = _env_to_dict(prod["services"]["notification-consumer"]["environment"])
+        assert prod_env["APP_ENV"] == "production"
+        assert prod_env["SEED_DEV_DATA"] == "false"
+        assert "ENCRYPTION_KEYRING_JSON" in prod_env
+        assert "ACTIVE_ENCRYPTION_KEY_ID" in prod_env
+        for required_secret in ("DATABASE_URL", "ENCRYPTION_MASTER_KEY", "WEB_BASE_URL"):
+            assert f"{required_secret}:?" in prod_env[required_secret]
+
+        cd = _load_compose_yaml(CD_COMPOSE_PATH)
+        cd_consumer = cd["services"]["notification-consumer"]
+        assert cd_consumer["build"] in (None, "null")
+        assert cd_consumer["image"].startswith("ghcr.io/mimmo-gitter/manta-backend:")
+        assert cd_consumer["mem_limit"]
+
+        deploy_text = DEPLOY_WORKFLOW_PATH.read_text(encoding="utf-8")
+        assert "manta_notification_consumer" in deploy_text
+
+    def test_notification_consumer_chat_token_decryption_with_master_key(self) -> None:
+        from types import SimpleNamespace
+
+        from app.integrations.credentials import decrypt_integration_credentials
+        from app.integrations.crypto import SecretEncryptionService
+
+        svc = SecretEncryptionService(
+            keyring={"primary": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"}
+        )
+        ciphertext = svc.encrypt(json.dumps({"bot_token": "xoxb-prod-notification-token"}))
+        fake_integration = SimpleNamespace(
+            id="00000000-0000-0000-0000-000000000001",
+            api_credentials_vault_ref=ciphertext,
+        )
+        from unittest import mock
+
+        with mock.patch("app.integrations.credentials.encryption_service", svc):
+            decrypted = decrypt_integration_credentials(fake_integration)
+        assert decrypted["bot_token"] == "xoxb-prod-notification-token"
 
 
 # ==============================================================================
