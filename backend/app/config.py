@@ -128,6 +128,12 @@ class Settings(BaseSettings):
     WS_GROUP_CLEANUP_STREAM_PATTERNS: str = "manta:events:tenant:*,tenant_stream:*"
     WS_GROUP_CLEANUP_PROTECTED_GROUPS: str = "notification-consumers,outbox-consumers"
 
+    # Periodic Provider Reconciliation Settings (TASK-403-1 / US-50)
+    RECONCILIATION_ENABLED: bool = True
+    RECONCILIATION_LOOKBACK_DAYS: int = 7
+    RECONCILIATION_MAX_ATTEMPTS: int = 5
+    RECONCILIATION_HEARTBEAT_FILE: str = "/tmp/reconciler.heartbeat"
+
     # Refactoring Sandbox Execution & SCIP Indexing (US-46 & US-48)
     SANDBOX_RUNTIME: str = "runsc"
     SANDBOX_IMAGE_DIGEST: str = ""
