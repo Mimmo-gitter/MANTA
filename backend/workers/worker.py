@@ -985,6 +985,10 @@ async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
             inner = parsed_payload.get("payload")
             ctx_arg = inner if isinstance(inner, dict) else {}
             return await run_group_cleanup_cron(ctx_arg)
+        if job_type == "reconciliation.run":
+            from .reconciliation import process_reconciliation_job
+
+            return await process_reconciliation_job(parsed_payload)
 
         if job_type == "adr.extract":
             from app.adr.extraction import process_adr_extract_job
@@ -1114,6 +1118,13 @@ async def run_ws_group_cleanup_arq(ctx: dict[str, Any]) -> dict[str, Any]:
     return await run_group_cleanup_cron(ctx)
 
 
+async def run_reconciliation_arq(ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ scheduled 6-hour GitHub/Jira reconciliation entrypoint (TASK-403-1)."""
+    from .reconciliation import run_reconciliation_cron
+
+    return await run_reconciliation_cron(ctx)
+
+
 def _build_default_cron_jobs() -> list[Any]:
     """Build scheduled ARQ cron jobs (15m blocker detector + hourly WS group cleanup)."""
     if arq_cron is None:
@@ -1135,6 +1146,16 @@ def _build_default_cron_jobs() -> list[Any]:
             second=0,
             unique=True,
             timeout=300,
+            run_at_startup=False,
+        ),
+        arq_cron(
+            run_reconciliation_arq,
+            name="provider_reconciliation_6h",
+            hour={0, 6, 12, 18},
+            minute={0},
+            second=0,
+            unique=True,
+            timeout=3600,
             run_at_startup=False,
         ),
     ]
@@ -1159,6 +1180,7 @@ class WorkerSettings:
         process_compliance_destroy_salt_arq,
         run_blocker_detector_arq,
         run_ws_group_cleanup_arq,
+        run_reconciliation_arq,
     ]
     cron_jobs: list[Any] = _build_default_cron_jobs()
     on_startup = startup
@@ -1247,6 +1269,7 @@ async def run_worker_daemon() -> None:
     heartbeat_task: asyncio.Task[None] | None = None
     blocker_task: asyncio.Task[int] | None = None
     group_cleanup_task: asyncio.Task[int] | None = None
+    reconciliation_task: asyncio.Task[int] | None = None
     try:
         await record_worker_heartbeat(redis_client, worker_id)
         _write_worker_heartbeat_file(heartbeat_path)
@@ -1276,6 +1299,11 @@ async def run_worker_daemon() -> None:
                     worker_id=worker_id,
                 )
             )
+        from .reconciliation import run_reconciliation_loop
+
+        reconciliation_task = asyncio.create_task(
+            run_reconciliation_loop(stop_event, redis=redis_client, worker_id=worker_id)
+        )
         logger.info(
             "Worker daemon %s started (in-flight list: %s)", worker_id, get_in_flight_key(worker_id)
         )
@@ -1293,7 +1321,12 @@ async def run_worker_daemon() -> None:
             )
     finally:
         stop_event.set()
-        for bg_task in (group_cleanup_task, blocker_task, heartbeat_task):
+        for bg_task in (
+            group_cleanup_task,
+            blocker_task,
+            reconciliation_task,
+            heartbeat_task,
+        ):
             if bg_task is not None and not bg_task.done():
                 bg_task.cancel()
                 with suppress(asyncio.CancelledError):

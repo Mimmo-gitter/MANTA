@@ -883,6 +883,14 @@ class RequirementChange(Base):
     )
     scope_expansion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     volatility_score: Mapped[Optional[float]] = mapped_column(Numeric(5, 2), default=0.0)
+    constraint_changes: Mapped[List[Dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    change_types: Mapped[List[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    volume_change_ratio: Mapped[Optional[float]] = mapped_column(Numeric(8, 4))
+    diff_elapsed_ms: Mapped[Optional[float]] = mapped_column(Numeric(10, 3))
     ai_summary: Mapped[Optional[str]] = mapped_column(Text)
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
