@@ -46,6 +46,8 @@ from workers.worker import (
     serialize_job_payload,
 )
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 class _InMemoryQueueRedis:
     """In-memory async Redis supporting RPUSH, LLEN, LMOVE, BLMOVE, and LREM for priority tests."""

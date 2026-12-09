@@ -1,6 +1,8 @@
 import type {
+  ScipCallerLookupResponse,
   ScipFlowEdge,
   ScipFlowNode,
+  ScipGraphEdge,
   ScipGraphNode,
   ScipGraphResponse,
   ScipSymbolKindStyle,
@@ -62,6 +64,14 @@ export const SCIP_SYMBOL_KIND_TOKENS: Record<string, ScipSymbolKindStyle> = {
 export interface BuildScipFlowOptions {
   focusSymbolId?: string | null;
   selectedSymbolId?: string | null;
+  expandedNodeIds?: ReadonlySet<string>;
+  expandingNodeIds?: ReadonlySet<string>;
+}
+
+export interface ScipGraphMergeResult {
+  graph: ScipGraphResponse;
+  addedNodesCount: number;
+  addedEdgesCount: number;
 }
 
 export interface BuildScipFlowResult {
@@ -108,26 +118,22 @@ function assignColumnLayers(
   const layers = new Map<string, number>([[focusId, 0]]);
   const queue: string[] = [focusId];
 
-  // Deterministic BFS outward from the focal symbol: upstream callers left, callees right.
+  // Deterministic bidirectional BFS outward from the focal symbol: callers left, callees right.
   while (queue.length > 0) {
     const currentId = queue.shift() as string;
     const currentLayer = layers.get(currentId) ?? 0;
 
-    if (currentLayer <= 0) {
-      for (const callerId of incoming.get(currentId) ?? []) {
-        if (!layers.has(callerId)) {
-          layers.set(callerId, currentLayer - 1);
-          queue.push(callerId);
-        }
+    for (const callerId of incoming.get(currentId) ?? []) {
+      if (!layers.has(callerId)) {
+        layers.set(callerId, currentLayer - 1);
+        queue.push(callerId);
       }
     }
 
-    if (currentLayer >= 0) {
-      for (const calleeId of outgoing.get(currentId) ?? []) {
-        if (!layers.has(calleeId)) {
-          layers.set(calleeId, currentLayer + 1);
-          queue.push(calleeId);
-        }
+    for (const calleeId of outgoing.get(currentId) ?? []) {
+      if (!layers.has(calleeId)) {
+        layers.set(calleeId, currentLayer + 1);
+        queue.push(calleeId);
       }
     }
   }
@@ -226,6 +232,8 @@ export function buildScipFlowElements(
           role,
           isSelected: symbol.id === selectedId,
           isStale,
+          isExpanded: options.expandedNodeIds?.has(symbol.id) ?? false,
+          isExpanding: options.expandingNodeIds?.has(symbol.id) ?? false,
           kindStyle: resolveSymbolKindStyle(symbol.kind),
           incomingCount: incoming.get(symbol.id)?.length ?? 0,
           outgoingCount: outgoing.get(symbol.id)?.length ?? 0,
@@ -256,4 +264,125 @@ export function buildScipFlowElements(
   });
 
   return { nodes: flowNodes, edges: flowEdges, selectedNodeId: selectedId };
+}
+
+/**
+ * Idempotently merge a 1-hop `/scip-index/callers` lookup response into the active graph
+ * without duplicating existing nodes or directed edges.
+ */
+export function mergeScipCallerLookupIntoGraph(
+  graph: ScipGraphResponse,
+  lookup: ScipCallerLookupResponse,
+): ScipGraphMergeResult {
+  if (!lookup.node) {
+    return { graph, addedNodesCount: 0, addedEdgesCount: 0 };
+  }
+
+  const nodeMap = new Map<string, ScipGraphNode>();
+  for (const node of graph.nodes) {
+    nodeMap.set(node.id, node);
+  }
+
+  let addedNodesCount = 0;
+  const upsertNode = (node: ScipGraphNode) => {
+    if (!nodeMap.has(node.id)) {
+      nodeMap.set(node.id, node);
+      addedNodesCount += 1;
+    }
+  };
+
+  upsertNode(lookup.node);
+  for (const caller of lookup.callers) {
+    upsertNode(caller);
+  }
+  for (const callee of lookup.callees) {
+    upsertNode(callee);
+  }
+
+  const pairKeys = new Set<string>();
+  const nextEdges: ScipGraphEdge[] = [];
+  for (const edge of graph.edges) {
+    const key = `${edge.source}__${edge.target}`;
+    if (!pairKeys.has(key)) {
+      pairKeys.add(key);
+      nextEdges.push(edge);
+    }
+  }
+
+  let addedEdgesCount = 0;
+  const targetId = lookup.node.id;
+  for (const caller of lookup.callers) {
+    const key = `${caller.id}__${targetId}`;
+    if (!pairKeys.has(key)) {
+      pairKeys.add(key);
+      nextEdges.push({ source: caller.id, target: targetId, relation: "calls" });
+      addedEdgesCount += 1;
+    }
+  }
+  for (const callee of lookup.callees) {
+    const key = `${targetId}__${callee.id}`;
+    if (!pairKeys.has(key)) {
+      pairKeys.add(key);
+      nextEdges.push({ source: targetId, target: callee.id, relation: "calls" });
+      addedEdgesCount += 1;
+    }
+  }
+
+  return {
+    graph: {
+      ...graph,
+      nodes: Array.from(nodeMap.values()),
+      edges: nextEdges,
+      lookup_ms: lookup.lookup_ms,
+    },
+    addedNodesCount,
+    addedEdgesCount,
+  };
+}
+
+/** Rank SCIP symbols for autocomplete matching: exact > prefix > substring > file/enclosing > full ID. */
+export function searchScipSymbols(
+  nodes: readonly ScipGraphNode[],
+  query: string,
+  maxResults = 12,
+): ScipGraphNode[] {
+  if (nodes.length === 0 || maxResults < 1) return [];
+
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) {
+    return [...nodes]
+      .sort((a, b) => a.display_name.localeCompare(b.display_name))
+      .slice(0, maxResults);
+  }
+
+  const scored: Array<{ rank: number; node: ScipGraphNode }> = [];
+  for (const node of nodes) {
+    const display = node.display_name.toLowerCase();
+    const pathAndScope = `${node.file_path} ${node.enclosing_symbol}`.toLowerCase();
+    const fullId = node.id.toLowerCase();
+
+    let rank = -1;
+    if (display === normalized) {
+      rank = 0;
+    } else if (display.startsWith(normalized)) {
+      rank = 1;
+    } else if (display.includes(normalized)) {
+      rank = 2;
+    } else if (pathAndScope.includes(normalized)) {
+      rank = 3;
+    } else if (fullId.includes(normalized)) {
+      rank = 4;
+    }
+
+    if (rank >= 0) {
+      scored.push({ rank, node });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.node.display_name.localeCompare(b.node.display_name);
+  });
+
+  return scored.slice(0, maxResults).map((entry) => entry.node);
 }

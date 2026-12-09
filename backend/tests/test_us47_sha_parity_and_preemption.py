@@ -34,6 +34,8 @@ from workers.worker import (
     serialize_job_payload,
 )
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 @pytest.mark.asyncio
 async def test_sha_mismatch_aborts_409_preempts_default_queue_and_passes_post_reindex(

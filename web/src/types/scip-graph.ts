@@ -38,6 +38,19 @@ export interface ScipCallerLookupResponse {
   lookup_ms: number;
 }
 
+export interface ScipGraphQueryParams {
+  repository_id?: string;
+  root_symbol?: string;
+  depth?: number;
+  limit?: number;
+}
+
+export interface ScipCallerLookupParams {
+  symbol: string;
+  depth?: number;
+  limit?: number;
+}
+
 export type ScipSymbolRole = "target" | "caller" | "callee" | "neutral";
 
 export interface ScipSymbolKindStyle {
@@ -52,6 +65,8 @@ export interface ScipFlowNodeData extends Record<string, unknown> {
   role: ScipSymbolRole;
   isSelected: boolean;
   isStale: boolean;
+  isExpanded?: boolean;
+  isExpanding?: boolean;
   kindStyle: ScipSymbolKindStyle;
   incomingCount: number;
   outgoingCount: number;

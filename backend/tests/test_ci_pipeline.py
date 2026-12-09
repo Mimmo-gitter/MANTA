@@ -53,6 +53,7 @@ class TestCIWorkflowOptimizations(unittest.TestCase):
             "security-negative-test",
             "pgbouncer-integration",
             "backend-docker-build",
+            "sandbox-docker-build",
             "web-checks",
             "web-docker-build",
             "web-e2e",

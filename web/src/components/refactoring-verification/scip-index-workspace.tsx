@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
-import { Code2, RefreshCw, Search, ShieldAlert, X } from "lucide-react";
+import {
+  Code2,
+  GitBranch,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import {
   FilterDropdown,
   type FilterDropdownOption,
@@ -32,6 +40,7 @@ import type {
   TriggerScipIndexRequest,
   TriggerScipIndexResponse,
 } from "@/types/scip-index";
+import { ScipCallGraphExplorer } from "./scip-call-graph-explorer";
 import { ScipDetailDrawer } from "./scip-detail-drawer";
 import { ScipFreshnessBadge } from "./scip-freshness-badge";
 import { ScipTriggerModal } from "./scip-trigger-modal";
@@ -45,12 +54,52 @@ interface QueuedJobEntry {
 export function ScipIndexWorkspace() {
   const tableCaptionId = useId();
   const searchInputId = useId();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const { can } = usePermissions();
   const canView = can("VIEW_TECH_DEBT_AND_SCIP_GRAPH");
   const canTrigger = can("TRIGGER_REFACTOR_ANALYSIS");
 
   const projectsQuery = useProjectsQuery(canView);
+
+  const urlView = searchParams.get("view") === "graph" ? "explorer" : "matrix";
+  const urlRepo = searchParams.get("repo") ?? "";
+  const [activeView, setActiveView] = useState<"matrix" | "explorer">(urlView);
+  const [explorerRepoId, setExplorerRepoId] = useState<string>(urlRepo);
+
+  useEffect(() => {
+    setActiveView(urlView);
+  }, [urlView]);
+
+  useEffect(() => {
+    if (urlRepo) {
+      setExplorerRepoId(urlRepo);
+    }
+  }, [urlRepo]);
+
+  const switchView = (nextView: "matrix" | "explorer", repoId?: string) => {
+    const nextRepoId = repoId ?? explorerRepoId;
+    setActiveView(nextView);
+    if (repoId !== undefined) {
+      setExplorerRepoId(repoId);
+    }
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (nextView === "explorer") {
+      nextParams.set("view", "graph");
+      if (nextRepoId) {
+        nextParams.set("repo", nextRepoId);
+      }
+    } else {
+      nextParams.delete("view");
+      nextParams.delete("repo");
+    }
+    const qs = nextParams.toString();
+    router.replace(
+      qs ? `/refactoring-verification?${qs}` : "/refactoring-verification",
+      { scroll: false },
+    );
+  };
 
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [freshnessFilter, setFreshnessFilter] = useState<
@@ -269,6 +318,11 @@ export function ScipIndexWorkspace() {
               label: "Manual Re-index",
               detail:
                 "Click Re-index on any repository to enqueue a default or high-priority refresh job.",
+            },
+            {
+              label: "Call Graph Explorer",
+              detail:
+                "Switch tabs or click Graph on an indexed repository to search symbols and expand callers/callees.",
             },
           ],
         }}
@@ -542,7 +596,60 @@ export function ScipIndexWorkspace() {
               </div>
             </section>
           ) : (
-            <section className="w-full overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]">
+            <div className="space-y-4">
+              {/* View Switcher Tabs */}
+              <div
+                role="tablist"
+                aria-label="Refactoring verification views"
+                className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[#292e3d] bg-[#111522] p-1.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeView === "matrix"}
+                  onClick={() => switchView("matrix")}
+                  data-testid="scip-tab-matrix"
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    activeView === "matrix"
+                      ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
+                      : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]",
+                  )}
+                >
+                  <Code2 className="size-4" aria-hidden="true" />
+                  <span>Index Matrix</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeView === "explorer"}
+                  onClick={() => switchView("explorer")}
+                  data-testid="scip-tab-explorer"
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    activeView === "explorer"
+                      ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
+                      : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]",
+                  )}
+                >
+                  <GitBranch className="size-4" aria-hidden="true" />
+                  <span>Call Graph Explorer</span>
+                </button>
+              </div>
+
+              {activeView === "explorer" ? (
+                <ScipCallGraphExplorer
+                  repositories={repositories}
+                  selectedRepoId={explorerRepoId}
+                  onSelectRepo={(repoId) => switchView("explorer", repoId)}
+                  getProjectName={getProjectName}
+                  canTrigger={canTrigger}
+                  onOpenTriggerModal={openTriggerModal}
+                  queuedByRepo={queuedByRepo}
+                />
+              ) : (
+                <section className="w-full overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]">
               {/* Panel Header */}
               <div className="flex min-h-[50px] items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
                 <div className="flex items-center gap-3">
@@ -802,36 +909,55 @@ export function ScipIndexWorkspace() {
                               data-label="Action"
                               className="px-5 py-3.5 text-right align-middle"
                             >
-                              {queuedEntry ? (
-                                <span
-                                  data-testid={`scip-queued-badge-${repo.repository_id}`}
-                                  className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[10px] font-medium text-[#40dce5]"
-                                >
-                                  Queued · {queuedEntry.job.priority}
-                                </span>
-                              ) : canTrigger ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openTriggerModal(repo)}
-                                  data-testid={`scip-reindex-button-${repo.repository_id}`}
-                                  className={cn(
-                                    "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
-                                    repo.freshness === "MISSING"
-                                      ? "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]"
-                                      : repo.freshness === "STALE"
-                                        ? "border border-[#00e599]/45 bg-[#103c32] text-[#00e599] hover:bg-[#144a3d]"
-                                        : "border border-[#292e3d] bg-[#1d2230] text-[#e2e8f0] hover:border-[#64748b]/60 hover:text-white",
-                                  )}
-                                >
-                                  {repo.freshness === "MISSING"
-                                    ? "Index Now"
-                                    : "Re-index"}
-                                </button>
-                              ) : (
-                                <span className="font-mono text-[10px] text-[#69778f]">
-                                  Read-only
-                                </span>
-                              )}
+                              <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+                                {repo.freshness !== "MISSING" && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      switchView("explorer", repo.repository_id)
+                                    }
+                                    data-testid={`scip-explore-graph-button-${repo.repository_id}`}
+                                    className="inline-flex items-center gap-1 rounded-md border border-[#293651] bg-[#182033] px-2.5 py-1.5 text-[11px] font-medium text-[#39d5e0] transition-colors hover:border-[#39d5e0]/60 hover:bg-[#12313a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                                  >
+                                    <GitBranch
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Graph</span>
+                                  </button>
+                                )}
+
+                                {queuedEntry ? (
+                                  <span
+                                    data-testid={`scip-queued-badge-${repo.repository_id}`}
+                                    className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[10px] font-medium text-[#40dce5]"
+                                  >
+                                    Queued · {queuedEntry.job.priority}
+                                  </span>
+                                ) : canTrigger ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openTriggerModal(repo)}
+                                    data-testid={`scip-reindex-button-${repo.repository_id}`}
+                                    className={cn(
+                                      "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                                      repo.freshness === "MISSING"
+                                        ? "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]"
+                                        : repo.freshness === "STALE"
+                                          ? "border border-[#00e599]/45 bg-[#103c32] text-[#00e599] hover:bg-[#144a3d]"
+                                          : "border border-[#292e3d] bg-[#1d2230] text-[#e2e8f0] hover:border-[#64748b]/60 hover:text-white",
+                                    )}
+                                  >
+                                    {repo.freshness === "MISSING"
+                                      ? "Index Now"
+                                      : "Re-index"}
+                                  </button>
+                                ) : (
+                                  <span className="font-mono text-[10px] text-[#69778f]">
+                                    Read-only
+                                  </span>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );
@@ -862,7 +988,9 @@ export function ScipIndexWorkspace() {
                   </span>
                 </div>
               </div>
-            </section>
+                </section>
+              )}
+            </div>
           )}
         </>
       )}
@@ -884,6 +1012,10 @@ export function ScipIndexWorkspace() {
         onOpenTriggerModal={(item) => {
           setDrawerRepoId(null);
           openTriggerModal(item);
+        }}
+        onExploreGraph={(item) => {
+          setDrawerRepoId(null);
+          switchView("explorer", item.repository_id);
         }}
       />
 

@@ -121,6 +121,13 @@ class Settings(BaseSettings):
     # WebSocket Reconnection Replay (TASK-305-1 / US-35)
     WS_REPLAY_BUFFER_SIZE: int = 5000
 
+    # WebSocket / Redis Streams Consumer Group Cleanup (TASK-404-1)
+    WS_GROUP_CLEANUP_ENABLED: bool = True
+    WS_GROUP_CLEANUP_INTERVAL_SECONDS: float = 3600.0
+    WS_GROUP_CLEANUP_IDLE_THRESHOLD_SECONDS: int = 3600
+    WS_GROUP_CLEANUP_STREAM_PATTERNS: str = "manta:events:tenant:*,tenant_stream:*"
+    WS_GROUP_CLEANUP_PROTECTED_GROUPS: str = "notification-consumers,outbox-consumers"
+
     # Refactoring Sandbox Execution & SCIP Indexing (US-46 & US-48)
     SANDBOX_RUNTIME: str = "runsc"
     SANDBOX_IMAGE_DIGEST: str = ""

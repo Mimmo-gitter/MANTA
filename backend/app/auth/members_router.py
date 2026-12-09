@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select, update
 
+from app.audit.service import record_audit_event
 from app.auth.keycloak_admin import disable_user, sync_user_realm_role
 from app.auth.permissions import Permission, Role, require_permission
 from app.auth.schemas import TokenClaims
@@ -90,6 +91,7 @@ async def list_members(
 async def change_member_role(
     user_id: UUID,
     body: RoleChangeRequest,
+    request: Request,
     current_user: TokenClaims = Depends(
         require_permission(Permission.MANAGE_TENANT_USERS_AND_ROLES)
     ),
@@ -102,6 +104,7 @@ async def change_member_role(
     tenant_id = current_user.tenant_uuid
     target_email: str | None = None
     target_sub: str | None = None
+    old_role: str | None = None
 
     async with get_tenant_db_context(tenant_id) as session:
         admin_result = await session.execute(
@@ -116,7 +119,7 @@ async def change_member_role(
         admin_ids = list(admin_result.scalars().all())
 
         target_result = await session.execute(
-            select(User.id, User.email, User.google_sub).where(
+            select(User.id, User.email, User.google_sub, User.role).where(
                 User.id == user_id,
                 User.tenant_id == tenant_id,
                 User.is_active.is_(True),
@@ -129,6 +132,8 @@ async def change_member_role(
         if len(target_row) >= 3:
             target_email = target_row[1]
             target_sub = target_row[2]
+        if len(target_row) >= 4:
+            old_role = str(target_row[3])
 
         target_is_admin = user_id in admin_ids
         is_demotion = target_is_admin and new_role != Role.TENANT_ADMIN.value
@@ -141,6 +146,21 @@ async def change_member_role(
             .values(role=new_role, updated_at=datetime.now(timezone.utc))
         )
         await session.execute(delete(UserRole).where(UserRole.user_id == user_id))
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="member.role.changed",
+            entity_type="user",
+            entity_id=str(user_id),
+            outcome="ALLOWED",
+            component="rbac",
+            severity="INFO",
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            payload_before={"role": old_role, "target_email": target_email},
+            payload_after={"role": new_role, "target_email": target_email},
+            request=request,
+            db=session,
+        )
 
     await sync_user_realm_role(email=target_email, new_role=new_role, google_sub=target_sub)
 
@@ -150,6 +170,7 @@ async def change_member_role(
 @router.delete("/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_member(
     user_id: UUID,
+    request: Request,
     current_user: TokenClaims = Depends(
         require_permission(Permission.MANAGE_TENANT_USERS_AND_ROLES)
     ),
@@ -159,6 +180,7 @@ async def remove_member(
     now = datetime.now(timezone.utc)
     target_email: str | None = None
     target_sub: str | None = None
+    old_role: str | None = None
 
     async with get_tenant_db_context(tenant_id) as session:
         admin_result = await session.execute(
@@ -174,7 +196,7 @@ async def remove_member(
         admin_ids = list(admin_result.scalars().all())
 
         target_result = await session.execute(
-            select(User.id, User.email, User.google_sub).where(
+            select(User.id, User.email, User.google_sub, User.role).where(
                 User.id == user_id,
                 User.tenant_id == tenant_id,
                 User.is_active.is_(True),
@@ -188,6 +210,8 @@ async def remove_member(
         if len(target_row) >= 3:
             target_email = target_row[1]
             target_sub = target_row[2]
+        if len(target_row) >= 4:
+            old_role = str(target_row[3])
 
         if user_id in admin_ids and len(admin_ids) == 1:
             raise HTTPException(409, "Не можна видалити останнього адміністратора")
@@ -206,6 +230,21 @@ async def remove_member(
                 UserSession.is_revoked.is_(False),
             )
             .values(is_revoked=True, revoked_reason="member_removed")
+        )
+        await record_audit_event(
+            tenant_id=tenant_id,
+            operation="member.removed",
+            entity_type="user",
+            entity_id=str(user_id),
+            outcome="ALLOWED",
+            component="rbac",
+            severity="WARNING",
+            actor_sub=current_user.sub,
+            actor_email=current_user.email,
+            payload_before={"is_active": True, "role": old_role, "target_email": target_email},
+            payload_after={"is_active": False, "target_email": target_email},
+            request=request,
+            db=session,
         )
 
     await disable_user(email=target_email, google_sub=target_sub)

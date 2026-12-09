@@ -50,6 +50,9 @@ services:
     image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}
     mem_limit: 256m
 
+  docker-socket-proxy:
+    mem_limit: 48m
+
   worker:
     build: !reset null
     image: ghcr.io/mimmo-gitter/manta-backend:${IMAGE_TAG:-latest}

@@ -16,9 +16,11 @@ from app.db.models.models import (
     AcceptanceCriteriaVersion,
     Issue,
     IssueTransition,
+    RequirementChange,
     Sprint,
 )
 from app.jira.normalization import NormalizedIssue, NormalizedSprint
+from app.requirements.lexical_diff import compute_lexical_diff, record_to_columns
 from app.webhooks.metrics import record_dropped_stale_event
 
 # TODO: verify import path / signature of the Task 20.3 helper.
@@ -159,19 +161,34 @@ async def _record_ac_version(
     new_hash = _ac_hash(ac_text)
     if latest is not None and latest.content_hash == new_hash:
         return
-    db.add(
-        AcceptanceCriteriaVersion(
-            tenant_id=tenant_id,
-            issue_id=issue.id,
-            version=(latest.version + 1) if latest is not None else 1,
-            raw_criteria_text=ac_text,
-            content_hash=new_hash,
-            lexical_tokens_count=len(ac_text.split()),
-        )
+    new_version = AcceptanceCriteriaVersion(
+        tenant_id=tenant_id,
+        issue_id=issue.id,
+        version=(latest.version + 1) if latest is not None else 1,
+        raw_criteria_text=ac_text,
+        content_hash=new_hash,
+        lexical_tokens_count=len(ac_text.split()),
     )
+    db.add(new_version)
     issue.acceptance_criteria = ac_text
     issue.acceptance_criteria_hash = new_hash
     await db.flush()
+
+    # Stage-1 deterministic lexical & quantifier diff (TASK-415-1 / US-60).
+    # Only real constraint changes are recorded; cosmetic rewording records nothing.
+    if latest is not None:
+        lexical = compute_lexical_diff(latest.raw_criteria_text, ac_text)
+        if lexical.has_constraint_changes:
+            db.add(
+                RequirementChange(
+                    tenant_id=tenant_id,
+                    issue_id=issue.id,
+                    from_version_id=latest.id,
+                    to_version_id=new_version.id,
+                    **record_to_columns(lexical),
+                )
+            )
+            await db.flush()
 
 
 async def upsert_issue(
