@@ -176,7 +176,12 @@ async def discover_tenant_stream_keys(
     patterns: Sequence[str] | str | None = None,
     scan_limit: int | None = None,
 ) -> list[str]:
-    """Discover per-tenant Redis Stream keys matching configured patterns via bounded SCAN."""
+    """
+    Discover per-tenant Redis Stream keys matching configured patterns via bounded SCAN.
+
+    Uses round-robin iteration across configured patterns so a large keyspace on an
+    earlier pattern never starves subsequent patterns when `scan_limit` is reached.
+    """
     resolved_patterns = _resolve_stream_patterns(patterns)
     effective_limit = max(
         1,
@@ -191,26 +196,62 @@ async def discover_tenant_stream_keys(
     scan_iter_fn = getattr(redis, "scan_iter", None)
     keys_fn = getattr(redis, "keys", None)
 
-    for pattern in resolved_patterns:
-        if len(discovered) >= effective_limit:
-            break
+    async_iters: list[Any] = []
+    sync_batches: list[list[str]] = []
 
+    for pattern in resolved_patterns:
         if callable(scan_iter_fn):
             iterator = scan_iter_fn(match=pattern, count=200)
             if hasattr(iterator, "__aiter__"):
-                async for raw_key in iterator:
-                    discovered.add(_decode_str(raw_key))
-                    if len(discovered) >= effective_limit:
-                        break
+                async_iters.append(iterator.__aiter__())
                 continue
 
         if callable(keys_fn):
             raw_keys = await keys_fn(pattern)
             if isinstance(raw_keys, (list, tuple, set, frozenset)):
-                for raw_key in raw_keys:
-                    discovered.add(_decode_str(raw_key))
-                    if len(discovered) >= effective_limit:
-                        break
+                sync_batches.append(sorted(_decode_str(k) for k in raw_keys))
+
+    active_sources: list[tuple[str, Any]] = [("async", it) for it in async_iters] + [
+        ("sync", iter(batch)) for batch in sync_batches
+    ]
+
+    try:
+        while active_sources and len(discovered) < effective_limit:
+            next_sources: list[tuple[str, Any]] = []
+            for kind, source in active_sources:
+                if len(discovered) >= effective_limit:
+                    next_sources.append((kind, source))
+                    continue
+
+                if kind == "async":
+                    try:
+                        while True:
+                            raw_key = await source.__anext__()
+                            key_str = _decode_str(raw_key)
+                            if key_str not in discovered:
+                                discovered.add(key_str)
+                                break
+                        next_sources.append((kind, source))
+                    except StopAsyncIteration:
+                        pass
+                else:
+                    try:
+                        while True:
+                            key_str = next(source)
+                            if key_str not in discovered:
+                                discovered.add(key_str)
+                                break
+                        next_sources.append((kind, source))
+                    except StopIteration:
+                        pass
+
+            active_sources = next_sources
+    finally:
+        for it in async_iters:
+            aclose_fn = getattr(it, "aclose", None)
+            if callable(aclose_fn):
+                with suppress(Exception):
+                    await aclose_fn()
 
     return sorted(discovered)
 
@@ -257,7 +298,7 @@ async def evaluate_group_staleness(
             if idle_ms is None:
                 idle_ms = 0
             idle_values.append(idle_ms)
-            if idle_ms < idle_threshold_ms:
+            if idle_ms <= idle_threshold_ms:
                 active_count += 1
 
         min_idle_ms = min(idle_values) if idle_values else None
@@ -270,14 +311,9 @@ async def evaluate_group_staleness(
 
         return True, "all_consumers_idle", len(consumers), min_idle_ms
 
-    # Zero consumers registered in the group: verify > 1h idle via last-delivered-id or tracking key
-    last_delivered_ms = _parse_stream_id_ms(_get_field(group_info, "last-delivered-id"))
-    if last_delivered_ms is not None:
-        elapsed_ms = max(0, ref_now_ms - last_delivered_ms)
-        if elapsed_ms >= idle_threshold_ms:
-            return True, "zero_consumers_last_delivered_idle", 0, elapsed_ms
-        return False, "zero_consumers_within_threshold", 0, elapsed_ms
-
+    # Zero consumers registered in the group: always enforce the empty_seen grace window
+    # before destroying so freshly created groups (start_id="$") on quiet streams whose
+    # last-delivered-id predates > 1h are never deleted prematurely.
     get_fn = getattr(redis, "get", None)
     set_fn = getattr(redis, "set", None)
     if callable(get_fn) and callable(set_fn):
@@ -291,9 +327,17 @@ async def evaluate_group_staleness(
         except ValueError:
             first_seen_ms = ref_now_ms
         elapsed_ms = max(0, ref_now_ms - first_seen_ms)
-        if elapsed_ms >= idle_threshold_ms:
+        if elapsed_ms > idle_threshold_ms:
             return True, "zero_consumers_idle_exceeded", 0, elapsed_ms
         return False, "empty_group_within_threshold", 0, elapsed_ms
+
+    # Minimal test doubles without get/set fall back to last-delivered-id age.
+    last_delivered_ms = _parse_stream_id_ms(_get_field(group_info, "last-delivered-id"))
+    if last_delivered_ms is not None:
+        elapsed_ms = max(0, ref_now_ms - last_delivered_ms)
+        if elapsed_ms > idle_threshold_ms:
+            return True, "zero_consumers_last_delivered_idle", 0, elapsed_ms
+        return False, "zero_consumers_within_threshold", 0, elapsed_ms
 
     return True, "zero_consumers_no_tracking", 0, None
 
@@ -493,9 +537,15 @@ async def ensure_pod_consumer_group(
     *,
     start_id: str = "$",
     mkstream: bool = True,
+    now_ms: int | None = None,
+    idle_threshold_ms: int | None = None,
 ) -> bool:
     """
     Idempotently create a pod consumer group via `XGROUP CREATE ... MKSTREAM`.
+
+    Seeds the `empty_seen` timestamp when a brand-new group is created so fresh
+    `0`-consumer groups on quiet streams (`start_id="$"`) receive a full grace
+    window before becoming eligible for cleanup.
 
     Returns `True` when newly created, or `False` when the group already exists (`BUSYGROUP`),
     guaranteeing a restarting pod recreates its consumer group cleanly after stale cleanup.
@@ -507,11 +557,20 @@ async def ensure_pod_consumer_group(
             id=start_id,
             mkstream=mkstream,
         )
-        return True
     except ResponseError as exc:
         if "BUSYGROUP" in str(exc).upper():
             return False
         raise
+
+    set_fn = getattr(redis, "set", None)
+    if callable(set_fn):
+        threshold_ms = _resolve_idle_threshold_ms(idle_threshold_ms)
+        ref_now_ms = int(now_ms if now_ms is not None else time.time() * 1000)
+        ttl_seconds = max(60, int(threshold_ms / 1000) * 4)
+        with suppress(Exception):
+            await set_fn(_empty_seen_key(stream_key, group_name), str(ref_now_ms), ex=ttl_seconds)
+
+    return True
 
 
 async def run_group_cleanup_cron(ctx: Optional[dict[str, Any]] = None) -> dict[str, Any]:
