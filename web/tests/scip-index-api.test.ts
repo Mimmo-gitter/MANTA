@@ -11,12 +11,18 @@ import {
   formatShortSha,
   formatSymbolCount,
   formatUtcTimestamp,
+  getScipGraph,
+  getScipSymbolCallers,
   isForbiddenError,
   listScipIndexes,
   normalizeCommitShaInput,
   triggerScipIndex,
   validateCommitShaInput,
 } from "@/lib/scip-index-api";
+import type {
+  ScipCallerLookupResponse,
+  ScipGraphResponse,
+} from "@/types/scip-graph";
 import type {
   ScipIndexStatusListResponse,
   ScipRepositoryStatusItem,
@@ -275,6 +281,87 @@ describe("scip-index-api helpers and HTTP client", () => {
     assert.equal(
       calls[1].body,
       JSON.stringify({ priority: "high", commit_sha: "c92d01a8f40b" }),
+    );
+  });
+
+  it("calls GET /scip-graph and GET /scip-index/callers with clamped query params and handles 404", async () => {
+    const calls: Array<{ url: string; auth: string | null }> = [];
+    let force404 = false;
+
+    const sampleGraph: ScipGraphResponse = {
+      project_id: "proj-a",
+      repository_id: "repo-1",
+      commit_sha: "8f31c0d4e2a9",
+      freshness: "FRESH",
+      symbols_count: 24180,
+      nodes: [],
+      edges: [],
+      lookup_ms: 0.84,
+    };
+
+    const sampleLookup: ScipCallerLookupResponse = {
+      repository_id: "repo-1",
+      commit_sha: "8f31c0d4e2a9",
+      target_symbol: "processPayment()",
+      node: null,
+      callers: [],
+      callees: [],
+      lookup_ms: 0.45,
+    };
+
+    Object.defineProperty(globalThis, "fetch", {
+      value: async (input: URL | RequestInfo, init?: RequestInit) => {
+        const url = String(input);
+        const headers = new Headers(init?.headers);
+        calls.push({ url, auth: headers.get("Authorization") });
+
+        if (force404) {
+          return new Response(JSON.stringify({ detail: "SCIP index missing" }), {
+            status: 404,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const payload = url.includes("/scip-index/callers")
+          ? sampleLookup
+          : sampleGraph;
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    const graphRes = await getScipGraph("proj-a", {
+      repository_id: " repo-1 ",
+      root_symbol: " processPayment() ",
+      depth: 99,
+      limit: 900,
+    });
+    assert.equal(graphRes.repository_id, "repo-1");
+    assert.equal(calls[0].auth, "Bearer scip-jwt");
+    assert.equal(
+      calls[0].url,
+      "https://api.manta.example.com/api/v1/refactoring/projects/proj-a/scip-graph?repository_id=repo-1&root_symbol=processPayment%28%29&depth=4&limit=500",
+    );
+
+    const callersRes = await getScipSymbolCallers("repo-1", {
+      symbol: "  processPayment()  ",
+      depth: 0,
+      limit: 0,
+    });
+    assert.equal(callersRes.lookup_ms, 0.45);
+    assert.equal(
+      calls[1].url,
+      "https://api.manta.example.com/api/v1/refactoring/repositories/repo-1/scip-index/callers?symbol=processPayment%28%29&depth=1&limit=1",
+    );
+
+    force404 = true;
+    await assert.rejects(
+      () => getScipGraph("proj-a", { repository_id: "repo-1" }),
+      (err: unknown) => err instanceof ApiHttpError && err.status === 404,
     );
   });
 });
