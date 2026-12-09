@@ -104,6 +104,7 @@ def build_clustered_unit_vectors(
     noise_scale: float = 0.25,
 ) -> list[list[float]]:
     """Generate deterministic L2-normalized vectors distributed across semantic clusters."""
+    coord_sigma = noise_scale / math.sqrt(max(1, dim))
     centers = [
         l2_normalize([rng.gauss(0.0, 1.0) for _ in range(dim)])
         for _ in range(max(1, min(num_clusters, count)))
@@ -111,7 +112,7 @@ def build_clustered_unit_vectors(
     vectors: list[list[float]] = []
     for idx in range(count):
         base = centers[idx % len(centers)]
-        raw = [b + rng.gauss(0.0, noise_scale) for b in base]
+        raw = [b + rng.gauss(0.0, coord_sigma) for b in base]
         vectors.append(l2_normalize(raw))
     return vectors
 
@@ -126,10 +127,12 @@ def build_query_vectors(
     """Generate query vectors perturbed near corpus anchors so nearest neighbors are well-defined."""
     if not corpus_vectors:
         return []
+    dim = len(corpus_vectors[0])
+    coord_sigma = noise_scale / math.sqrt(max(1, dim))
     queries: list[list[float]] = []
     for _ in range(num_queries):
         anchor = corpus_vectors[rng.randrange(len(corpus_vectors))]
-        queries.append(l2_normalize([x + rng.gauss(0.0, noise_scale) for x in anchor]))
+        queries.append(l2_normalize([x + rng.gauss(0.0, coord_sigma) for x in anchor]))
     return queries
 
 
