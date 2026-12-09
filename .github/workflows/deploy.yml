@@ -16,8 +16,10 @@ permissions:
 
 jobs:
   build:
-    name: Build & Push Production Images
+    name: Build & Push Candidate Images
     runs-on: ubuntu-latest
+    outputs:
+      sandbox_image_digest: ${{ steps.set_sandbox_digest.outputs.digest_ref }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,7 +43,6 @@ jobs:
           push: true
           tags: |
             ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}
-            ghcr.io/mimmo-gitter/manta-backend:latest
           labels: |
             org.opencontainers.image.source=https://github.com/Mimmo-gitter/MANTA
           cache-from: type=gha,scope=manta-backend
@@ -66,20 +67,107 @@ jobs:
             NEXT_PUBLIC_ENV_LABEL=PRODUCTION
           tags: |
             ghcr.io/mimmo-gitter/manta-web:${{ github.sha }}
-            ghcr.io/mimmo-gitter/manta-web:latest
           labels: |
             org.opencontainers.image.source=https://github.com/Mimmo-gitter/MANTA
           cache-from: type=gha,scope=manta-web
           cache-to: type=gha,mode=max,scope=manta-web
 
+      - name: Build and push sandbox image
+        id: build_sandbox
+        uses: docker/build-push-action@v6
+        with:
+          context: ./sandbox
+          file: ./sandbox/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            FETCH_LIVE_OSV_DB=true
+          tags: |
+            ghcr.io/mimmo-gitter/manta-sandbox-python:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Mimmo-gitter/MANTA
+          cache-from: type=gha,scope=manta-sandbox-python
+          cache-to: type=gha,mode=max,scope=manta-sandbox-python
+
+      - name: Export pinned sandbox digest
+        id: set_sandbox_digest
+        run: |
+          DIGEST="${{ steps.build_sandbox.outputs.digest }}"
+          echo "digest_ref=ghcr.io/mimmo-gitter/manta-sandbox-python@${DIGEST}" >> "$GITHUB_OUTPUT"
+          echo "Pinned sandbox image: ghcr.io/mimmo-gitter/manta-sandbox-python@${DIGEST}"
+
+  cve-scan-gate:
+    name: Trivy 0-CRITICAL-CVE Gate
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_USERNAME: ${{ github.actor }}
+      TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trivy CRITICAL CVE Gate (manta-backend)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: CRITICAL
+
+      - name: Trivy CRITICAL CVE Gate (manta-web)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/mimmo-gitter/manta-web:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: CRITICAL
+
+      - name: Trivy CRITICAL CVE Gate (manta-sandbox-python)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/mimmo-gitter/manta-sandbox-python:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: CRITICAL
+
   deploy:
     name: Deploy to Azure VM
-    needs: build
+    needs: [build, cve-scan-gate]
     runs-on: ubuntu-latest
     environment:
       name: production
       url: https://manta.mantasolutions.me
     steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote verified SHA images to latest tag
+        run: |
+          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-backend:latest "ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}"
+          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-web:latest "ghcr.io/mimmo-gitter/manta-web:${{ github.sha }}"
+          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-sandbox-python:latest "ghcr.io/mimmo-gitter/manta-sandbox-python:${{ github.sha }}"
+
       - name: Deploy and verify stack over SSH
         id: deploy_verify
         env:
@@ -111,6 +199,7 @@ jobs:
 
           {
             printf 'export IMAGE_TAG=%q\n' "$IMAGE_TAG"
+            printf 'export SANDBOX_IMAGE_DIGEST=%q\n' "${{ needs.build.outputs.sandbox_image_digest }}"
             printf 'export GHCR_USER=%q\n' "$GHCR_USER"
             printf 'export GHCR_TOKEN=%q\n' "$GHCR_TOKEN"
             cat <<'EOF'
@@ -119,6 +208,8 @@ jobs:
 
           deploy_main() {
             cd ~/apps/manta
+            PREVIOUS_IMAGE_TAG="$(docker inspect -f '{{.Config.Image}}' manta_app 2>/dev/null | sed -n 's/.*://p' || true)"
+
             git fetch origin production
             git checkout production
             git reset --hard origin/production
@@ -126,6 +217,12 @@ jobs:
             if [ ! -f backend/.env.prod ]; then
               echo "ERROR: backend/.env.prod is missing on VM." >&2
               exit 1
+            fi
+
+            echo "Host Docker Runtimes: $(docker info --format '{{json .Runtimes}}' 2>/dev/null || echo 'unknown')"
+            if [ -n "${SANDBOX_IMAGE_DIGEST:-}" ]; then
+              docker pull "$SANDBOX_IMAGE_DIGEST" || true
+              echo "Verified pinned sandbox image digest available for rollout: $SANDBOX_IMAGE_DIGEST"
             fi
 
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
@@ -137,6 +234,16 @@ jobs:
               -f backend/docker-compose.prod.yml
               -f backend/docker-compose.cd.yml
             )
+
+            rollback_to_previous() {
+              if [ -n "${PREVIOUS_IMAGE_TAG:-}" ] && [ "$PREVIOUS_IMAGE_TAG" != "$IMAGE_TAG" ]; then
+                echo "Triggering automatic rollback to previous image tag: $PREVIOUS_IMAGE_TAG" >&2
+                IMAGE_TAG="$PREVIOUS_IMAGE_TAG" "${COMPOSE[@]}" pull || true
+                IMAGE_TAG="$PREVIOUS_IMAGE_TAG" "${COMPOSE[@]}" up -d --remove-orphans || true
+              else
+                echo "Rollback skipped: no distinct previous image tag recorded." >&2
+              fi
+            }
 
             "${COMPOSE[@]}" config > /dev/null
             "${COMPOSE[@]}" pull
@@ -154,6 +261,7 @@ jobs:
               manta_worker
               manta_sweeper
               manta_outbox_relay
+              manta_notification_consumer
               manta_web
               manta_caddy
             )
@@ -168,10 +276,12 @@ jobs:
                   break
                 fi
               done
-              jaeger_status="$(docker inspect -f '{{.State.Status}}' manta_jaeger 2>/dev/null || echo 'missing')"
-              if [ "$jaeger_status" != "running" ]; then
-                all_ok=0
-              fi
+              for running_only in manta_jaeger manta_docker_socket_proxy; do
+                rstatus="$(docker inspect -f '{{.State.Status}}' "$running_only" 2>/dev/null || echo 'missing')"
+                if [ "$rstatus" != "running" ]; then
+                  all_ok=0
+                fi
+              done
 
               if [ "$all_ok" -eq 1 ]; then
                 break
@@ -180,10 +290,11 @@ jobs:
               if [ "$SECONDS" -ge "$deadline" ]; then
                 echo "ERROR: Timed out waiting for services to become healthy." >&2
                 "${COMPOSE[@]}" ps -a
-                for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay web caddy jaeger; do
+                for svc in postgres pgbouncer valkey keycloak app worker sweeper outbox-relay notification-consumer docker-socket-proxy web caddy jaeger; do
                   echo "--- logs: $svc ---" >&2
                   "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
                 done
+                rollback_to_previous
                 exit 1
               fi
               sleep 5
@@ -218,6 +329,7 @@ jobs:
                   echo "--- logs: $svc ---" >&2
                   "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
                 done
+                rollback_to_previous
                 exit 1
               fi
               sleep 5

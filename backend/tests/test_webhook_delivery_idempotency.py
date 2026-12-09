@@ -108,6 +108,36 @@ async def test_webhook_intake_unsupported_provider():
     assert "Unsupported webhook provider" in response.text
 
 
+_LEGACY_WEBHOOK_SECRET = "idempotency-test-webhook-secret"
+
+
+def _sign_provider_request(
+    provider: str,
+    payload: dict[str, Any],
+    headers: dict[str, str],
+    *,
+    secret: str = _LEGACY_WEBHOOK_SECRET,
+    slack_ts: str | None = None,
+) -> tuple[bytes, dict[str, str]]:
+    """Serialize payload and attach fail-closed X-Webhook-Secret + provider HMAC headers."""
+    raw_body = json.dumps(payload).encode("utf-8")
+    signed_headers = {
+        "Content-Type": "application/json",
+        **headers,
+        "X-Webhook-Secret": secret,
+    }
+    if provider == "slack":
+        ts = slack_ts or signed_headers.get("X-Slack-Request-Timestamp") or str(int(time.time()))
+        signed_headers["X-Slack-Request-Timestamp"] = ts
+        base_str = f"v0:{ts}:{raw_body.decode('utf-8')}"
+        sig = hmac.new(secret.encode("utf-8"), base_str.encode("utf-8"), hashlib.sha256).hexdigest()
+        signed_headers["X-Slack-Signature"] = f"v0={sig}"
+    else:
+        sig = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+        signed_headers["X-Hub-Signature-256"] = f"sha256={sig}"
+    return raw_body, signed_headers
+
+
 @pytest.mark.asyncio
 async def test_webhook_github_idempotency_lifecycle():
     """
@@ -132,22 +162,26 @@ async def test_webhook_github_idempotency_lifecycle():
         tenant_id = uuid.UUID(reg_res.json()["tenant_id"])
 
     github_delivery_id = str(uuid.uuid4())
-    headers = {
-        "X-GitHub-Delivery": github_delivery_id,
-        "X-GitHub-Event": "push",
-        "X-Tenant-ID": str(tenant_id),
-    }
     webhook_body = {
         "ref": "refs/heads/main",
         "repository": {"full_name": "acme/backend"},
         "pusher": {"name": "developer"},
     }
+    raw_body, headers = _sign_provider_request(
+        "github",
+        webhook_body,
+        {
+            "X-GitHub-Delivery": github_delivery_id,
+            "X-GitHub-Event": "push",
+            "X-Tenant-ID": str(tenant_id),
+        },
+    )
 
     # First Delivery
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         res1 = await ac.post(
             "/api/v1/webhooks/github",
-            json=webhook_body,
+            content=raw_body,
             headers=headers,
         )
 
@@ -163,7 +197,7 @@ async def test_webhook_github_idempotency_lifecycle():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         res2 = await ac.post(
             "/api/v1/webhooks/github",
-            json=webhook_body,
+            content=raw_body,
             headers=headers,
         )
 
@@ -209,14 +243,18 @@ async def test_webhook_jira_and_slack_idempotency():
 
     # Jira test
     jira_id = f"jira-delivery-{uuid.uuid4().hex[:12]}"
-    jira_headers = {
-        "X-Atlassian-Webhook-Identifier": jira_id,
-        "X-Tenant-ID": str(tenant_id),
-    }
+    jira_raw, jira_headers = _sign_provider_request(
+        "jira",
+        {"issue": {"key": "SCRUM-335"}},
+        {
+            "X-Atlassian-Webhook-Identifier": jira_id,
+            "X-Tenant-ID": str(tenant_id),
+        },
+    )
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         j1 = await ac.post(
             "/api/v1/webhooks/jira",
-            json={"issue": {"key": "SCRUM-335"}},
+            content=jira_raw,
             headers=jira_headers,
         )
         assert j1.status_code == 202
@@ -224,7 +262,7 @@ async def test_webhook_jira_and_slack_idempotency():
 
         j2 = await ac.post(
             "/api/v1/webhooks/jira",
-            json={"issue": {"key": "SCRUM-335"}},
+            content=jira_raw,
             headers=jira_headers,
         )
         assert j2.status_code == 202
@@ -236,12 +274,14 @@ async def test_webhook_jira_and_slack_idempotency():
         "event_id": slack_evt_id,
         "event": {"type": "app_mention", "text": "ping"},
     }
-    slack_headers = {"X-Tenant-ID": str(tenant_id)}
+    slack_raw, slack_headers = _sign_provider_request(
+        "slack", slack_payload, {"X-Tenant-ID": str(tenant_id)}
+    )
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         s1 = await ac.post(
             "/api/v1/webhooks/slack",
-            json=slack_payload,
+            content=slack_raw,
             headers=slack_headers,
         )
         assert s1.status_code == 202
@@ -249,7 +289,7 @@ async def test_webhook_jira_and_slack_idempotency():
 
         s2 = await ac.post(
             "/api/v1/webhooks/slack",
-            json=slack_payload,
+            content=slack_raw,
             headers=slack_headers,
         )
         assert s2.status_code == 202
@@ -435,9 +475,12 @@ async def test_same_event_twice_per_provider(provider: str):
     tenant_id = await _provision_test_tenant(f"SameTwice {provider}")
     delivery_id = f"{provider}-same-twice-{uuid.uuid4().hex[:10]}"
     headers, payload = _build_provider_webhook_request(provider, delivery_id, tenant_id)
+    raw_body, signed_headers = _sign_provider_request(provider, payload, headers)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        res1 = await ac.post(f"/api/v1/webhooks/{provider}", json=payload, headers=headers)
+        res1 = await ac.post(
+            f"/api/v1/webhooks/{provider}", content=raw_body, headers=signed_headers
+        )
         assert res1.status_code == 202, res1.text
         body1 = res1.json()
         assert body1["duplicate"] is False
@@ -449,7 +492,9 @@ async def test_same_event_twice_per_provider(provider: str):
         assert len(rows_after_first) == 1
 
         # Second delivery of the identical event
-        res2 = await ac.post(f"/api/v1/webhooks/{provider}", json=payload, headers=headers)
+        res2 = await ac.post(
+            f"/api/v1/webhooks/{provider}", content=raw_body, headers=signed_headers
+        )
         assert res2.status_code == 202, res2.text
         body2 = res2.json()
         assert body2["duplicate"] is True
@@ -485,10 +530,12 @@ async def test_same_delivery_id_different_tenants_both_stored_per_provider(provi
     headers_b, payload_b = _build_provider_webhook_request(
         provider, shared_delivery_id, tenant_b, seq=2
     )
+    raw_a, signed_a = _sign_provider_request(provider, payload_a, headers_a)
+    raw_b, signed_b = _sign_provider_request(provider, payload_b, headers_b)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         # 1. Tenant A delivers shared_delivery_id
-        res_a1 = await ac.post(f"/api/v1/webhooks/{provider}", json=payload_a, headers=headers_a)
+        res_a1 = await ac.post(f"/api/v1/webhooks/{provider}", content=raw_a, headers=signed_a)
         assert res_a1.status_code == 202, res_a1.text
         data_a1 = res_a1.json()
         assert data_a1["duplicate"] is False
@@ -496,7 +543,7 @@ async def test_same_delivery_id_different_tenants_both_stored_per_provider(provi
         assert data_a1["event_id"] is not None
 
         # 2. Tenant B delivers the EXACT SAME shared_delivery_id for the SAME provider
-        res_b1 = await ac.post(f"/api/v1/webhooks/{provider}", json=payload_b, headers=headers_b)
+        res_b1 = await ac.post(f"/api/v1/webhooks/{provider}", content=raw_b, headers=signed_b)
         assert res_b1.status_code == 202, res_b1.text
         data_b1 = res_b1.json()
         assert data_b1["duplicate"] is False, (
@@ -514,8 +561,8 @@ async def test_same_delivery_id_different_tenants_both_stored_per_provider(provi
         assert len(rows_a) + len(rows_b) == 2
 
         # 3. Redeliver in Tenant A and Tenant B -> both detected as duplicates within their own tenant
-        res_a2 = await ac.post(f"/api/v1/webhooks/{provider}", json=payload_a, headers=headers_a)
-        res_b2 = await ac.post(f"/api/v1/webhooks/{provider}", json=payload_b, headers=headers_b)
+        res_a2 = await ac.post(f"/api/v1/webhooks/{provider}", content=raw_a, headers=signed_a)
+        res_b2 = await ac.post(f"/api/v1/webhooks/{provider}", content=raw_b, headers=signed_b)
         assert res_a2.status_code == 202
         assert res_a2.json()["duplicate"] is True
         assert res_a2.json()["event_id"] == data_a1["event_id"]
@@ -656,9 +703,11 @@ async def test_same_delivery_id_different_providers_both_stored():
             pair_delivery_id = f"pair-{p1}-{p2}-{uuid.uuid4().hex[:8]}"
             h1, body1 = _build_provider_webhook_request(p1, pair_delivery_id, tenant_id, seq=1)
             h2, body2 = _build_provider_webhook_request(p2, pair_delivery_id, tenant_id, seq=2)
+            raw1, signed1 = _sign_provider_request(p1, body1, h1)
+            raw2, signed2 = _sign_provider_request(p2, body2, h2)
 
-            res1 = await ac.post(f"/api/v1/webhooks/{p1}", json=body1, headers=h1)
-            res2 = await ac.post(f"/api/v1/webhooks/{p2}", json=body2, headers=h2)
+            res1 = await ac.post(f"/api/v1/webhooks/{p1}", content=raw1, headers=signed1)
+            res2 = await ac.post(f"/api/v1/webhooks/{p2}", content=raw2, headers=signed2)
             assert res1.status_code == 202
             assert res1.json()["duplicate"] is False
             assert res2.status_code == 202
@@ -674,9 +723,12 @@ async def test_same_delivery_id_different_providers_both_stored():
         # 2. All three providers sharing a single delivery_id -> 3 rows stored
         tri_delivery_id = f"tri-prov-shared-{uuid.uuid4().hex[:10]}"
         event_ids_by_provider: dict[str, str] = {}
+        signed_tri: dict[str, tuple[bytes, dict[str, str]]] = {}
         for idx, prov in enumerate(("github", "jira", "slack"), start=1):
             hdrs, body = _build_provider_webhook_request(prov, tri_delivery_id, tenant_id, seq=idx)
-            res = await ac.post(f"/api/v1/webhooks/{prov}", json=body, headers=hdrs)
+            raw_b, signed_h = _sign_provider_request(prov, body, hdrs)
+            signed_tri[prov] = (raw_b, signed_h)
+            res = await ac.post(f"/api/v1/webhooks/{prov}", content=raw_b, headers=signed_h)
             assert res.status_code == 202
             data = res.json()
             assert data["duplicate"] is False
@@ -688,9 +740,9 @@ async def test_same_delivery_id_different_providers_both_stored():
         assert {r["provider"] for r in tri_rows} == {"github", "jira", "slack"}
 
         # 3. Redeliver to all 3 providers -> all 3 return duplicate=True and row count stays 3
-        for idx, prov in enumerate(("github", "jira", "slack"), start=1):
-            hdrs, body = _build_provider_webhook_request(prov, tri_delivery_id, tenant_id, seq=idx)
-            res_dup = await ac.post(f"/api/v1/webhooks/{prov}", json=body, headers=hdrs)
+        for prov in ("github", "jira", "slack"):
+            raw_b, signed_h = signed_tri[prov]
+            res_dup = await ac.post(f"/api/v1/webhooks/{prov}", content=raw_b, headers=signed_h)
             assert res_dup.status_code == 202
             dup_data = res_dup.json()
             assert dup_data["duplicate"] is True
@@ -717,25 +769,36 @@ async def test_missing_delivery_id_scenarios_per_provider(provider: str):
     tenant_id = await _provision_test_tenant(f"MissingID {provider}")
     base_headers = {"X-Tenant-ID": str(tenant_id)}
 
-    # Sub-case A: Completely missing delivery ID -> deterministic SHA-256 digest
+    # Sub-case A: Missing primary delivery ID
+    # (GitHub/Jira fall back to deterministic SHA-256 digest `gen-<provider>-...`;
+    # signed Slack requests carry X-Slack-Request-Timestamp -> `slack-<ts>-r0`.)
     payload_p1 = {"action": "sync_alpha", "provider_hint": provider, "seq": 1}
     payload_p2 = {"action": "sync_beta", "provider_hint": provider, "seq": 2}
+    now_ts = int(time.time())
+    raw_p1, hdrs_p1 = _sign_provider_request(
+        provider, payload_p1, base_headers, slack_ts=str(now_ts - 2)
+    )
+    raw_p2, hdrs_p2 = _sign_provider_request(
+        provider, payload_p2, base_headers, slack_ts=str(now_ts - 1)
+    )
+    expected_prefix = f"slack-{now_ts - 2}-r0" if provider == "slack" else f"gen-{provider}-"
+    expected_prefix_p2 = f"slack-{now_ts - 1}-r0" if provider == "slack" else f"gen-{provider}-"
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         res_p1_first = await ac.post(
-            f"/api/v1/webhooks/{provider}", json=payload_p1, headers=base_headers
+            f"/api/v1/webhooks/{provider}", content=raw_p1, headers=hdrs_p1
         )
         assert res_p1_first.status_code == 202
         d1 = res_p1_first.json()
         assert d1["duplicate"] is False
-        assert d1["delivery_id"].startswith(f"gen-{provider}-")
+        assert d1["delivery_id"].startswith(expected_prefix)
 
         rows_p1_first = await _query_tenant_webhook_rows(tenant_id, provider, d1["delivery_id"])
         assert len(rows_p1_first) == 1
 
         # Redeliver identical payload P1 without delivery ID -> duplicate suppressed
         res_p1_second = await ac.post(
-            f"/api/v1/webhooks/{provider}", json=payload_p1, headers=base_headers
+            f"/api/v1/webhooks/{provider}", content=raw_p1, headers=hdrs_p1
         )
         assert res_p1_second.status_code == 202
         d1_dup = res_p1_second.json()
@@ -747,13 +810,11 @@ async def test_missing_delivery_id_scenarios_per_provider(provider: str):
         assert len(rows_p1_second) == 1
 
         # Deliver distinct payload P2 without delivery ID -> 2nd row stored
-        res_p2 = await ac.post(
-            f"/api/v1/webhooks/{provider}", json=payload_p2, headers=base_headers
-        )
+        res_p2 = await ac.post(f"/api/v1/webhooks/{provider}", content=raw_p2, headers=hdrs_p2)
         assert res_p2.status_code == 202
         d2 = res_p2.json()
         assert d2["duplicate"] is False
-        assert d2["delivery_id"].startswith(f"gen-{provider}-")
+        assert d2["delivery_id"].startswith(expected_prefix_p2)
         assert d2["delivery_id"] != d1["delivery_id"]
 
         rows_subcase_a = await _query_tenant_webhook_rows(tenant_id, provider)
@@ -779,26 +840,28 @@ async def test_missing_delivery_id_scenarios_per_provider(provider: str):
             expected_sec_id = "jira-jira:issue_created-1730305000"
         else:
             # Slack missing payload event_id, fallback to X-Slack-Request-Timestamp + X-Slack-Retry-Num
+            sec_ts = str(now_ts)
             sec_headers = {
                 **base_headers,
-                "X-Slack-Request-Timestamp": "1730309999",
+                "X-Slack-Request-Timestamp": sec_ts,
                 "X-Slack-Retry-Num": "1",
             }
             sec_payload = {
                 "type": "event_callback",
                 "event": {"type": "reaction_added", "reaction": "shipit"},
             }
-            expected_sec_id = "slack-1730309999-r1"
+            expected_sec_id = f"slack-{sec_ts}-r1"
 
+        sec_raw, sec_signed_headers = _sign_provider_request(provider, sec_payload, sec_headers)
         res_sec_1 = await ac.post(
-            f"/api/v1/webhooks/{provider}", json=sec_payload, headers=sec_headers
+            f"/api/v1/webhooks/{provider}", content=sec_raw, headers=sec_signed_headers
         )
         assert res_sec_1.status_code == 202
         assert res_sec_1.json()["duplicate"] is False
         assert res_sec_1.json()["delivery_id"] == expected_sec_id
 
         res_sec_2 = await ac.post(
-            f"/api/v1/webhooks/{provider}", json=sec_payload, headers=sec_headers
+            f"/api/v1/webhooks/{provider}", content=sec_raw, headers=sec_signed_headers
         )
         assert res_sec_2.status_code == 202
         assert res_sec_2.json()["duplicate"] is True
@@ -825,16 +888,23 @@ async def test_missing_delivery_id_cross_provider_and_cross_tenant():
     tenant_b = await _provision_test_tenant("MissingCrossB")
     shared_body = {"action": "unidentified_webhook_event", "revision": "abc1234"}
 
+    # Direct unit confirmation of pure SHA-256 fallback across all three providers
+    for prov in ("github", "jira", "slack"):
+        assert extract_delivery_id(prov, {}, payload=shared_body).startswith(f"gen-{prov}-")
+
+    slack_ts = str(int(time.time()))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         for tid in (tenant_a, tenant_b):
             hdrs = {"X-Tenant-ID": str(tid)}
             for prov in ("github", "jira", "slack"):
-                r1 = await ac.post(f"/api/v1/webhooks/{prov}", json=shared_body, headers=hdrs)
+                raw_b, signed_h = _sign_provider_request(prov, shared_body, hdrs, slack_ts=slack_ts)
+                expected_pfx = f"slack-{slack_ts}-r0" if prov == "slack" else f"gen-{prov}-"
+                r1 = await ac.post(f"/api/v1/webhooks/{prov}", content=raw_b, headers=signed_h)
                 assert r1.status_code == 202
                 assert r1.json()["duplicate"] is False
-                assert r1.json()["delivery_id"].startswith(f"gen-{prov}-")
+                assert r1.json()["delivery_id"].startswith(expected_pfx)
 
-                r2 = await ac.post(f"/api/v1/webhooks/{prov}", json=shared_body, headers=hdrs)
+                r2 = await ac.post(f"/api/v1/webhooks/{prov}", content=raw_b, headers=signed_h)
                 assert r2.status_code == 202
                 assert r2.json()["duplicate"] is True
                 assert r2.json()["event_id"] == r1.json()["event_id"]
@@ -1056,9 +1126,12 @@ async def test_send_multiple_event_types_twice_asserts_single_row_per_event_and_
             else:
                 payload["event_id"] = delivery_id
 
-            first_res = await ac.post(f"/api/v1/webhooks/{provider}", json=payload, headers=headers)
+            raw_b, signed_h = _sign_provider_request(provider, payload, headers)
+            first_res = await ac.post(
+                f"/api/v1/webhooks/{provider}", content=raw_b, headers=signed_h
+            )
             second_res = await ac.post(
-                f"/api/v1/webhooks/{provider}", json=payload, headers=headers
+                f"/api/v1/webhooks/{provider}", content=raw_b, headers=signed_h
             )
 
             assert first_res.status_code == 202, first_res.text
@@ -1152,6 +1225,7 @@ async def test_removing_unique_constraint_makes_duplicate_delivery_test_fail():
     tenant_id = await _provision_test_tenant("ConstraintDropVerify")
     delivery_id = f"drop-uq-{uuid.uuid4().hex[:10]}"
     headers, payload = _build_provider_webhook_request("github", delivery_id, tenant_id)
+    raw_body, signed_headers = _sign_provider_request("github", payload, headers)
 
     admin_engine = create_async_engine(
         _get_admin_db_url(),
@@ -1181,7 +1255,9 @@ async def test_removing_unique_constraint_makes_duplicate_delivery_test_fail():
                 )
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            res_without_uq = await ac.post("/api/v1/webhooks/github", json=payload, headers=headers)
+            res_without_uq = await ac.post(
+                "/api/v1/webhooks/github", content=raw_body, headers=signed_headers
+            )
         with pytest.raises(AssertionError):
             assert res_without_uq.status_code == 202
 
@@ -1251,8 +1327,8 @@ async def test_removing_unique_constraint_makes_duplicate_delivery_test_fail():
 
     # Verify restoration: sending the event twice now succeeds with 202 both times and 1 row
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        r1 = await ac.post("/api/v1/webhooks/github", json=payload, headers=headers)
-        r2 = await ac.post("/api/v1/webhooks/github", json=payload, headers=headers)
+        r1 = await ac.post("/api/v1/webhooks/github", content=raw_body, headers=signed_headers)
+        r2 = await ac.post("/api/v1/webhooks/github", content=raw_body, headers=signed_headers)
 
     assert r1.status_code == 202
     assert r2.status_code == 202

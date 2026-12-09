@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -395,12 +397,20 @@ async def test_intake_route_enqueues_immediately_to_valkey(redis_mock: InMemoryA
     """
     tenant_id, _ = await register_test_tenant("intake-immediate")
     payload = {"repository": {"name": "test-repo"}, "action": "opened"}
+    raw_body = json.dumps(payload).encode("utf-8")
+    secret = "sweeper-intake-immediate-secret"
+    sig = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         res = await ac.post(
             "/api/v1/webhooks/generic",
-            headers={"X-Tenant-ID": str(tenant_id), "Content-Type": "application/json"},
-            json=payload,
+            headers={
+                "X-Tenant-ID": str(tenant_id),
+                "X-Webhook-Secret": secret,
+                "X-Hub-Signature-256": f"sha256={sig}",
+                "Content-Type": "application/json",
+            },
+            content=raw_body,
         )
         assert res.status_code == 202
         body = res.json()
@@ -432,6 +442,9 @@ async def test_intake_route_resilient_to_redis_failure():
     """
     tenant_id, _ = await register_test_tenant("intake-resilient")
     payload = {"repository": {"name": "test-repo"}, "action": "closed"}
+    raw_body = json.dumps(payload).encode("utf-8")
+    secret = "sweeper-intake-resilient-secret"
+    sig = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
 
     # Mock Redis to fail
     failing_redis = FailingAsyncRedis(fail_on_rpush=True)
@@ -440,8 +453,13 @@ async def test_intake_route_resilient_to_redis_failure():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         res = await ac.post(
             "/api/v1/webhooks/generic",
-            headers={"X-Tenant-ID": str(tenant_id), "Content-Type": "application/json"},
-            json=payload,
+            headers={
+                "X-Tenant-ID": str(tenant_id),
+                "X-Webhook-Secret": secret,
+                "X-Hub-Signature-256": f"sha256={sig}",
+                "Content-Type": "application/json",
+            },
+            content=raw_body,
         )
         # Endpoint MUST NOT return 500/503 on Redis failure; event is durable in Postgres!
         assert res.status_code == 202

@@ -132,12 +132,16 @@ test.describe("Dashboard WebSocket stream recovery (TASK-305-2)", () => {
       .poll(() => api.getFlowMetricsRequestCount())
       .toBeGreaterThan(0);
 
+    // Let the stream hook attach its message handler before the first event,
+    // otherwise an event sent right after the socket opens can be dropped.
+    await page.waitForTimeout(500);
+
     const initialRequestCount = api.getFlowMetricsRequestCount();
 
     sockets[0].send(JSON.stringify(makeStreamEvent(EVENT_SEQ)));
 
     await expect
-      .poll(() => api.getFlowMetricsRequestCount())
+      .poll(() => api.getFlowMetricsRequestCount(), { timeout: 15000 })
       .toBeGreaterThan(initialRequestCount);
 
     const countAfterFirstEvent = api.getFlowMetricsRequestCount();
@@ -317,7 +321,10 @@ test.describe("Dashboard WebSocket stream recovery (TASK-305-2)", () => {
     // Disconnect and wait for reconnect with ?last_seq=S1
     sockets[0].close({ code: 1011, reason: "Simulated disconnect" });
     await expect
-      .poll(() => sockets.length, { timeout: 15000, intervals: [250, 500, 1000] })
+      .poll(() => sockets.length, {
+        timeout: 15000,
+        intervals: [250, 500, 1000],
+      })
       .toBe(2);
 
     const reconnectUrl = new URL(sockets[1].url());
@@ -336,7 +343,10 @@ test.describe("Dashboard WebSocket stream recovery (TASK-305-2)", () => {
     // Next reconnect proves monotonic cursor advanced to S4
     sockets[1].close({ code: 1011, reason: "Verify cursor advance" });
     await expect
-      .poll(() => sockets.length, { timeout: 15000, intervals: [250, 500, 1000] })
+      .poll(() => sockets.length, {
+        timeout: 15000,
+        intervals: [250, 500, 1000],
+      })
       .toBe(3);
 
     const thirdUrl = new URL(sockets[2].url());

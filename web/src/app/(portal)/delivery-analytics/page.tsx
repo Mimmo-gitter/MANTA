@@ -475,6 +475,7 @@ export default function DeliveryAnalyticsPage() {
           state={signal.state}
           canConfigure={canConfigure}
           nowMs={nowMs}
+          projectSlug={selectedProject.slug}
           onRetry={signal.refetch}
         />
       </section>

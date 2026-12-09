@@ -59,7 +59,7 @@ WEBHOOK_ACK_LATENCY_BUCKETS: tuple[float, ...] = (
 )
 
 _KNOWN_WEBHOOK_PROVIDERS: frozenset[str] = frozenset(
-    {"github", "jira", "slack", "argocd", "generic", "health"}
+    {"github", "jira", "slack", "discord", "argocd", "generic", "health"}
 )
 ALLOWED_WEBHOOK_PROVIDERS: frozenset[str] = _KNOWN_WEBHOOK_PROVIDERS | frozenset({"unknown"})
 
@@ -74,6 +74,7 @@ _PREINIT_WEBHOOK_SERIES: tuple[tuple[str, str], ...] = (
     ("github", "202"),
     ("jira", "202"),
     ("slack", "202"),
+    ("discord", "200"),
     ("argocd", "202"),
     ("generic", "202"),
     ("health", "200"),

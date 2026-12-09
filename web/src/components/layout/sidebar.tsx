@@ -4,13 +4,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAVIGATION_SECTIONS } from "@/config/navigation";
+import { NAVIGATION_SECTIONS, canAccessNavItem } from "@/config/navigation";
 import { useShellState } from "@/components/layout/shell-context";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProjectsQuery } from "@/hooks/use-projects";
 import { useDeadLettersQuery } from "@/hooks/use-dead-letters";
+import { useActiveAlertSummary } from "@/hooks/use-active-alert-summary";
 import {
   FigmaOverviewIcon,
   FigmaProjectsIcon,
@@ -73,6 +74,7 @@ export function Sidebar({
   const { can, hasRole } = usePermissions();
   const { data: projects } = useProjectsQuery(isAuthenticated);
   const canManageWebhooks = can("MANAGE_WEBHOOK_INTEGRATIONS");
+  const { openCount: openAlertCount } = useActiveAlertSummary();
   const deadLettersQuery = useDeadLettersQuery(
     "all",
     isAuthenticated && canManageWebhooks,
@@ -84,24 +86,7 @@ export function Sidebar({
 
   const visibleNavigationSections = NAVIGATION_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => {
-      if (item.requiredAction && !can(item.requiredAction)) {
-        return false;
-      }
-
-      if (item.requiredRole && !hasRole(item.requiredRole)) {
-        return false;
-      }
-
-      if (
-        item.requiredAnyRole &&
-        !item.requiredAnyRole.some((role) => hasRole(role))
-      ) {
-        return false;
-      }
-
-      return true;
-    }),
+    items: section.items.filter((item) => canAccessNavItem(item, can, hasRole)),
   })).filter((section) => section.items.length > 0);
   const [logoHovered, setLogoHovered] = useState(false);
 
@@ -457,7 +442,8 @@ export function Sidebar({
                       item.id === "overview" &&
                       pathname === "/" &&
                       shellState === "error";
-                    const showRisksAlertDot = Boolean(item.hasAlertDot);
+                    const showRisksAlertDot =
+                      item.id === "risks-alerts" && openAlertCount > 0;
 
                     return (
                       <Link
@@ -523,7 +509,20 @@ export function Sidebar({
                             ) : null)}
 
                           {(showOverviewErrorDot || showRisksAlertDot) && (
-                            <div className="bg-[#ff4d4d] relative rounded-full shrink-0 size-[6px]" />
+                            <div
+                              data-testid={
+                                showRisksAlertDot
+                                  ? "nav-risks-alerts-dot"
+                                  : undefined
+                              }
+                              role={showRisksAlertDot ? "img" : undefined}
+                              aria-label={
+                                showRisksAlertDot
+                                  ? `${openAlertCount} unacknowledged ${openAlertCount === 1 ? "risk" : "risks"}`
+                                  : undefined
+                              }
+                              className="bg-[#ff4d4d] relative rounded-full shrink-0 size-[6px]"
+                            />
                           )}
 
                           {active && (

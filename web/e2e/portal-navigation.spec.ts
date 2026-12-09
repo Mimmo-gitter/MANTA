@@ -36,8 +36,12 @@ test.describe("Portal Layout & Navigation (SCRUM-266 & SCRUM-267)", () => {
     await expect(sidebar.getByText("M.A.N.T.A.")).toBeVisible();
     await expect(sidebar.getByText("v2.4.0")).toBeVisible();
     await expect(sidebar.getByText("WORKSPACE", { exact: true })).toBeVisible();
-    await expect(sidebar.getByText("ENGINEERING", { exact: true })).toBeVisible();
-    await expect(sidebar.getByText("ADMINISTRATION", { exact: true })).toBeVisible();
+    await expect(
+      sidebar.getByText("ENGINEERING", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      sidebar.getByText("ADMINISTRATION", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByTestId("sidebar-footer")).not.toBeVisible();
 
     const header = page.getByTestId("portal-header");
@@ -125,7 +129,11 @@ test.describe("Portal Layout & Navigation (SCRUM-266 & SCRUM-267)", () => {
         titleText: "Workspace Settings",
       },
       { id: "integrations", url: "/integrations", titleText: "Integrations" },
-      { id: "access-roles", url: "/access-roles", titleText: "Members & Access" },
+      {
+        id: "access-roles",
+        url: "/access-roles",
+        titleText: "Members & Access",
+      },
       {
         id: "privacy-erasure",
         url: "/privacy-erasure",
@@ -204,24 +212,6 @@ test.describe("Portal Layout & Navigation (SCRUM-266 & SCRUM-267)", () => {
     await expect(page.getByTestId("portal-sidebar")).toBeVisible();
   });
 
-  test("login page remains full-screen isolated without sidebar", async ({
-    page,
-  }) => {
-    await page.goto("/login");
-    await expect(page.getByTestId("portal-sidebar")).not.toBeVisible();
-    await expect(page.getByTestId("portal-header")).not.toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Continue with Company SSO/i }),
-    ).toBeVisible();
-  });
-
-  test("signed-out page remains isolated without sidebar", async ({ page }) => {
-    await page.goto("/signed-out");
-    await expect(page.getByTestId("portal-sidebar")).not.toBeVisible();
-    await expect(page.getByTestId("portal-header")).not.toBeVisible();
-    await expect(page.getByTestId("session-terminated-badge")).toBeVisible();
-  });
-
   test("mobile viewport toggles sidebar drawer via hamburger menu", async ({
     page,
   }) => {
@@ -243,4 +233,22 @@ test.describe("Portal Layout & Navigation (SCRUM-266 & SCRUM-267)", () => {
       .click({ position: { x: 300, y: 100 } });
     await expect(sidebar).toHaveClass(/-translate-x-full/);
   });
+});
+
+test("login page remains full-screen isolated without sidebar", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await expect(page.getByTestId("portal-sidebar")).not.toBeVisible();
+  await expect(page.getByTestId("portal-header")).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Continue with Company SSO/i }),
+  ).toBeVisible();
+});
+
+test("signed-out page remains isolated without sidebar", async ({ page }) => {
+  await page.goto("/signed-out");
+  await expect(page.getByTestId("portal-sidebar")).not.toBeVisible();
+  await expect(page.getByTestId("portal-header")).not.toBeVisible();
+  await expect(page.getByTestId("session-terminated-badge")).toBeVisible();
 });

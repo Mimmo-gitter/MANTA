@@ -16,14 +16,18 @@ Security Invariants:
 import hashlib
 import hmac
 import logging
+import math
 import time
 from typing import Mapping
 
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, status
 
 logger = logging.getLogger("app.webhooks.verification")
 
 SLACK_MAX_REPLAY_AGE_SECONDS = 300  # 5 minutes replay window (SCRUM-326)
+DISCORD_MAX_REPLAY_AGE_SECONDS = 300  # 5 minutes replay window (TASK-424-2)
 
 
 def _get_header(headers: Mapping[str, str], name: str) -> str | None:
@@ -230,6 +234,84 @@ def verify_argocd_signature(
         )
 
 
+def verify_discord_ed25519_signature(
+    public_key_hex: str,
+    raw_body: bytes,
+    headers: Mapping[str, str],
+    max_replay_age: int = DISCORD_MAX_REPLAY_AGE_SECONDS,
+) -> None:
+    """
+    TASK-424-2: Verifies Discord HTTP Interactions Ed25519 signature using
+    `cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`
+    over `X-Signature-Timestamp + raw_body`, with strict 5-minute replay window.
+    Fails closed with HTTP 401 on missing/malformed public key, headers, timestamp, or signature.
+    """
+    clean_pub = (public_key_hex or "").strip()
+    if not clean_pub:
+        logger.warning("Discord webhook missing configured Ed25519 public key")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing configured Discord Ed25519 public key",
+            headers={"WWW-Authenticate": "WebhookSignature"},
+        )
+
+    sig_header = _get_header(headers, "X-Signature-Ed25519")
+    ts_header = _get_header(headers, "X-Signature-Timestamp")
+    if not sig_header or not ts_header:
+        logger.warning(
+            "Discord webhook missing X-Signature-Ed25519 or X-Signature-Timestamp header"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Discord Ed25519 signature or timestamp header",
+            headers={"WWW-Authenticate": "WebhookSignature"},
+        )
+
+    # 1. Enforce strict 5-minute replay window
+    try:
+        ts_val = float(ts_header)
+        if not math.isfinite(ts_val):
+            raise ValueError("non-finite timestamp")
+    except ValueError:
+        logger.warning("Invalid X-Signature-Timestamp value: %s", ts_header)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Discord signature timestamp format",
+            headers={"WWW-Authenticate": "WebhookSignature"},
+        )
+
+    now = time.time()
+    if abs(now - ts_val) > max_replay_age:
+        logger.warning(
+            "Discord webhook replay window violation: req_time=%s, now=%s, diff=%.1fs",
+            ts_val,
+            now,
+            abs(now - ts_val),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Discord request timestamp expired (replay attack detected)",
+            headers={"WWW-Authenticate": "WebhookSignature"},
+        )
+
+    # 2. Decode hex Ed25519 public key (32 bytes) & signature (64 bytes) and verify
+    try:
+        pub_bytes = bytes.fromhex(clean_pub)
+        sig_bytes = bytes.fromhex(sig_header)
+        if len(pub_bytes) != 32 or len(sig_bytes) != 64:
+            raise ValueError("invalid Ed25519 key or signature length")
+        public_key = Ed25519PublicKey.from_public_bytes(pub_bytes)
+        message = ts_header.encode("utf-8") + raw_body
+        public_key.verify(sig_bytes, message)
+    except (ValueError, InvalidSignature):
+        logger.warning("Discord Ed25519 signature verification failed")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Discord Ed25519 signature",
+            headers={"WWW-Authenticate": "WebhookSignature"},
+        )
+
+
 def verify_signature_for_provider(
     provider: str,
     secret: str,
@@ -244,27 +326,34 @@ def verify_signature_for_provider(
         verify_jira_signature(secret, raw_body, headers)
     elif prov == "slack":
         verify_slack_signature(secret, raw_body, headers)
+    elif prov == "discord":
+        verify_discord_ed25519_signature(secret, raw_body, headers)
     elif prov == "argocd":
         verify_argocd_signature(secret, raw_body, headers)
     elif prov == "generic":
         signature_header = _get_header(headers, "X-Hub-Signature-256") or _get_header(
             headers, "X-Webhook-Signature"
         )
-        if signature_header:
-            computed_mac = hmac.new(
-                secret.encode("utf-8"),
-                raw_body,
-                hashlib.sha256,
-            ).hexdigest()
-            if not (
-                hmac.compare_digest(signature_header, f"sha256={computed_mac}")
-                or hmac.compare_digest(signature_header, computed_mac)
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid generic webhook signature",
-                    headers={"WWW-Authenticate": "WebhookSignature"},
-                )
+        if not signature_header:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing generic webhook signature header",
+                headers={"WWW-Authenticate": "WebhookSignature"},
+            )
+        computed_mac = hmac.new(
+            secret.encode("utf-8"),
+            raw_body,
+            hashlib.sha256,
+        ).hexdigest()
+        if not (
+            hmac.compare_digest(signature_header, f"sha256={computed_mac}")
+            or hmac.compare_digest(signature_header, computed_mac)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid generic webhook signature",
+                headers={"WWW-Authenticate": "WebhookSignature"},
+            )
     else:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

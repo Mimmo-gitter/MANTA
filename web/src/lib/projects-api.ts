@@ -64,19 +64,25 @@ export async function linkRepository(
   projectId: string,
   payload: RepositoryLinkPayload,
 ): Promise<RepositoryItem> {
-  return apiRequest<RepositoryItem>(`/api/v1/projects/${projectId}/repositories`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiRequest<RepositoryItem>(
+    `/api/v1/projects/${projectId}/repositories`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export async function unlinkRepository(
   projectId: string,
   repoId: string,
 ): Promise<void> {
-  return apiRequest<void>(`/api/v1/projects/${projectId}/repositories/${repoId}`, {
-    method: "DELETE",
-  });
+  return apiRequest<void>(
+    `/api/v1/projects/${projectId}/repositories/${repoId}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 
 export async function getDeploymentSignal(
@@ -151,7 +157,9 @@ export function slugifyProjectName(name: string): string {
 }
 
 export function isValidProjectSlug(slug: string): boolean {
-  return slug.length > 0 && slug.length <= 64 && PROJECT_SLUG_PATTERN.test(slug);
+  return (
+    slug.length > 0 && slug.length <= 64 && PROJECT_SLUG_PATTERN.test(slug)
+  );
 }
 
 /**
@@ -217,7 +225,10 @@ export function normalizeGitHubRepoInput(
     const [, owner, rawRepo] = sshMatch;
     const repo = rawRepo.replace(/\.git$/i, "");
     if (!repo || repo === "." || repo === "..") {
-      return { ok: false, error: `Invalid GitHub repository name in '${clean}'.` };
+      return {
+        ok: false,
+        error: `Invalid GitHub repository name in '${clean}'.`,
+      };
     }
     const fullName = `${owner}/${repo}`;
     return {
@@ -307,4 +318,37 @@ export function normalizeGitHubRepoInput(
     fullName,
     repositoryUrl: `https://github.com/${fullName}`,
   };
+}
+
+export interface ProjectMember {
+  id: string;
+  tenant_id: string;
+  project_id: string;
+  user_id: string;
+  project_role: string;
+  allocated_fte: number;
+  assigned_at: string;
+  email?: string | null;
+  full_name?: string | null;
+}
+
+export interface AssignProjectMemberPayload {
+  user_id: string;
+  allocated_fte: number;
+}
+
+export async function getProjectMembers(
+  projectId: string,
+): Promise<ProjectMember[]> {
+  return apiRequest<ProjectMember[]>(`/api/v1/projects/${projectId}/members`);
+}
+
+export async function assignProjectMember(
+  projectId: string,
+  payload: AssignProjectMemberPayload,
+): Promise<ProjectMember> {
+  return apiRequest<ProjectMember>(`/api/v1/projects/${projectId}/members`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

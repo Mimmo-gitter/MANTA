@@ -4,7 +4,10 @@ import {
   makeMockProject,
   mockAuthenticatedSession,
 } from "./helpers/mock-auth";
-import type { FlowMetricsResponse, ProjectSprint } from "../src/types/sprint-wip";
+import type {
+  FlowMetricsResponse,
+  ProjectSprint,
+} from "../src/types/sprint-wip";
 
 const TEST_PROJECT_ID = "11111111-1111-1111-1111-000000000001";
 const SPRINT_42_ID = "sprint-uuid-42";
@@ -236,9 +239,7 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
     ).toBeVisible();
     await expect(page.getByText("Sprint 42 (Manta Delivery)")).toBeVisible();
     await expect(page.getByText("Nov 1, 2026 — Nov 10, 2026")).toBeVisible();
-    await expect(
-      page.getByText("Day 6 of 10 (60% elapsed)"),
-    ).toBeVisible();
+    await expect(page.getByText("Day 6 of 10 (60% elapsed)")).toBeVisible();
     await expect(page.getByText("ACTIVE", { exact: true })).toBeVisible();
     await expect(page.getByText("BEHIND", { exact: true })).toBeVisible();
 
@@ -247,9 +248,7 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
       page.getByRole("heading", { name: "Sprint Burndown" }),
     ).toBeVisible();
     await expect(page.getByText("40 SP TOTAL")).toBeVisible();
-    await expect(
-      page.getByText("Target Velocity: 4.4 SP / day"),
-    ).toBeVisible();
+    await expect(page.getByText("Target Velocity: 4.4 SP / day")).toBeVisible();
     await expect(
       page.getByText("Actual Remaining Story Points", { exact: true }),
     ).toBeVisible();
@@ -436,7 +435,7 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
     await expect(page.getByText("Sprint 41 (Alpha Foundation)")).toBeVisible();
   });
 
-  test("TC-SPRINT-RBAC-005: Developer without VIEW_SPRINT_BURNDOWN_WIP permission receives access restricted view", async ({
+  test("TC-SPRINT-RBAC-005: Developer without VIEW_SPRINT_BURNDOWN_WIP permission is redirected to Overview", async ({
     page,
   }) => {
     const project = makeMockProject({
@@ -445,7 +444,6 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
       slug: "core-payments",
     });
 
-    // Role DEVELOPER does not have VIEW_SPRINT_BURNDOWN_WIP in the role matrix
     await mockAuthenticatedSession(page, {
       preferredUsername: "beta_dev",
       name: "Beta Developer",
@@ -456,17 +454,13 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
 
     await page.goto("/sprint-wip", { waitUntil: "domcontentloaded" });
 
-    // Verify access denied message
-    await expect(
-      page.getByText("You don’t have access to Sprint & WIP Monitoring"),
-    ).toBeVisible({ timeout: 15000 });
-    await expect(
-      page.getByText(
-        "Your role does not include permission to view sprint burndown and WIP metrics. Contact a workspace administrator if you need access.",
-      ),
-    ).toBeVisible();
+    // Direct navigation must redirect to Overview
+    await expect(page).toHaveURL("/", { timeout: 15000 });
 
-    // Verify metrics and charts are hidden
+    // Sprint & WIP navigation must remain hidden
+    await expect(page.getByTestId("nav-link-sprint-wip")).not.toBeVisible();
+
+    // Restricted page and its metrics must not be accessible
     await expect(page.getByTestId("sprint-wip-page")).not.toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Sprint Burndown" }),
