@@ -294,6 +294,39 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    fun parseNotificationDeepLinkIntent(
+        intent: Intent?
+    ): com.manta.mobile.features.alerts.NotificationDeepLink? {
+        val uri = intent?.data
+        val extras = intent?.extras
+        if (uri == null && extras == null) return null
+        if (uri != null && uri.scheme == "manta" && uri.host == "auth") return null
+
+        val projectId = intent?.getStringExtra("project_id")
+            ?: uri?.getQueryParameter("project_id")
+        val alertType = intent?.getStringExtra("alert_type")
+            ?: uri?.getQueryParameter("alert_type")
+        val dashboardUrl = intent?.getStringExtra("dashboard_url")
+            ?: uri?.getQueryParameter("dashboard_url")
+        val eventType = intent?.getStringExtra("event_type")
+            ?: uri?.getQueryParameter("event_type")
+
+        if (projectId.isNullOrBlank() &&
+            alertType.isNullOrBlank() &&
+            dashboardUrl.isNullOrBlank() &&
+            eventType.isNullOrBlank()
+        ) {
+            return null
+        }
+
+        return com.manta.mobile.features.alerts.NotificationDeepLink(
+            projectId = projectId,
+            alertType = alertType,
+            dashboardUrl = dashboardUrl,
+            eventType = eventType
+        )
+    }
+
     private fun triggerBiometricUnlock() {
         val status = biometricPromptManager.canAuthenticate()
         if (status is BiometricPromptManager.BiometricStatus.Ready) {

@@ -13,6 +13,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+data class NotificationDeepLink(
+    val projectId: String? = null,
+    val alertType: String? = null,
+    val dashboardUrl: String? = null,
+    val eventType: String? = null
+)
+
 object MessageRepository {
     private const val PREFS_NAME = "manta_fcm_alerts_prefs"
     private const val KEY_ALERTS_JSON = "saved_alerts_json"
@@ -29,6 +36,13 @@ object MessageRepository {
     private val alertMap = mutableMapOf<String, AlertItem>()
     private val _alertsFlow = MutableStateFlow<List<AlertItem>>(emptyList())
     val alertsFlow: StateFlow<List<AlertItem>> = _alertsFlow.asStateFlow()
+
+    private val _latestDeepLink = MutableStateFlow<NotificationDeepLink?>(null)
+    val latestDeepLink: StateFlow<NotificationDeepLink?> = _latestDeepLink.asStateFlow()
+
+    fun updateDeepLink(deepLink: NotificationDeepLink?) {
+        _latestDeepLink.value = deepLink
+    }
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -127,6 +141,14 @@ object MessageRepository {
             projectId = projectId,
             tenantId = tenantId,
             occurredAt = occurredAt
+        )
+        updateDeepLink(
+            NotificationDeepLink(
+                projectId = projectId,
+                alertType = riskType,
+                dashboardUrl = data["dashboard_url"],
+                eventType = eventType
+            )
         )
         return alertId
     }

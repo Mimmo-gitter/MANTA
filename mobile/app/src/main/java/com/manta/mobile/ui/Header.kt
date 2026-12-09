@@ -101,6 +101,7 @@ fun AppHeader(
                     val fetchedProjects = response.body()!!
                     projects = fetchedProjects
                     if (selectedProjectName == "Select Project" ||
+                        selectedProjectName == "Select your project" ||
                         selectedProjectName == "Core Platform Squad"
                     ) {
                         onProjectSelected(fetchedProjects.first())
