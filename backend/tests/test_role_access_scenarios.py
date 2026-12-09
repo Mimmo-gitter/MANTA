@@ -247,10 +247,8 @@ async def test_solution_architect_allowed_publish_global_adr(auth_fixture):
             headers={"Authorization": f"Bearer {token}"},
         )
 
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["status"] == "not_implemented"
-    assert body["action"] == "PUBLISH_GLOBAL_ADR"
+    # RBAC permits SOLUTION_ARCHITECT through to UUID path validation (422), never 401/403.
+    assert resp.status_code == 422
 
 
 @pytest.mark.asyncio
