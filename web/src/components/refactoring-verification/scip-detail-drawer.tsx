@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, GitBranch, X } from "lucide-react";
 import {
   formatShortSha,
   formatSymbolCount,
@@ -22,6 +22,7 @@ interface ScipDetailDrawerProps {
   open: boolean;
   onClose: () => void;
   onOpenTriggerModal: (item: ScipRepositoryStatusItem) => void;
+  onExploreGraph?: (item: ScipRepositoryStatusItem) => void;
 }
 
 export function ScipDetailDrawer({
@@ -32,6 +33,7 @@ export function ScipDetailDrawer({
   open,
   onClose,
   onOpenTriggerModal,
+  onExploreGraph,
 }: ScipDetailDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -332,8 +334,8 @@ export function ScipDetailDrawer({
           </div>
 
           {/* Drawer Footer */}
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-6 py-4">
-            <div>
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-6 py-4">
+            <div className="flex flex-wrap items-center gap-2">
               {canTrigger && (
                 <button
                   type="button"
@@ -344,6 +346,18 @@ export function ScipDetailDrawer({
                   {item.freshness === "FRESH"
                     ? "Trigger Re-Index"
                     : "Trigger High-Priority Re-Index"}
+                </button>
+              )}
+
+              {onExploreGraph && item.freshness !== "MISSING" && (
+                <button
+                  type="button"
+                  onClick={() => onExploreGraph(item)}
+                  data-testid="scip-drawer-explore-graph-button"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#293651] bg-[#182033] px-3.5 py-2 text-xs font-semibold text-[#39d5e0] transition-colors hover:border-[#39d5e0]/60 hover:bg-[#12313a]"
+                >
+                  <GitBranch className="size-3.5" aria-hidden="true" />
+                  <span>Explore Graph</span>
                 </button>
               )}
             </div>
