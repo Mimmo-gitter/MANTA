@@ -175,22 +175,30 @@ def test_diff_detects_deleted_jira_issue():
     assert service.find_missing_issues(remote, {"MANTA-1"}) == [{"key": "MANTA-2"}]
 
 
-def test_closed_merged_pr_gets_opened_then_closed_payload():
-    payloads = service.build_github_backfill_payloads(
+def test_closed_merged_pr_gets_single_closed_payload():
+    payload = service.build_github_backfill_payload(
         github_pr(7, state="closed", merged_at="2026-12-08T10:00:00Z"),
         repo_external_id=42,
         repo_full_name="org/repo",
     )
-    assert [p["action"] for p in payloads] == ["opened", "closed"]
-    assert payloads[1]["pull_request"]["merged"] is True
-    assert payloads[0]["repository"] == {"id": 42, "full_name": "org/repo"}
+    assert payload["action"] == "closed"
+    assert payload["pull_request"]["merged"] is True
+    assert payload["repository"] == {"id": 42, "full_name": "org/repo"}
 
 
-def test_open_pr_gets_single_opened_payload():
-    payloads = service.build_github_backfill_payloads(
+def test_closed_unmerged_pr_is_not_marked_merged():
+    payload = service.build_github_backfill_payload(
+        github_pr(9, state="closed"), repo_external_id=1, repo_full_name="org/repo"
+    )
+    assert payload["action"] == "closed"
+    assert payload["pull_request"]["merged"] is False
+
+
+def test_open_pr_gets_opened_payload():
+    payload = service.build_github_backfill_payload(
         github_pr(8), repo_external_id=1, repo_full_name="org/repo"
     )
-    assert [p["action"] for p in payloads] == ["opened"]
+    assert payload["action"] == "opened"
 
 
 # ---------------------------------------------------------------- scenarios
@@ -209,11 +217,11 @@ def _github_client(prs):
 async def test_deleted_github_pr_is_backfilled_and_repair_logged(monkeypatch, caplog):
     ingested = []
 
-    async def fake_ingest(db, *, tenant_id, payload, event_id, integration_id=None):
-        ingested.append((payload["action"], payload["number"]))
-        return "ok"
+    async def fake_handler(db, event, tenant_id):
+        ingested.append((event.payload["action"], event.payload["number"]))
+        return "persisted_pr:abc"
 
-    monkeypatch.setattr(service, "ingest_github_pull_request_in_session", fake_ingest)
+    monkeypatch.setattr(service, "handle_pull_request", fake_handler)
 
     # PR #2 was deleted locally; #1 still exists.
     async with _github_client([github_pr(1), github_pr(2)]) as client:
@@ -242,10 +250,10 @@ async def test_deleted_github_pr_is_backfilled_and_repair_logged(monkeypatch, ca
 
 @pytest.mark.asyncio
 async def test_nothing_missing_means_no_repairs(monkeypatch):
-    async def fail_ingest(*a, **k):
+    async def fail_handler(*a, **k):
         raise AssertionError("must not ingest anything")
 
-    monkeypatch.setattr(service, "ingest_github_pull_request_in_session", fail_ingest)
+    monkeypatch.setattr(service, "handle_pull_request", fail_handler)
     async with _github_client([github_pr(1)]) as client:
         result = await service.reconcile_github_repository(
             TENANT,
@@ -293,11 +301,12 @@ async def test_github_outage_is_reported_not_raised():
 async def test_deleted_jira_issue_is_backfilled_and_repair_logged(monkeypatch, caplog):
     ingested = []
 
-    async def fake_ingest(db, *, tenant_id, payload, event_id, integration_id=None):
-        ingested.append(payload["issue"]["key"])
-        return "created"
+    async def fake_handler(db, event, tenant_id):
+        assert event.event_type == "jira:issue_created"
+        ingested.append(event.payload["issue"]["key"])
+        return "persisted_issue:abc"
 
-    monkeypatch.setattr(service, "ingest_jira_event_in_session", fake_ingest)
+    monkeypatch.setattr(service, "handle_jira_event", fake_handler)
 
     def handler(request):
         assert request.headers["authorization"].startswith("Basic ")
@@ -357,3 +366,27 @@ def test_next_run_is_on_six_hour_boundary():
 
     assert seconds_until_next_run(datetime(2026, 12, 9, 5, 0, tzinfo=UTC)) == 3600
     assert seconds_until_next_run(datetime(2026, 12, 9, 18, 0, 1, tzinfo=UTC)) == 6 * 3600 - 1
+
+
+@pytest.mark.asyncio
+async def test_noop_result_is_reported_as_skipped_not_repaired(monkeypatch):
+    async def noop_handler(db, event, tenant_id):
+        return "noop:unlinked_github_repository"
+
+    monkeypatch.setattr(service, "handle_pull_request", noop_handler)
+    async with _github_client([github_pr(2)]) as client:
+        result = await service.reconcile_github_repository(
+            TENANT,
+            repo_id=uuid.uuid4(),
+            repo_external_id=42,
+            repo_full_name="org/repo",
+            token="t",
+            http_client=client,
+            now=NOW,
+            sleep=no_sleep,
+            tenant_session_factory=fake_factory([]),
+        )
+    assert result.prs_missing == 1
+    assert result.prs_restored == 0
+    assert result.repairs == []
+    assert result.skipped == ["github:org/repo#2:noop:unlinked_github_repository"]

@@ -17,6 +17,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -34,8 +35,8 @@ from app.reconciliation.providers import (
     fetch_github_pull_requests,
     fetch_jira_issues,
 )
-from app.webhooks.git_processor import ingest_github_pull_request_in_session
-from app.webhooks.jira_processor import ingest_jira_event_in_session
+from app.git.webhook_handler import handle_pull_request
+from app.jira.webhook_handler import handle_jira_event
 
 logger = logging.getLogger("app.reconciliation")
 
@@ -54,6 +55,7 @@ class ReconciliationResult:
     issues_restored: int = 0
     outages: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
     repairs: list[str] = field(default_factory=list)
 
     def merge(self, other: "ReconciliationResult") -> None:
@@ -65,6 +67,7 @@ class ReconciliationResult:
         self.issues_restored += other.issues_restored
         self.outages.extend(other.outages)
         self.errors.extend(other.errors)
+        self.skipped.extend(other.skipped)
         self.repairs.extend(other.repairs)
 
     def to_dict(self) -> dict[str, Any]:
@@ -78,6 +81,7 @@ class ReconciliationResult:
             "issues_restored": self.issues_restored,
             "outages": self.outages,
             "errors": self.errors,
+            "skipped": self.skipped,
             "repairs": self.repairs,
         }
 
@@ -109,32 +113,40 @@ def find_missing_issues(
     return missing
 
 
-def build_github_backfill_payloads(
+def build_github_backfill_payload(
     pr: dict[str, Any], *, repo_external_id: int, repo_full_name: str
-) -> list[dict[str, Any]]:
-    """Webhook-shaped payloads that rebuild a PR: `opened`, then `closed` for closed/merged PRs."""
-    repository = {"id": repo_external_id, "full_name": repo_full_name}
+) -> dict[str, Any]:
+    """Webhook-shaped payload that rebuilds a PR in its CURRENT state in one step.
+
+    Open PR -> `opened`; closed/merged PR -> `closed` (merged flag from merged_at), so the
+    normal webhook code creates the row directly as CLOSED/MERGED.
+    """
     pr_copy = dict(pr)
-    payloads = [
-        {
-            "action": "opened",
-            "number": pr.get("number"),
-            "pull_request": pr_copy,
-            "repository": repository,
-        }
-    ]
-    if str(pr.get("state") or "").lower() == "closed":
-        closed_pr = dict(pr)
-        closed_pr["merged"] = bool(pr.get("merged_at"))
-        payloads.append(
-            {
-                "action": "closed",
-                "number": pr.get("number"),
-                "pull_request": closed_pr,
-                "repository": repository,
-            }
-        )
-    return payloads
+    is_closed = str(pr.get("state") or "").lower() == "closed"
+    if is_closed:
+        pr_copy["merged"] = bool(pr.get("merged_at"))
+    return {
+        "action": "closed" if is_closed else "opened",
+        "number": pr.get("number"),
+        "pull_request": pr_copy,
+        "repository": {"id": repo_external_id, "full_name": repo_full_name},
+    }
+
+
+def make_event(
+    event_type: str,
+    payload: dict[str, Any],
+    integration_id: uuid.UUID | None,
+    received_at: datetime,
+) -> SimpleNamespace:
+    """Minimal stand-in for a staged WebhookEvent: the handlers only read these attributes."""
+    return SimpleNamespace(
+        id=None,
+        event_type=event_type,
+        payload=payload,
+        integration_id=integration_id,
+        received_at=received_at,
+    )
 
 
 def build_jira_backfill_payload(issue: dict[str, Any]) -> dict[str, Any]:
@@ -167,6 +179,7 @@ async def reconcile_github_repository(
     token: str,
     http_client: httpx.AsyncClient,
     now: datetime,
+    integration_id: uuid.UUID | None = None,
     sleep: Callable[[float], Any] = asyncio.sleep,
     tenant_session_factory: Callable[[uuid.UUID], Any] = get_tenant_db_context,
 ) -> ReconciliationResult:
@@ -204,28 +217,30 @@ async def reconcile_github_repository(
 
         for pr in missing:
             number = pr["number"]
+            entity = f"{repo_full_name}#{number}"
+            payload = build_github_backfill_payload(
+                pr, repo_external_id=repo_external_id, repo_full_name=repo_full_name
+            )
+            event = make_event("pull_request", payload, integration_id, now)
             try:
-                for payload in build_github_backfill_payloads(
-                    pr, repo_external_id=repo_external_id, repo_full_name=repo_full_name
-                ):
-                    async with db.begin_nested():
-                        await ingest_github_pull_request_in_session(
-                            db,
-                            tenant_id=tenant_id,
-                            payload=payload,
-                            event_id=uuid.uuid4(),
-                        )
-                result.prs_restored += 1
-                log_repair(
-                    result,
-                    provider="github",
-                    tenant_id=tenant_id,
-                    entity=f"{repo_full_name}#{number}",
-                    outcome="restored",
-                )
+                async with db.begin_nested():
+                    outcome = await handle_pull_request(db, event, tenant_id)
             except Exception as exc:
-                result.errors.append(f"github:{repo_full_name}#{number}:{exc}")
-                logger.exception("failed to restore PR %s#%s", repo_full_name, number)
+                result.errors.append(f"github:{entity}:{exc}")
+                logger.exception("failed to restore PR %s", entity)
+                continue
+            if str(outcome).startswith("noop:"):
+                result.skipped.append(f"github:{entity}:{outcome}")
+                logger.warning("PR %s was not restored: %s", entity, outcome)
+                continue
+            result.prs_restored += 1
+            log_repair(
+                result,
+                provider="github",
+                tenant_id=tenant_id,
+                entity=entity,
+                outcome="restored",
+            )
     return result
 
 
@@ -237,10 +252,12 @@ async def reconcile_jira(
     api_token: str,
     integration_id: uuid.UUID | None,
     http_client: httpx.AsyncClient,
+    now: datetime | None = None,
     sleep: Callable[[float], Any] = asyncio.sleep,
     tenant_session_factory: Callable[[uuid.UUID], Any] = get_tenant_db_context,
 ) -> ReconciliationResult:
     result = ReconciliationResult(tenant_id=tenant_id)
+    now = now or datetime.now(UTC)
     try:
         remote_issues = await fetch_jira_issues(
             http_client,
@@ -275,30 +292,31 @@ async def reconcile_jira(
 
         for issue in missing:
             key = str(issue["key"])
+            event = make_event(
+                "jira:issue_created",
+                build_jira_backfill_payload(issue),
+                integration_id,
+                now,
+            )
             try:
                 async with db.begin_nested():
-                    outcome = await ingest_jira_event_in_session(
-                        db,
-                        tenant_id=tenant_id,
-                        payload=build_jira_backfill_payload(issue),
-                        event_id=uuid.uuid4(),
-                        integration_id=integration_id,
-                    )
-                if str(outcome).startswith("noop:"):
-                    # Issue belongs to a Jira project that is not linked to any MANTA project.
-                    result.issues_missing -= 1
-                    continue
-                result.issues_restored += 1
-                log_repair(
-                    result,
-                    provider="jira",
-                    tenant_id=tenant_id,
-                    entity=key,
-                    outcome="restored",
-                )
+                    outcome = await handle_jira_event(db, event, tenant_id)
             except Exception as exc:
                 result.errors.append(f"jira:{key}:{exc}")
                 logger.exception("failed to restore Jira issue %s", key)
+                continue
+            if str(outcome).startswith("noop:"):
+                result.skipped.append(f"jira:{key}:{outcome}")
+                logger.warning("Jira issue %s was not restored: %s", key, outcome)
+                continue
+            result.issues_restored += 1
+            log_repair(
+                result,
+                provider="jira",
+                tenant_id=tenant_id,
+                entity=key,
+                outcome="restored",
+            )
     return result
 
 
@@ -372,6 +390,7 @@ async def reconcile_tenant(
                 token=token,
                 http_client=client,
                 now=effective_now,
+                integration_id=row.integration_id,
                 sleep=sleep,
                 tenant_session_factory=tenant_session_factory,
             )
@@ -385,6 +404,7 @@ async def reconcile_tenant(
                 api_token=jira_creds["api_token"],
                 integration_id=jira_integration_id,
                 http_client=client,
+                now=effective_now,
                 sleep=sleep,
                 tenant_session_factory=tenant_session_factory,
             )

@@ -97,11 +97,8 @@ app.add_middleware(
 # Include authentication endpoints
 app.include_router(auth_router)
 app.include_router(slack_mappings_router)
-<<<<<<< Updated upstream
 app.include_router(discord_mappings_router)
-=======
 app.include_router(reconciliation_router)
->>>>>>> Stashed changes
 # Include tenant registration and workspace settings endpoints (SCRUM-289, SCRUM-560)
 app.include_router(tenants_router)
 app.include_router(tenants_settings_router)
