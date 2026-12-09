@@ -4,7 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
@@ -34,6 +33,7 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
             try {
                 val encryptedStorage = EncryptedStorage(applicationContext)
                 val authRepository = AuthRepository(encryptedStorage)
+                authRepository.checkInitialAuthState()
                 val deviceApiService: DeviceApiService =
                     RetrofitClientFactory.createAuthenticatedService(authRepository)
                 val pushRegistrationManager =
@@ -53,14 +53,37 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
         val mergedData = remoteMessage.data.toMutableMap()
         val alertId = mergedData["alert_id"]
             ?: mergedData["event_id"]
+            ?: mergedData["pull_request_id"]
             ?: remoteMessage.messageId
             ?: return
 
-        val title = (remoteMessage.notification?.title ?: mergedData["title"])?.trim().orEmpty()
-        val body = (remoteMessage.notification?.body ?: mergedData["body"])?.trim().orEmpty()
-        if (title.isBlank() || body.isBlank()) {
-            Log.w(TAG, "Ignoring FCM message $alertId with blank title or body")
-            return
+        val alertType = mergedData["alert_type"]
+            ?: mergedData["risk_type"]
+            ?: mergedData["event_type"]
+
+        var title = (remoteMessage.notification?.title ?: mergedData["title"])?.trim().orEmpty()
+        if (title.isBlank()) {
+            title = when (alertType?.uppercase()) {
+                "STALE_PR" -> {
+                    val prId = mergedData["pull_request_id"] ?: alertId
+                    "PR #${prId.takeLast(4)}: Stale Pull Request"
+                }
+                "INCIDENT_SPIKE" -> "Incident Spike"
+                "DEPLOYMENT_FAILED" -> "Deployment Failed"
+                else -> "M.A.N.T.A. Telemetry Alert"
+            }
+        }
+
+        var body = (remoteMessage.notification?.body ?: mergedData["body"] ?: mergedData["summary"])
+            ?.trim()
+            .orEmpty()
+        if (body.isBlank()) {
+            body = when (alertType?.uppercase()) {
+                "STALE_PR" -> "Pull request requires review (SLA breach)."
+                "INCIDENT_SPIKE" -> "Multiple incident threshold exceeded."
+                "DEPLOYMENT_FAILED" -> "Pipeline deployment execution failed."
+                else -> "Incoming operational alert notification."
+            }
         }
 
         mergedData["alert_id"] = alertId
@@ -100,16 +123,14 @@ class MantaFirebaseMessagingService : FirebaseMessagingService() {
         val notificationManager =
             getSystemService(NOTIFICATION_SERVICE) as NotificationManager
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "M.A.N.T.A. Telemetry Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notifications for critical SLA breaches and stale PR alerts"
-            }
-            notificationManager.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            channelId,
+            "M.A.N.T.A. Telemetry Alerts",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Notifications for critical SLA breaches and stale PR alerts"
         }
+        notificationManager.createNotificationChannel(channel)
 
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

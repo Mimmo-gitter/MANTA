@@ -46,14 +46,16 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             buildConfigField("String", "API_URL", "\"http://localhost:8000/api/v1/\"")
+            buildConfigField("String", "WS_URL", "\"ws://localhost:8000/api/v1/ws/\"")
             buildConfigField("String", "KEYCLOAK_URL", "\"http://localhost:8080\"")
         }
         create("stage") {
             dimension = "environment"
             applicationIdSuffix = ".stage"
             versionNameSuffix = "-stage"
-            buildConfigField("String", "API_URL", "\"https://stage-api.yourorg.com/api/v1/\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://stage-auth.yourorg.com\"")
+            buildConfigField("String", "API_URL", "\"https://api.manta.mantasolutions.me/api/v1/\"")
+            buildConfigField("String", "WS_URL", "\"wss://api.manta.mantasolutions.me/api/v1/ws/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.manta.mantasolutions.me\"")
         }
     }
     testOptions {

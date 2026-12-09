@@ -42,13 +42,13 @@ data class DoraMetricsResponse(
 )
 
 interface ProjectApiService {
-    @GET("projects")
+    @GET("projects/")
     suspend fun getProjects(): Response<List<ProjectItemResponse>>
 
-    @GET("dora/projects/{project_id}")
+    @GET("dora/projects/{project_id}/")
     suspend fun getDoraMetrics(@Path("project_id") projectId: String): Response<DoraMetricsResponse>
 
-    @GET("projects/{project_id}/dashboard-state")
+    @GET("projects/{project_id}/dashboard-state/")
     suspend fun getDashboardState(
         @Path("project_id") projectId: String
     ): Response<DashboardStateResponse>

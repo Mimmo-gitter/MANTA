@@ -117,6 +117,7 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                             ) {
                                 currentList.add(0, alertItem)
                                 _alerts.value = currentList
+                                MessageRepository.ingestWebSocketFrame(null, frame)
 
                                 val session =
                                     (

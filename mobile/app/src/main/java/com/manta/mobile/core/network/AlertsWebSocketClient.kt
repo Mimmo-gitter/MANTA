@@ -135,10 +135,7 @@ class AlertsWebSocketClient(
             }
 
             val lastSeq = overrideLastSeq ?: lastSeqProvider(tenantId)
-            val wsBaseUrl = BuildConfig.API_URL
-                .replace("http://", "ws://")
-                .replace("https://", "wss://")
-                .removeSuffix("/")
+            val wsBaseUrl = BuildConfig.WS_URL.removeSuffix("/")
 
             val queryParams = mutableListOf<String>()
             queryParams.add("token=$token")
@@ -148,7 +145,7 @@ class AlertsWebSocketClient(
             }
 
             val fullWsUrl =
-                "$wsBaseUrl/ws/tenants/$tenantId/stream?" + queryParams.joinToString("&")
+                "$wsBaseUrl/tenants/$tenantId/stream?" + queryParams.joinToString("&")
             val originUrl = BuildConfig.API_URL.removeSuffix("/")
 
             val request = Request.Builder()

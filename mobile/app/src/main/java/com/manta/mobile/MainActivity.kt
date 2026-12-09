@@ -1,16 +1,21 @@
 package com.manta.mobile
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.messaging.FirebaseMessaging
@@ -44,6 +49,16 @@ class MainActivity : FragmentActivity() {
     private var failedAttemptCount = 0
     private var currentFcmToken: String? = null
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            Log.d(TAG, "POST_NOTIFICATIONS permission granted")
+        } else {
+            Log.w(TAG, "POST_NOTIFICATIONS permission denied")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -53,6 +68,7 @@ class MainActivity : FragmentActivity() {
         biometricPromptManager = BiometricPromptManager(this)
         MessageRepository.init(applicationContext)
 
+        checkNotificationPermission()
         handleFcmLaunchIntent(intent)
 
         val isDeepLink = (intent?.data?.scheme == "manta") && (intent?.data?.host == "auth")
@@ -75,8 +91,6 @@ class MainActivity : FragmentActivity() {
 
         lifecycleScope.launch {
             biometricPromptManager.promptResults.collect { result ->
-                // Let in-app screens (AlertDetailScreen / BiometricActionSheet) handle
-                // biometric prompts once the session is already unlocked.
                 if (authRepository.authState.value is AuthState.Authenticated) {
                     return@collect
                 }
@@ -201,6 +215,18 @@ class MainActivity : FragmentActivity() {
         handleDeepLinkIntent(intent)
     }
 
+    private fun checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     private fun handleFcmLaunchIntent(intent: Intent?) {
         val extras = intent?.extras ?: return
         val dataMap = mutableMapOf<String, String>()
@@ -220,6 +246,8 @@ class MainActivity : FragmentActivity() {
 
         if (dataMap.containsKey("alert_id") ||
             dataMap.containsKey("event_id") ||
+            dataMap.containsKey("pull_request_id") ||
+            dataMap.containsKey("alert_type") ||
             dataMap.containsKey("body")
         ) {
             Log.d(TAG, "Background FCM Extras Extracted: $dataMap")
@@ -238,7 +266,10 @@ class MainActivity : FragmentActivity() {
         Log.d(TAG, "handleDeepLinkIntent: action=$action, uri=$uri, extras=$extras")
 
         val extraAlertId = intent?.getStringExtra("alert_id")
+            ?: intent?.getStringExtra("event_id")
+            ?: intent?.getStringExtra("pull_request_id")
             ?: uri?.getQueryParameter("alert_id")
+            ?: uri?.getQueryParameter("event_id")
             ?: uri?.lastPathSegment?.takeIf { uri.host == "alert" }
 
         if (!extraAlertId.isNullOrBlank()) {

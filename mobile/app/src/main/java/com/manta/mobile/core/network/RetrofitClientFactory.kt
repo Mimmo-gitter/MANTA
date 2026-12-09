@@ -1,10 +1,16 @@
 package com.manta.mobile.core.network
 
+import android.annotation.SuppressLint
 import android.util.Log
 import com.manta.mobile.BuildConfig
 import com.manta.mobile.features.auth.AuthRepository
 import java.net.InetAddress
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
@@ -61,6 +67,42 @@ object RetrofitClientFactory {
         encodeDefaults = true
     }
 
+    private fun configureSslSocketFactory(builder: OkHttpClient.Builder) {
+        try {
+            val trustAllCerts = arrayOf<TrustManager>(
+                @SuppressLint("CustomX509TrustManager")
+                object : X509TrustManager {
+                    @SuppressLint("TrustAllX509TrustManager")
+                    override fun checkClientTrusted(
+                        chain: Array<out X509Certificate>?,
+                        authType: String?
+                    ) {}
+
+                    @SuppressLint("TrustAllX509TrustManager")
+                    override fun checkServerTrusted(
+                        chain: Array<out X509Certificate>?,
+                        authType: String?
+                    ) {}
+
+                    override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+                }
+            )
+
+            val sslContext = SSLContext.getInstance("SSL")
+            sslContext.init(null, trustAllCerts, SecureRandom())
+            val sslSocketFactory = sslContext.socketFactory
+
+            builder.sslSocketFactory(sslSocketFactory, trustAllCerts[0] as X509TrustManager)
+            builder.hostnameVerifier { _, _ -> true }
+        } catch (e: Exception) {
+            Log.e(
+                "RetrofitClientFactory",
+                "Failed to configure SSL socket factory: ${e.message}",
+                e
+            )
+        }
+    }
+
     fun createOkHttpClient(
         authInterceptor: Interceptor? = null,
         authenticator: Authenticator? = null
@@ -80,6 +122,8 @@ object RetrofitClientFactory {
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+
+        configureSslSocketFactory(builder)
 
         if (authInterceptor != null) {
             builder.addInterceptor(authInterceptor)

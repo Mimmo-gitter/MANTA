@@ -1,5 +1,6 @@
 package com.manta.mobile.features.alerts
 
+import com.manta.mobile.core.network.RetrofitClientFactory
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.CoroutineScope
@@ -41,8 +42,9 @@ fun interface DashboardStateFetcher {
     suspend fun fetchDashboardState(projectId: String): DashboardStateSnapshot
 }
 
-class OkHttpAlertWebSocketConnector(private val client: OkHttpClient = OkHttpClient()) :
-    AlertWebSocketConnector {
+class OkHttpAlertWebSocketConnector(
+    private val client: OkHttpClient = RetrofitClientFactory.createOkHttpClient()
+) : AlertWebSocketConnector {
     override fun connect(
         url: String,
         accessToken: String,

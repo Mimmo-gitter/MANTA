@@ -9,6 +9,7 @@ import com.manta.mobile.core.network.DoraMetricsResponseDto
 import com.manta.mobile.core.network.ProjectApiService
 import com.manta.mobile.core.network.WebSocketControlEvent
 import com.manta.mobile.data.auth.AuthState
+import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.features.auth.AuthRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -112,6 +113,12 @@ class DashboardSyncRepository(
                     val tenantId = (currentAuth as? AuthState.Authenticated)?.session?.tenantId
                     if (!tenantId.isNullOrBlank() && body.lastSeq.isNotBlank()) {
                         authRepository.saveLastSeq(tenantId, body.lastSeq)
+                    }
+                    if (body.activeRisks.isNotEmpty()) {
+                        MessageRepository.ingestActiveRisks(
+                            activeRisks = body.activeRisks,
+                            defaultProjectId = projectId
+                        )
                     }
 
                     val trendDeployments = body.dora.trend

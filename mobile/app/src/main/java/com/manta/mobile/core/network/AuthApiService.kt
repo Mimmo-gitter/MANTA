@@ -16,6 +16,6 @@ data class UserProfileResponse(
 )
 
 interface AuthApiService {
-    @GET("auth/me")
+    @GET("auth/me/")
     suspend fun getCurrentUser(): Response<UserProfileResponse>
 }
