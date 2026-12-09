@@ -8,7 +8,7 @@ import uuid
 
 from fastapi import HTTPException, status
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.adr.service import GLOBAL_ADR_TENANT_ID, extract_redaction_summary
 from app.ai.client_factory import (
@@ -22,6 +22,8 @@ from app.ai.reindex_service import get_tenant_reindex_status
 from app.db.models.models import ADRSanitizationLog, AnonymizedADR, Tenant
 from app.db.session import get_tenant_db_context
 from app.search.schemas import ADRSearchResponse, ADRSearchResultItem
+
+HNSW_EF_SEARCH = 64
 
 
 @asynccontextmanager
@@ -151,6 +153,7 @@ async def search_tenant_adrs(
         query_limit = min(limit * 2 + 10, 200) if len(partition_tenants) > 1 else limit
         raw_scored_rows: list[tuple[AnonymizedADR, Optional[float]]] = []
         if query_vector is not None:
+            await db.execute(text(f"SET LOCAL hnsw.ef_search = {HNSW_EF_SEARCH}"))
             embedding_col = (
                 AnonymizedADR.embedding_384
                 if active_mode == AI_MODE_LOCAL_ONLY
