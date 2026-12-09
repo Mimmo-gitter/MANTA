@@ -47,12 +47,17 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Decode Google Services JSON
+      - name: Provision Google Services JSON
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          set -euo pipefail
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+            printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > app/google-services.json
+            echo "Decoded app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          else
+            cp app/google-services.json.example app/google-services.json
+            echo "GOOGLE_SERVICES_JSON secret not set; copied app/google-services.json.example for CI build."
           fi
 
       - name: Run code format check (Ktlint)
