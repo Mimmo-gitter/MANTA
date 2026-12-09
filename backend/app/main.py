@@ -38,6 +38,7 @@ from app.verification import verification_router
 from app.webhooks import webhooks_router
 from app.mobile import mobile_router
 from app.ws import WebSocketGatewayManager, ws_router
+from app.reconciliation import reconciliation_router
 from app.slack_mappings import slack_mappings_router
 from app.discord_mappings import discord_mappings_router
 
@@ -96,7 +97,11 @@ app.add_middleware(
 # Include authentication endpoints
 app.include_router(auth_router)
 app.include_router(slack_mappings_router)
+<<<<<<< Updated upstream
 app.include_router(discord_mappings_router)
+=======
+app.include_router(reconciliation_router)
+>>>>>>> Stashed changes
 # Include tenant registration and workspace settings endpoints (SCRUM-289, SCRUM-560)
 app.include_router(tenants_router)
 app.include_router(tenants_settings_router)
