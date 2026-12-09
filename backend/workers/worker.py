@@ -986,9 +986,14 @@ async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
             ctx_arg = inner if isinstance(inner, dict) else {}
             return await run_group_cleanup_cron(ctx_arg)
         if job_type == "reconciliation.run":
-            from .reconciliation import process_reconciliation_job
+            from .reconciler import process_reconciliation_job
 
             return await process_reconciliation_job(parsed_payload)
+
+        if job_type == "reconciliation.backfill":
+            from .reconciler import process_reconciliation_backfill_job
+
+            return await process_reconciliation_backfill_job(parsed_payload)
 
         if job_type == "adr.extract":
             from app.adr.extraction import process_adr_extract_job
@@ -1120,9 +1125,18 @@ async def run_ws_group_cleanup_arq(ctx: dict[str, Any]) -> dict[str, Any]:
 
 async def run_reconciliation_arq(ctx: dict[str, Any]) -> dict[str, Any]:
     """ARQ scheduled 6-hour GitHub/Jira reconciliation entrypoint (TASK-403-1)."""
-    from .reconciliation import run_reconciliation_cron
+    from .reconciler import run_reconciliation_cron
 
     return await run_reconciliation_cron(ctx)
+
+
+async def process_reconciliation_backfill_arq(
+    ctx: dict[str, Any], parsed_payload: dict[str, Any]
+) -> dict[str, Any]:
+    """ARQ-compatible wrapper delegating to process_reconciliation_backfill_job (TASK-403-1)."""
+    from .reconciler import process_reconciliation_backfill_job
+
+    return await process_reconciliation_backfill_job(parsed_payload)
 
 
 def _build_default_cron_jobs() -> list[Any]:
@@ -1181,6 +1195,7 @@ class WorkerSettings:
         run_blocker_detector_arq,
         run_ws_group_cleanup_arq,
         run_reconciliation_arq,
+        process_reconciliation_backfill_arq,
     ]
     cron_jobs: list[Any] = _build_default_cron_jobs()
     on_startup = startup
@@ -1299,11 +1314,13 @@ async def run_worker_daemon() -> None:
                     worker_id=worker_id,
                 )
             )
-        from .reconciliation import run_reconciliation_loop
+        reconciliation_enabled = getattr(settings, "RECONCILIATION_ENABLED", True)
+        if reconciliation_enabled:
+            from .reconciler import run_reconciliation_loop
 
-        reconciliation_task = asyncio.create_task(
-            run_reconciliation_loop(stop_event, redis=redis_client, worker_id=worker_id)
-        )
+            reconciliation_task = asyncio.create_task(
+                run_reconciliation_loop(stop_event, redis=redis_client, worker_id=worker_id)
+            )
         logger.info(
             "Worker daemon %s started (in-flight list: %s)", worker_id, get_in_flight_key(worker_id)
         )
