@@ -241,7 +241,7 @@ jobs:
             echo "ANDROID_RELEASE_KEYSTORE_BASE64 not set; generating ephemeral CI PKCS12 keystore."
             STORE_PASS="ci-ephemeral-store-pass"
             KEY_ALIAS="manta-ci-release"
-            KEY_PASS="ci-ephemeral-key-pass"
+            KEY_PASS="$STORE_PASS"
             keytool -genkeypair -v \
               -keystore "$KEYSTORE_FILE" \
               -storetype PKCS12 \
