@@ -537,9 +537,13 @@ async def test_nine_role_rbac_http_200_403_enforcement() -> None:
                     # 1. DEAD_LETTER_VIEW: GET /api/v1/dead-letters
                     r_dl = await ac.get("/api/v1/dead-letters", headers=headers)
                     if matrix.is_allowed([role.value], [Permission.DEAD_LETTER_VIEW]):
-                        assert r_dl.status_code == 200, f"{role} expected 200, got {r_dl.status_code}"
+                        assert r_dl.status_code == 200, (
+                            f"{role} expected 200, got {r_dl.status_code}"
+                        )
                     else:
-                        assert r_dl.status_code == 403, f"{role} expected 403, got {r_dl.status_code}"
+                        assert r_dl.status_code == 403, (
+                            f"{role} expected 403, got {r_dl.status_code}"
+                        )
                         assert r_dl.json() == FORBIDDEN_RESPONSE
 
                     # 2. DEAD_LETTER_REDRIVE: POST /api/v1/dead-letters/{id}/redrive
@@ -562,7 +566,9 @@ async def test_nine_role_rbac_http_200_403_enforcement() -> None:
                             f"{role} expected allowed, got {r_ver.status_code}"
                         )
                     else:
-                        assert r_ver.status_code == 403, f"{role} expected 403, got {r_ver.status_code}"
+                        assert r_ver.status_code == 403, (
+                            f"{role} expected 403, got {r_ver.status_code}"
+                        )
 
                     # 4. MANAGE_AI_MODE: PATCH /api/v1/tenants/settings (403 for all non-TENANT_ADMIN)
                     if not matrix.is_allowed([role.value], [Permission.MANAGE_AI_MODE]):
@@ -571,6 +577,8 @@ async def test_nine_role_rbac_http_200_403_enforcement() -> None:
                             json={"ai_processing_mode": "local_only"},
                             headers=headers,
                         )
-                        assert r_ai.status_code == 403, f"{role} expected 403, got {r_ai.status_code}"
+                        assert r_ai.status_code == 403, (
+                            f"{role} expected 403, got {r_ai.status_code}"
+                        )
     finally:
         app.state.jwks_client = orig_jwks
