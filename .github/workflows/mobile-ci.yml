@@ -88,3 +88,214 @@ jobs:
           path: mobile/app/build/reports/
           if-no-files-found: ignore
           retention-days: 7
+
+  android-instrumentation-tests:
+    name: Android Emulator Instrumentation Tests
+    needs: mobile-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "gradle"
+
+      - name: Grant execute permission for gradlew
+        working-directory: mobile
+        run: chmod +x gradlew
+
+      - name: Provision Google Services JSON
+        working-directory: mobile
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > app/google-services.json
+            echo "Decoded app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          else
+            cp app/google-services.json.example app/google-services.json
+            echo "GOOGLE_SERVICES_JSON secret not set; copied app/google-services.json.example for emulator tests."
+          fi
+
+      - name: Enable KVM hardware acceleration if available
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo "Enabling KVM access for Android emulator..."
+            sudo chmod a+rw /dev/kvm || true
+          else
+            echo "KVM not available; emulator will use software acceleration."
+          fi
+
+      - name: Cache Android AVD snapshots
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/avd
+          key: avd-api34-x86_64-pixel6-v1
+
+      - name: Run instrumented Compose tests on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          working-directory: mobile
+          script: ./gradlew connectedDevDebugAndroidTest --no-daemon
+
+      - name: Upload Android instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-instrumentation-reports
+          path: mobile/app/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release-apk:
+    name: Build & Sign Reproducible Release APK (assembleProdRelease)
+    needs: [mobile-ci, android-instrumentation-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "gradle"
+
+      - name: Grant execute permission for gradlew
+        working-directory: mobile
+        run: chmod +x gradlew
+
+      - name: Provision Google Services JSON
+        working-directory: mobile
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > app/google-services.json
+            echo "Decoded app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          else
+            cp app/google-services.json.example app/google-services.json
+            echo "GOOGLE_SERVICES_JSON secret not set; copied app/google-services.json.example for release build."
+          fi
+
+      - name: Configure release signing keystore
+        id: signing
+        working-directory: mobile
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_FILE="$(pwd)/release-keystore.jks"
+          rm -f "$KEYSTORE_FILE"
+
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            for req in STORE_PASS KEY_ALIAS KEY_PASS; do
+              if [ -z "${!req:-}" ]; then
+                echo "ERROR: Missing required signing secret corresponding to $req." >&2
+                exit 1
+              fi
+            done
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+            chmod 600 "$KEYSTORE_FILE"
+            echo "Decoded production release keystore from ANDROID_RELEASE_KEYSTORE_BASE64."
+          else
+            if [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [ "${GITHUB_REF:-}" = "refs/heads/production" ]; then
+              echo "ERROR: ANDROID_RELEASE_KEYSTORE_BASE64 is mandatory on main/production branches." >&2
+              exit 1
+            fi
+            echo "ANDROID_RELEASE_KEYSTORE_BASE64 not set; generating ephemeral CI PKCS12 keystore."
+            STORE_PASS="ci-ephemeral-store-pass"
+            KEY_ALIAS="manta-ci-release"
+            KEY_PASS="ci-ephemeral-key-pass"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -storetype PKCS12 \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -storepass "$STORE_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=MANTA CI, OU=Mobile, O=MANTA, L=Kharkiv, C=UA" >/dev/null 2>&1
+            chmod 600 "$KEYSTORE_FILE"
+          fi
+
+          echo "::add-mask::$STORE_PASS"
+          echo "::add-mask::$KEY_PASS"
+          {
+            echo "keystore_path=$KEYSTORE_FILE"
+            echo "store_password=$STORE_PASS"
+            echo "key_alias=$KEY_ALIAS"
+            echo "key_password=$KEY_PASS"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build reproducible signed release APK (assembleProdRelease)
+        working-directory: mobile
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ steps.signing.outputs.store_password }}
+          ANDROID_KEY_ALIAS: ${{ steps.signing.outputs.key_alias }}
+          ANDROID_KEY_PASSWORD: ${{ steps.signing.outputs.key_password }}
+        run: |
+          set -euo pipefail
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct 2>/dev/null || date +%s)"
+          ./gradlew assembleProdRelease --no-daemon --no-build-cache \
+            -Pandroid.injected.signing.store.file="$ANDROID_KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+
+      - name: Verify APK signature and generate SHA-256 checksums
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="app/build/outputs/apk/prod/release"
+          APK_PATH="$(find "$RELEASE_DIR" -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: No signed release APK produced in $RELEASE_DIR" >&2
+            exit 1
+          fi
+
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "ERROR: apksigner binary not found under ANDROID_HOME" >&2
+            exit 1
+          fi
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          (cd "$RELEASE_DIR" && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Clean up temporary signing keystore
+        if: always()
+        working-directory: mobile
+        run: rm -f release-keystore.jks
+
+      - name: Upload signed prod release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-prod-release-apk
+          path: |
+            mobile/app/build/outputs/apk/prod/release/*.apk
+            mobile/app/build/outputs/apk/prod/release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

@@ -13,12 +13,16 @@ concurrency:
 permissions:
   contents: read
   packages: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
     name: Build & Push Candidate Images
     runs-on: ubuntu-latest
     outputs:
+      backend_image_digest: ${{ steps.set_digests.outputs.backend_digest_ref }}
+      web_image_digest: ${{ steps.set_digests.outputs.web_digest_ref }}
       sandbox_image_digest: ${{ steps.set_sandbox_digest.outputs.digest_ref }}
     steps:
       - name: Checkout repository
@@ -35,6 +39,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push backend image
+        id: build_backend
         uses: docker/build-push-action@v6
         with:
           context: ./backend
@@ -49,6 +54,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=manta-backend
 
       - name: Build and push web image
+        id: build_web
         uses: docker/build-push-action@v6
         with:
           context: ./web
@@ -88,6 +94,16 @@ jobs:
             org.opencontainers.image.source=https://github.com/Mimmo-gitter/MANTA
           cache-from: type=gha,scope=manta-sandbox-python
           cache-to: type=gha,mode=max,scope=manta-sandbox-python
+
+      - name: Export pinned backend and web digests
+        id: set_digests
+        run: |
+          BACKEND_DIGEST="${{ steps.build_backend.outputs.digest }}"
+          WEB_DIGEST="${{ steps.build_web.outputs.digest }}"
+          echo "backend_digest_ref=ghcr.io/mimmo-gitter/manta-backend@${BACKEND_DIGEST}" >> "$GITHUB_OUTPUT"
+          echo "web_digest_ref=ghcr.io/mimmo-gitter/manta-web@${WEB_DIGEST}" >> "$GITHUB_OUTPUT"
+          echo "Pinned backend image: ghcr.io/mimmo-gitter/manta-backend@${BACKEND_DIGEST}"
+          echo "Pinned web image: ghcr.io/mimmo-gitter/manta-web@${WEB_DIGEST}"
 
       - name: Export pinned sandbox digest
         id: set_sandbox_digest
@@ -144,9 +160,95 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL
 
+  sign-and-sbom:
+    name: Cosign Image Signing & CycloneDX/SPDX SBOMs
+    needs: [build, cve-scan-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Sigstore Cosign
+        uses: sigstore/cosign-installer@v3.8.0
+
+      - name: Install Anchore Syft
+        uses: anchore/sbom-action/download-syft@v0
+
+      - name: Generate CycloneDX & SPDX SBOMs, Sign Images, and Attach Attestations
+        env:
+          BACKEND_REF: ${{ needs.build.outputs.backend_image_digest }}
+          WEB_REF: ${{ needs.build.outputs.web_image_digest }}
+          SANDBOX_REF: ${{ needs.build.outputs.sandbox_image_digest }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p sboms
+
+          SIGN_MODE="keyless"
+          KEY_ARGS=()
+          if [ -n "${COSIGN_PRIVATE_KEY:-}" ]; then
+            SIGN_MODE="key"
+            KEY_ARGS=(--key env://COSIGN_PRIVATE_KEY)
+          fi
+
+          declare -A IMAGES=(
+            [backend]="$BACKEND_REF"
+            [web]="$WEB_REF"
+            [sandbox]="$SANDBOX_REF"
+          )
+
+          for name in backend web sandbox; do
+            ref="${IMAGES[$name]}"
+            echo "Processing supply-chain artifacts for ${name}: ${ref}"
+            syft "registry:${ref}" -o "cyclonedx-json=sboms/${name}.cdx.json"
+            syft "registry:${ref}" -o "spdx-json=sboms/${name}.spdx.json"
+
+            cosign sign --yes "${KEY_ARGS[@]}" --bundle "sboms/${name}.sigstore.json" "$ref"
+            cosign attest --yes "${KEY_ARGS[@]}" --predicate "sboms/${name}.cdx.json" --type cyclonedx "$ref"
+            cosign attest --yes "${KEY_ARGS[@]}" --predicate "sboms/${name}.spdx.json" --type spdxjson "$ref"
+          done
+
+          python3 - <<'PY' "$SIGN_MODE" "$BACKEND_REF" "$WEB_REF" "$SANDBOX_REF"
+          import hashlib, json, pathlib, sys
+          sign_mode, backend_ref, web_ref, sandbox_ref = sys.argv[1:5]
+          refs = {"backend": backend_ref, "web": web_ref, "sandbox": sandbox_ref}
+          manifest = {"schema_version": "1.0", "signing_mode": sign_mode, "images": {}}
+          for name, ref in refs.items():
+              cdx = pathlib.Path(f"sboms/{name}.cdx.json")
+              spdx = pathlib.Path(f"sboms/{name}.spdx.json")
+              bundle = pathlib.Path(f"sboms/{name}.sigstore.json")
+              manifest["images"][name] = {
+                  "image_ref": ref,
+                  "cyclonedx_sbom": cdx.name,
+                  "cyclonedx_sha256": hashlib.sha256(cdx.read_bytes()).hexdigest(),
+                  "spdx_sbom": spdx.name,
+                  "spdx_sha256": hashlib.sha256(spdx.read_bytes()).hexdigest(),
+                  "sigstore_bundle": bundle.name,
+              }
+          pathlib.Path("sboms/bundle-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Upload SBOM & Cosign Bundle Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-sboms-and-bundles
+          path: sboms/
+          if-no-files-found: error
+          retention-days: 30
+
   deploy:
     name: Deploy to Azure VM
-    needs: [build, cve-scan-gate]
+    needs: [build, cve-scan-gate, sign-and-sbom]
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -162,11 +264,47 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Install Sigstore Cosign
+        uses: sigstore/cosign-installer@v3.8.0
+
+      - name: Pre-Deploy Cosign Signature & SBOM Admission Gate
+        env:
+          BACKEND_REF: ${{ needs.build.outputs.backend_image_digest }}
+          WEB_REF: ${{ needs.build.outputs.web_image_digest }}
+          SANDBOX_REF: ${{ needs.build.outputs.sandbox_image_digest }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          VERIFY_ARGS=()
+          if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+            PUB_FILE="$(mktemp)"
+            trap 'rm -f "$PUB_FILE"' EXIT
+            printf '%s\n' "$COSIGN_PUBLIC_KEY" > "$PUB_FILE"
+            VERIFY_ARGS=(--key "$PUB_FILE")
+          else
+            VERIFY_ARGS=(
+              --certificate-identity-regexp '^https://github\.com/Mimmo-gitter/MANTA/\.github/workflows/deploy\.yml@'
+              --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+            )
+          fi
+
+          for ref in "$BACKEND_REF" "$WEB_REF" "$SANDBOX_REF"; do
+            if [ -z "$ref" ]; then
+              echo "ERROR: Missing immutable @sha256 image digest for pre-deploy verification." >&2
+              exit 1
+            fi
+            echo "Verifying Cosign signature and CycloneDX/SPDX attestations for ${ref}..."
+            cosign verify "${VERIFY_ARGS[@]}" "$ref" >/dev/null
+            cosign verify-attestation --type cyclonedx "${VERIFY_ARGS[@]}" "$ref" >/dev/null
+            cosign verify-attestation --type spdxjson "${VERIFY_ARGS[@]}" "$ref" >/dev/null
+          done
+          echo "Pre-deploy Cosign admission gate PASSED for all 3 release images."
+
       - name: Promote verified SHA images to latest tag
         run: |
-          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-backend:latest "ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}"
-          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-web:latest "ghcr.io/mimmo-gitter/manta-web:${{ github.sha }}"
-          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-sandbox-python:latest "ghcr.io/mimmo-gitter/manta-sandbox-python:${{ github.sha }}"
+          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-backend:latest "${{ needs.build.outputs.backend_image_digest }}"
+          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-web:latest "${{ needs.build.outputs.web_image_digest }}"
+          docker buildx imagetools create -t ghcr.io/mimmo-gitter/manta-sandbox-python:latest "${{ needs.build.outputs.sandbox_image_digest }}"
 
       - name: Deploy and verify stack over SSH
         id: deploy_verify
