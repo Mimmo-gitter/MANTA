@@ -65,6 +65,9 @@ class AuthRepository(
                 if (body.email.isNotBlank()) {
                     encryptedStorage.writeString(KEY_USER_EMAIL, body.email)
                 }
+                if (body.tenantName.isNotBlank()) {
+                    encryptedStorage.writeString(KEY_TENANT_NAME, body.tenantName)
+                }
                 if (body.roles.isNotEmpty()) {
                     val userRole = body.roles.firstOrNull { role ->
                         !role.startsWith("default-roles") &&
@@ -119,6 +122,7 @@ class AuthRepository(
 
         val refreshToken = encryptedStorage.readString(KEY_REFRESH_TOKEN)
         val idToken = encryptedStorage.readString(KEY_ID_TOKEN)
+        val tenantName = encryptedStorage.readString(KEY_TENANT_NAME) ?: ""
         val claims = JwtUtils.parseClaims(accessToken) ?: UserClaims(
             userId = "",
             email = "",
@@ -132,6 +136,7 @@ class AuthRepository(
             email = claims.email,
             name = claims.name,
             tenantId = claims.tenantId,
+            tenantName = tenantName,
             roles = claims.roles,
             accessToken = accessToken,
             refreshToken = refreshToken,
@@ -189,11 +194,13 @@ class AuthRepository(
             encryptedStorage.writeString(KEY_PRIMARY_ROLE, userRole)
         }
 
+        val tenantName = encryptedStorage.readString(KEY_TENANT_NAME) ?: ""
         val session = UserSession(
             userId = claims.userId,
             email = claims.email,
             name = claims.name,
             tenantId = claims.tenantId,
+            tenantName = tenantName,
             roles = claims.roles,
             accessToken = accessToken,
             refreshToken = refreshToken,
@@ -231,6 +238,7 @@ class AuthRepository(
         encryptedStorage.remove(KEY_USER_NAME)
         encryptedStorage.remove(KEY_USER_EMAIL)
         encryptedStorage.remove(KEY_PRIMARY_ROLE)
+        encryptedStorage.remove(KEY_TENANT_NAME)
         _authState.value = if (reason != null) {
             AuthState.ReauthRequired(reason)
         } else {
@@ -307,5 +315,6 @@ class AuthRepository(
         private const val KEY_USER_NAME = "auth_user_name"
         private const val KEY_USER_EMAIL = "auth_user_email"
         private const val KEY_PRIMARY_ROLE = "auth_primary_role"
+        private const val KEY_TENANT_NAME = "auth_tenant_name"
     }
 }

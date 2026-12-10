@@ -8,6 +8,7 @@ import com.manta.mobile.core.network.WebSocketConnectionState
 import com.manta.mobile.core.network.WebSocketIncomingFrame
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.data.auth.JwtUtils
+import com.manta.mobile.data.dashboard.DashboardSyncRepository
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.ui.cards.ActionSeverity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,21 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() {
+class AlertsViewModel(
+    private val authRepository: AuthRepository,
+    private val webSocketClient: AlertsWebSocketClient = AlertsWebSocketClient(
+        authRepository = authRepository,
+        tokenProvider = { authRepository.getAccessToken() },
+        tenantIdProvider = {
+            val session =
+                (authRepository.authState.value as? AuthState.Authenticated)?.session
+            session?.tenantId
+                ?: JwtUtils.parseClaims(authRepository.getAccessToken() ?: "")?.tenantId
+        },
+        lastSeqProvider = { tenantId -> authRepository.getLastSeq(tenantId) }
+    ),
+    private val dashboardSyncRepository: DashboardSyncRepository? = null
+) : ViewModel() {
     private val _alerts = MutableStateFlow<List<AlertItem>>(emptyList())
     val alerts: StateFlow<List<AlertItem>> = _alerts.asStateFlow()
 
@@ -34,18 +49,6 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
         isLenient = true
         coerceInputValues = true
     }
-
-    private val webSocketClient = AlertsWebSocketClient(
-        authRepository = authRepository,
-        tokenProvider = { authRepository.getAccessToken() },
-        tenantIdProvider = {
-            val session =
-                (authRepository.authState.value as? AuthState.Authenticated)?.session
-            session?.tenantId
-                ?: JwtUtils.parseClaims(authRepository.getAccessToken() ?: "")?.tenantId
-        },
-        lastSeqProvider = { tenantId -> authRepository.getLastSeq(tenantId) }
-    )
 
     init {
         startWebSocketStream()
@@ -93,6 +96,21 @@ class AlertsViewModel(private val authRepository: AuthRepository) : ViewModel() 
                 webSocketClient.incomingFrames.collect { frame ->
                     when (frame.type) {
                         "event" -> {
+                            val sessionTenant = (
+                                authRepository.authState.value as? AuthState.Authenticated
+                                )?.session?.tenantId
+                            if (!frame.tenantId.isNullOrBlank() &&
+                                !sessionTenant.isNullOrBlank() &&
+                                frame.tenantId != sessionTenant
+                            ) {
+                                Log.w(
+                                    TAG,
+                                    "Ignoring frame for foreign tenant '${frame.tenantId}' " +
+                                        "(session tenant is '$sessionTenant')"
+                                )
+                                return@collect
+                            }
+
                             val rawD = frame.data
                             val eventId = frame.eventId
                                 ?: rawD?.get("event_id")?.toString()?.removeSurrounding("\"")

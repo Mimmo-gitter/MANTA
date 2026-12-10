@@ -159,7 +159,7 @@ class MainActivity : FragmentActivity() {
                                 ).show()
                             }
                         }
-                        SignInScreen {
+                        SignInScreen(authRepository = authRepository) {
                             triggerBiometricUnlock()
                         }
                     }

@@ -39,7 +39,6 @@ object PkceAuthManager {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val httpClient by lazy { RetrofitClientFactory.createOkHttpClient() }
-
     private var currentCodeVerifier: String? = null
 
     private val _flowState = MutableStateFlow<PkceFlowState>(PkceFlowState.Idle)
@@ -123,6 +122,50 @@ object PkceAuthManager {
                 return@withContext false
             }
         }
+
+    suspend fun loginWithCredentials(
+        username: String,
+        password: String,
+        authRepository: AuthRepository
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (username.isBlank() || password.isBlank()) {
+            _flowState.value = PkceFlowState.Error("Email and password are required.")
+            return@withContext false
+        }
+
+        _flowState.value = PkceFlowState.ExchangingCode
+
+        try {
+            val formBody = FormBody.Builder()
+                .add("grant_type", "password")
+                .add("client_id", CLIENT_ID)
+                .add("username", username.trim())
+                .add("password", password)
+                .add("scope", SCOPE)
+                .build()
+
+            val tokens = executeTokenEndpointRequest(formBody)
+            if (tokens == null) {
+                _flowState.value =
+                    PkceFlowState.Error("Invalid credentials or authentication failed.")
+                return@withContext false
+            }
+
+            authRepository.saveTokens(
+                accessToken = tokens.accessToken,
+                refreshToken = tokens.refreshToken,
+                idToken = tokens.idToken
+            )
+
+            _flowState.value = PkceFlowState.Success
+            return@withContext true
+        } catch (e: Exception) {
+            Log.e(TAG, "Exception during credential sign-in: ${e.message}", e)
+            _flowState.value =
+                PkceFlowState.Error("Network error: ${e.localizedMessage ?: "Unknown error"}")
+            return@withContext false
+        }
+    }
 
     fun refreshTokens(refreshToken: String): RefreshedTokens? {
         val formBody = FormBody.Builder()
