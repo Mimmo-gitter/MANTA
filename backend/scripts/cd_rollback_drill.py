@@ -17,7 +17,9 @@ import threading
 import time
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import ProxyHandler, build_opener
+
+_NO_PROXY_OPENER = build_opener(ProxyHandler({}))
 
 ROLLBACK_SLA_SECONDS = 300.0
 DEFAULT_PREVIOUS_DIGEST = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
@@ -136,7 +138,7 @@ class DrillReport:
 def _probe_health(health_url: str, timeout_seconds: float) -> tuple[bool, int | None]:
     """Perform a single HTTP GET `/health` probe."""
     try:
-        with urlopen(health_url, timeout=timeout_seconds) as resp:
+        with _NO_PROXY_OPENER.open(health_url, timeout=timeout_seconds) as resp:
             status = getattr(resp, "status", 200)
             raw = resp.read().decode("utf-8")
             payload = json.loads(raw)
