@@ -38,13 +38,16 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.models import (
+    CommunicationEvent,
     Commit,
     Incident,
+    Issue,
     OutboxEvent,
     Project,
     PullRequest,
     PullRequestReview,
     Risk,
+    WIPLimit,
 )
 from app.outbox.service import record_outbox_event
 
@@ -59,6 +62,9 @@ RISK_DETECTED_EVENT_TYPE = "risk.detected"
 class RiskType(str, Enum):
     STALE_PR = "STALE_PR"
     INCIDENT_SPIKE = "INCIDENT_SPIKE"
+    REPEATED_REVIEW_CYCLES = "REPEATED_REVIEW_CYCLES"
+    WIP_CONGESTION = "WIP_CONGESTION"
+    COMMUNICATION_BOTTLENECK = "COMMUNICATION_BOTTLENECK"
 
 
 class RiskSeverity(str, Enum):
@@ -75,6 +81,9 @@ class RiskStatus(str, Enum):
 class RiskSubjectType(str, Enum):
     PULL_REQUEST = "pull_request"
     PROJECT = "project"
+    STATUS = "status"
+    DEVELOPER = "developer"
+    COMMUNICATION_THREAD = "communication_thread"
 
 
 ACTIVE_RISK_STATUSES: tuple[str, str] = (
@@ -118,22 +127,50 @@ class TenantBlockerSweepResult:
     tenant_id: uuid.UUID
     stale_pr: StalePrDetectionStats = field(default_factory=StalePrDetectionStats)
     incident_spike: IncidentSpikeDetectionStats = field(default_factory=IncidentSpikeDetectionStats)
+    review_cycles: EarlyRiskDetectionStats = field(
+        default_factory=lambda: EarlyRiskDetectionStats()
+    )
+    wip_congestion: EarlyRiskDetectionStats = field(
+        default_factory=lambda: EarlyRiskDetectionStats()
+    )
+    communication: EarlyRiskDetectionStats = field(
+        default_factory=lambda: EarlyRiskDetectionStats()
+    )
+
+    def _early(self) -> list[EarlyRiskDetectionStats]:
+        return [self.review_cycles, self.wip_congestion, self.communication]
 
     @property
     def total_risks_created(self) -> int:
-        return self.stale_pr.risks_created + self.incident_spike.risks_created
+        return (
+            self.stale_pr.risks_created
+            + self.incident_spike.risks_created
+            + sum(s.risks_created for s in self._early())
+        )
 
     @property
     def total_outbox_events_staged(self) -> int:
-        return self.stale_pr.outbox_events_staged + self.incident_spike.outbox_events_staged
+        return (
+            self.stale_pr.outbox_events_staged
+            + self.incident_spike.outbox_events_staged
+            + sum(s.outbox_events_staged for s in self._early())
+        )
 
     @property
     def total_duplicates_suppressed(self) -> int:
-        return self.stale_pr.duplicates_suppressed + self.incident_spike.duplicates_suppressed
+        return (
+            self.stale_pr.duplicates_suppressed
+            + self.incident_spike.duplicates_suppressed
+            + sum(s.duplicates_suppressed for s in self._early())
+        )
 
     @property
     def total_risks_resolved(self) -> int:
-        return self.stale_pr.risks_resolved + self.incident_spike.risks_resolved
+        return (
+            self.stale_pr.risks_resolved
+            + self.incident_spike.risks_resolved
+            + sum(s.risks_resolved for s in self._early())
+        )
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -736,8 +773,435 @@ async def detect_tenant_blockers_in_session(
         threshold_count=threshold_count,
         active_projects=active_projects,
     )
+    review_stats = await detect_repeated_review_cycles_in_session(
+        db, tenant_id=tenant_id, now=ref_now, active_projects=active_projects
+    )
+    wip_stats = await detect_wip_congestion_in_session(
+        db, tenant_id=tenant_id, now=ref_now, active_projects=active_projects
+    )
+    comm_stats = await detect_communication_bottlenecks_in_session(
+        db, tenant_id=tenant_id, now=ref_now, active_projects=active_projects
+    )
     return TenantBlockerSweepResult(
         tenant_id=tenant_id,
         stale_pr=stale_stats,
         incident_spike=spike_stats,
+        review_cycles=review_stats,
+        wip_congestion=wip_stats,
+        communication=comm_stats,
     )
+
+
+# ==============================================================================
+# TASK-401-6 / SRS §3.2.4: Early-risk detectors
+# (Repeated Review Cycles, WIP Congestion, Communication Bottlenecks)
+# ==============================================================================
+
+DEFAULT_REVIEW_CYCLES_THRESHOLD = 3
+DEFAULT_COMMUNICATION_SLA_MINUTES = 120
+# Issue statuses that do not count as "work in progress" for the per-developer limit.
+WIP_INACTIVE_STATUSES: frozenset[str] = frozenset(
+    {"backlog", "to do", "todo", "open", "new", "done", "closed", "resolved", "cancelled"}
+)
+
+
+@dataclass
+class EarlyRiskDetectionStats:
+    """Per-tenant telemetry for one early-risk detector pass."""
+
+    projects_evaluated: int = 0
+    items_evaluated: int = 0
+    conditions_detected: int = 0
+    risks_created: int = 0
+    outbox_events_staged: int = 0
+    duplicates_suppressed: int = 0
+    risks_resolved: int = 0
+
+
+@dataclass
+class DesiredRisk:
+    """One risk condition that currently holds true."""
+
+    project_id: uuid.UUID
+    subject_id: str
+    severity: RiskSeverity
+    payload: dict[str, Any]
+
+
+def _setting_int(name: str, default: int) -> int:
+    try:
+        from app.config import settings
+
+        return max(1, int(getattr(settings, name, default)))
+    except Exception:  # pragma: no cover - settings must never break the sweep
+        return default
+
+
+async def _reconcile_risks(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    risk_type: RiskType,
+    subject_type: RiskSubjectType,
+    project_ids: list[uuid.UUID],
+    desired: list[DesiredRisk],
+    now: datetime,
+    stats: EarlyRiskDetectionStats,
+) -> None:
+    """
+    Makes the active Risk rows of (risk_type, subject_type) match `desired`:
+    missing ones are created (Risk + OutboxEvent in the caller's transaction, deduplicated
+    by uq_risks_active_condition) and active ones whose condition no longer holds
+    are moved to RESOLVED. Does not commit.
+    """
+    if not project_ids:
+        return
+
+    wanted_keys: set[tuple[uuid.UUID, str]] = set()
+    for item in desired:
+        wanted_keys.add((item.project_id, item.subject_id))
+        risk_id, _event, created = await upsert_blocker_risk_with_outbox(
+            db,
+            tenant_id=tenant_id,
+            project_id=item.project_id,
+            risk_type=risk_type,
+            severity=item.severity,
+            subject_type=subject_type,
+            subject_id=item.subject_id,
+            outbox_payload=item.payload,
+            detected_at=now,
+        )
+        if created:
+            stats.risks_created += 1
+            stats.outbox_events_staged += 1
+        else:
+            stats.duplicates_suppressed += 1
+    stats.conditions_detected += len(desired)
+
+    active_stmt = select(Risk).where(
+        Risk.tenant_id == tenant_id,
+        Risk.project_id.in_(project_ids),
+        Risk.type == risk_type.value,
+        Risk.subject_type == subject_type.value,
+        Risk.status.in_(ACTIVE_RISK_STATUSES),
+    )
+    active_risks = (await db.execute(active_stmt)).scalars().all()
+    orphan_ids = [
+        risk.id for risk in active_risks if (risk.project_id, risk.subject_id) not in wanted_keys
+    ]
+    if orphan_ids:
+        res = await db.execute(
+            update(Risk)
+            .where(
+                Risk.tenant_id == tenant_id,
+                Risk.id.in_(orphan_ids),
+                Risk.status.in_(ACTIVE_RISK_STATUSES),
+            )
+            .values(status=RiskStatus.RESOLVED.value)
+        )
+        stats.risks_resolved += int(res.rowcount or 0)
+
+
+def evaluate_review_cycles(
+    prs: list[PullRequest],
+    *,
+    threshold: int,
+) -> list[PullRequest]:
+    """Open PRs whose review round-trips reached the threshold."""
+    flagged: list[PullRequest] = []
+    for pr in prs:
+        if is_pr_open(pr) and int(pr.review_cycles_count or 0) >= threshold:
+            flagged.append(pr)
+    return flagged
+
+
+def evaluate_status_wip(
+    counts_by_status: dict[tuple[uuid.UUID, str], int],
+    limits: list[tuple[uuid.UUID, str, int]],
+) -> list[tuple[uuid.UUID, str, int, int]]:
+    """Returns (project_id, status_key, current, limit) for every status above its WIP limit."""
+    over: list[tuple[uuid.UUID, str, int, int]] = []
+    for project_id, status_name, max_items in limits:
+        key = status_name.strip().lower()
+        current = counts_by_status.get((project_id, key), 0)
+        if current > int(max_items):
+            over.append((project_id, key, current, int(max_items)))
+    return over
+
+
+def evaluate_developer_wip(
+    counts_by_developer: dict[tuple[uuid.UUID, str], int],
+    limits_by_project: dict[uuid.UUID, int],
+) -> list[tuple[uuid.UUID, str, int, int]]:
+    """Returns (project_id, developer, current, limit) for every developer above the project limit."""
+    over: list[tuple[uuid.UUID, str, int, int]] = []
+    for (project_id, developer), current in counts_by_developer.items():
+        limit = limits_by_project.get(project_id)
+        if limit is not None and current > limit:
+            over.append((project_id, developer, current, limit))
+    return over
+
+
+def communication_wait_minutes(asked_at: datetime, now: datetime) -> int:
+    return int((_ensure_utc(now) - _ensure_utc(asked_at)).total_seconds() // 60)
+
+
+async def detect_repeated_review_cycles_in_session(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    now: Optional[datetime] = None,
+    threshold: Optional[int] = None,
+    active_projects: Optional[dict[uuid.UUID, Project]] = None,
+) -> EarlyRiskDetectionStats:
+    """REPEATED_REVIEW_CYCLES: open PR with review_cycles_count >= threshold (default 3)."""
+    ref_now = _ensure_utc(now or datetime.now(timezone.utc))
+    limit = threshold or _setting_int(
+        "BLOCKER_REVIEW_CYCLES_THRESHOLD", DEFAULT_REVIEW_CYCLES_THRESHOLD
+    )
+    projects = (
+        active_projects
+        if active_projects is not None
+        else await _load_active_projects(db, tenant_id=tenant_id)
+    )
+    stats = EarlyRiskDetectionStats(projects_evaluated=len(projects))
+    project_ids = list(projects.keys())
+    if not project_ids:
+        return stats
+
+    prs = (
+        (
+            await db.execute(
+                select(PullRequest).where(
+                    PullRequest.tenant_id == tenant_id,
+                    PullRequest.project_id.in_(project_ids),
+                    PullRequest.review_cycles_count >= limit,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    stats.items_evaluated = len(prs)
+    desired = [
+        DesiredRisk(
+            project_id=pr.project_id,
+            subject_id=str(pr.id),
+            severity=RiskSeverity.HIGH,
+            payload={
+                "pull_request_id": str(pr.id),
+                "external_pr_number": pr.external_pr_number,
+                "review_cycles_count": int(pr.review_cycles_count or 0),
+                "threshold": limit,
+            },
+        )
+        for pr in evaluate_review_cycles(list(prs), threshold=limit)
+    ]
+    await _reconcile_risks(
+        db,
+        tenant_id=tenant_id,
+        risk_type=RiskType.REPEATED_REVIEW_CYCLES,
+        subject_type=RiskSubjectType.PULL_REQUEST,
+        project_ids=project_ids,
+        desired=desired,
+        now=ref_now,
+        stats=stats,
+    )
+    return stats
+
+
+async def detect_wip_congestion_in_session(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    now: Optional[datetime] = None,
+    active_projects: Optional[dict[uuid.UUID, Project]] = None,
+) -> EarlyRiskDetectionStats:
+    """
+    WIP_CONGESTION: (a) unresolved issues in a status exceed WIPLimit.max_items for that status,
+    (b) one developer has more active issues than Project.wip_limit_per_dev.
+    """
+    ref_now = _ensure_utc(now or datetime.now(timezone.utc))
+    projects = (
+        active_projects
+        if active_projects is not None
+        else await _load_active_projects(db, tenant_id=tenant_id)
+    )
+    stats = EarlyRiskDetectionStats(projects_evaluated=len(projects))
+    project_ids = list(projects.keys())
+    if not project_ids:
+        return stats
+
+    # (a) per-status limits
+    limit_rows = (
+        (
+            await db.execute(
+                select(WIPLimit).where(
+                    WIPLimit.tenant_id == tenant_id,
+                    WIPLimit.project_id.in_(project_ids),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    status_counts: dict[tuple[uuid.UUID, str], int] = {}
+    count_rows = (
+        await db.execute(
+            select(Issue.project_id, func.lower(Issue.status), func.count(Issue.id))
+            .where(
+                Issue.tenant_id == tenant_id,
+                Issue.project_id.in_(project_ids),
+                Issue.resolved_at.is_(None),
+            )
+            .group_by(Issue.project_id, func.lower(Issue.status))
+        )
+    ).all()
+    for project_id, status_key, cnt in count_rows:
+        status_counts[(project_id, (status_key or "").strip())] = int(cnt)
+
+    status_over = evaluate_status_wip(
+        status_counts,
+        [(row.project_id, row.status, row.max_items) for row in limit_rows],
+    )
+    status_desired = [
+        DesiredRisk(
+            project_id=project_id,
+            subject_id=status_key[:64],
+            severity=RiskSeverity.HIGH,
+            payload={"scope": "status", "status": status_key, "current": current, "limit": limit},
+        )
+        for project_id, status_key, current, limit in status_over
+    ]
+    stats.items_evaluated += len(limit_rows)
+    await _reconcile_risks(
+        db,
+        tenant_id=tenant_id,
+        risk_type=RiskType.WIP_CONGESTION,
+        subject_type=RiskSubjectType.STATUS,
+        project_ids=project_ids,
+        desired=status_desired,
+        now=ref_now,
+        stats=stats,
+    )
+
+    # (b) per-developer limits
+    dev_counts: dict[tuple[uuid.UUID, str], int] = {}
+    dev_rows = (
+        await db.execute(
+            select(Issue.project_id, Issue.assignee_pseudonym_id, func.count(Issue.id))
+            .where(
+                Issue.tenant_id == tenant_id,
+                Issue.project_id.in_(project_ids),
+                Issue.resolved_at.is_(None),
+                Issue.assignee_pseudonym_id.is_not(None),
+                func.lower(Issue.status).not_in(sorted(WIP_INACTIVE_STATUSES)),
+                func.lower(Issue.issue_type) != "epic",
+            )
+            .group_by(Issue.project_id, Issue.assignee_pseudonym_id)
+        )
+    ).all()
+    for project_id, developer, cnt in dev_rows:
+        dev_counts[(project_id, developer)] = int(cnt)
+
+    per_dev_limits = {
+        pid: int(project.wip_limit_per_dev)
+        for pid, project in projects.items()
+        if project.wip_limit_per_dev is not None
+    }
+    dev_over = evaluate_developer_wip(dev_counts, per_dev_limits)
+    dev_desired = [
+        DesiredRisk(
+            project_id=project_id,
+            subject_id=developer,
+            severity=RiskSeverity.HIGH,
+            payload={
+                "scope": "developer",
+                "developer_pseudonym_id": developer,
+                "current": current,
+                "limit": limit,
+            },
+        )
+        for project_id, developer, current, limit in dev_over
+    ]
+    stats.items_evaluated += len(dev_counts)
+    await _reconcile_risks(
+        db,
+        tenant_id=tenant_id,
+        risk_type=RiskType.WIP_CONGESTION,
+        subject_type=RiskSubjectType.DEVELOPER,
+        project_ids=project_ids,
+        desired=dev_desired,
+        now=ref_now,
+        stats=stats,
+    )
+    return stats
+
+
+async def detect_communication_bottlenecks_in_session(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    now: Optional[datetime] = None,
+    sla_minutes: Optional[int] = None,
+    active_projects: Optional[dict[uuid.UUID, Project]] = None,
+) -> EarlyRiskDetectionStats:
+    """COMMUNICATION_BOTTLENECK: blocker thread without response for longer than the SLA."""
+    ref_now = _ensure_utc(now or datetime.now(timezone.utc))
+    sla = sla_minutes or _setting_int(
+        "BLOCKER_COMMUNICATION_SLA_MINUTES", DEFAULT_COMMUNICATION_SLA_MINUTES
+    )
+    projects = (
+        active_projects
+        if active_projects is not None
+        else await _load_active_projects(db, tenant_id=tenant_id)
+    )
+    stats = EarlyRiskDetectionStats(projects_evaluated=len(projects))
+    project_ids = list(projects.keys())
+    if not project_ids:
+        return stats
+
+    events = (
+        (
+            await db.execute(
+                select(CommunicationEvent).where(
+                    CommunicationEvent.tenant_id == tenant_id,
+                    CommunicationEvent.project_id.in_(project_ids),
+                    CommunicationEvent.is_resolved.is_(False),
+                    CommunicationEvent.first_response_at.is_(None),
+                    CommunicationEvent.asked_at <= ref_now - timedelta(minutes=sla),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    stats.items_evaluated = len(events)
+    desired: list[DesiredRisk] = []
+    for event in events:
+        waited = communication_wait_minutes(event.asked_at, ref_now)
+        desired.append(
+            DesiredRisk(
+                project_id=event.project_id,
+                subject_id=str(event.id),
+                severity=RiskSeverity.CRITICAL if waited >= sla * 3 else RiskSeverity.HIGH,
+                payload={
+                    "communication_event_id": str(event.id),
+                    "channel_id": event.channel_id,
+                    "thread_ts": event.thread_ts,
+                    "waiting_minutes": waited,
+                    "sla_minutes": sla,
+                },
+            )
+        )
+    await _reconcile_risks(
+        db,
+        tenant_id=tenant_id,
+        risk_type=RiskType.COMMUNICATION_BOTTLENECK,
+        subject_type=RiskSubjectType.COMMUNICATION_THREAD,
+        project_ids=project_ids,
+        desired=desired,
+        now=ref_now,
+        stats=stats,
+    )
+    return stats
