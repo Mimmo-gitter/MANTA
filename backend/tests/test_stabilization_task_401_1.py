@@ -458,16 +458,60 @@ async def test_webhook_wal_durability_and_legacy_provider_route_hardening(
 # ---------------------------------------------------------------------------
 
 
+_IGNORED_CACHE_DIRS = frozenset({"__pycache__", ".pytest_cache"})
+_IGNORED_CACHE_FILES = frozenset({"desktop.ini", ".ds_store", "thumbs.db"})
+_IGNORED_CACHE_SUFFIXES = (".pyc", ".pyo")
+
+
+def _find_non_cache_files(directory: Path) -> list[Path]:
+    """Return non-cache files inside a directory, ignoring leftover bytecode/OS metadata."""
+    if not directory.exists():
+        return []
+    leftovers: list[Path] = []
+    for item in directory.rglob("*"):
+        if not item.is_file():
+            continue
+        if any(part in _IGNORED_CACHE_DIRS for part in item.relative_to(directory).parts):
+            continue
+        lower_name = item.name.lower()
+        if lower_name in _IGNORED_CACHE_FILES or lower_name.endswith(_IGNORED_CACHE_SUFFIXES):
+            continue
+        leftovers.append(item)
+    return leftovers
+
+
 def test_dead_processors_duplicate_backend_and_debug_scripts_removed() -> None:
-    removed_paths = (
+    removed_files = (
         BACKEND_ROOT / "app" / "webhooks" / "git_processor.py",
         BACKEND_ROOT / "app" / "webhooks" / "jira_processor.py",
-        BACKEND_ROOT / "backend",
         BACKEND_ROOT / "apply_task_patches.py",
         BACKEND_ROOT / "live_check_309_314.py",
         BACKEND_ROOT / "test_webhooks.py",
         REPO_ROOT / "scratch" / "len_check.py",
     )
-    for path in removed_paths:
+    for path in removed_files:
         assert not path.exists(), f"Expected dead/stray artifact to be removed: {path}"
+
+    duplicate_backend_dir = BACKEND_ROOT / "backend"
+    non_cache_files = _find_non_cache_files(duplicate_backend_dir)
+    assert not non_cache_files, (
+        f"Expected duplicate backend directory {duplicate_backend_dir} to contain no source/test "
+        f"files, found: {[str(p) for p in non_cache_files]}"
+    )
     assert hasattr(webhooks_router, "router")
+
+
+def test_duplicate_backend_hygiene_ignores_pycache_leftovers_but_fails_on_real_files(
+    tmp_path: Path,
+) -> None:
+    dup_dir = tmp_path / "backend"
+    pycache = dup_dir / "app" / "__pycache__"
+    pycache.mkdir(parents=True)
+    (pycache / "router.cpython-312.pyc").write_bytes(b"pyc")
+    (dup_dir / "desktop.ini").write_text("", encoding="utf-8")
+
+    assert _find_non_cache_files(dup_dir) == []
+
+    stray_py = dup_dir / "app" / "stray.py"
+    stray_py.write_text("# stray", encoding="utf-8")
+    assert _find_non_cache_files(dup_dir) == [stray_py]
