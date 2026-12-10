@@ -28,8 +28,7 @@ class AppStartupAndNavigationTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun navTab(title: String) =
-        composeTestRule.onNode(hasText(title) and hasClickAction())
+    private fun navTab(title: String) = composeTestRule.onNode(hasText(title) and hasClickAction())
 
     @Test
     fun signInScreen_displaysBrandingAndAuthActions() {
