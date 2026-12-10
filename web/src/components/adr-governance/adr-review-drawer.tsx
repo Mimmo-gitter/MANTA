@@ -14,7 +14,12 @@ import {
   XCircle,
 } from "lucide-react";
 
-import type { ADRQueueItem, ADRDiffResponse } from "@/types/adr-governance";
+import { ADRGlobalPublishModal } from "./adr-global-publish-modal";
+import type {
+  ADRQueueItem,
+  ADRDiffResponse,
+  ADRDecisionResponse,
+} from "@/types/adr-governance";
 
 import { ADRSanitizationLogs } from "./adr-sanitization-logs";
 import { useRouter } from "next/navigation";
@@ -27,6 +32,9 @@ interface ADRReviewDrawerProps {
   diffError?: string | null;
   canReview?: boolean;
   isSubmitting?: boolean;
+  canPublishGlobal?: boolean;
+  isPublishing?: boolean;
+  onPublishGlobal?: () => Promise<ADRDecisionResponse>;
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
@@ -105,6 +113,9 @@ export function ADRReviewDrawer({
   diffError = null,
   canReview = false,
   isSubmitting = false,
+  canPublishGlobal = false,
+  isPublishing = false,
+  onPublishGlobal,
   onClose,
   onApprove,
   onReject,
@@ -112,6 +123,8 @@ export function ADRReviewDrawer({
 }: ADRReviewDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [showDiff, setShowDiff] = useState(false);
+  const [isGlobalPublishModalOpen, setIsGlobalPublishModalOpen] =
+    useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -142,6 +155,20 @@ export function ADRReviewDrawer({
 
   const isPending = item.status === "pending_review";
   const canPerformReview = canReview && isPending;
+
+  const canPerformGlobalPublish =
+    canPublishGlobal &&
+    item.status === "approved" &&
+    item.sanitization_verified === true &&
+    item.visibility !== "GLOBAL";
+
+  console.log("[GLOBAL ADR PUBLISH DEBUG]", {
+    canPublishGlobal,
+    status: item.status,
+    sanitization_verified: item.sanitization_verified,
+    visibility: item.visibility,
+    canPerformGlobalPublish,
+  });
 
   const sanitizationStatus =
     item.status === "quarantined"
@@ -596,6 +623,27 @@ export function ADRReviewDrawer({
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
 
+              {canPerformGlobalPublish && (
+                <button
+                  type="button"
+                  onClick={() => setIsGlobalPublishModalOpen(true)}
+                  disabled={isSubmitting || isPublishing}
+                  className="flex h-[46px] shrink-0 items-center justify-center gap-2 border border-[#a78bfa]/40 bg-[#29213f] px-4 text-[11px] font-semibold text-[#c4b5fd] transition hover:bg-[#392b56] disabled:opacity-40"
+                >
+                  {isPublishing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Publishing...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4" />
+                      Publish as GLOBAL
+                    </>
+                  )}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onClose}
@@ -608,6 +656,21 @@ export function ADRReviewDrawer({
           </>
         )}
       </div>
+      {canPerformGlobalPublish && onPublishGlobal && (
+        <ADRGlobalPublishModal
+          open={isGlobalPublishModalOpen}
+          item={item}
+          isPublishing={isPublishing}
+          sanitizationLogs={diff?.sanitization_logs ?? null}
+          canPublishGlobal={canPublishGlobal}
+          onClose={() => setIsGlobalPublishModalOpen(false)}
+          onDone={() => {
+            setIsGlobalPublishModalOpen(false);
+            onClose();
+          }}
+          onConfirm={onPublishGlobal}
+        />
+      )}
     </dialog>
   );
 }
