@@ -6,6 +6,7 @@ import type {
 } from "../src/types/scip-graph";
 import type { ScipRepositoryStatusItem } from "../src/types/scip-index";
 import {
+  fulfillCorsJson,
   mockAuthenticatedSession,
   setupStatefulScipIndexApi,
 } from "./helpers/mock-auth";
@@ -447,5 +448,47 @@ test.describe("SCIP Call Graph Explorer (TASK-408-1 / SCRUM-623)", () => {
     await expect(
       page.getByTestId("scip-explorer-missing-index-btn"),
     ).toBeVisible();
+  });
+
+  test("5. Displays Access denied heading and hides Retry button on HTTP 403 ABAC denial", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["DEVELOPER"],
+      projects: SAMPLE_PROJECTS,
+    });
+    await setupStatefulScipIndexApi(page, {
+      repositories: SAMPLE_REPOS,
+    });
+
+    await page.route(
+      (url) =>
+        /^\/api\/v1\/refactoring\/projects\/[^/]+\/scip-graph$/.test(
+          url.pathname,
+        ),
+      async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          await fulfillCorsJson(route, 204);
+          return;
+        }
+        await fulfillCorsJson(route, 403, {
+          detail: "Access denied: user is not a member of this project.",
+        });
+      },
+    );
+
+    await page.goto(`/refactoring-verification?view=graph&repo=${REPO_FRESH_ID}`);
+
+    const errorPanel = page.getByTestId("scip-explorer-error");
+    await expect(errorPanel).toBeVisible();
+    await expect(errorPanel).toContainText(
+      "Access denied to project SCIP graph",
+    );
+    await expect(errorPanel).toContainText(
+      "Access denied: user is not a member of this project.",
+    );
+    await expect(page.getByTestId("scip-explorer-retry-btn")).toHaveCount(0);
+    await expect(page.getByTestId("scip-graph-node")).toHaveCount(0);
   });
 });
