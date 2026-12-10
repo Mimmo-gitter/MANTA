@@ -112,14 +112,14 @@ class TestRolePermissionsMatrix(unittest.TestCase):
         self.assertIn("project_scoping", self.data.get("scope_rules", {}))
         self.assertIn("contributor_data_scoping", self.data.get("scope_rules", {}))
 
-    def test_seven_canonical_roles_declared(self):
-        """Verify all seven canonical roles from SRS §2.3 are declared without duplicates."""
+    def test_nine_canonical_roles_declared(self):
+        """Verify all nine canonical roles are declared without duplicates."""
         roles = self.data.get("roles", [])
         role_ids = [r.get("id") for r in roles]
 
         # No duplicate role IDs
         self.assertEqual(len(role_ids), len(set(role_ids)), "Duplicate role IDs found")
-        # Exactly the 7 expected roles
+        # Exactly the 9 expected roles
         self.assertEqual(set(role_ids), EXPECTED_ROLES)
 
         # Check DELIVERY_DIRECTOR has DELIVERY_EXEC alias
@@ -132,14 +132,14 @@ class TestRolePermissionsMatrix(unittest.TestCase):
             self.assertTrue(role.get("description"), f"Missing description on {role}")
             self.assertTrue(role.get("source"), f"Missing source on {role}")
 
-    def test_fifteen_actions_declared(self):
-        """Verify all fifteen platform actions are defined."""
+    def test_twenty_one_actions_declared(self):
+        """Verify all twenty-one platform actions are defined."""
         actions = self.data.get("actions", [])
         action_ids = [a.get("id") for a in actions]
 
         # No duplicate action IDs
         self.assertEqual(len(action_ids), len(set(action_ids)), "Duplicate action IDs found")
-        # Exactly the 15 expected actions
+        # Exactly the 21 expected actions
         self.assertEqual(set(action_ids), EXPECTED_ACTIONS)
 
         # Check required fields on every action
@@ -153,13 +153,13 @@ class TestRolePermissionsMatrix(unittest.TestCase):
 
     def test_full_matrix_coverage_explicit_decisions(self):
         """
-        SCRUM-306 Acceptance Criteria:
+        SCRUM-306 / SCRUM-600 Acceptance Criteria:
         1. Every role/action pair has an explicit decision (ALLOW or DENY).
-        2. Total decided pairs = 7 roles * 15 actions = 105 explicit cells.
+        2. Total decided pairs = 9 roles * 21 actions = 189 explicit cells.
         """
         matrix = self.data.get("matrix", {})
         self.assertEqual(
-            set(matrix.keys()), EXPECTED_ROLES, "Matrix must key on exactly the 7 roles"
+            set(matrix.keys()), EXPECTED_ROLES, "Matrix must key on exactly the 9 roles"
         )
 
         total_decisions = 0
@@ -243,7 +243,7 @@ class TestRolePermissionsMatrix(unittest.TestCase):
         """
         Architecture §6.2 Security Invariant:
         Only TENANT_ADMIN can manage third-party webhook integrations.
-        All other 6 roles are strictly DENY.
+        All other 8 roles are strictly DENY.
         """
         matrix = self.data.get("matrix", {})
         allowed_roles = {
