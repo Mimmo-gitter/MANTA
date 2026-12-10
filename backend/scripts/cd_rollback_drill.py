@@ -17,11 +17,14 @@ import threading
 import time
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.parse import urlparse
+from urllib.request import ProxyHandler, build_opener, urlopen
 
 ROLLBACK_SLA_SECONDS = 300.0
 DEFAULT_PREVIOUS_DIGEST = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
 DEFAULT_CANDIDATE_DIGEST = "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_NO_PROXY_OPENER = build_opener(ProxyHandler({}))
 
 
 @dataclass
@@ -134,9 +137,11 @@ class DrillReport:
 
 
 def _probe_health(health_url: str, timeout_seconds: float) -> tuple[bool, int | None]:
-    """Perform a single HTTP GET `/health` probe."""
+    """Perform a single HTTP GET `/health` probe (bypassing proxies for loopback targets)."""
+    host = (urlparse(health_url).hostname or "").lower()
+    open_fn = _NO_PROXY_OPENER.open if host in _LOOPBACK_HOSTS else urlopen
     try:
-        with urlopen(health_url, timeout=timeout_seconds) as resp:
+        with open_fn(health_url, timeout=timeout_seconds) as resp:
             status = getattr(resp, "status", 200)
             raw = resp.read().decode("utf-8")
             payload = json.loads(raw)
