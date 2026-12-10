@@ -30,6 +30,12 @@ from app.verification.schemas import (
     SandboxFailureCode,
     TestRunStatus,
 )
+from app.verification.static_gates import (
+    GateStatus,
+    Stage0StaticGateRunner,
+    Stage0VerificationRequest,
+    Stage0VerificationResult,
+)
 from app.webhooks.enqueue import get_redis
 from workers.worker import QUEUE_DEFAULT, QUEUE_HIGH, enqueue_job, serialize_job_payload
 
@@ -255,9 +261,123 @@ async def process_sandbox_verification_job(
     return result.model_dump(mode="json")
 
 
+async def execute_stage0_verification_run(
+    request: Stage0VerificationRequest,
+    *,
+    runner: EphemeralSandboxRunner | None = None,
+    tenant_session_factory: Callable[[uuid.UUID], Any] = get_tenant_db_context,
+    test_run_id: uuid.UUID | None = None,
+) -> Stage0VerificationResult:
+    """
+    Validate Stage-0 policy fail-closed, run Ruff SAST + Mypy + Offline CVE gates
+    inside `EphemeralSandboxRunner` (`--network none`), and persist `TestRun` + per-gate
+    `TestResult` rows under tenant RLS.
+    """
+    active_runner = runner or EphemeralSandboxRunner()
+    raw_image = request.image if request.image is not None else settings.SANDBOX_IMAGE_DIGEST
+    pinned = parse_and_validate_pinned_image(raw_image)
+    validate_timeout_seconds(request.timeout_seconds)
+    validate_workspace_path(request.workspace_path)
+    validate_sandbox_env(request.env)
+    load_and_validate_seccomp_profile(active_runner.seccomp_profile_path)
+
+    run_id = test_run_id or uuid.uuid4()
+    started_at = datetime.now(timezone.utc)
+
+    # Phase 1: persist initial RUNNING record under tenant RLS
+    async with tenant_session_factory(request.tenant_id) as db:
+        row = TestRun(
+            id=run_id,
+            tenant_id=request.tenant_id,
+            repository_id=request.repository_id,
+            suggestion_id=request.suggestion_id,
+            kind="stage0_static",
+            run_index=1,
+            status=TestRunStatus.RUNNING.value,
+            sandbox_image_digest=pinned.canonical,
+            created_at=started_at,
+        )
+        db.add(row)
+        await db.flush()
+
+    # Phase 2: execute Stage-0 static gates outside DB transaction
+    gate_runner = Stage0StaticGateRunner(runner=active_runner)
+    result = await gate_runner.run(request, test_run_id=run_id)
+    completed_at = datetime.now(timezone.utc)
+
+    # Phase 3: persist outcome, per-gate TestResult rows, and suggestion status on failure
+    failure_code = result.failure_code.value if result.failure_code is not None else None
+    failure_details = None if result.passed else result.model_dump(mode="json")
+
+    async with tenant_session_factory(request.tenant_id) as db:
+        await db.execute(
+            update(TestRun)
+            .where(
+                TestRun.tenant_id == request.tenant_id,
+                TestRun.id == run_id,
+            )
+            .values(
+                status=result.status.value,
+                duration_ms=result.total_duration_ms,
+                sandbox_runtime=result.runtime.value,
+                sandbox_image_digest=result.image_digest,
+                exit_code=0 if result.passed else 1,
+                failure_code=failure_code,
+                failure_details=failure_details,
+                completed_at=completed_at,
+            )
+        )
+
+        for gate_res in result.gates:
+            if gate_res.status == GateStatus.PASSED:
+                tr_status = "PASSED"
+                msg = None
+            elif gate_res.status == GateStatus.SKIPPED:
+                tr_status = "SKIPPED"
+                msg = "Skipped after earlier Stage-0 failure"
+            elif gate_res.status == GateStatus.ERROR:
+                tr_status = "ERROR"
+                msg = gate_res.error_message or "Stage-0 gate execution error"
+            else:
+                tr_status = "FAILED"
+                details = [
+                    f"{f.file_path or f.package_name or '?'}:{f.line or 0} [{f.rule_id}] {f.message}"
+                    for f in gate_res.findings[:10]
+                ]
+                msg = "\n".join(details) if details else (gate_res.error_message or "Gate failed")
+
+            db.add(
+                TestResult(
+                    id=uuid.uuid4(),
+                    tenant_id=request.tenant_id,
+                    test_run_id=run_id,
+                    test_name=f"__stage0_{gate_res.gate.value}__",
+                    status=tr_status,
+                    duration_ms=gate_res.duration_ms,
+                    failure_message=msg[:4096] if msg else None,
+                    created_at=completed_at,
+                )
+            )
+
+        if not result.passed and request.suggestion_id is not None:
+            await db.execute(
+                update(RefactoringSuggestion)
+                .where(
+                    RefactoringSuggestion.tenant_id == request.tenant_id,
+                    RefactoringSuggestion.id == request.suggestion_id,
+                )
+                .values(status="VERIFICATION_FAILED")
+            )
+
+        await db.flush()
+
+    return result.model_copy(update={"test_run_id": run_id})
+
+
 __all__ = [
     "SANDBOX_VERIFICATION_JOB_TYPE",
     "enqueue_sandbox_verification_job",
     "execute_sandbox_test_run",
+    "execute_stage0_verification_run",
     "process_sandbox_verification_job",
 ]

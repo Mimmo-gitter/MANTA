@@ -23,8 +23,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -53,6 +69,11 @@ android {
             applicationIdSuffix = ".stage"
             versionNameSuffix = "-stage"
             buildConfigField("String", "API_URL", "\"https://stage-api.yourorg.com/api/v1/\"")
+        }
+        create("prod") {
+            dimension = "environment"
+            buildConfigField("String", "API_URL", "\"https://api.manta.mantasolutions.me/api/v1/\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.manta.mantasolutions.me\"")
         }
     }
     testOptions {
