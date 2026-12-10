@@ -661,6 +661,8 @@ export function ADRReviewDrawer({
           open={isGlobalPublishModalOpen}
           item={item}
           isPublishing={isPublishing}
+          sanitizationLogs={diff?.sanitization_logs ?? null}
+          canPublishGlobal={canPublishGlobal}
           onClose={() => setIsGlobalPublishModalOpen(false)}
           onDone={() => {
             setIsGlobalPublishModalOpen(false);
