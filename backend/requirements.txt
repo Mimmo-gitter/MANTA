@@ -29,6 +29,8 @@ firebase-admin>=6.5.0
 presidio-analyzer>=2.2.355
 presidio-anonymizer>=2.2.355
 protobuf>=4.25.0
+tree-sitter==0.25.2
+tree-sitter-python==0.25.0
 # Development & Testing (Section 17.3)
 pytest>=8.0.0
 pytest-asyncio>=0.23.0

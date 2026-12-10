@@ -760,32 +760,45 @@ export function ScipCallGraphExplorer({
           </p>
         </div>
       ) : scipGraphQuery.isError && !activeGraph ? (
-        <div
-          role="alert"
-          data-testid="scip-explorer-error"
-          className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center"
-        >
-          <h3 className="text-sm font-semibold text-[#fca5a5]">
-            {isApiHttpError(scipGraphQuery.error) &&
-            scipGraphQuery.error.status === 404
+        (() => {
+          const errorStatus = isApiHttpError(scipGraphQuery.error)
+            ? scipGraphQuery.error.status
+            : null;
+          const isAccessDenied = errorStatus === 403;
+          const headingText = isAccessDenied
+            ? "Access denied to project SCIP graph"
+            : errorStatus === 404
               ? "SCIP index artifact unavailable"
-              : "Failed to load SCIP call graph"}
-          </h3>
-          <p className="mt-1 max-w-md text-xs text-[#929bad]">
-            {scipGraphQuery.error instanceof Error
-              ? scipGraphQuery.error.message
-              : "Unexpected error querying SCIP call graph."}
-          </p>
-          <button
-            type="button"
-            onClick={() => void scipGraphQuery.refetch()}
-            data-testid="scip-explorer-retry-btn"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] hover:bg-[#2aebb0]"
-          >
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            <span>Retry</span>
-          </button>
-        </div>
+              : "Failed to load SCIP call graph";
+
+          return (
+            <div
+              role="alert"
+              data-testid="scip-explorer-error"
+              className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center"
+            >
+              <h3 className="text-sm font-semibold text-[#fca5a5]">
+                {headingText}
+              </h3>
+              <p className="mt-1 max-w-md text-xs text-[#929bad]">
+                {scipGraphQuery.error instanceof Error
+                  ? scipGraphQuery.error.message
+                  : "Unexpected error querying SCIP call graph."}
+              </p>
+              {!isAccessDenied && (
+                <button
+                  type="button"
+                  onClick={() => void scipGraphQuery.refetch()}
+                  data-testid="scip-explorer-retry-btn"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] hover:bg-[#2aebb0]"
+                >
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  <span>Retry</span>
+                </button>
+              )}
+            </div>
+          );
+        })()
       ) : activeGraph ? (
         <div className="flex flex-col lg:flex-row">
           <div className="h-[560px] min-w-0 flex-1 p-3">

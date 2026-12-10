@@ -9,6 +9,11 @@ import uuid
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from sqlalchemy import desc, select
 
+from app.ai.client_factory import (
+    AIClientConfigurationError,
+    CloudPolicyViolationError,
+    LocalOnlyPolicyViolationError,
+)
 from app.auth.permissions import (
     Permission,
     build_stub_response,
@@ -17,12 +22,15 @@ from app.auth.permissions import (
     stub_route_kwargs,
 )
 from app.auth.schemas import StubEndpointResponse, TokenClaims
-from app.db.models.models import Commit, Project, Repository
+from app.db.models.models import CodeAnalysis, Commit, Project, RefactoringSuggestion, Repository
 from app.db.session import get_tenant_db_context
 from app.projects import access as project_access
+from app.refactoring.proposal_service import ContextOverflowError, ProposalSchemaError
 from app.refactoring.schemas import (
     AnalyzeRefactoringRequest,
     RefactoringAnalysisResponse,
+    RefactoringSuggestionItem,
+    RefactoringSuggestionListResponse,
     ScipCallerLookupResponse,
     ScipGraphEdge,
     ScipGraphNode,
@@ -40,6 +48,7 @@ from app.refactoring.scip_service import (
     execute_refactoring_analysis,
     get_latest_scip_index,
     list_repository_scip_statuses,
+    suggestion_to_schema,
 )
 from app.refactoring.symbol_graph import SymbolNode, symbol_graph_registry
 from workers.worker import QUEUE_HIGH
@@ -479,9 +488,162 @@ async def trigger_refactor_analysis(
             },
         )
 
-    return await execute_refactoring_analysis(
-        tenant_id=user.tenant_uuid,
-        project_id=project_id,
-        parity_entries=parity_entries,
-        target_symbol=body.target_symbol,
+    ai_client_override = getattr(request.app.state, "refactoring_ai_client", None)
+    try:
+        return await execute_refactoring_analysis(
+            tenant_id=user.tenant_uuid,
+            project_id=project_id,
+            parity_entries=parity_entries,
+            target_symbol=body.target_symbol,
+            repo_path=body.repo_path,
+            pull_request_id=body.pull_request_id,
+            requested_ai_mode=body.ai_mode,
+            max_context_tokens=body.max_context_tokens,
+            ai_client=ai_client_override,
+        )
+    except (CloudPolicyViolationError, LocalOnlyPolicyViolationError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "AI_POLICY_VIOLATION", "message": str(exc)},
+        ) from exc
+    except AIClientConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "AI_CLIENT_MISCONFIGURED", "message": str(exc)},
+        ) from exc
+    except ContextOverflowError as exc:
+        raise HTTPException(
+            status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
+            detail={
+                "code": exc.code,
+                "message": str(exc),
+                "file_path": exc.file_path,
+                "estimated_tokens": exc.estimated_tokens,
+                "token_budget": exc.token_budget,
+                "reason": exc.reason,
+            },
+        ) from exc
+    except ProposalSchemaError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={"code": "REFACTORING_SYNTHESIS_INVALID", "message": str(exc)},
+        ) from exc
+
+
+@router.get(
+    "/suggestions",
+    response_model=RefactoringSuggestionListResponse,
+    summary="List Refactoring Suggestions",
+    description="Return persisted SCIP-grounded refactoring suggestions scoped by tenant RLS and project ABAC.",
+)
+async def list_refactoring_suggestions(
+    project_id: Optional[uuid.UUID] = Query(default=None),
+    repository_id: Optional[uuid.UUID] = Query(default=None),
+    analysis_id: Optional[uuid.UUID] = Query(default=None),
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    user: TokenClaims = Depends(require_scip_view),
+) -> RefactoringSuggestionListResponse:
+    if project_id is not None:
+        await project_access.assert_project_access(user, project_id)
+
+    async with get_tenant_db_context(user.tenant_uuid) as db:
+        stmt = select(RefactoringSuggestion).where(
+            RefactoringSuggestion.tenant_id == user.tenant_uuid
+        )
+        if project_id is not None:
+            stmt = stmt.where(RefactoringSuggestion.project_id == project_id)
+        if repository_id is not None:
+            stmt = stmt.where(RefactoringSuggestion.repository_id == repository_id)
+        if analysis_id is not None:
+            stmt = stmt.where(RefactoringSuggestion.analysis_id == analysis_id)
+        if status_filter:
+            stmt = stmt.where(RefactoringSuggestion.status == status_filter.strip().upper())
+
+        stmt = stmt.order_by(desc(RefactoringSuggestion.created_at))
+        rows = list((await db.scalars(stmt)).all())
+
+        analysis_ids = [r.analysis_id for r in rows if r.analysis_id is not None]
+        analyses_by_id: dict[uuid.UUID, CodeAnalysis] = {}
+        if analysis_ids:
+            analysis_rows = (
+                await db.scalars(
+                    select(CodeAnalysis).where(
+                        CodeAnalysis.tenant_id == user.tenant_uuid,
+                        CodeAnalysis.id.in_(analysis_ids),
+                    )
+                )
+            ).all()
+            analyses_by_id = {a.id: a for a in analysis_rows}
+
+    if project_id is None and rows:
+        roles = await resolve_caller_roles(user)
+        if not project_access.has_tenant_wide_access(roles):
+            allowed_projects: dict[uuid.UUID, bool] = {}
+            filtered: list[RefactoringSuggestion] = []
+            for row in rows:
+                if row.project_id not in allowed_projects:
+                    allowed_projects[row.project_id] = await project_access.is_project_member(
+                        user, row.project_id
+                    )
+                if allowed_projects[row.project_id]:
+                    filtered.append(row)
+            rows = filtered
+
+    total = len(rows)
+    page_rows = rows[offset : offset + limit]
+    items: list[RefactoringSuggestionItem] = []
+    for row in page_rows:
+        analysis = analyses_by_id.get(row.analysis_id) if row.analysis_id is not None else None
+        items.append(
+            suggestion_to_schema(
+                row,
+                tech_debt_score=float(analysis.tech_debt_score) if analysis is not None else None,
+                commit_sha=analysis.commit_sha if analysis is not None else None,
+            )
+        )
+    return RefactoringSuggestionListResponse(suggestions=items, total=total)
+
+
+@router.get(
+    "/suggestions/{suggestion_id}",
+    response_model=RefactoringSuggestionItem,
+    summary="Get Refactoring Suggestion Detail",
+    description="Return a single persisted RefactoringSuggestion enforcing tenant RLS and project ABAC.",
+)
+async def get_refactoring_suggestion(
+    suggestion_id: uuid.UUID,
+    user: TokenClaims = Depends(require_scip_view),
+) -> RefactoringSuggestionItem:
+    async with get_tenant_db_context(user.tenant_uuid) as db:
+        row = (
+            await db.scalars(
+                select(RefactoringSuggestion).where(
+                    RefactoringSuggestion.tenant_id == user.tenant_uuid,
+                    RefactoringSuggestion.id == suggestion_id,
+                )
+            )
+        ).first()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"RefactoringSuggestion {suggestion_id} not found",
+            )
+        analysis: Optional[CodeAnalysis] = None
+        if row.analysis_id is not None:
+            analysis = (
+                await db.scalars(
+                    select(CodeAnalysis).where(
+                        CodeAnalysis.tenant_id == user.tenant_uuid,
+                        CodeAnalysis.id == row.analysis_id,
+                    )
+                )
+            ).first()
+
+    await project_access.assert_project_access(user, row.project_id)
+    return suggestion_to_schema(
+        row,
+        tech_debt_score=float(analysis.tech_debt_score) if analysis is not None else None,
+        commit_sha=analysis.commit_sha if analysis is not None else None,
     )

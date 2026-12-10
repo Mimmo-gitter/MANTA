@@ -149,6 +149,12 @@ class Settings(BaseSettings):
     SANDBOX_TMPFS_SIZE: str = "128m"
     SANDBOX_IMAGE_PULL_POLICY: str = "if-not-present"
     SCIP_STORAGE_DIR: str = "/tmp/manta_scip_indexes"
+    SCIP_CLONE_TIMEOUT_SECONDS: float = 60.0
+    SCIP_GITHUB_BASE_URL: str = "https://github.com"
+    REFACTORING_LOCAL_MAX_CONTEXT_TOKENS: int = 4096
+    REFACTORING_CLOUD_MAX_CONTEXT_TOKENS: int = 16384
+    REFACTORING_MAX_CHUNKS: int = 8
+    REFACTORING_MAX_FILE_COMPLEXITY: int = 120
 
     @property
     def sandbox_allow_docker_fallback(self) -> bool:
