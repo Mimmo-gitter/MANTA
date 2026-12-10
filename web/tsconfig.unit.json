@@ -34,6 +34,8 @@
     "src/lib/scip-index-api.ts",
     "src/types/scip-graph.ts",
     "src/lib/scip-flow-layout.ts",
+    "src/types/refactoring-proposals.ts",
+    "src/lib/refactoring-proposals-api.ts",
     "src/types/audit-log.ts",
     "src/lib/audit-log-api.ts",
     "src/app/env.js/route.ts",

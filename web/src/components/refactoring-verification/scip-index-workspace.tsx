@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -40,6 +41,8 @@ import type {
   TriggerScipIndexRequest,
   TriggerScipIndexResponse,
 } from "@/types/scip-index";
+import type { ScipParityConflictDetail } from "@/types/refactoring-proposals";
+import { RefactoringProposalsPanel } from "./refactoring-proposals-panel";
 import { ScipCallGraphExplorer } from "./scip-call-graph-explorer";
 import { ScipDetailDrawer } from "./scip-detail-drawer";
 import { ScipFreshnessBadge } from "./scip-freshness-badge";
@@ -63,9 +66,17 @@ export function ScipIndexWorkspace() {
 
   const projectsQuery = useProjectsQuery(canView);
 
-  const urlView = searchParams.get("view") === "graph" ? "explorer" : "matrix";
+  const rawUrlView = searchParams.get("view");
+  const urlView: "matrix" | "explorer" | "proposals" =
+    rawUrlView === "graph"
+      ? "explorer"
+      : rawUrlView === "proposals"
+        ? "proposals"
+        : "matrix";
   const urlRepo = searchParams.get("repo") ?? "";
-  const [activeView, setActiveView] = useState<"matrix" | "explorer">(urlView);
+  const [activeView, setActiveView] = useState<
+    "matrix" | "explorer" | "proposals"
+  >(urlView);
   const [explorerRepoId, setExplorerRepoId] = useState<string>(urlRepo);
 
   useEffect(() => {
@@ -78,7 +89,10 @@ export function ScipIndexWorkspace() {
     }
   }, [urlRepo]);
 
-  const switchView = (nextView: "matrix" | "explorer", repoId?: string) => {
+  const switchView = (
+    nextView: "matrix" | "explorer" | "proposals",
+    repoId?: string,
+  ) => {
     const nextRepoId = repoId ?? explorerRepoId;
     setActiveView(nextView);
     if (repoId !== undefined) {
@@ -87,6 +101,11 @@ export function ScipIndexWorkspace() {
     const nextParams = new URLSearchParams(searchParams.toString());
     if (nextView === "explorer") {
       nextParams.set("view", "graph");
+      if (nextRepoId) {
+        nextParams.set("repo", nextRepoId);
+      }
+    } else if (nextView === "proposals") {
+      nextParams.set("view", "proposals");
       if (nextRepoId) {
         nextParams.set("repo", nextRepoId);
       }
@@ -323,6 +342,11 @@ export function ScipIndexWorkspace() {
               label: "Call Graph Explorer",
               detail:
                 "Switch tabs or click Graph on an indexed repository to search symbols and expand callers/callees.",
+            },
+            {
+              label: "AI Refactoring",
+              detail:
+                "Trigger SCIP-verified refactoring analysis, inspect unified diffs & generated unit tests, and launch verification runs.",
             },
           ],
         }}
@@ -636,6 +660,23 @@ export function ScipIndexWorkspace() {
                   <GitBranch className="size-4" aria-hidden="true" />
                   <span>Call Graph Explorer</span>
                 </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeView === "proposals"}
+                  onClick={() => switchView("proposals")}
+                  data-testid="scip-tab-proposals"
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    activeView === "proposals"
+                      ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
+                      : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]",
+                  )}
+                >
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  <span>AI Refactoring</span>
+                </button>
               </div>
 
               {activeView === "explorer" ? (
@@ -647,6 +688,46 @@ export function ScipIndexWorkspace() {
                   canTrigger={canTrigger}
                   onOpenTriggerModal={openTriggerModal}
                   queuedByRepo={queuedByRepo}
+                />
+              ) : activeView === "proposals" ? (
+                <RefactoringProposalsPanel
+                  repositories={repositories}
+                  selectedRepoId={explorerRepoId}
+                  onSelectRepo={(repoId) => switchView("proposals", repoId)}
+                  getProjectName={getProjectName}
+                  canTrigger={canTrigger}
+                  onScipParityConflictQueued={(conflict: ScipParityConflictDetail) => {
+                    const nextQueued: Record<string, QueuedJobEntry> = {};
+                    const repoLookup = new Map(
+                      repositories.map((r) => [r.repository_id, r]),
+                    );
+                    const jobsToRegister =
+                      conflict.reindex_jobs.length > 0
+                        ? conflict.reindex_jobs
+                        : [
+                            {
+                              job_id: conflict.reindex_job_id,
+                              repository_id: conflict.repository_id,
+                              commit_sha: conflict.repository_head_sha,
+                              priority: "high" as const,
+                              queue: conflict.queue,
+                            },
+                          ];
+                    for (const job of jobsToRegister) {
+                      const repoItem = repoLookup.get(job.repository_id);
+                      nextQueued[job.repository_id] = {
+                        job: {
+                          ...job,
+                          status: "queued",
+                        },
+                        repoName: repoItem?.full_name ?? job.repository_id,
+                        baselineIndexedAt: repoItem?.indexed_at ?? null,
+                      };
+                    }
+                    setQueuedByRepo((prev) => ({ ...prev, ...nextQueued }));
+                    setBannerJobKey(jobsToRegister[0].job_id);
+                    setDismissedJobKey(null);
+                  }}
                 />
               ) : (
                 <section className="w-full overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]">
