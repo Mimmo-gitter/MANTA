@@ -27,6 +27,9 @@ interface ADRReviewDrawerProps {
   diffError?: string | null;
   canReview?: boolean;
   isSubmitting?: boolean;
+  canPublishGlobal?: boolean;
+  isPublishing?: boolean;
+  onPublishGlobal?: () => void;
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
@@ -105,6 +108,9 @@ export function ADRReviewDrawer({
   diffError = null,
   canReview = false,
   isSubmitting = false,
+  canPublishGlobal = false,
+  isPublishing = false,
+  onPublishGlobal,
   onClose,
   onApprove,
   onReject,
@@ -142,6 +148,20 @@ export function ADRReviewDrawer({
 
   const isPending = item.status === "pending_review";
   const canPerformReview = canReview && isPending;
+
+  const canPerformGlobalPublish =
+    canPublishGlobal &&
+    item.status === "approved" &&
+    item.sanitization_verified === true &&
+    item.visibility !== "GLOBAL";
+
+  console.log("[GLOBAL ADR PUBLISH DEBUG]", {
+    canPublishGlobal,
+    status: item.status,
+    sanitization_verified: item.sanitization_verified,
+    visibility: item.visibility,
+    canPerformGlobalPublish,
+  });
 
   const sanitizationStatus =
     item.status === "quarantined"
@@ -595,6 +615,27 @@ export function ADRReviewDrawer({
 
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
+
+              {canPerformGlobalPublish && (
+                <button
+                  type="button"
+                  onClick={onPublishGlobal}
+                  disabled={isSubmitting || isPublishing}
+                  className="flex h-[46px] shrink-0 items-center justify-center gap-2 border border-[#a78bfa]/40 bg-[#29213f] px-4 text-[11px] font-semibold text-[#c4b5fd] transition hover:bg-[#392b56] disabled:opacity-40"
+                >
+                  {isPublishing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Publishing...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4" />
+                      Publish as GLOBAL
+                    </>
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"

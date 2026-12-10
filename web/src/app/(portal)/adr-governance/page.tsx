@@ -25,6 +25,7 @@ import {
   useADRDiffQuery,
   useApproveADRMutation,
   useRejectADRMutation,
+  usePublishGlobalADRMutation,
 } from "@/hooks/use-adr-governance";
 
 import { usePermissions } from "@/hooks/use-permissions";
@@ -138,6 +139,7 @@ export default function ADRGovernancePage() {
 
   const canSearch = can("SEARCH_ADR");
   const canApprove = can("APPROVE_ADR_TENANT_PRIVATE");
+  const canPublishGlobal = can("PUBLISH_GLOBAL_ADR");
 
   const [selectedItem, setSelectedItem] = useState<ADRQueueItem | null>(null);
   const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
@@ -167,8 +169,9 @@ export default function ADRGovernancePage() {
 
   const approveMutation = useApproveADRMutation();
   const rejectMutation = useRejectADRMutation();
-
+  const publishGlobalMutation = usePublishGlobalADRMutation();
   const isSubmitting = approveMutation.isPending || rejectMutation.isPending;
+  const isPublishing = publishGlobalMutation.isPending;
 
   function handleSelect(item: ADRQueueItem) {
     setSelectedItem(item);
@@ -207,13 +210,27 @@ export default function ADRGovernancePage() {
     setActionError(null);
 
     try {
-      await approveMutation.mutateAsync({
+      const approvedADR = await approveMutation.mutateAsync({
         adrId: selectedItem.id,
         data: {
           rationale,
           sanitization_confirmed: sanitizationConfirmed,
         },
       });
+
+      setSelectedItem((current) =>
+        current
+          ? {
+              ...current,
+              status: approvedADR.status,
+              sanitization_verified: approvedADR.sanitization_verified,
+              visibility: approvedADR.visibility,
+              approved_by: approvedADR.approved_by ?? null,
+              approved_at: approvedADR.approved_at ?? null,
+              updated_at: approvedADR.updated_at,
+            }
+          : current,
+      );
 
       setIsApproveModalOpen(false);
       setIsApprovalSuccessOpen(true);
@@ -249,6 +266,25 @@ export default function ADRGovernancePage() {
       );
 
       setIsRejectModalOpen(false);
+    }
+  }
+
+  async function handlePublishGlobal() {
+    if (!selectedItem) return;
+
+    setActionError(null);
+
+    try {
+      await publishGlobalMutation.mutateAsync(selectedItem.id);
+
+      // Close the drawer; the mutation invalidates ADR queries.
+      setSelectedItem(null);
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Failed to publish ADR globally. Please try again.",
+      );
     }
   }
 
@@ -310,6 +346,7 @@ export default function ADRGovernancePage() {
       <ADRStatusOverview
         counts={counts}
         onViewQuarantined={() => router.push("/adr-governance/quarantined")}
+        onViewApproved={() => router.push("/adr-governance/approved")}
       />
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -376,6 +413,9 @@ export default function ADRGovernancePage() {
         }
         canReview={canApprove}
         isSubmitting={isSubmitting}
+        canPublishGlobal={canPublishGlobal}
+        isPublishing={isPublishing}
+        onPublishGlobal={handlePublishGlobal}
         onClose={handleCloseDrawer}
         onApprove={() => setIsApproveModalOpen(true)}
         onReject={() => setIsRejectModalOpen(true)}
