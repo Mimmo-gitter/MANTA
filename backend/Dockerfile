@@ -22,7 +22,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder /opt/venv /opt/venv
+RUN python -c "import tree_sitter, tree_sitter_python; tree_sitter.Language(tree_sitter_python.language())"
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY . .
 
