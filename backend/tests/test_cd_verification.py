@@ -10,6 +10,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -321,6 +322,57 @@ def test_rollback_drill_cli_json_output() -> None:
     assert payload["within_sla"] is True
     assert payload["elapsed_seconds"] <= 300.0
     assert payload["restored_digest"] == DEFAULT_PREVIOUS_DIGEST
+
+
+def test_rollback_drill_bypasses_http_proxy_for_loopback_health_probe(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Loopback `/health` probes must bypass HTTP_PROXY/HTTPS_PROXY even without NO_PROXY."""
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+        monkeypatch.setenv(var, "http://127.0.0.1:1")
+    for var in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(var, raising=False)
+
+    report = run_rollback_drill(
+        previous_digest=DEFAULT_PREVIOUS_DIGEST,
+        candidate_digest=DEFAULT_CANDIDATE_DIGEST,
+        fault_mode="http_503",
+        max_probes=2,
+        probe_interval_seconds=0.01,
+        probe_timeout_seconds=0.5,
+        sla_seconds=ROLLBACK_SLA_SECONDS,
+    )
+    assert report.passed is True
+    assert report.rollback_triggered is True
+    assert report.post_rollback_healthy is True
+    assert report.restored_digest == DEFAULT_PREVIOUS_DIGEST
+
+    proxy_env = os.environ.copy()
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+        proxy_env[var] = "http://127.0.0.1:1"
+    for var in ("NO_PROXY", "no_proxy"):
+        proxy_env.pop(var, None)
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "cd_rollback_drill.py"),
+            "--fault-mode",
+            "http_503",
+            "--max-probes",
+            "2",
+            "--probe-interval",
+            "0.01",
+            "--json",
+        ],
+        env=proxy_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    payload = json.loads(proc.stdout)
+    assert payload["passed"] is True
 
 
 # ---------------------------------------------------------------------------
