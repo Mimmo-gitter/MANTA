@@ -99,20 +99,11 @@ export default function ApprovedADRsPage() {
   }
 
   async function handlePublishGlobal() {
-    if (!selectedItem) return;
-
-    setActionError(null);
-
-    try {
-      await publishMutation.mutateAsync(selectedItem.id);
-      setSelectedItem(null);
-    } catch (error) {
-      setActionError(
-        error instanceof Error
-          ? error.message
-          : "Failed to publish ADR globally. Please try again.",
-      );
+    if (!selectedItem) {
+      throw new Error("No ADR selected for global publication.");
     }
+
+    return await publishMutation.mutateAsync(selectedItem.id);
   }
 
   if (!canSearch) {

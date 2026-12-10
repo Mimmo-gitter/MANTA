@@ -14,7 +14,12 @@ import {
   XCircle,
 } from "lucide-react";
 
-import type { ADRQueueItem, ADRDiffResponse } from "@/types/adr-governance";
+import { ADRGlobalPublishModal } from "./adr-global-publish-modal";
+import type {
+  ADRQueueItem,
+  ADRDiffResponse,
+  ADRDecisionResponse,
+} from "@/types/adr-governance";
 
 import { ADRSanitizationLogs } from "./adr-sanitization-logs";
 import { useRouter } from "next/navigation";
@@ -29,7 +34,7 @@ interface ADRReviewDrawerProps {
   isSubmitting?: boolean;
   canPublishGlobal?: boolean;
   isPublishing?: boolean;
-  onPublishGlobal?: () => void;
+  onPublishGlobal?: () => Promise<ADRDecisionResponse>;
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
@@ -118,6 +123,8 @@ export function ADRReviewDrawer({
 }: ADRReviewDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [showDiff, setShowDiff] = useState(false);
+  const [isGlobalPublishModalOpen, setIsGlobalPublishModalOpen] =
+    useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -619,7 +626,7 @@ export function ADRReviewDrawer({
               {canPerformGlobalPublish && (
                 <button
                   type="button"
-                  onClick={onPublishGlobal}
+                  onClick={() => setIsGlobalPublishModalOpen(true)}
                   disabled={isSubmitting || isPublishing}
                   className="flex h-[46px] shrink-0 items-center justify-center gap-2 border border-[#a78bfa]/40 bg-[#29213f] px-4 text-[11px] font-semibold text-[#c4b5fd] transition hover:bg-[#392b56] disabled:opacity-40"
                 >
@@ -649,6 +656,19 @@ export function ADRReviewDrawer({
           </>
         )}
       </div>
+      {canPerformGlobalPublish && onPublishGlobal && (
+        <ADRGlobalPublishModal
+          open={isGlobalPublishModalOpen}
+          item={item}
+          isPublishing={isPublishing}
+          onClose={() => setIsGlobalPublishModalOpen(false)}
+          onDone={() => {
+            setIsGlobalPublishModalOpen(false);
+            onClose();
+          }}
+          onConfirm={onPublishGlobal}
+        />
+      )}
     </dialog>
   );
 }
