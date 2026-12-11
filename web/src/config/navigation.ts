@@ -150,6 +150,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         tabletLabel: "Scope Creep",
         href: "/scope-creep",
         section: "ENGINEERING",
+        requiredAction: "RECEIVE_SCOPE_CREEP_ALERT",
         icon: "/icons/shell/fb356.svg",
         activeIcon: "/icons/shell/fb356-active.svg",
         tabletCollapsedIcon: "/icons/shell/e35f3.svg",
