@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -33,6 +34,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine  # noqa:
 # Constant UUIDv5 namespace for deterministic user primary keys when Keycloak user IDs
 # in realm-export.json are human-readable strings (e.g. "user-alpha-admin", "user-mobile-test").
 SEED_USER_NAMESPACE = uuid.UUID("a4f3b8c0-7e2d-4c1a-9b5e-3d8f1a2c4e6b")
+TENANT_ALPHA_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
+PROJECT_ALPHA_CORE_ID = uuid.UUID("11111111-1111-4111-8111-111111111101")
+PROJECT_ALPHA_MOBILE_ID = uuid.UUID("11111111-1111-4111-8111-111111111102")
 
 ROLE_ALIASES: dict[str, str] = {
     "DELIVERY_EXEC": "DELIVERY_DIRECTOR",
@@ -96,9 +100,91 @@ class SeedUser:
 
 
 @dataclass(frozen=True)
+class SeedProject:
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    name: str
+    slug: str
+    description: str
+    authoritative_cd_signal: str = "github_deployments_api"
+
+
+@dataclass(frozen=True)
+class SeedRepository:
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    project_id: uuid.UUID
+    external_repo_id: int
+    full_name: str
+    default_branch: str = "main"
+
+
+@dataclass(frozen=True)
+class SeedDeployment:
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    project_id: uuid.UUID
+    repository_id: uuid.UUID
+    external_deployment_id: str
+    environment: str
+    commit_sha: str
+    status: str
+    is_change_failure: bool
+    authoritative_signal_source: str
+    deployed_at: datetime
+    lead_time_seconds: float | None = None
+
+
+@dataclass(frozen=True)
+class SeedPullRequest:
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    project_id: uuid.UUID
+    repository_id: uuid.UUID
+    author_pseudonym_id: str
+    external_pr_number: int
+    title: str
+    state: str
+    head_branch: str
+    base_branch: str
+    head_sha: str
+    merge_commit_sha: str
+    first_commit_at: datetime
+    created_in_git_at: datetime
+    merged_at: datetime
+
+
+@dataclass(frozen=True)
+class SeedDeploymentPullRequest:
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    deployment_id: uuid.UUID
+    pull_request_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class SeedProductionFailure:
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    project_id: uuid.UUID
+    started_at: datetime
+    resolved_at: datetime
+    recovery_time_seconds: float
+    status: str = "RESOLVED"
+    probe_source: str = "webhook"
+    severity: str = "SEV-2"
+
+
+@dataclass(frozen=True)
 class SeedPlan:
     tenants: tuple[SeedTenant, ...]
     users: tuple[SeedUser, ...]
+    projects: tuple[SeedProject, ...] = ()
+    repositories: tuple[SeedRepository, ...] = ()
+    deployments: tuple[SeedDeployment, ...] = ()
+    pull_requests: tuple[SeedPullRequest, ...] = ()
+    deployment_pull_requests: tuple[SeedDeploymentPullRequest, ...] = ()
+    production_failures: tuple[SeedProductionFailure, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -108,6 +194,14 @@ class SeedSummary:
     users_created: int
     users_total: int
     user_roles_created: int
+    projects_created: int = 0
+    projects_total: int = 0
+    deployments_created: int = 0
+    deployments_total: int = 0
+    pull_requests_created: int = 0
+    pull_requests_total: int = 0
+    production_failures_created: int = 0
+    production_failures_total: int = 0
 
 
 def is_seed_enabled(env_value: str | None = None) -> bool:
@@ -195,6 +289,186 @@ def derive_seed_user_uuid(tenant_id: uuid.UUID, google_sub: str) -> uuid.UUID:
         return uuid.uuid5(SEED_USER_NAMESPACE, f"{tenant_id}:{google_sub}")
 
 
+def _deterministic_seed_uuid(key: str) -> uuid.UUID:
+    """Derive a deterministic UUIDv5 for seeded projects and DORA entities."""
+    return uuid.uuid5(SEED_USER_NAMESPACE, key)
+
+
+def build_alpha_dora_seed_data(
+    now: datetime | None = None,
+) -> tuple[
+    tuple[SeedProject, ...],
+    tuple[SeedRepository, ...],
+    tuple[SeedDeployment, ...],
+    tuple[SeedPullRequest, ...],
+    tuple[SeedDeploymentPullRequest, ...],
+    tuple[SeedProductionFailure, ...],
+]:
+    """Build two Tenant Alpha projects with recent production deployments, PRs, and outages for DORA."""
+    anchor = (now or datetime.now(timezone.utc)).replace(microsecond=0)
+
+    projects = (
+        SeedProject(
+            id=PROJECT_ALPHA_CORE_ID,
+            tenant_id=TENANT_ALPHA_ID,
+            name="MANTA Core API",
+            slug="manta-core-api",
+            description="Core backend API and webhook ingestion pipeline.",
+        ),
+        SeedProject(
+            id=PROJECT_ALPHA_MOBILE_ID,
+            tenant_id=TENANT_ALPHA_ID,
+            name="MANTA Mobile Gateway",
+            slug="manta-mobile-gateway",
+            description="Mobile companion BFF and FCM push notification service.",
+        ),
+    )
+
+    repo_core_id = _deterministic_seed_uuid("repo:alpha:manta-core-api")
+    repo_mobile_id = _deterministic_seed_uuid("repo:alpha:manta-mobile-gateway")
+    repositories = (
+        SeedRepository(
+            id=repo_core_id,
+            tenant_id=TENANT_ALPHA_ID,
+            project_id=PROJECT_ALPHA_CORE_ID,
+            external_repo_id=900001,
+            full_name="manta-alpha/manta-core-api",
+        ),
+        SeedRepository(
+            id=repo_mobile_id,
+            tenant_id=TENANT_ALPHA_ID,
+            project_id=PROJECT_ALPHA_MOBILE_ID,
+            external_repo_id=900002,
+            full_name="manta-alpha/manta-mobile-gateway",
+        ),
+    )
+
+    # Project specs: (project_id, repo_id, slug, deployment_specs, outage_hours)
+    # deployment_specs: (ext_id, days_ago, status, lead_time_hours | None)
+    project_specs: list[
+        tuple[
+            uuid.UUID, uuid.UUID, str, list[tuple[str, int, str, float | None]], tuple[int, float]
+        ]
+    ] = [
+        (
+            PROJECT_ALPHA_CORE_ID,
+            repo_core_id,
+            "core",
+            [
+                ("seed-core-dep-1", 10, "SUCCESS", 18.0),
+                ("seed-core-dep-2", 7, "FAILED", None),
+                ("seed-core-dep-3", 4, "SUCCESS", 12.0),
+                ("seed-core-dep-4", 1, "SUCCESS", 8.5),
+            ],
+            (6, 1.5),
+        ),
+        (
+            PROJECT_ALPHA_MOBILE_ID,
+            repo_mobile_id,
+            "mobile",
+            [
+                ("seed-mobile-dep-1", 9, "SUCCESS", 24.0),
+                ("seed-mobile-dep-2", 5, "ROLLED_BACK", None),
+                ("seed-mobile-dep-3", 2, "SUCCESS", 14.0),
+            ],
+            (5, 2.25),
+        ),
+    ]
+
+    deployments: list[SeedDeployment] = []
+    pull_requests: list[SeedPullRequest] = []
+    deployment_prs: list[SeedDeploymentPullRequest] = []
+    production_failures: list[SeedProductionFailure] = []
+
+    for idx_proj, (
+        project_id,
+        repo_id,
+        tag,
+        dep_specs,
+        (outage_days_ago, outage_hours),
+    ) in enumerate(project_specs):
+        for idx_dep, (ext_id, days_ago, dep_status, lt_hours) in enumerate(dep_specs, start=1):
+            dep_id = _deterministic_seed_uuid(f"dep:{ext_id}")
+            deployed_at = anchor - timedelta(days=days_ago, hours=idx_dep)
+            commit_sha = f"{idx_proj + 1:01x}{idx_dep:039d}"[:40]
+            is_failure = dep_status in ("FAILED", "ROLLED_BACK")
+            lt_seconds = round(lt_hours * 3600.0, 2) if lt_hours is not None else None
+
+            deployments.append(
+                SeedDeployment(
+                    id=dep_id,
+                    tenant_id=TENANT_ALPHA_ID,
+                    project_id=project_id,
+                    repository_id=repo_id,
+                    external_deployment_id=ext_id,
+                    environment="production",
+                    commit_sha=commit_sha,
+                    status=dep_status,
+                    is_change_failure=is_failure,
+                    authoritative_signal_source="github_deployments_api",
+                    deployed_at=deployed_at,
+                    lead_time_seconds=lt_seconds,
+                )
+            )
+
+            if dep_status == "SUCCESS" and lt_hours is not None:
+                pr_id = _deterministic_seed_uuid(f"pr:{ext_id}")
+                first_commit_at = deployed_at - timedelta(hours=lt_hours)
+                created_in_git_at = first_commit_at + timedelta(hours=1)
+                merged_at = deployed_at - timedelta(minutes=30)
+                pr_number = 100 + idx_proj * 50 + idx_dep
+
+                pull_requests.append(
+                    SeedPullRequest(
+                        id=pr_id,
+                        tenant_id=TENANT_ALPHA_ID,
+                        project_id=project_id,
+                        repository_id=repo_id,
+                        author_pseudonym_id=f"seed-contrib-{(idx_dep % 2) + 1}",
+                        external_pr_number=pr_number,
+                        title=f"[{tag}] Ship release #{idx_dep}",
+                        state="merged",
+                        head_branch=f"feat/{tag}-release-{idx_dep}",
+                        base_branch="main",
+                        head_sha=f"a{idx_proj + 1:01x}{idx_dep:038d}"[:40],
+                        merge_commit_sha=commit_sha,
+                        first_commit_at=first_commit_at,
+                        created_in_git_at=created_in_git_at,
+                        merged_at=merged_at,
+                    )
+                )
+                deployment_prs.append(
+                    SeedDeploymentPullRequest(
+                        id=_deterministic_seed_uuid(f"dpr:{ext_id}"),
+                        tenant_id=TENANT_ALPHA_ID,
+                        deployment_id=dep_id,
+                        pull_request_id=pr_id,
+                    )
+                )
+
+        resolved_at = anchor - timedelta(days=outage_days_ago)
+        started_at = resolved_at - timedelta(hours=outage_hours)
+        production_failures.append(
+            SeedProductionFailure(
+                id=_deterministic_seed_uuid(f"pf:{tag}:1"),
+                tenant_id=TENANT_ALPHA_ID,
+                project_id=project_id,
+                started_at=started_at,
+                resolved_at=resolved_at,
+                recovery_time_seconds=round(outage_hours * 3600.0, 2),
+            )
+        )
+
+    return (
+        projects,
+        repositories,
+        tuple(deployments),
+        tuple(pull_requests),
+        tuple(deployment_prs),
+        tuple(production_failures),
+    )
+
+
 def build_seed_plan_from_realm(realm_data: dict[str, Any]) -> SeedPlan:
     """Build a deterministic tenant/user seed plan from parsed Keycloak realm-export JSON."""
     tenants_by_id: dict[uuid.UUID, SeedTenant] = {}
@@ -273,7 +547,33 @@ def build_seed_plan_from_realm(realm_data: dict[str, Any]) -> SeedPlan:
         )
 
     ordered_tenants = tuple(sorted(tenants_by_id.values(), key=lambda t: str(t.id)))
-    return SeedPlan(tenants=ordered_tenants, users=tuple(users))
+    if TENANT_ALPHA_ID in tenants_by_id:
+        (
+            projects,
+            repositories,
+            deployments,
+            pull_requests,
+            deployment_pull_requests,
+            production_failures,
+        ) = build_alpha_dora_seed_data()
+    else:
+        projects = ()
+        repositories = ()
+        deployments = ()
+        pull_requests = ()
+        deployment_pull_requests = ()
+        production_failures = ()
+
+    return SeedPlan(
+        tenants=ordered_tenants,
+        users=tuple(users),
+        projects=projects,
+        repositories=repositories,
+        deployments=deployments,
+        pull_requests=pull_requests,
+        deployment_pull_requests=deployment_pull_requests,
+        production_failures=production_failures,
+    )
 
 
 def load_seed_plan(realm_path: Path) -> SeedPlan:
@@ -491,12 +791,342 @@ async def seed_database_with_connection(conn: AsyncConnection, plan: SeedPlan) -
                 if inserted_role is not None:
                     user_roles_created += 1
 
+    projects_created = 0
+    project_id_map: dict[uuid.UUID, uuid.UUID] = {}
+    for project in plan.projects:
+        existing_project_id = (
+            await conn.execute(
+                text(
+                    """
+                    SELECT id FROM projects
+                    WHERE tenant_id = :tenant_id AND (id = :id OR slug = :slug)
+                    LIMIT 1
+                    """
+                ),
+                {"tenant_id": project.tenant_id, "id": project.id, "slug": project.slug},
+            )
+        ).scalar_one_or_none()
+        if existing_project_id is not None:
+            project_id_map[project.id] = existing_project_id
+            continue
+
+        inserted_project_id = (
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO projects (
+                        id, tenant_id, name, slug, description,
+                        tier_sla_hours, authoritative_cd_signal, lead_time_first_commit_strategy,
+                        wip_limit_per_dev, pr_stale_threshold_hours,
+                        health_probe_enabled, health_probe_source, health_probe_interval_seconds,
+                        health_status, is_active, created_at, updated_at
+                    ) VALUES (
+                        :id, :tenant_id, :name, :slug, :description,
+                        48, :authoritative_cd_signal, 'feature_branch_root',
+                        3, 48,
+                        true, 'webhook', 60,
+                        'HEALTHY', true, now(), now()
+                    )
+                    ON CONFLICT DO NOTHING
+                    RETURNING id
+                    """
+                ),
+                {
+                    "id": project.id,
+                    "tenant_id": project.tenant_id,
+                    "name": project.name,
+                    "slug": project.slug,
+                    "description": project.description,
+                    "authoritative_cd_signal": project.authoritative_cd_signal,
+                },
+            )
+        ).scalar_one_or_none()
+        if inserted_project_id is not None:
+            projects_created += 1
+            project_id_map[project.id] = inserted_project_id
+        else:
+            project_id_map[project.id] = project.id
+
+    repo_id_map: dict[uuid.UUID, uuid.UUID] = {}
+    for repo in plan.repositories:
+        resolved_project_id = project_id_map.get(repo.project_id, repo.project_id)
+        existing_repo_id = (
+            await conn.execute(
+                text(
+                    """
+                    SELECT id FROM repositories
+                    WHERE tenant_id = :tenant_id
+                      AND (id = :id OR external_repo_id = :external_repo_id)
+                    LIMIT 1
+                    """
+                ),
+                {
+                    "tenant_id": repo.tenant_id,
+                    "id": repo.id,
+                    "external_repo_id": repo.external_repo_id,
+                },
+            )
+        ).scalar_one_or_none()
+        if existing_repo_id is not None:
+            repo_id_map[repo.id] = existing_repo_id
+            continue
+
+        inserted_repo_id = (
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO repositories (
+                        id, tenant_id, project_id, external_repo_id,
+                        full_name, default_branch, is_private, created_at
+                    ) VALUES (
+                        :id, :tenant_id, :project_id, :external_repo_id,
+                        :full_name, :default_branch, true, now()
+                    )
+                    ON CONFLICT DO NOTHING
+                    RETURNING id
+                    """
+                ),
+                {
+                    "id": repo.id,
+                    "tenant_id": repo.tenant_id,
+                    "project_id": resolved_project_id,
+                    "external_repo_id": repo.external_repo_id,
+                    "full_name": repo.full_name,
+                    "default_branch": repo.default_branch,
+                },
+            )
+        ).scalar_one_or_none()
+        repo_id_map[repo.id] = inserted_repo_id or repo.id
+
+    deployments_created = 0
+    deployment_id_map: dict[uuid.UUID, uuid.UUID] = {}
+    for dep in plan.deployments:
+        resolved_project_id = project_id_map.get(dep.project_id, dep.project_id)
+        resolved_repo_id = repo_id_map.get(dep.repository_id, dep.repository_id)
+        existing_dep_id = (
+            await conn.execute(
+                text(
+                    """
+                    SELECT id FROM deployments
+                    WHERE tenant_id = :tenant_id
+                      AND project_id = :project_id
+                      AND (
+                          id = :id
+                          OR (
+                              authoritative_signal_source = :authoritative_signal_source
+                              AND external_deployment_id = :external_deployment_id
+                          )
+                      )
+                    LIMIT 1
+                    """
+                ),
+                {
+                    "tenant_id": dep.tenant_id,
+                    "project_id": resolved_project_id,
+                    "id": dep.id,
+                    "authoritative_signal_source": dep.authoritative_signal_source,
+                    "external_deployment_id": dep.external_deployment_id,
+                },
+            )
+        ).scalar_one_or_none()
+        if existing_dep_id is not None:
+            deployment_id_map[dep.id] = existing_dep_id
+            continue
+
+        inserted_dep_id = (
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO deployments (
+                        id, tenant_id, project_id, repository_id,
+                        external_deployment_id, environment, commit_sha, status,
+                        is_change_failure, authoritative_signal_source,
+                        deployed_at, lead_time_seconds, active_fencing_token, created_at
+                    ) VALUES (
+                        :id, :tenant_id, :project_id, :repository_id,
+                        :external_deployment_id, :environment, :commit_sha, :status,
+                        :is_change_failure, :authoritative_signal_source,
+                        :deployed_at, :lead_time_seconds, 0, now()
+                    )
+                    ON CONFLICT DO NOTHING
+                    RETURNING id
+                    """
+                ),
+                {
+                    "id": dep.id,
+                    "tenant_id": dep.tenant_id,
+                    "project_id": resolved_project_id,
+                    "repository_id": resolved_repo_id,
+                    "external_deployment_id": dep.external_deployment_id,
+                    "environment": dep.environment,
+                    "commit_sha": dep.commit_sha,
+                    "status": dep.status,
+                    "is_change_failure": dep.is_change_failure,
+                    "authoritative_signal_source": dep.authoritative_signal_source,
+                    "deployed_at": dep.deployed_at,
+                    "lead_time_seconds": dep.lead_time_seconds,
+                },
+            )
+        ).scalar_one_or_none()
+        if inserted_dep_id is not None:
+            deployments_created += 1
+            deployment_id_map[dep.id] = inserted_dep_id
+        else:
+            deployment_id_map[dep.id] = dep.id
+
+    pull_requests_created = 0
+    pr_id_map: dict[uuid.UUID, uuid.UUID] = {}
+    for pr in plan.pull_requests:
+        resolved_project_id = project_id_map.get(pr.project_id, pr.project_id)
+        resolved_repo_id = repo_id_map.get(pr.repository_id, pr.repository_id)
+        existing_pr_id = (
+            await conn.execute(
+                text(
+                    """
+                    SELECT id FROM pull_requests
+                    WHERE repository_id = :repository_id
+                      AND (id = :id OR external_pr_number = :external_pr_number)
+                    LIMIT 1
+                    """
+                ),
+                {
+                    "repository_id": resolved_repo_id,
+                    "id": pr.id,
+                    "external_pr_number": pr.external_pr_number,
+                },
+            )
+        ).scalar_one_or_none()
+        if existing_pr_id is not None:
+            pr_id_map[pr.id] = existing_pr_id
+            continue
+
+        inserted_pr_id = (
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO pull_requests (
+                        id, tenant_id, project_id, repository_id, author_pseudonym_id,
+                        external_pr_number, title, state, head_branch, base_branch,
+                        head_sha, merge_commit_sha, first_commit_at, created_in_git_at,
+                        merged_at, entity_version, active_fencing_token,
+                        is_stale, review_cycles_count, created_at, updated_at
+                    ) VALUES (
+                        :id, :tenant_id, :project_id, :repository_id, :author_pseudonym_id,
+                        :external_pr_number, :title, :state, :head_branch, :base_branch,
+                        :head_sha, :merge_commit_sha, :first_commit_at, :created_in_git_at,
+                        :merged_at, 1, 0,
+                        false, 1, now(), now()
+                    )
+                    ON CONFLICT DO NOTHING
+                    RETURNING id
+                    """
+                ),
+                {
+                    "id": pr.id,
+                    "tenant_id": pr.tenant_id,
+                    "project_id": resolved_project_id,
+                    "repository_id": resolved_repo_id,
+                    "author_pseudonym_id": pr.author_pseudonym_id,
+                    "external_pr_number": pr.external_pr_number,
+                    "title": pr.title,
+                    "state": pr.state,
+                    "head_branch": pr.head_branch,
+                    "base_branch": pr.base_branch,
+                    "head_sha": pr.head_sha,
+                    "merge_commit_sha": pr.merge_commit_sha,
+                    "first_commit_at": pr.first_commit_at,
+                    "created_in_git_at": pr.created_in_git_at,
+                    "merged_at": pr.merged_at,
+                },
+            )
+        ).scalar_one_or_none()
+        if inserted_pr_id is not None:
+            pull_requests_created += 1
+            pr_id_map[pr.id] = inserted_pr_id
+        else:
+            pr_id_map[pr.id] = pr.id
+
+    for dpr in plan.deployment_pull_requests:
+        resolved_dep_id = deployment_id_map.get(dpr.deployment_id, dpr.deployment_id)
+        resolved_pr_id = pr_id_map.get(dpr.pull_request_id, dpr.pull_request_id)
+        await conn.execute(
+            text(
+                """
+                INSERT INTO deployment_pull_requests (
+                    id, tenant_id, deployment_id, pull_request_id, created_at
+                ) VALUES (
+                    :id, :tenant_id, :deployment_id, :pull_request_id, now()
+                )
+                ON CONFLICT DO NOTHING
+                """
+            ),
+            {
+                "id": dpr.id,
+                "tenant_id": dpr.tenant_id,
+                "deployment_id": resolved_dep_id,
+                "pull_request_id": resolved_pr_id,
+            },
+        )
+
+    production_failures_created = 0
+    for pf in plan.production_failures:
+        resolved_project_id = project_id_map.get(pf.project_id, pf.project_id)
+        existing_pf_id = (
+            await conn.execute(
+                text("SELECT id FROM production_failures WHERE id = :id"),
+                {"id": pf.id},
+            )
+        ).scalar_one_or_none()
+        if existing_pf_id is not None:
+            continue
+
+        inserted_pf_id = (
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO production_failures (
+                        id, tenant_id, project_id, started_at, resolved_at,
+                        recovery_time_seconds, status, probe_source, severity,
+                        created_at, updated_at
+                    ) VALUES (
+                        :id, :tenant_id, :project_id, :started_at, :resolved_at,
+                        :recovery_time_seconds, :status, :probe_source, :severity,
+                        now(), now()
+                    )
+                    ON CONFLICT DO NOTHING
+                    RETURNING id
+                    """
+                ),
+                {
+                    "id": pf.id,
+                    "tenant_id": pf.tenant_id,
+                    "project_id": resolved_project_id,
+                    "started_at": pf.started_at,
+                    "resolved_at": pf.resolved_at,
+                    "recovery_time_seconds": pf.recovery_time_seconds,
+                    "status": pf.status,
+                    "probe_source": pf.probe_source,
+                    "severity": pf.severity,
+                },
+            )
+        ).scalar_one_or_none()
+        if inserted_pf_id is not None:
+            production_failures_created += 1
+
     return SeedSummary(
         tenants_created=tenants_created,
         tenants_total=len(plan.tenants),
         users_created=users_created,
         users_total=len(plan.users),
         user_roles_created=user_roles_created,
+        projects_created=projects_created,
+        projects_total=len(plan.projects),
+        deployments_created=deployments_created,
+        deployments_total=len(plan.deployments),
+        pull_requests_created=pull_requests_created,
+        pull_requests_total=len(plan.pull_requests),
+        production_failures_created=production_failures_created,
+        production_failures_total=len(plan.production_failures),
     )
 
 
@@ -547,7 +1177,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.dry_run:
         print(
             f"[seed_dev_db] Dry-run from {realm_path}: "
-            f"{len(plan.tenants)} tenants, {len(plan.users)} users.",
+            f"{len(plan.tenants)} tenants, {len(plan.users)} users, "
+            f"{len(plan.projects)} projects, {len(plan.deployments)} deployments, "
+            f"{len(plan.pull_requests)} pull_requests, {len(plan.production_failures)} production_failures.",
             flush=True,
         )
         for tenant in plan.tenants:
@@ -559,6 +1191,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"email={user.email} role={user.role} roles=[{roles_str}]",
                 flush=True,
             )
+        for project in plan.projects:
+            print(
+                f"  project {project.id} tenant={project.tenant_id} slug={project.slug} name={project.name}",
+                flush=True,
+            )
         return 0
 
     summary = asyncio.run(seed_database(realm_path))
@@ -566,7 +1203,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"[seed_dev_db] Seed complete from {realm_path}: "
         f"tenants created={summary.tenants_created}/{summary.tenants_total}, "
         f"users created={summary.users_created}/{summary.users_total}, "
-        f"user_roles created={summary.user_roles_created}.",
+        f"user_roles created={summary.user_roles_created}, "
+        f"projects created={summary.projects_created}/{summary.projects_total}, "
+        f"deployments created={summary.deployments_created}/{summary.deployments_total}, "
+        f"pull_requests created={summary.pull_requests_created}/{summary.pull_requests_total}, "
+        f"production_failures created={summary.production_failures_created}/{summary.production_failures_total}.",
         flush=True,
     )
     return 0

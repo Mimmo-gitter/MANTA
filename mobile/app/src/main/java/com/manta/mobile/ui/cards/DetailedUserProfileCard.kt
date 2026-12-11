@@ -47,7 +47,7 @@ fun DetailedUserProfileCard(
     val displayName = session.displayName
     val displayEmail = session.displayEmail
     val displayRole = session.primaryRole
-    val displaySquad = session.squadName
+    val displayTenant = session.displayTenant
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -130,7 +130,7 @@ fun DetailedUserProfileCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = displaySquad,
+                            text = displayTenant,
                             style = MaterialTheme.typography.bodyMedium,
                             color = GrayText,
                             maxLines = 1,
