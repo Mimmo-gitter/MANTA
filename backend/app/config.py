@@ -116,6 +116,14 @@ class Settings(BaseSettings):
     AI_REQUEST_TIMEOUT_SECONDS: float = 30.0
     AI_REINDEX_STATUS_TTL_SECONDS: int = 86400
 
+    # Air-Gapped Local Model Integrity (TASK-419-2 / US-74)
+    AIRGAP_MODE: bool = False
+    LOCAL_MODEL_INTEGRITY_ENFORCED: bool = False
+    LOCAL_MODEL_WEIGHTS_DIR: str | None = None
+    LOCAL_MODEL_MANIFEST_PATH: str | None = None
+    LOCAL_MODEL_MANIFEST_SIGNATURE_PATH: str | None = None
+    LOCAL_MODEL_PUBLIC_KEY_PATH: str | None = None
+
     # Firebase Cloud Messaging (Mobile Push Dispatch)
     FCM_PROJECT_ID: str | None = None
     FCM_CREDENTIALS_JSON: str | None = None

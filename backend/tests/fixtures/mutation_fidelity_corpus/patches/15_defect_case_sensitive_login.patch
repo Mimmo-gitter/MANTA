@@ -1,0 +1,11 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -99,7 +99,7 @@
+         ttl_seconds: int = 900,
+         now: datetime | None = None,
+     ) -> tuple[AuthToken, SessionRecord]:
+-        normalized_email = email.strip().lower()
++        normalized_email = email.strip()
+         user = self._users_by_email.get(normalized_email)
+         if user is None or not user.is_active:
+             raise InvalidCredentialsError("Invalid email or password")
