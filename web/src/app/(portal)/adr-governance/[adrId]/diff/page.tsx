@@ -23,7 +23,12 @@ import {
 import { usePermissions } from "@/hooks/use-permissions";
 import { ADRApproveModal } from "@/components/adr-governance/adr-approve-modal";
 import { ADRRejectModal } from "@/components/adr-governance/adr-reject-modal";
-import type { ADRDiffLine, ADRQueueItem } from "@/types/adr-governance";
+import type {
+  ADRDiffLine,
+  ADRQueueItem,
+  ADRDecisionResponse,
+} from "@/types/adr-governance";
+import { ADRGlobalPublishModal } from "@/components/adr-governance/adr-global-publish-modal";
 
 import { ADRApprovalSuccessModal } from "@/components/adr-governance/adr-approval-success-modal";
 import { ADRRejectionSuccessModal } from "@/components/adr-governance/adr-rejection-success-modal";
@@ -400,6 +405,7 @@ export default function ADRDiffPage() {
   const [approvalSuccessOpen, setApprovalSuccessOpen] = useState(false);
   const [rejectionSuccessOpen, setRejectionSuccessOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [globalPublishOpen, setGlobalPublishOpen] = useState(false);
 
   const item: ADRQueueItem | undefined = adrData?.items.find(
     (adr) => adr.id === adrId,
@@ -534,19 +540,23 @@ export default function ADRDiffPage() {
     }
   }
 
-  async function handlePublishGlobal() {
-    if (!item) return;
+  async function handlePublishGlobal(): Promise<ADRDecisionResponse> {
+    if (!item) {
+      throw new Error("ADR not found.");
+    }
 
     setActionError(null);
 
     try {
-      await publishGlobalMutation.mutateAsync(item.id);
+      return await publishGlobalMutation.mutateAsync(item.id);
     } catch (error) {
-      setActionError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Failed to publish ADR globally. Please try again.",
-      );
+          : "Failed to publish ADR globally. Please try again.";
+
+      setActionError(message);
+      throw error;
     }
   }
 
@@ -794,7 +804,7 @@ export default function ADRDiffPage() {
           ) : canPerformGlobalPublish ? (
             <button
               type="button"
-              onClick={handlePublishGlobal}
+              onClick={() => setGlobalPublishOpen(true)}
               disabled={isPublishing}
               className="flex items-center gap-2 bg-[#00d99a] px-4 py-2.5 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#20efb0] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -854,6 +864,22 @@ export default function ADRDiffPage() {
         adrId={item.id}
         onReturn={() => router.push("/adr-governance")}
       />
+
+      {canPerformGlobalPublish && (
+        <ADRGlobalPublishModal
+          open={globalPublishOpen}
+          item={item}
+          isPublishing={isPublishing}
+          sanitizationLogs={diff.sanitization_logs ?? null}
+          canPublishGlobal={canPublishGlobal}
+          onClose={() => setGlobalPublishOpen(false)}
+          onDone={() => {
+            setGlobalPublishOpen(false);
+            router.push("/adr-governance");
+          }}
+          onConfirm={handlePublishGlobal}
+        />
+      )}
     </div>
   );
 }
