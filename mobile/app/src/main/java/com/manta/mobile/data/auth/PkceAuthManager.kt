@@ -30,6 +30,11 @@ sealed interface PkceFlowState {
 
 data class RefreshedTokens(val accessToken: String, val refreshToken: String?, val idToken: String?)
 
+data class TokenEndpointResult(
+    val tokens: RefreshedTokens? = null,
+    val errorDescription: String? = null
+)
+
 object PkceAuthManager {
 
     private const val TAG = "PkceAuthManager"
@@ -100,9 +105,12 @@ object PkceAuthManager {
                     .add("code_verifier", verifier)
                     .build()
 
-                val tokens = executeTokenEndpointRequest(formBody)
+                val result = executeTokenEndpointRequest(formBody)
+                val tokens = result.tokens
                 if (tokens == null) {
-                    _flowState.value = PkceFlowState.Error("Token exchange failed")
+                    _flowState.value = PkceFlowState.Error(
+                        result.errorDescription ?: "Token exchange failed."
+                    )
                     return@withContext false
                 }
 
@@ -136,18 +144,21 @@ object PkceAuthManager {
         _flowState.value = PkceFlowState.ExchangingCode
 
         try {
+            val normalizedUsername = username.trim().lowercase()
             val formBody = FormBody.Builder()
                 .add("grant_type", "password")
                 .add("client_id", CLIENT_ID)
-                .add("username", username.trim())
+                .add("username", normalizedUsername)
                 .add("password", password)
                 .add("scope", SCOPE)
                 .build()
 
-            val tokens = executeTokenEndpointRequest(formBody)
+            val result = executeTokenEndpointRequest(formBody)
+            val tokens = result.tokens
             if (tokens == null) {
-                _flowState.value =
-                    PkceFlowState.Error("Invalid credentials or authentication failed.")
+                _flowState.value = PkceFlowState.Error(
+                    result.errorDescription ?: "Invalid credentials or authentication failed."
+                )
                 return@withContext false
             }
 
@@ -174,10 +185,10 @@ object PkceAuthManager {
             .add("refresh_token", refreshToken)
             .build()
 
-        return executeTokenEndpointRequest(formBody)
+        return executeTokenEndpointRequest(formBody).tokens
     }
 
-    private fun executeTokenEndpointRequest(formBody: FormBody): RefreshedTokens? {
+    private fun executeTokenEndpointRequest(formBody: FormBody): TokenEndpointResult {
         val tokenUrl = "${BuildConfig.KEYCLOAK_URL}/realms/manta/protocol/openid-connect/token"
         val request = Request.Builder()
             .url(tokenUrl)
@@ -192,20 +203,36 @@ object PkceAuthManager {
                         TAG,
                         "Token endpoint error (${response.code}): $responseBody"
                     )
-                    return null
+                    val errorDesc = runCatching {
+                        val jsonObject = json.parseToJsonElement(responseBody ?: "").jsonObject
+                        jsonObject["error_description"]?.jsonPrimitive?.content
+                            ?: jsonObject["error"]?.jsonPrimitive?.content
+                    }.getOrNull()
+                    return TokenEndpointResult(
+                        tokens = null,
+                        errorDescription = errorDesc ?: "Authentication failed (${response.code})."
+                    )
                 }
 
                 val jsonObject = json.parseToJsonElement(responseBody).jsonObject
                 val newAccessToken = jsonObject["access_token"]?.jsonPrimitive?.content
-                    ?: return null
+                    ?: return TokenEndpointResult(
+                        tokens = null,
+                        errorDescription = "Missing access_token in response"
+                    )
                 val newRefreshToken = jsonObject["refresh_token"]?.jsonPrimitive?.content
                 val newIdToken = jsonObject["id_token"]?.jsonPrimitive?.content
 
-                RefreshedTokens(newAccessToken, newRefreshToken, newIdToken)
+                TokenEndpointResult(
+                    tokens = RefreshedTokens(newAccessToken, newRefreshToken, newIdToken)
+                )
             }
         } catch (e: Exception) {
             Log.e(TAG, "Exception executing token request: ${e.message}", e)
-            null
+            TokenEndpointResult(
+                tokens = null,
+                errorDescription = "Network error: ${e.localizedMessage ?: "Unknown error"}"
+            )
         }
     }
 
