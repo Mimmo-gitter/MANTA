@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.manta.mobile.core.network.AdrApiService
 import com.manta.mobile.core.network.AlertsWebSocketClient
 import com.manta.mobile.core.network.ProjectApiService
 import com.manta.mobile.core.network.ProjectItemResponse
@@ -43,6 +44,8 @@ import com.manta.mobile.features.actions.ActionType
 import com.manta.mobile.features.actions.ActionsScreen
 import com.manta.mobile.features.actions.ActionsViewModel
 import com.manta.mobile.features.actions.PullRequestRepository
+import com.manta.mobile.features.adr.AdrApprovalViewModel
+import com.manta.mobile.features.adr.AdrRepository
 import com.manta.mobile.features.alerts.AlertsScreen
 import com.manta.mobile.features.alerts.AlertsViewModel
 import com.manta.mobile.features.alerts.MessageRepository
@@ -159,6 +162,20 @@ fun NavShell(
         )
     }
 
+    val sharedAdrViewModel: AdrApprovalViewModel? = authRepository?.let { repo ->
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    val adrApi = RetrofitClientFactory
+                        .createAuthenticatedService<AdrApiService>(repo)
+                    val repository = AdrRepository(adrApi)
+                    return AdrApprovalViewModel(repository) as T
+                }
+            }
+        )
+    }
+
     val liveAlerts by (
         sharedAlertsViewModel?.alerts?.collectAsState()
             ?: remember { mutableStateOf(emptyList()) }
@@ -209,11 +226,12 @@ fun NavShell(
         }
     }
 
-    LaunchedEffect(biometricPromptManager, sharedActionsViewModel) {
+    LaunchedEffect(biometricPromptManager, sharedActionsViewModel, sharedAdrViewModel) {
         biometricPromptManager?.promptResults?.collect { result ->
             when (result) {
                 is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
                     sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+                    sharedAdrViewModel?.executePendingActionOnBiometricSuccess()
                 }
                 is BiometricPromptManager.BiometricResult.AuthenticationFailed -> {
                     Toast.makeText(
@@ -331,7 +349,8 @@ fun NavShell(
                     authRepository = authRepository,
                     biometricPromptManager = biometricPromptManager,
                     actionsViewModel = sharedActionsViewModel,
-                    alertsViewModel = sharedAlertsViewModel
+                    alertsViewModel = sharedAlertsViewModel,
+                    adrApprovalViewModel = sharedAdrViewModel
                 )
             }
             composable(NavItem.Settings.route) {

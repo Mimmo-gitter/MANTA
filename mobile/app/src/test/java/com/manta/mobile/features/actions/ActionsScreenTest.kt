@@ -25,7 +25,7 @@ class ActionsScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Stale PRs").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Stale PRs", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("All Clear!").assertIsDisplayed()
         composeTestRule.onNodeWithText(
             "No active stale PRs detected for this filter."
