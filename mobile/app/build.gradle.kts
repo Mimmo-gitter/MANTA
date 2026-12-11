@@ -76,6 +76,7 @@ android {
         create("prod") {
             dimension = "environment"
             buildConfigField("String", "API_URL", "\"https://api.manta.mantasolutions.me/api/v1/\"")
+            buildConfigField("String", "WS_URL", "\"wss://api.manta.mantasolutions.me/api/v1/ws/\"")
             buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.manta.mantasolutions.me\"")
         }
     }
