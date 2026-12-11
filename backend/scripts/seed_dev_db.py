@@ -346,7 +346,9 @@ def build_alpha_dora_seed_data(
     # Project specs: (project_id, repo_id, slug, deployment_specs, outage_hours)
     # deployment_specs: (ext_id, days_ago, status, lead_time_hours | None)
     project_specs: list[
-        tuple[uuid.UUID, uuid.UUID, str, list[tuple[str, int, str, float | None]], tuple[int, float]]
+        tuple[
+            uuid.UUID, uuid.UUID, str, list[tuple[str, int, str, float | None]], tuple[int, float]
+        ]
     ] = [
         (
             PROJECT_ALPHA_CORE_ID,
@@ -378,9 +380,13 @@ def build_alpha_dora_seed_data(
     deployment_prs: list[SeedDeploymentPullRequest] = []
     production_failures: list[SeedProductionFailure] = []
 
-    for idx_proj, (project_id, repo_id, tag, dep_specs, (outage_days_ago, outage_hours)) in enumerate(
-        project_specs
-    ):
+    for idx_proj, (
+        project_id,
+        repo_id,
+        tag,
+        dep_specs,
+        (outage_days_ago, outage_hours),
+    ) in enumerate(project_specs):
         for idx_dep, (ext_id, days_ago, dep_status, lt_hours) in enumerate(dep_specs, start=1):
             dep_id = _deterministic_seed_uuid(f"dep:{ext_id}")
             deployed_at = anchor - timedelta(days=days_ago, hours=idx_dep)

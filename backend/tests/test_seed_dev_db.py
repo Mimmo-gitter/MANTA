@@ -53,7 +53,9 @@ class TestSeedDevDbPlan(unittest.TestCase):
             p for p in plan.projects if str(p.tenant_id) == "11111111-1111-1111-1111-111111111111"
         ]
         self.assertEqual(len(alpha_projects), 2)
-        self.assertEqual({p.slug for p in alpha_projects}, {"manta-core-api", "manta-mobile-gateway"})
+        self.assertEqual(
+            {p.slug for p in alpha_projects}, {"manta-core-api", "manta-mobile-gateway"}
+        )
         self.assertEqual(len(plan.repositories), 2)
         self.assertGreaterEqual(len(plan.deployments), 6)
         self.assertGreaterEqual(len(plan.pull_requests), 4)
@@ -133,6 +135,13 @@ class _InMemorySeedConnection:
         self.tenants: dict[uuid.UUID, dict[str, object]] = {}
         self.users: dict[uuid.UUID, dict[str, object]] = {}
         self.user_roles: set[tuple[uuid.UUID, str]] = set()
+        self.projects: dict[uuid.UUID, dict[str, object]] = {}
+        self.repositories: dict[uuid.UUID, dict[str, object]] = {}
+        self.deployments: dict[uuid.UUID, dict[str, object]] = {}
+        self.pull_requests: dict[uuid.UUID, dict[str, object]] = {}
+        self.deployment_pull_requests: set[tuple[uuid.UUID, uuid.UUID]] = set()
+        self.production_failures: dict[uuid.UUID, dict[str, object]] = {}
+        self.adr_partitions: set[uuid.UUID] = set()
 
     async def execute(self, statement: object, params: dict[str, object] | None = None):
         sql = " ".join(str(statement).split())
@@ -192,7 +201,11 @@ class _InMemorySeedConnection:
         if sql.startswith("SELECT id FROM projects"):
             tid, pid, slug = params["tenant_id"], params["id"], params["slug"]
             found = next(
-                (k for k, v in self.projects.items() if v["tenant_id"] == tid and (k == pid or v["slug"] == slug)),
+                (
+                    k
+                    for k, v in self.projects.items()
+                    if v["tenant_id"] == tid and (k == pid or v["slug"] == slug)
+                ),
                 None,
             )
             return SimpleNamespace(scalar_one_or_none=lambda: found)
