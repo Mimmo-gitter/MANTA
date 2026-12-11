@@ -1,0 +1,10 @@
+--- a/src/auth_service_sample/token_service.py
++++ b/src/auth_service_sample/token_service.py
+@@ -119,7 +119,5 @@
+     if int(ref_now.timestamp()) >= int(claims["exp"]):
+         raise TokenExpiredError("Token has expired")
+ 
+-    if token_store is not None and token_store.is_revoked(str(claims["jti"])):
+-        raise TokenRevokedError("Token has been revoked")
+ 
+     return claims
