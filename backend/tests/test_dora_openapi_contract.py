@@ -50,6 +50,8 @@ from app.dora.service import (
 )
 from app.main import app
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 def _assert_nullable_number_schema(
     prop_schema: dict,

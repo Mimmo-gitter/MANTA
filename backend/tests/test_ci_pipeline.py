@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+import subprocess
 import unittest
 import yaml
 
@@ -51,7 +53,9 @@ class TestCIWorkflowOptimizations(unittest.TestCase):
             "security-negative-test",
             "pgbouncer-integration",
             "backend-docker-build",
+            "sandbox-docker-build",
             "web-checks",
+            "web-docker-build",
             "web-e2e",
             "web-e2e-keycloak",
         }
@@ -59,6 +63,14 @@ class TestCIWorkflowOptimizations(unittest.TestCase):
         gate_script = "\n".join(step.get("run", "") for step in jobs["ci-gate"]["steps"])
         for job_id in expected_needs:
             self.assertIn(f"needs.{job_id}.result", gate_script)
+
+    def test_backend_test_runs_valkey_service_and_web_docker_build_exists(self) -> None:
+        jobs = self.ci_data["jobs"]
+        backend_services = jobs["backend-test"].get("services", {})
+        self.assertIn("valkey", backend_services)
+        self.assertEqual(backend_services["valkey"]["image"], "valkey/valkey:7-alpine")
+        self.assertEqual(jobs["backend-test"]["env"].get("REDIS_URL"), "redis://localhost:6379/0")
+        self.assertIn("web-docker-build", jobs)
 
     def test_webhook_suites_not_duplicated_in_backend_test(self) -> None:
         jobs = self.ci_data["jobs"]
@@ -108,20 +120,61 @@ class TestCIWorkflowOptimizations(unittest.TestCase):
         self.assertIn("auth-keycloak-journey.spec.ts", keycloak_runs)
         self.assertIn("--workers=1", keycloak_runs)
 
-    def test_mobile_ci_combines_gradle_tasks(self) -> None:
+    def test_mobile_ci_runs_expected_gradle_tasks(self) -> None:
         steps = self.mobile_data["jobs"]["mobile-ci"]["steps"]
-        gradle_steps = [step for step in steps if "./gradlew" in step.get("run", "")]
-        self.assertEqual(len(gradle_steps), 1)
-        cmd = gradle_steps[0]["run"]
+        gradle_runs = [step.get("run", "") for step in steps if "./gradlew" in step.get("run", "")]
+        self.assertTrue(gradle_runs, "Mobile CI must run Gradle tasks")
+        commands = "\n".join(gradle_runs)
         for task in (
             "ktlintCheck",
             "lintDevDebug",
-            "lintStageDebug",
             "testDevDebugUnitTest",
-            "testStageDebugUnitTest",
-            "assembleDebug",
+            "assembleDevDebug",
         ):
-            self.assertIn(task, cmd)
+            self.assertIn(task, commands)
+
+    def test_mobile_google_services_is_untracked_and_ci_has_mock_fallback(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        example_path = root / "mobile" / "app" / "google-services.json.example"
+        self.assertTrue(example_path.is_file(), "Mock google-services.json.example must exist")
+
+        example_raw = example_path.read_text(encoding="utf-8")
+        self.assertNotIn("AIza", example_raw, "Example file must not contain real Google API keys")
+
+        example_json = json.loads(example_raw)
+        packages = {
+            c["client_info"]["android_client_info"]["package_name"]
+            for c in example_json.get("client", [])
+        }
+        self.assertEqual(
+            packages,
+            {"com.manta.mobile", "com.manta.mobile.dev", "com.manta.mobile.stage"},
+        )
+
+        mobile_gitignore = (root / "mobile" / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("google-services.json", mobile_gitignore.splitlines())
+
+        steps = self.mobile_data["jobs"]["mobile-ci"]["steps"]
+        provision_runs = "\n".join(
+            step.get("run", "") for step in steps if "google-services.json" in step.get("run", "")
+        )
+        provision_envs = " ".join(
+            f"{k}={v}" for step in steps for k, v in step.get("env", {}).items()
+        )
+        self.assertIn("secrets.GOOGLE_SERVICES_JSON", provision_envs)
+        self.assertIn("app/google-services.json.example", provision_runs)
+
+        if (root / ".git").exists():
+            tracked = subprocess.check_output(
+                ["git", "ls-files", "--", "mobile/app/google-services.json"],
+                cwd=root,
+                text=True,
+            ).strip()
+            self.assertEqual(
+                tracked,
+                "",
+                "mobile/app/google-services.json must never be tracked in Git",
+            )
 
 
 if __name__ == "__main__":

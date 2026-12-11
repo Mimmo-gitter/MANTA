@@ -196,10 +196,10 @@ export function DeadLetterDrawer({
           onClose();
         }
       }}
-      className="fixed inset-y-0 right-0 left-auto m-0 flex h-[100dvh] max-h-none w-full max-w-[560px] flex-col overflow-hidden border-y-0 border-r-0 border-l border-[#262d3d] border-solid bg-[#131722] p-0 text-[#f8fafc] shadow-[-12px_0px_36px_0px_rgba(3,5,10,0.65)] backdrop:bg-[rgba(6,9,17,0.72)] focus:outline-none"
+      className="fixed inset-y-0 right-0 left-auto m-0 flex h-[100dvh] max-h-none w-full max-w-[560px] flex-col overflow-hidden border-y-0 border-r-0 border-l border-[#292e3d] border-solid bg-[#111522] p-0 text-[#e2e8f0] shadow-[-12px_0px_36px_0px_rgba(3,5,10,0.65)] backdrop:bg-[rgba(6,9,17,0.72)] focus:outline-none"
     >
-      {/* Header (72px — Figma 5C/5D) */}
-      <div className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 px-[20px] py-[16px]">
+      {/* Header */}
+      <div className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-[20px] py-[16px]">
         <div className="flex min-w-0 items-center gap-[12px]">
           <DeadLetterProviderAvatar provider={meta.normalizedProvider} />
           <div className="flex min-w-0 flex-col gap-[3px]">
@@ -239,29 +239,27 @@ export function DeadLetterDrawer({
           disabled={isRedriving}
           aria-label="Close dead-letter inspector"
           data-testid="drawer-close-button"
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-[6px] border border-[#262d3d] bg-[#0e121b] text-[#94a3b8] transition-colors hover:border-[#64748b] hover:text-[#f8fafc] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-lg border border-[#292e3d] bg-[#0e121e] text-[#929bad] transition-colors hover:border-[#64748b] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 cursor-pointer"
         >
           <X className="size-[14px]" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="h-px w-full shrink-0 bg-[#1e2636]" />
-
       {/* Scrollable Body */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[20px] py-[14px]">
         {/* Metadata 2x2 Grid */}
         <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-2">
-          <div className="rounded-[8px] border border-[#1e2636] bg-[#111622] px-[12px] py-[9px]">
-            <div className="font-mono text-[9.5px] font-bold uppercase text-[#64748b]">
+          <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
+            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               PROVIDER
             </div>
-            <div className="mt-[3px] truncate text-[12px] font-medium text-[#f8fafc]">
+            <div className="mt-[3px] truncate text-[12px] font-medium text-[#e2e8f0]">
               {meta.providerWebhookLabel}
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[#1e2636] bg-[#111622] px-[12px] py-[9px]">
-            <div className="font-mono text-[9.5px] font-bold uppercase text-[#64748b]">
+          <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
+            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               ERROR CLASS
             </div>
             <div className="mt-[3px] truncate font-mono text-[12px] font-medium text-[#fca5a5]">
@@ -269,8 +267,8 @@ export function DeadLetterDrawer({
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[#1e2636] bg-[#111622] px-[12px] py-[9px]">
-            <div className="font-mono text-[9.5px] font-bold uppercase text-[#64748b]">
+          <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
+            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               TOTAL ATTEMPTS
             </div>
             <div
@@ -283,8 +281,8 @@ export function DeadLetterDrawer({
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[#1e2636] bg-[#111622] px-[12px] py-[9px]">
-            <div className="font-mono text-[9.5px] font-bold uppercase text-[#64748b]">
+          <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
+            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               QUARANTINED AT
             </div>
             <div className="mt-[3px] truncate font-mono text-[12px] font-medium text-[#cbd5e1]">
@@ -309,8 +307,8 @@ export function DeadLetterDrawer({
               className={cn(
                 "flex h-[32px] items-center justify-center rounded-[6px] border px-[12px] text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                 activeTab === "stack-trace"
-                  ? "border-[#00e599]/50 bg-[#0b1917] font-semibold text-[#00e599]"
-                  : "border-[#1e2636] bg-[#111622] font-medium text-[#94a3b8] hover:text-[#e2e8f0]",
+                  ? "border-[#00e599]/40 bg-[#00e599]/10 font-semibold text-[#00e599]"
+                  : "border-[#292e3d] bg-[#191e2b] font-medium text-[#929bad] hover:text-[#e2e8f0]",
               )}
             >
               Stack Trace
@@ -328,15 +326,15 @@ export function DeadLetterDrawer({
               className={cn(
                 "flex h-[32px] items-center justify-center rounded-[6px] border px-[12px] text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                 activeTab === "json-payload"
-                  ? "border-[#00e599]/50 bg-[#0b1917] font-semibold text-[#00e599]"
-                  : "border-[#1e2636] bg-[#111622] font-medium text-[#94a3b8] hover:text-[#e2e8f0]",
+                  ? "border-[#00e599]/40 bg-[#00e599]/10 font-semibold text-[#00e599]"
+                  : "border-[#292e3d] bg-[#191e2b] font-medium text-[#929bad] hover:text-[#e2e8f0]",
               )}
             >
               JSON Payload
             </button>
           </div>
 
-          <span className="font-mono text-[10.5px] text-[#64748b]">
+          <span className="font-mono text-[10.5px] text-[#929bad]">
             {activeTab === "stack-trace"
               ? `${meta.stackFrameCount} ${meta.stackFrameCount === 1 ? "frame" : "frames"}`
               : `${meta.payloadBytes} bytes`}
@@ -344,9 +342,9 @@ export function DeadLetterDrawer({
         </div>
 
         {/* Code Viewer Panel */}
-        <div className="mt-[8px] flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-[10px] border border-[#1e2636] bg-[#0e121b]">
-          <div className="flex h-[36px] shrink-0 items-center justify-between border-b border-[#1e2636] bg-[#111622] px-[14px]">
-            <span className="font-mono text-[10px] font-bold uppercase text-[#94a3b8]">
+        <div className="mt-[8px] flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-[#292e3d] bg-[#0e121e]">
+          <div className="flex h-[38px] shrink-0 items-center justify-between border-b border-[#292e3d] bg-[#1d2230] px-[14px]">
+            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               {activeTab === "stack-trace"
                 ? "ERROR TRACEBACK"
                 : "WEBHOOK PAYLOAD · APPLICATION/JSON"}
@@ -421,9 +419,9 @@ export function DeadLetterDrawer({
         </div>
       </div>
 
-      {/* Footer (65px — Figma 5C/5D) */}
-      <div className="flex min-h-[65px] shrink-0 items-center justify-between gap-3 border-t border-[#1e2636] bg-[#111622] px-[20px]">
-        <span className="text-[11.5px] text-[#64748b]">
+      {/* Footer */}
+      <div className="flex min-h-[65px] shrink-0 items-center justify-between gap-3 border-t border-[#292e3d] bg-[#1d2230] px-[20px]">
+        <span className="text-[11.5px] text-[#929bad]">
           Replays payload into ingestion queue
         </span>
         <div className="flex items-center gap-[10px]">
@@ -431,7 +429,7 @@ export function DeadLetterDrawer({
             type="button"
             onClick={onClose}
             disabled={isRedriving}
-            className="flex h-[34px] items-center justify-center rounded-[8px] border border-[#262d3d] bg-[#161b26] px-[14px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b] hover:text-[#f8fafc] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+            className="flex h-[34px] items-center justify-center rounded-lg border border-[#292e3d] bg-[#191e2b] px-[14px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 cursor-pointer"
           >
             Close
           </button>
@@ -441,14 +439,14 @@ export function DeadLetterDrawer({
             disabled={isRedriving || item.is_resolved}
             data-testid="drawer-redrive-button"
             className={cn(
-              "inline-flex h-[34px] items-center justify-center gap-[7px] rounded-[8px] pl-[14px] pr-[16px] text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111622]",
+              "inline-flex h-[34px] items-center justify-center gap-[7px] rounded-lg pl-[14px] pr-[16px] text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2230] cursor-pointer",
               item.is_resolved
-                ? "cursor-not-allowed border border-[#222938] bg-[#0e121b] text-[#64748b]"
+                ? "cursor-not-allowed border border-[#292e3d] bg-[#0e121e] text-[#929bad]"
                 : isRedriving
                   ? "cursor-wait border border-[#06b6d4]/45 bg-[#0b1720] text-[#67e8f9]"
                   : hasFailedRetry
                     ? "bg-[#ef4444] text-[#ffffff] hover:bg-[#dc2626]"
-                    : "bg-[#00e599] text-[#05080f] hover:bg-[#2df0b0]",
+                    : "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]",
             )}
           >
             {isRedriving ? (

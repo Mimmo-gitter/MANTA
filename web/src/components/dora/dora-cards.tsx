@@ -99,33 +99,33 @@ export function DoraPageHeader({
   verification: DoraVerification;
 }) {
   const ui = VERIFICATION_UI[verification.status];
+
   return (
     <header className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-[24px] font-semibold leading-[32px] tracking-[-0.4px] text-[#e2e8f0]">
           Delivery Analytics
         </h1>
-        <span
-          data-testid="dora-verification"
-          data-status={verification.status}
-          title={
-            verification.detail ??
-            (verification.status === "unavailable"
-              ? "The backend has not reported a verification status."
-              : undefined)
-          }
-          className={cn(
-            "inline-flex items-center gap-[6px] rounded-full border px-[10px] py-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.06em]",
-            ui.className,
-          )}
-        >
+
+        {verification.status !== "unavailable" && (
           <span
-            className={cn("size-[6px] rounded-full", ui.dot)}
-            aria-hidden="true"
-          />
-          {ui.label}
-        </span>
+            data-testid="dora-verification"
+            data-status={verification.status}
+            title={verification.detail ?? undefined}
+            className={cn(
+              "inline-flex items-center gap-[6px] rounded-full border px-[10px] py-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.06em]",
+              ui.className,
+            )}
+          >
+            <span
+              className={cn("size-[6px] rounded-full", ui.dot)}
+              aria-hidden="true"
+            />
+            {ui.label}
+          </span>
+        )}
       </div>
+
       <p className="text-[13px] text-[#7c839b]">
         Engineering delivery performance, architectural velocity, and DORA
         telemetry benchmarks.
@@ -562,7 +562,10 @@ export function MetricCard({
                 data-testid="dora-metric-value"
                 className="font-mono text-[36px] font-medium leading-[40px] tracking-[-0.02em] text-[#e2e8f0]"
               >
-                {formatNumber(metric.value as number)}
+                {formatNumber(
+                  metric.value as number,
+                  metric.id === "mttr" ? 2 : 1,
+                )}
               </span>
               <span className="text-[13px] text-[#7c839b]">
                 {unitLabel(metric.unit)}
@@ -917,6 +920,7 @@ const SYNC_TEXT: Record<DoraSyncStatus, { text: string; dot: string }> = {
 interface DeploymentSignalCardProps {
   state: DoraSignalState;
   canConfigure: boolean;
+  projectSlug: string;
   nowMs: number;
   onRetry: () => void;
 }
@@ -927,6 +931,7 @@ const SHELL =
 export function DeploymentSignalCard({
   state,
   canConfigure,
+  projectSlug,
   nowMs,
   onRetry,
 }: DeploymentSignalCardProps) {
@@ -1061,7 +1066,7 @@ export function DeploymentSignalCard({
         )}
         {canConfigure ? (
           <Link
-            href="/projects"
+            href={`/projects/${encodeURIComponent(projectSlug)}/settings?tab=deployment-signal`}
             data-testid="dora-configure-signals"
             className="inline-flex h-[32px] shrink-0 items-center whitespace-nowrap rounded-[6px] bg-[#00e599] px-3 text-[11px] font-semibold text-[#0f131d] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
           >
@@ -1125,21 +1130,6 @@ export function DoraStatePanel({
         {children}
       </div>
     </section>
-  );
-}
-
-export function MockDataBanner({ scenario }: { scenario: string }) {
-  return (
-    <div
-      data-testid="dora-mock-banner"
-      role="status"
-      className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[rgba(251,191,36,0.4)] bg-[rgba(251,191,36,0.08)] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.05em] text-[#fbbf24]"
-    >
-      <span>Mock data, not real telemetry</span>
-      <span className="font-normal normal-case text-[#a4a8b8]">
-        Scenario: {scenario} (development only)
-      </span>
-    </div>
   );
 }
 

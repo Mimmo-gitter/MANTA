@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 import uuid
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -43,8 +44,13 @@ class Tenant(Base):
     tier: Mapped[str] = mapped_column(String(32), default="starter", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
     max_projects: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
-    ai_processing_mode: Mapped[str] = mapped_column(String(32), default="cloud_zdr", nullable=False)
+    ai_processing_mode: Mapped[str] = mapped_column(
+        String(32), default="local_only", nullable=False
+    )
     retention_days: Mapped[int] = mapped_column(Integer, default=90, nullable=False)
+    adr_deny_list: Mapped[Dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
@@ -245,6 +251,8 @@ class Project(Base):
     )
     wip_limit_per_dev: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     pr_stale_threshold_hours: Mapped[int] = mapped_column(Integer, default=48, nullable=False)
+    slack_channel_id: Mapped[Optional[str]] = mapped_column(String(64))
+    discord_channel_id: Mapped[Optional[str]] = mapped_column(String(64))
     health_probe_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     health_probe_source: Mapped[str] = mapped_column(String(64), default="webhook", nullable=False)
     health_webhook_secret_hash: Mapped[Optional[str]] = mapped_column(Text)
@@ -425,6 +433,7 @@ class WebhookEvent(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     claimed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     error_message: Mapped[Optional[str]] = mapped_column(Text)
+    active_fencing_token: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
@@ -596,6 +605,13 @@ class PullRequest(Base):
     __table_args__ = (
         Index("idx_pull_requests_tenant_id", "tenant_id"),
         Index("idx_pull_requests_merge_commit", "tenant_id", "merge_commit_sha"),
+        Index(
+            "idx_pull_requests_blocker_sweep",
+            "tenant_id",
+            "project_id",
+            "state",
+            "is_stale",
+        ),
         UniqueConstraint("repository_id", "external_pr_number", name="uq_repo_pr_number"),
     )
 
@@ -649,7 +665,15 @@ class PullRequest(Base):
 class PullRequestReview(Base):
     __tablename__ = "pull_request_reviews"
 
-    __table_args__ = (Index("idx_pull_request_reviews_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_pull_request_reviews_tenant_id", "tenant_id"),
+        Index(
+            "idx_pull_request_reviews_pr_submitted_at",
+            "tenant_id",
+            "pull_request_id",
+            "submitted_at",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -859,6 +883,14 @@ class RequirementChange(Base):
     )
     scope_expansion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     volatility_score: Mapped[Optional[float]] = mapped_column(Numeric(5, 2), default=0.0)
+    constraint_changes: Mapped[List[Dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    change_types: Mapped[List[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    volume_change_ratio: Mapped[Optional[float]] = mapped_column(Numeric(8, 4))
+    diff_elapsed_ms: Mapped[Optional[float]] = mapped_column(Numeric(10, 3))
     ai_summary: Mapped[Optional[str]] = mapped_column(Text)
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
@@ -897,6 +929,7 @@ class CommunicationEvent(Base):
     first_response_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     response_delay_seconds: Mapped[Optional[int]] = mapped_column(Integer)
     is_resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    entity_version: Mapped[int] = mapped_column(BigInteger, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
@@ -905,7 +938,20 @@ class CommunicationEvent(Base):
 class Risk(Base):
     __tablename__ = "risks"
 
-    __table_args__ = (Index("idx_risks_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_risks_tenant_id", "tenant_id"),
+        Index("idx_risks_project_type_status", "tenant_id", "project_id", "type", "status"),
+        Index(
+            "uq_risks_active_condition",
+            "tenant_id",
+            "project_id",
+            "type",
+            "subject_type",
+            "subject_id",
+            unique=True,
+            postgresql_where=text("status IN ('OPEN', 'ACKNOWLEDGED')"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -988,6 +1034,14 @@ class Deployment(Base):
             postgresql_where=text("external_deployment_id IS NOT NULL"),
         ),
         Index("idx_deployments_tenant_commit_sha", "tenant_id", "commit_sha"),
+        Index(
+            "idx_deployments_dora_lookup",
+            "tenant_id",
+            "project_id",
+            "environment",
+            "authoritative_signal_source",
+            "deployed_at",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -1017,6 +1071,7 @@ class Deployment(Base):
     )
     deployed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     lead_time_seconds: Mapped[Optional[float]] = mapped_column(Numeric(12, 2))
+    active_fencing_token: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
@@ -1032,6 +1087,12 @@ class DeploymentPullRequest(Base):
 
     __table_args__ = (
         Index("idx_deployment_pull_requests_tenant_id", "tenant_id"),
+        Index(
+            "idx_deployment_pull_requests_tenant_dep_pr",
+            "tenant_id",
+            "deployment_id",
+            "pull_request_id",
+        ),
         UniqueConstraint("deployment_id", "pull_request_id", name="uq_deployment_pr"),
     )
 
@@ -1053,7 +1114,10 @@ class DeploymentPullRequest(Base):
 class Incident(Base):
     __tablename__ = "incidents"
 
-    __table_args__ = (Index("idx_incidents_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_incidents_tenant_id", "tenant_id"),
+        Index("idx_incidents_project_started_at", "tenant_id", "project_id", "started_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -1107,6 +1171,14 @@ class ProductionFailure(Base):
             "project_id",
             unique=True,
             postgresql_where=text("status = 'OPEN'"),
+        ),
+        Index(
+            "idx_production_failures_dora_mttr",
+            "tenant_id",
+            "project_id",
+            "status",
+            "resolved_at",
+            "started_at",
         ),
     )
 
@@ -1216,23 +1288,92 @@ class MetricSnapshot(Base):
 class AnonymizedADR(Base):
     __tablename__ = "anonymized_adrs"
 
-    __table_args__ = (Index("idx_anonymized_adrs_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'pending_review', 'approved', 'quarantined', 'rejected')",
+            name="ck_anonymized_adrs_status",
+        ),
+        Index("idx_anonymized_adrs_tenant_id", "tenant_id"),
+        Index("idx_anonymized_adrs_tenant_status", "tenant_id", "status"),
+        {"postgresql_partition_by": "LIST (tenant_id)"},
+    )
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    source_repository_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    source_commit_sha: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    source_content_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     title: Mapped[str] = mapped_column(Text, nullable=False)
-    decision_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    decision_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     architecture_pattern: Mapped[Optional[str]] = mapped_column(String(128))
     visibility: Mapped[str] = mapped_column(String(32), default="TENANT_PRIVATE", nullable=False)
-    status: Mapped[str] = mapped_column(String(32), default="pending_review", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default="draft", server_default="draft", nullable=False
+    )
     sanitization_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    embedding_1536: Mapped[Optional[List[float]]] = mapped_column(Vector(1536), nullable=True)
+    embedding_384: Mapped[Optional[List[float]]] = mapped_column(Vector(384), nullable=True)
     approved_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
     approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+
+class ADRSource(Base):
+    """Tenant-only storage for raw ADR Markdown and repository paths isolated from anonymized_adrs."""
+
+    __tablename__ = "adr_sources"
+
+    __table_args__ = (
+        Index("idx_adr_sources_tenant_id", "tenant_id"),
+        Index("idx_adr_sources_tenant_adr_id", "tenant_id", "adr_id"),
+        UniqueConstraint("tenant_id", "adr_id", name="uq_adr_sources_tenant_adr"),
+        UniqueConstraint(
+            "tenant_id",
+            "repository_id",
+            "file_path",
+            name="uq_adr_sources_tenant_repo_path",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
+    )
+    repository_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("repositories.id", ondelete="CASCADE"), nullable=False
+    )
+    adr_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    commit_sha: Mapped[str] = mapped_column(String(40), nullable=False)
+    raw_markdown: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    extracted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
     )
 
 
@@ -1341,7 +1482,10 @@ class RefactoringSuggestion(Base):
 class TestRun(Base):
     __tablename__ = "test_runs"
 
-    __table_args__ = (Index("idx_test_runs_tenant_id", "tenant_id"),)
+    __table_args__ = (
+        Index("idx_test_runs_tenant_id", "tenant_id"),
+        Index("idx_test_runs_tenant_repo_created", "tenant_id", "repository_id", "created_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -1357,6 +1501,12 @@ class TestRun(Base):
     run_index: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False)
     duration_ms: Mapped[Optional[int]] = mapped_column(Integer)
+    sandbox_runtime: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    sandbox_image_digest: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    exit_code: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    failure_code: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    failure_details: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSONB, nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
@@ -1504,22 +1654,88 @@ class AuditLog(Base):
         DateTime(timezone=True), default=datetime.utcnow, nullable=False
     )
 
+
 # ============================================================================
 # DOMAIN 11: Mobile FCM registration
 # ============================================================================
 class MobileDevice(Base):
     __tablename__ = "mobile_devices"
-    __table_args__ = (UniqueConstraint("tenant_id", "user_id", "fcm_token", name="uq_tenant_user_fcm_token"),)
+    __table_args__ = (
+        Index("idx_mobile_devices_tenant_id", "tenant_id"),
+        UniqueConstraint("tenant_id", "user_id", "fcm_token", name="uq_tenant_user_fcm_token"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
 
     fcm_token: Mapped[str] = mapped_column(String(512), nullable=False)
     platform: Mapped[str] = mapped_column(String(32), default="android", nullable=False)
     device_name: Mapped[Optional[str]] = mapped_column(String(128))
     app_version: Mapped[Optional[str]] = mapped_column(String(32))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class GithubSlackMapping(Base):
+    """TASK-306-1: tenant-scoped GitHub login -> Slack user id mapping."""
+
+    __tablename__ = "github_slack_mappings"
+    __table_args__ = (
+        Index("idx_github_slack_mappings_tenant_id", "tenant_id"),
+        UniqueConstraint("tenant_id", "github_login", name="uq_github_slack_tenant_login"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    github_login: Mapped[str] = mapped_column(String(255), nullable=False)
+    slack_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class GithubDiscordMapping(Base):
+    """TASK-424-1: tenant-scoped GitHub login -> Discord user snowflake id mapping."""
+
+    __tablename__ = "github_discord_mappings"
+    __table_args__ = (
+        Index("idx_github_discord_mappings_tenant_id", "tenant_id"),
+        UniqueConstraint("tenant_id", "github_login", name="uq_github_discord_tenant_login"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    github_login: Mapped[str] = mapped_column(String(255), nullable=False)
+    discord_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )

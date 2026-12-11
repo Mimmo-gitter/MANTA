@@ -45,6 +45,8 @@ from app.main import app
 
 TENANT_ID = "11111111-1111-1111-1111-111111111111"
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 class MockJWKSServer:
     def __init__(self, jwk: dict[str, Any]) -> None:
@@ -123,11 +125,8 @@ async def test_developer_allowed_trigger_refactor_analysis(auth_fixture):
             headers={"Authorization": f"Bearer {token}"},
         )
 
-    # Stub endpoint returns HTTP 501 with not_implemented schema
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["status"] == "not_implemented"
-    assert body["action"] == "TRIGGER_REFACTOR_ANALYSIS"
+    # Real endpoint now: the role must pass the permission check (404 = project not in test DB).
+    assert resp.status_code not in (401, 403)
 
 
 @pytest.mark.asyncio
@@ -157,16 +156,23 @@ async def test_scrum_master_allowed_view_sprint_burndown(auth_fixture):
     pk = auth_fixture["private_key"]
     token = make_token(pk, roles=["SCRUM_MASTER"], sub="alpha_scrum")
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        resp = await ac.get(
-            f"/api/v1/projects/{TENANT_ID}/sprints/burndown",
-            headers={"Authorization": f"Bearer {token}"},
-        )
+    # Task 76.2: the endpoint is real now, so mock the service layer (no DB needed).
+    fake_response = {"sprint_id": None, "sprint_name": None, "series": []}
+    with (
+        mock.patch(
+            "app.projects.router.get_burndown_response",
+            mock.AsyncMock(return_value=fake_response),
+        ),
+        mock.patch("app.projects.access.is_project_member", mock.AsyncMock(return_value=True)),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            resp = await ac.get(
+                f"/api/v1/projects/{TENANT_ID}/sprints/burndown",
+                headers={"Authorization": f"Bearer {token}"},
+            )
 
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["status"] == "not_implemented"
-    assert body["action"] == "VIEW_SPRINT_BURNDOWN_WIP"
+    assert resp.status_code == 200
+    assert resp.json() == fake_response
 
 
 @pytest.mark.asyncio
@@ -216,7 +222,7 @@ async def test_project_manager_denied_reassign_pr_reviewer(auth_fixture):
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         resp = await ac.post(
-            f"/api/v1/projects/{TENANT_ID}/pull-requests/pr-1/reassign-reviewer",
+            f"/api/v1/pull-requests/{TENANT_ID}/reassign-reviewer",
             headers={"Authorization": f"Bearer {token}"},
         )
 
@@ -241,10 +247,8 @@ async def test_solution_architect_allowed_publish_global_adr(auth_fixture):
             headers={"Authorization": f"Bearer {token}"},
         )
 
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["status"] == "not_implemented"
-    assert body["action"] == "PUBLISH_GLOBAL_ADR"
+    # RBAC permits SOLUTION_ARCHITECT through to UUID path validation (422), never 401/403.
+    assert resp.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -417,7 +421,7 @@ async def test_edge_multi_role_composition(auth_fixture):
                 f"/api/v1/refactoring/projects/{TENANT_ID}/analyze",
                 headers={"Authorization": f"Bearer {token}"},
             )
-            assert r_dev.status_code == 501
+            assert r_dev.status_code not in (401, 403)
 
 
 @pytest.mark.asyncio

@@ -22,6 +22,7 @@ logger = logging.getLogger("app.auth.middleware")
 PUBLIC_PATHS = frozenset(
     {
         "/health",
+        "/metrics",
         "/docs",
         "/docs/oauth2-redirect",
         "/redoc",
@@ -125,6 +126,21 @@ class JWTAuthMiddleware(BaseHTTPMiddleware):
                     "Access denied: protected route '%s' lacks declared permissions (deny-by-default)",
                     request.url.path,
                 )
+                try:
+                    from app.audit.service import persist_denied_access_audit
+
+                    user_claims = getattr(request.state, "user", None)
+                    if user_claims is not None:
+                        await persist_denied_access_audit(
+                            tenant_id=user_claims.tenant_uuid,
+                            actor_sub=user_claims.sub,
+                            actor_email=user_claims.email,
+                            required_permissions={"UNDECLARED_ROUTE"},
+                            caller_roles=set(user_claims.roles),
+                            request=request,
+                        )
+                except Exception:
+                    pass
                 return JSONResponse(
                     FORBIDDEN_RESPONSE,
                     status_code=403,

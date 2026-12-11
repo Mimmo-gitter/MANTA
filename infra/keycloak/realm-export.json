@@ -72,6 +72,27 @@
         "description": "Tenant administrator with full administrative privileges",
         "composite": false,
         "clientRole": false
+      },
+      {
+        "id": "role-qa-engineer",
+        "name": "QA_ENGINEER",
+        "description": "QA Engineer with verification evidence, CI test execution, and quality signal access",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "id": "role-devops-engineer",
+        "name": "DEVOPS_ENGINEER",
+        "description": "DevOps Engineer with dead-letter queue operations, deployment signals, and infrastructure observability",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "id": "role-offline-access",
+        "name": "offline_access",
+        "description": "${role_offline-access}",
+        "composite": false,
+        "clientRole": false
       }
     ]
   },
@@ -92,9 +113,7 @@
         "http://localhost:8000/*",
         "http://localhost:8080/*"
       ],
-      "webOrigins": [
-        "*"
-      ],
+      "webOrigins": ["*"],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -149,6 +168,91 @@
       "enabled": true,
       "bearerOnly": true,
       "protocol": "openid-connect"
+    },
+    {
+      "id": "client-manta-mobile",
+      "clientId": "manta-mobile",
+      "name": "MANTA Android Protal",
+      "description": "Kotlin Android client with PKCE",
+      "rootUrl": "",
+      "adminUrl": "",
+      "baseUrl": "",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": true,
+      "clientAuthenticatorType": "client-secret",
+      "redirectUris": ["manta://auth/callback"],
+      "webOrigins": [],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "publicClient": true,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "oidc.ciba.grant.enabled": "false",
+        "post.logout.redirect.uris": "manta://auth/callback",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "tenant_id",
+            "id.token.claim": "true",
+            "lightweight.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "manta-backend-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "lightweight.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "included.custom.audience": "manta-backend"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "access": {
+        "view": true,
+        "configure": true,
+        "manage": true
+      }
     }
   ],
   "users": [
@@ -161,9 +265,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -172,10 +274,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "TENANT_ADMIN",
-        "SOLUTION_ARCHITECT"
-      ]
+      "realmRoles": ["TENANT_ADMIN", "SOLUTION_ARCHITECT"]
     },
     {
       "id": "user-alpha-dev",
@@ -186,9 +285,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -197,9 +294,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "DEVELOPER"
-      ]
+      "realmRoles": ["DEVELOPER"]
     },
     {
       "id": "user-alpha-scrum",
@@ -210,9 +305,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -221,9 +314,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "SCRUM_MASTER"
-      ]
+      "realmRoles": ["SCRUM_MASTER"]
     },
     {
       "id": "user-beta-admin",
@@ -234,9 +325,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "22222222-2222-2222-2222-222222222222"
-        ]
+        "tenant_id": ["22222222-2222-2222-2222-222222222222"]
       },
       "credentials": [
         {
@@ -245,9 +334,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "TENANT_ADMIN"
-      ]
+      "realmRoles": ["TENANT_ADMIN"]
     },
     {
       "id": "user-beta-dev",
@@ -258,9 +345,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "22222222-2222-2222-2222-222222222222"
-        ]
+        "tenant_id": ["22222222-2222-2222-2222-222222222222"]
       },
       "credentials": [
         {
@@ -269,9 +354,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "DEVELOPER"
-      ]
+      "realmRoles": ["DEVELOPER"]
     },
     {
       "id": "user-beta-exec",
@@ -282,9 +365,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "22222222-2222-2222-2222-222222222222"
-        ]
+        "tenant_id": ["22222222-2222-2222-2222-222222222222"]
       },
       "credentials": [
         {
@@ -293,9 +374,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "DELIVERY_DIRECTOR"
-      ]
+      "realmRoles": ["DELIVERY_DIRECTOR"]
     },
     {
       "id": "user-alpha-pm",
@@ -306,9 +385,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -317,9 +394,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "PROJECT_MANAGER"
-      ]
+      "realmRoles": ["PROJECT_MANAGER"]
     },
     {
       "id": "user-alpha-director",
@@ -330,9 +405,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -341,9 +414,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "DELIVERY_DIRECTOR"
-      ]
+      "realmRoles": ["DELIVERY_DIRECTOR"]
     },
     {
       "id": "user-alpha-top",
@@ -354,9 +425,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -365,9 +434,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "TOP_MANAGEMENT"
-      ]
+      "realmRoles": ["TOP_MANAGEMENT"]
     },
     {
       "id": "user-alpha-architect",
@@ -378,9 +445,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -389,9 +454,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "SOLUTION_ARCHITECT"
-      ]
+      "realmRoles": ["SOLUTION_ARCHITECT"]
     },
     {
       "id": "user-admin-default",
@@ -402,9 +465,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -413,10 +474,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "TENANT_ADMIN",
-        "SOLUTION_ARCHITECT"
-      ]
+      "realmRoles": ["TENANT_ADMIN", "SOLUTION_ARCHITECT"]
     },
     {
       "id": "user-developer-default",
@@ -427,9 +485,7 @@
       "enabled": true,
       "emailVerified": true,
       "attributes": {
-        "tenant_id": [
-          "11111111-1111-1111-1111-111111111111"
-        ]
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
       },
       "credentials": [
         {
@@ -438,9 +494,27 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "DEVELOPER"
-      ]
+      "realmRoles": ["DEVELOPER"]
+    },
+    {
+      "id": "user-mobile-test",
+      "username": "mobile-test",
+      "email": "bohdan.dev777@gmail.com",
+      "firstName": "Bohdan",
+      "lastName": "Shcherbak",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": ["11111111-1111-1111-1111-111111111111"]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mobile123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["SCRUM_MASTER", "DELIVERY_DIRECTOR", "offline_access"]
     }
   ],
   "components": {

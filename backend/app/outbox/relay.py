@@ -4,7 +4,7 @@ Task 33.2: Outbox Relay Background Worker & Redis Stream Publisher.
 Polls unpublished `outbox_events` rows strictly in monotonic RFC 9562 UUIDv7 order
 (`WHERE published_at IS NULL ORDER BY id ASC LIMIT 100 FOR UPDATE SKIP LOCKED`),
 publishes each row to per-tenant Redis / Valkey Streams
-(`tenant_stream:{row.tenant_id}` via `XADD ... MAXLEN ~ 10000`), and updates
+(`tenant_stream:{row.tenant_id}` via `XADD ... MAXLEN ~ 5000`), and updates
 `published_at` atomically on commit.
 
 Multi-tenant RLS compliance:
@@ -24,10 +24,14 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import logging
+import os
+from pathlib import Path
 import signal
+import time
 from typing import Any, Optional
 import uuid
 
+from opentelemetry.trace import SpanKind
 import redis.asyncio as aioredis
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,10 +43,13 @@ from app.db.session import AsyncSessionLocal, async_engine, get_tenant_db_contex
 logger = logging.getLogger("app.outbox.relay")
 
 DEFAULT_BATCH_SIZE = 100
-DEFAULT_STREAM_MAXLEN = 10_000
+DEFAULT_STREAM_MAXLEN = 5_000
 DEFAULT_POLL_INTERVAL_SECONDS = 0.25
 DEFAULT_TENANT_DISCOVERY_LIMIT = 100
 STREAM_KEY_PREFIX = "tenant_stream"
+DEFAULT_HEARTBEAT_FILE = Path(
+    os.getenv("OUTBOX_RELAY_HEARTBEAT_FILE", settings.OUTBOX_RELAY_HEARTBEAT_FILE)
+)
 
 _DISCOVER_UNPUBLISHED_TENANTS_SQL = text(
     "SELECT tenant_id FROM list_tenants_with_unpublished_outbox_events(CAST(:limit AS integer))"
@@ -86,13 +93,21 @@ def build_stream_fields(row: OutboxEvent) -> dict[str, str]:
             created_at = created_at.replace(tzinfo=timezone.utc)
         occurred_at = created_at.astimezone(timezone.utc).isoformat()
 
-    return {
+    fields: dict[str, str] = {
         "event_id": str(row.id),
         "event_type": row.event_type,
         "tenant_id": str(row.tenant_id),
         "payload": json.dumps(row.payload, separators=(",", ":"), sort_keys=True),
         "occurred_at": occurred_at,
     }
+    if isinstance(payload_dict, dict):
+        traceparent = payload_dict.get("traceparent")
+        if isinstance(traceparent, str) and traceparent.strip():
+            fields["traceparent"] = traceparent.strip()
+            tracestate = payload_dict.get("tracestate")
+            if isinstance(tracestate, str) and tracestate.strip():
+                fields["tracestate"] = tracestate.strip()
+    return fields
 
 
 @dataclass
@@ -118,6 +133,7 @@ class OutboxRelayWorker:
         stream_maxlen: int = DEFAULT_STREAM_MAXLEN,
         poll_interval: float = DEFAULT_POLL_INTERVAL_SECONDS,
         tenant_discovery_limit: int = DEFAULT_TENANT_DISCOVERY_LIMIT,
+        heartbeat_file: Optional[Path | str] = DEFAULT_HEARTBEAT_FILE,
     ) -> None:
         if batch_size <= 0:
             raise ValueError("batch_size must be a positive integer.")
@@ -130,6 +146,19 @@ class OutboxRelayWorker:
         self.stream_maxlen = stream_maxlen
         self.poll_interval = poll_interval
         self.tenant_discovery_limit = tenant_discovery_limit
+        self.heartbeat_file = Path(heartbeat_file) if heartbeat_file is not None else None
+
+    def _write_heartbeat(self) -> None:
+        """Write current UNIX timestamp to the liveness heartbeat file."""
+        if self.heartbeat_file is None:
+            return
+        try:
+            self.heartbeat_file.parent.mkdir(parents=True, exist_ok=True)
+            self.heartbeat_file.write_text(str(time.time()), encoding="utf-8")
+        except OSError as exc:
+            logger.debug(
+                "Failed to write outbox relay heartbeat to %s: %s", self.heartbeat_file, exc
+            )
 
     def _get_redis(self, redis_client: Optional[Any] = None) -> Any:
         return redis_client or self.redis_client or get_redis()
@@ -162,16 +191,31 @@ class OutboxRelayWorker:
             return 0
 
         client = self._get_redis(redis_client)
+        from app.observability.tracing import start_linked_span
+
         try:
             for row in rows:
                 stream_key = build_stream_key(row.tenant_id)
                 fields = build_stream_fields(row)
-                await client.xadd(
-                    stream_key,
-                    fields,
-                    maxlen=self.stream_maxlen,
-                    approximate=True,
-                )
+                with start_linked_span(
+                    "outbox.relay.publish",
+                    traceparent=fields.get("traceparent"),
+                    tracestate=fields.get("tracestate"),
+                    kind=SpanKind.PRODUCER,
+                    attributes={
+                        "messaging.system": "redis",
+                        "messaging.destination.name": stream_key,
+                        "manta.tenant_id": str(row.tenant_id),
+                        "manta.event_id": str(row.id),
+                        "manta.event_type": str(row.event_type),
+                    },
+                ):
+                    await client.xadd(
+                        stream_key,
+                        fields,
+                        maxlen=self.stream_maxlen,
+                        approximate=True,
+                    )
 
             published_at = datetime.now(timezone.utc)
             for row in rows:
@@ -237,8 +281,10 @@ class OutboxRelayWorker:
             self.stream_maxlen,
             self.poll_interval,
         )
+        self._write_heartbeat()
         while not stopper.is_set():
             stats = await self.run_once()
+            self._write_heartbeat()
             if stats.events_published > 0 and stats.errors == 0:
                 continue
             try:
@@ -249,10 +295,18 @@ class OutboxRelayWorker:
 
 async def main() -> None:
     """Standalone CLI entrypoint for running the OutboxRelayWorker daemon."""
+    from app.observability.tracing import (
+        instrument_sqlalchemy_engine,
+        setup_opentelemetry,
+        shutdown_opentelemetry,
+    )
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
+    setup_opentelemetry(service_name=os.getenv("OTEL_SERVICE_NAME", "manta-outbox-relay"))
+    instrument_sqlalchemy_engine(async_engine)
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
 
@@ -273,6 +327,7 @@ async def main() -> None:
             if asyncio.iscoroutine(res):
                 await res
         await async_engine.dispose()
+        shutdown_opentelemetry(final=True)
 
 
 if __name__ == "__main__":

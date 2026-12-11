@@ -31,8 +31,10 @@ from unittest.mock import Mock
 import uuid
 
 try:
+    from arq import cron as arq_cron
     from arq.connections import RedisSettings
 except ImportError:  # pragma: no cover
+    arq_cron = None  # type: ignore[assignment]
 
     class RedisSettings:  # type: ignore[no-redef]
         def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -48,6 +50,33 @@ try:
     from app.config import settings
 except ImportError:  # pragma: no cover
     settings = None  # type: ignore[assignment]
+
+try:
+    from opentelemetry.trace import SpanKind
+
+    from app.observability.tracing import (
+        instrument_sqlalchemy_engine,
+        setup_opentelemetry,
+        shutdown_opentelemetry,
+        start_linked_span,
+    )
+except ImportError:  # pragma: no cover
+    from contextlib import nullcontext
+
+    SpanKind = None  # type: ignore[assignment]
+
+    def setup_opentelemetry(*_args: Any, **_kwargs: Any) -> Any:
+        return None
+
+    def shutdown_opentelemetry(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    def instrument_sqlalchemy_engine(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    def start_linked_span(*_args: Any, **_kwargs: Any) -> Any:
+        return nullcontext()
+
 
 from .fencing import (
     ACQUIRE_LEASE_LUA,
@@ -173,6 +202,9 @@ def serialize_job_payload(
     provider: str | None = None,
     attempt: int = 0,
     enqueued_at: str | None = None,
+    *,
+    traceparent: str | None = None,
+    tracestate: str | None = None,
 ) -> str:
     """
     Serializes a canonical MantaJobEnvelope into deterministic compact JSON
@@ -181,7 +213,7 @@ def serialize_job_payload(
     norm_priority = priority.strip().lower() if isinstance(priority, str) else ""
     if norm_priority not in VALID_PRIORITIES:
         raise ValueError(f"Unsupported queue priority: {priority!r} (expected 'default' or 'high')")
-    envelope = {
+    envelope: dict[str, Any] = {
         "attempt": int(attempt),
         "enqueued_at": enqueued_at or datetime.now(timezone.utc).isoformat(),
         "event_id": str(event_id) if event_id is not None else None,
@@ -193,6 +225,10 @@ def serialize_job_payload(
         "tenant_id": str(tenant_id),
         "version": 1,
     }
+    if isinstance(traceparent, str) and traceparent.strip():
+        envelope["traceparent"] = traceparent.strip()
+        if isinstance(tracestate, str) and tracestate.strip():
+            envelope["tracestate"] = tracestate.strip()
     return json.dumps(envelope, separators=(",", ":"), sort_keys=True)
 
 
@@ -804,9 +840,18 @@ async def run_worker_fetch_loop(
                         parsed_payload,
                         lease_handle=lease_handle,
                     )
+
             except Exception as exc:
                 if not retry_on_failure or isinstance(exc, StaleFencingTokenError):
                     raise
+
+                logger.exception(
+                    "Job %s (type=%s) failed: %s",
+                    parsed_payload.get("job_id"),
+                    parsed_payload.get("job_type"),
+                    exc,
+                )
+
                 # Task 23.3: backoff retry (2^attempt s) or quarantine on 5th failure.
                 outcome = await handle_job_failure(
                     redis, db, parsed_payload, exc, max_attempts=max_attempts
@@ -901,20 +946,219 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 async def dispatch_worker_job(parsed_payload: dict[str, Any]) -> Any:
     """Route a queued MantaJobEnvelope payload to the registered domain processor."""
     job_type = str(parsed_payload.get("job_type") or "").strip().lower()
-    if job_type == "webhook.process" or "event_id" in parsed_payload:
-        from app.webhooks.processor import process_webhook_job
+    raw_traceparent = parsed_payload.get("traceparent")
+    raw_tracestate = parsed_payload.get("tracestate")
+    traceparent = (
+        raw_traceparent.strip()
+        if isinstance(raw_traceparent, str) and raw_traceparent.strip()
+        else None
+    )
+    tracestate = (
+        raw_tracestate.strip()
+        if isinstance(raw_tracestate, str) and raw_tracestate.strip()
+        else None
+    )
+    span_kwargs: dict[str, Any] = {
+        "traceparent": traceparent,
+        "tracestate": tracestate,
+        "attributes": {
+            "messaging.system": "redis",
+            "manta.job_type": job_type or "unknown",
+            "manta.job_id": str(parsed_payload.get("job_id") or ""),
+            "manta.tenant_id": str(parsed_payload.get("tenant_id") or ""),
+        },
+    }
+    if SpanKind is not None:
+        span_kwargs["kind"] = SpanKind.CONSUMER
 
-        return await process_webhook_job(parsed_payload)
+    with start_linked_span("arq.worker.process", **span_kwargs):
+        if job_type == "blocker.detect":
+            from .blocker_detector import run_blocker_detector_cron
 
-    logger.info("Ignoring unhandled worker job_type=%s", job_type or "unknown")
-    return f"ignored_job_type:{job_type or 'unknown'}"
+            inner = parsed_payload.get("payload")
+            ctx_arg = inner if isinstance(inner, dict) else {}
+            return await run_blocker_detector_cron(ctx_arg)
+
+        if job_type == "ws.group_cleanup":
+            from app.ws.group_cleanup import run_group_cleanup_cron
+
+            inner = parsed_payload.get("payload")
+            ctx_arg = inner if isinstance(inner, dict) else {}
+            return await run_group_cleanup_cron(ctx_arg)
+        if job_type == "reconciliation.run":
+            from .reconciliation import process_reconciliation_job
+
+            return await process_reconciliation_job(parsed_payload)
+
+        if job_type == "adr.extract":
+            from app.adr.extraction import process_adr_extract_job
+
+            return await process_adr_extract_job(parsed_payload)
+
+        if job_type == "scip.index":
+            from app.refactoring.scip_service import process_scip_index_job
+
+            return await process_scip_index_job(parsed_payload)
+
+        if job_type == "adr.reembed":
+            from app.ai.reindex_service import process_adr_reembed_job
+
+            return await process_adr_reembed_job(parsed_payload)
+
+        if job_type == "adr.generalize":
+            from app.adr.generalizer import process_adr_generalize_job
+
+            return await process_adr_generalize_job(parsed_payload)
+
+        if job_type == "verification.sandbox":
+            from app.verification.service import process_sandbox_verification_job
+
+            return await process_sandbox_verification_job(parsed_payload)
+
+        if job_type == "compliance.destroy_salt":
+            from app.compliance.service import process_salt_destruction_job
+
+            return await process_salt_destruction_job(parsed_payload)
+
+        if job_type == "webhook.process" or "event_id" in parsed_payload:
+            from app.webhooks.processor import process_webhook_job
+
+            return await process_webhook_job(parsed_payload)
+
+        logger.info("Ignoring unhandled worker job_type=%s", job_type or "unknown")
+        return f"ignored_job_type:{job_type or 'unknown'}"
 
 
 async def process_webhook_event_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
     """ARQ-compatible task wrapper delegating to process_webhook_job."""
     from app.webhooks.processor import process_webhook_job
 
-    return await process_webhook_job(parsed_payload)
+    raw_traceparent = parsed_payload.get("traceparent")
+    raw_tracestate = parsed_payload.get("tracestate")
+    span_kwargs: dict[str, Any] = {
+        "traceparent": (
+            raw_traceparent.strip()
+            if isinstance(raw_traceparent, str) and raw_traceparent.strip()
+            else None
+        ),
+        "tracestate": (
+            raw_tracestate.strip()
+            if isinstance(raw_tracestate, str) and raw_tracestate.strip()
+            else None
+        ),
+        "attributes": {
+            "messaging.system": "arq",
+            "manta.job_id": str(parsed_payload.get("job_id") or ""),
+        },
+    }
+    if SpanKind is not None:
+        span_kwargs["kind"] = SpanKind.CONSUMER
+
+    with start_linked_span("arq.worker.process", **span_kwargs):
+        return await process_webhook_job(parsed_payload)
+
+
+async def process_adr_extract_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_adr_extract_job (TASK-314-2)."""
+    from app.adr.extraction import process_adr_extract_job
+
+    return await process_adr_extract_job(parsed_payload)
+
+
+async def process_scip_index_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_scip_index_job."""
+    from app.refactoring.scip_service import process_scip_index_job
+
+    return await process_scip_index_job(parsed_payload)
+
+
+async def process_adr_reembed_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_adr_reembed_job."""
+    from app.ai.reindex_service import process_adr_reembed_job
+
+    return await process_adr_reembed_job(parsed_payload)
+
+
+async def process_adr_generalize_arq(ctx: dict[str, Any], parsed_payload: dict[str, Any]) -> Any:
+    """ARQ-compatible task wrapper delegating to process_adr_generalize_job."""
+    from app.adr.generalizer import process_adr_generalize_job
+
+    return await process_adr_generalize_job(parsed_payload)
+
+
+async def process_sandbox_verification_arq(
+    ctx: dict[str, Any], parsed_payload: dict[str, Any]
+) -> Any:
+    """ARQ-compatible task wrapper delegating to process_sandbox_verification_job."""
+    from app.verification.service import process_sandbox_verification_job
+
+    return await process_sandbox_verification_job(parsed_payload)
+
+
+async def process_compliance_destroy_salt_arq(
+    ctx: dict[str, Any], parsed_payload: dict[str, Any]
+) -> Any:
+    """ARQ-compatible retry wrapper delegating to process_salt_destruction_job (SCRUM-655)."""
+    from app.compliance.service import process_salt_destruction_job
+
+    return await process_salt_destruction_job(parsed_payload)
+
+
+async def run_blocker_detector_arq(ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ scheduled 15-minute blocker detector cron/task entrypoint (TASK-307-1)."""
+    from .blocker_detector import run_blocker_detector_cron
+
+    return await run_blocker_detector_cron(ctx)
+
+
+async def run_ws_group_cleanup_arq(ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ scheduled hourly Redis Streams consumer group cleanup entrypoint (TASK-404-1)."""
+    from app.ws.group_cleanup import run_group_cleanup_cron
+
+    return await run_group_cleanup_cron(ctx)
+
+
+async def run_reconciliation_arq(ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ scheduled 6-hour GitHub/Jira reconciliation entrypoint (TASK-403-1)."""
+    from .reconciliation import run_reconciliation_cron
+
+    return await run_reconciliation_cron(ctx)
+
+
+def _build_default_cron_jobs() -> list[Any]:
+    """Build scheduled ARQ cron jobs (15m blocker detector + hourly WS group cleanup)."""
+    if arq_cron is None:
+        return []
+    return [
+        arq_cron(
+            run_blocker_detector_arq,
+            name="blocker_detector_15m",
+            minute={0, 15, 30, 45},
+            second=0,
+            unique=True,
+            timeout=300,
+            run_at_startup=False,
+        ),
+        arq_cron(
+            run_ws_group_cleanup_arq,
+            name="ws_group_cleanup_hourly",
+            minute={0},
+            second=0,
+            unique=True,
+            timeout=300,
+            run_at_startup=False,
+        ),
+        arq_cron(
+            run_reconciliation_arq,
+            name="provider_reconciliation_6h",
+            hour={0, 6, 12, 18},
+            minute={0},
+            second=0,
+            unique=True,
+            timeout=3600,
+            run_at_startup=False,
+        ),
+    ]
 
 
 def get_default_redis_settings() -> RedisSettings:
@@ -926,7 +1170,19 @@ def get_default_redis_settings() -> RedisSettings:
 
 
 class WorkerSettings:
-    functions: list[Any] = [process_webhook_event_arq]
+    functions: list[Any] = [
+        process_webhook_event_arq,
+        process_adr_extract_arq,
+        process_scip_index_arq,
+        process_adr_reembed_arq,
+        process_adr_generalize_arq,
+        process_sandbox_verification_arq,
+        process_compliance_destroy_salt_arq,
+        run_blocker_detector_arq,
+        run_ws_group_cleanup_arq,
+        run_reconciliation_arq,
+    ]
+    cron_jobs: list[Any] = _build_default_cron_jobs()
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = get_default_redis_settings()
@@ -966,11 +1222,32 @@ async def run_worker_daemon() -> None:
     import redis.asyncio as aioredis
 
     from app.db.session import AsyncSessionLocal, async_engine
+    import app.webhooks.metrics  # noqa: F401 - register Prometheus metrics on daemon startup
 
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
+    setup_opentelemetry(service_name=os.getenv("OTEL_SERVICE_NAME", "manta-worker"))
+    instrument_sqlalchemy_engine(async_engine)
+
+    default_metrics_port = getattr(settings, "WORKER_METRICS_PORT", 9101)
+    try:
+        metrics_port = int(os.getenv("WORKER_METRICS_PORT", str(default_metrics_port)))
+    except ValueError:
+        metrics_port = 0
+    if metrics_port > 0:
+        try:
+            from prometheus_client import start_http_server
+
+            start_http_server(metrics_port)
+            logger.info("Worker Prometheus metrics server listening on :%d", metrics_port)
+        except OSError as exc:
+            logger.warning(
+                "Could not start worker Prometheus metrics server on port %d: %s",
+                metrics_port,
+                exc,
+            )
 
     redis_url = (
         settings.REDIS_URL
@@ -990,12 +1267,42 @@ async def run_worker_daemon() -> None:
             signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop_event.set))
 
     heartbeat_task: asyncio.Task[None] | None = None
+    blocker_task: asyncio.Task[int] | None = None
+    group_cleanup_task: asyncio.Task[int] | None = None
+    reconciliation_task: asyncio.Task[int] | None = None
     try:
         await record_worker_heartbeat(redis_client, worker_id)
         _write_worker_heartbeat_file(heartbeat_path)
         await sweep_dead_workers(redis_client, exclude_worker_ids=(worker_id,))
         heartbeat_task = asyncio.create_task(
             _run_daemon_heartbeat(redis_client, worker_id, heartbeat_path, stop_event)
+        )
+        blocker_enabled = getattr(settings, "BLOCKER_DETECTOR_ENABLED", True)
+        if blocker_enabled:
+            from .blocker_detector import run_blocker_detector_loop
+
+            blocker_task = asyncio.create_task(
+                run_blocker_detector_loop(
+                    stop_event,
+                    redis=redis_client,
+                    worker_id=worker_id,
+                )
+            )
+        group_cleanup_enabled = getattr(settings, "WS_GROUP_CLEANUP_ENABLED", True)
+        if group_cleanup_enabled:
+            from app.ws.group_cleanup import run_group_cleanup_loop
+
+            group_cleanup_task = asyncio.create_task(
+                run_group_cleanup_loop(
+                    stop_event,
+                    redis=redis_client,
+                    worker_id=worker_id,
+                )
+            )
+        from .reconciliation import run_reconciliation_loop
+
+        reconciliation_task = asyncio.create_task(
+            run_reconciliation_loop(stop_event, redis=redis_client, worker_id=worker_id)
         )
         logger.info(
             "Worker daemon %s started (in-flight list: %s)", worker_id, get_in_flight_key(worker_id)
@@ -1014,12 +1321,19 @@ async def run_worker_daemon() -> None:
             )
     finally:
         stop_event.set()
-        if heartbeat_task is not None and not heartbeat_task.done():
-            heartbeat_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await heartbeat_task
+        for bg_task in (
+            group_cleanup_task,
+            blocker_task,
+            reconciliation_task,
+            heartbeat_task,
+        ):
+            if bg_task is not None and not bg_task.done():
+                bg_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await bg_task
         await redis_client.aclose()
         await async_engine.dispose()
+        shutdown_opentelemetry(final=True)
         logger.info("Worker daemon %s stopped cleanly.", worker_id)
 
 
@@ -1064,9 +1378,16 @@ __all__ = [
     "get_in_flight_key",
     "get_lease_key",
     "parse_lease_value",
+    "process_adr_extract_arq",
+    "process_adr_generalize_arq",
+    "process_adr_reembed_arq",
+    "process_compliance_destroy_salt_arq",
+    "process_sandbox_verification_arq",
     "reclaim_expired_leases",
     "release_job_lease",
     "renew_job_lease",
+    "run_blocker_detector_arq",
+    "run_ws_group_cleanup_arq",
     "run_lease_heartbeat_loop",
     "run_supervisor_reclamation_loop",
     "run_worker_fetch_loop",

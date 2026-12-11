@@ -33,6 +33,7 @@ from .models import (
     ProductionFailure,
     DeploymentIncident,
     MetricSnapshot,
+    ADRSource,
     AnonymizedADR,
     ADRSanitizationLog,
     CodeAnalysis,
@@ -46,7 +47,9 @@ from .models import (
     ContributorPseudonymSalt,
     AuditLog,
     Invitation,
-    MobileDevice
+    MobileDevice,
+    GithubSlackMapping,
+    GithubDiscordMapping,
 )
 
 __all__ = [
@@ -85,6 +88,7 @@ __all__ = [
     "ProductionFailure",
     "DeploymentIncident",
     "MetricSnapshot",
+    "ADRSource",
     "AnonymizedADR",
     "ADRSanitizationLog",
     "CodeAnalysis",
@@ -97,5 +101,7 @@ __all__ = [
     "ProcessedOutboxEvent",
     "ContributorPseudonymSalt",
     "AuditLog",
-    "MobileDevice"
+    "MobileDevice",
+    "GithubSlackMapping",
+    "GithubDiscordMapping",
 ]

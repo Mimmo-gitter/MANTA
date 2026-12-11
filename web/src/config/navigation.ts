@@ -1,4 +1,4 @@
-import type { ActionId } from "@/lib/permissions";
+import type { ActionId, Role } from "@/lib/permissions";
 
 export type NavSectionId = "WORKSPACE" | "ENGINEERING" | "ADMINISTRATION";
 
@@ -22,7 +22,12 @@ export interface NavItemConfig {
   hasAlertDot?: boolean;
   description: string;
   requiredAction?: ActionId;
-  requiredRole?: string;
+  requiredRole?: Role;
+  requiredAnyRole?: Role[];
+  requiredActionOrAnyRole?: {
+    action: ActionId;
+    roles: Role[];
+  };
 }
 
 export interface NavSectionConfig {
@@ -80,6 +85,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         tabletLabel: "Delivery Analytics",
         href: "/delivery-analytics",
         section: "WORKSPACE",
+        requiredAction: "VIEW_PROJECT_DORA",
         icon: "/icons/shell/71ec7.svg",
         activeIcon: "/icons/shell/71ec7-active.svg",
         tabletCollapsedIcon: "/icons/shell/bbd70.svg",
@@ -124,6 +130,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         tabletLabel: "Sprint & WIP",
         href: "/sprint-wip",
         section: "ENGINEERING",
+        requiredAction: "VIEW_SPRINT_BURNDOWN_WIP",
         icon: "/icons/shell/49e13.svg",
         activeIcon: "/icons/shell/49e13-active.svg",
         tabletCollapsedIcon: "/icons/shell/ee2cf.svg",
@@ -213,6 +220,34 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         description:
           "Automated refactoring impact analysis, architectural drift checks, and verification gates.",
       },
+      {
+        id: "verification",
+        label: "Verification Evidence",
+        tabletLabel: "Verification",
+        href: "/verification",
+        section: "ENGINEERING",
+        requiredActionOrAnyRole: {
+          action: "VIEW_VERIFICATION_EVIDENCE",
+          roles: [
+            "SOLUTION_ARCHITECT",
+            "QA_ENGINEER",
+            "DEVELOPER",
+            "TENANT_ADMIN",
+          ],
+        },
+        icon: "/icons/shell/00a87.svg",
+        activeIcon: "/icons/shell/00a87-active.svg",
+        tabletCollapsedIcon: "/icons/shell/00a87.svg",
+        tabletCollapsedActiveIcon: "/icons/shell/00a87-active.svg",
+        tabletCollapsedWidth: 13.333,
+        tabletCollapsedHeight: 16.667,
+        tabletExpandedIcon: "/icons/shell/eab2a.svg",
+        tabletExpandedActiveIcon: "/icons/shell/eab2a-active.svg",
+        tabletExpandedWidth: 24,
+        tabletExpandedHeight: 16.667,
+        description:
+          "Review verification evidence and automated quality checks.",
+      },
     ],
   },
   {
@@ -268,7 +303,7 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         href: "/dead-letters",
         section: "ADMINISTRATION",
         requiredAction: "MANAGE_WEBHOOK_INTEGRATIONS",
-        requiredRole: "TENANT_ADMIN",
+        requiredAnyRole: ["TENANT_ADMIN", "DEVOPS_ENGINEER"],
         icon: "/icons/shell/597b1.svg",
         activeIcon: "/icons/shell/597b1-active.svg",
         tabletCollapsedIcon: "/icons/shell/c1f3b.svg",
@@ -281,6 +316,29 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         tabletExpandedHeight: 14,
         description:
           "Inspect quarantined webhook events, stack traces, and re-drive failed deliveries.",
+      },
+      {
+        id: "audit-log",
+        label: "Audit Log",
+        tabletLabel: "Audit Log",
+        href: "/audit-log",
+        section: "ADMINISTRATION",
+        requiredActionOrAnyRole: {
+          action: "VIEW_AUDIT_LOG",
+          roles: ["TENANT_ADMIN"],
+        },
+        icon: "/icons/shell/597b1.svg",
+        activeIcon: "/icons/shell/597b1-active.svg",
+        tabletCollapsedIcon: "/icons/shell/c1f3b.svg",
+        tabletCollapsedActiveIcon: "/icons/shell/c1f3b-active.svg",
+        tabletCollapsedWidth: 14,
+        tabletCollapsedHeight: 14,
+        tabletExpandedIcon: "/icons/shell/18eb6.svg",
+        tabletExpandedActiveIcon: "/icons/shell/18eb6-active.svg",
+        tabletExpandedWidth: 24,
+        tabletExpandedHeight: 14,
+        description:
+          "Review tenant audit events and security-related activity.",
       },
       {
         id: "access-roles",
@@ -330,7 +388,8 @@ export const NAVIGATION_SECTIONS: NavSectionConfig[] = [
         tabletLabel: "ADR Governance",
         href: "/adr-governance",
         section: "ADMINISTRATION",
-        requiredAction: "PUBLISH_GLOBAL_ADR",
+        requiredAction: "SEARCH_ADR",
+        requiredAnyRole: ["SOLUTION_ARCHITECT", "TENANT_ADMIN"],
         icon: "/icons/shell/00a87.svg",
         activeIcon: "/icons/shell/00a87-active.svg",
         tabletCollapsedIcon: "/icons/shell/7167b.svg",
@@ -354,12 +413,43 @@ export const ALL_NAV_ITEMS: NavItemConfig[] = NAVIGATION_SECTIONS.flatMap(
   (section) => section.items,
 );
 
-export function getNavItemByPathname(pathname: string): NavItemConfig | undefined {
+export function getNavItemByPathname(
+  pathname: string,
+): NavItemConfig | undefined {
   return ALL_NAV_ITEMS.find((item) =>
     item.href === "/"
       ? pathname === "/"
       : pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
+}
+
+export function canAccessNavItem(
+  item: NavItemConfig,
+  can: (action: ActionId) => boolean,
+  hasRole: (role: Role) => boolean,
+): boolean {
+  if (item.requiredActionOrAnyRole) {
+    const { action, roles } = item.requiredActionOrAnyRole;
+
+    return can(action) || roles.some((role) => hasRole(role));
+  }
+
+  if (item.requiredRole && !hasRole(item.requiredRole)) {
+    return false;
+  }
+
+  if (
+    item.requiredAnyRole &&
+    !item.requiredAnyRole.some((role) => hasRole(role))
+  ) {
+    return false;
+  }
+
+  if (item.requiredAction && !can(item.requiredAction)) {
+    return false;
+  }
+
+  return true;
 }
 
 /**
@@ -369,15 +459,13 @@ export function getNavItemByPathname(pathname: string): NavItemConfig | undefine
 export function canAccessPortalRoute(
   pathname: string,
   can: (action: ActionId) => boolean,
+  hasRole: (role: Role) => boolean,
 ): boolean {
-  if (pathname === "/dead-letters" || pathname.startsWith("/dead-letters/")) {
+  const matchedItem = getNavItemByPathname(pathname);
+
+  if (!matchedItem) {
     return true;
   }
 
-  const matchedItem = getNavItemByPathname(pathname);
-  if (matchedItem?.requiredAction) {
-    return can(matchedItem.requiredAction);
-  }
-
-  return true;
+  return canAccessNavItem(matchedItem, can, hasRole);
 }

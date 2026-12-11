@@ -80,6 +80,32 @@ services:
     networks:
       - manta_net
 
+  # 1b. Database Schema Migrations & Idempotent Local Dev Seeding
+  # Runs once after Postgres is healthy so `tenants`, `users`, and `user_roles` match
+  # infra/keycloak/realm-export.json before `app`, `sweeper`, `worker`, and `outbox-relay` start.
+  db-init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: manta_db_init
+    command:
+      - "sh"
+      - "-c"
+      - "alembic upgrade head && python -m scripts.seed_dev_db --respect-env"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://eng_app_user:eng_app_pass_change_in_prod@pgbouncer:5432/manta_db}
+      - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL:-postgresql+asyncpg://manta_user:manta_password@postgres:5432/manta_db}
+      - SEED_DEV_DATA=${SEED_DEV_DATA:-true}
+      - KEYCLOAK_REALM_EXPORT_PATH=/infra/keycloak/realm-export.json
+    volumes:
+      - ../infra/keycloak/realm-export.json:/infra/keycloak/realm-export.json:ro
+    networks:
+      - manta_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   # 4. FastAPI Backend Application
   app:
     build:
@@ -87,13 +113,22 @@ services:
       dockerfile: Dockerfile
     container_name: manta_app
     environment:
+      - APP_ENV=${APP_ENV:-development}
       - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://eng_app_user:eng_app_pass_change_in_prod@pgbouncer:5432/manta_db}
       - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL:-postgresql+asyncpg://manta_user:manta_password@postgres:5432/manta_db}
       - REDIS_URL=${REDIS_URL:-redis://valkey:6379/0}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      - ENCRYPTION_MASTER_KEY=${ENCRYPTION_MASTER_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      - ENCRYPTION_KEYRING_JSON=${ENCRYPTION_KEYRING_JSON:-}
+      - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
       - KEYCLOAK_URL=${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080}
       - KEYCLOAK_REALM=${KEYCLOAK_REALM:-manta}
+      - KEYCLOAK_REALM_EXPORT_PATH=/infra/keycloak/realm-export.json
+      - SEED_DEV_DATA=${SEED_DEV_DATA:-true}
+      - WEBHOOK_BASE_URL=${WEBHOOK_BASE_URL:-}
       - OIDC_AUDIENCE=${OIDC_AUDIENCE:-manta-backend}
       - OIDC_ISSUER=${OIDC_ISSUER:-}
+      - OIDC_JWKS_URL=${OIDC_JWKS_URL:-}
       - OIDC_EXTRA_ISSUERS=${OIDC_EXTRA_ISSUERS:-}
       - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN:-admin}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:-admin}
@@ -106,13 +141,24 @@ services:
       - SMTP_FROM=${SMTP_FROM:-noreply@manta.local}
       - SMTP_START_TLS=${SMTP_START_TLS:-false}
       - WEB_BASE_URL=${WEB_BASE_URL:-http://localhost:3000}
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_APP:-manta-backend}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://ollama:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
+      - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-auto}
     volumes:
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
+      - ../infra/keycloak/realm-export.json:/infra/keycloak/realm-export.json:ro
     ports:
       - "${APP_PORT:-8000}:8000"
     networks:
       - manta_net
     depends_on:
+      db-init:
+        condition: service_completed_successfully
       pgbouncer:
         condition: service_healthy
       valkey:
@@ -140,9 +186,15 @@ services:
       - SWEEP_THRESHOLD_SECONDS=${SWEEP_THRESHOLD_SECONDS:-10}
       - SWEEP_BATCH_SIZE=${SWEEP_BATCH_SIZE:-100}
       - SWEEPER_HEARTBEAT_FILE=/tmp/sweeper.heartbeat
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_SWEEPER:-manta-sweeper}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
     networks:
       - manta_net
     depends_on:
+      db-init:
+        condition: service_completed_successfully
       pgbouncer:
         condition: service_healthy
       valkey:
@@ -156,6 +208,42 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  # 4c-proxy. Least-privilege Docker Socket Proxy for Ephemeral Sandbox Execution (TASK-409-1)
+  # Isolated on internal network `manta_sandbox_ctl` accessible ONLY to `worker`.
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0@sha256:9e4b9e7517a6b660f2cc903a19b257b1852d5b3344794e3ea334ff00ae677ac2
+    container_name: manta_docker_socket_proxy
+    environment:
+      - CONTAINERS=1
+      - IMAGES=1
+      - INFO=1
+      - POST=1
+      - PING=1
+      - VERSION=1
+      - AUTH=0
+      - BUILD=0
+      - COMMIT=0
+      - CONFIGS=0
+      - DISTRIBUTION=0
+      - EVENTS=0
+      - EXEC=0
+      - GRPC=0
+      - NETWORKS=0
+      - NODES=0
+      - PLUGINS=0
+      - SECRETS=0
+      - SERVICES=0
+      - SESSION=0
+      - SWARM=0
+      - SYSTEM=0
+      - TASKS=0
+      - VOLUMES=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - manta_sandbox_ctl
+    restart: unless-stopped
 
   # 4c. Background Webhook Queue Worker (Tasks 21.2 / 22.2 / 23.3 / 25.3)
   worker:
@@ -172,13 +260,36 @@ services:
       - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - WORKER_HEARTBEAT_FILE=/tmp/worker.heartbeat
+      - WORKER_METRICS_PORT=${WORKER_METRICS_PORT:-9101}
+      - DOCKER_HOST=${SANDBOX_DOCKER_HOST:-tcp://docker-socket-proxy:2375}
+      - SANDBOX_WORKSPACE_ROOT=${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}
+      - SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-runsc}
+      - SANDBOX_IMAGE_DIGEST=${SANDBOX_IMAGE_DIGEST:-}
+      - SANDBOX_SECCOMP_PROFILE=${SANDBOX_SECCOMP_PROFILE:-/sandbox/seccomp/manta-sandbox-seccomp.json}
+      - SANDBOX_TIMEOUT_SECONDS=${SANDBOX_TIMEOUT_SECONDS:-120}
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_WORKER:-manta-worker}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://ollama:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
+      - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-auto}
+    volumes:
+      - ../sandbox/seccomp:/sandbox/seccomp:ro
+      - ${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}
     networks:
       - manta_net
+      - manta_sandbox_ctl
     depends_on:
+      db-init:
+        condition: service_completed_successfully
       pgbouncer:
         condition: service_healthy
       valkey:
         condition: service_healthy
+      docker-socket-proxy:
+        condition: service_started
     restart: unless-stopped
     stop_signal: SIGTERM
     stop_grace_period: 30s
@@ -188,7 +299,95 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
-      
+
+  # 4d. Background Outbox Relay Daemon (PostgreSQL outbox_events -> Valkey Streams)
+  outbox-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: manta_outbox_relay
+    command: ["python", "-m", "app.outbox.relay"]
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://eng_app_user:eng_app_pass_change_in_prod@pgbouncer:5432/manta_db}
+      - REDIS_URL=${REDIS_URL:-redis://valkey:6379/0}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - OUTBOX_RELAY_HEARTBEAT_FILE=/tmp/outbox_relay.heartbeat
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_RELAY:-manta-outbox-relay}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+    networks:
+      - manta_net
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(0 if os.path.exists('/tmp/outbox_relay.heartbeat') and (time.time() - os.path.getmtime('/tmp/outbox_relay.heartbeat')) < 30 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  notification-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: manta_notification_consumer
+    command: ["python", "-m", "workers.notification_consumer"]
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://eng_app_user:eng_app_pass_change_in_prod@pgbouncer:5432/manta_db}
+      - REDIS_URL=${REDIS_URL:-redis://valkey:6379/0}
+      - ENCRYPTION_MASTER_KEY=${ENCRYPTION_MASTER_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      - ENCRYPTION_KEYRING_JSON=${ENCRYPTION_KEYRING_JSON:-}
+      - ACTIVE_ENCRYPTION_KEY_ID=${ACTIVE_ENCRYPTION_KEY_ID:-primary}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - WEB_BASE_URL=${WEB_BASE_URL:-http://localhost:3000}
+      - FCM_PROJECT_ID=${FCM_PROJECT_ID:-}
+      - FCM_CREDENTIALS_JSON=${FCM_CREDENTIALS_JSON:-}
+      - NOTIFICATION_CONSUMER_HEARTBEAT_FILE=/tmp/notification_consumer.heartbeat
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_NOTIFICATION_CONSUMER:-manta-notification-consumer}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4317}
+      - OTEL_EXPORTER_OTLP_INSECURE=${OTEL_EXPORTER_OTLP_INSECURE:-true}
+    networks:
+      - manta_net
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(0 if os.path.exists('/tmp/notification_consumer.heartbeat') and (time.time() - os.path.getmtime('/tmp/notification_consumer.heartbeat')) < 30 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # 4e. Jaeger All-in-One Collector & UI (TASK-302-2 / US-49)
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    container_name: manta_jaeger
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"
+      - "${JAEGER_OTLP_GRPC_PORT:-4317}:4317"
+      - "${JAEGER_OTLP_HTTP_PORT:-4318}:4318"
+    networks:
+      - manta_net
+    restart: unless-stopped
 
   # 5. Keycloak Identity Provider (OIDC / OAuth2)
   keycloak:
@@ -227,10 +426,28 @@ services:
       start_period: 30s
 
 
+  # 6. Optional Local Ollama Inference Server (enable via `--profile local-llm`)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: manta_ollama
+    profiles: ["local-llm"]
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+    networks:
+      - manta_net
+    restart: unless-stopped
+
+
 volumes:
   pgdata:
   valkeydata:
+  ollamadata:
 
 networks:
   manta_net:
     driver: bridge
+  manta_sandbox_ctl:
+    driver: bridge
+    internal: true

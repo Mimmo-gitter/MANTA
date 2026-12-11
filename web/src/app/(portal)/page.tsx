@@ -7,7 +7,132 @@ import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProjectsQuery } from "@/hooks/use-projects";
 import { CreateProjectModal } from "@/components/projects/create-project-modal";
+import { useDashboardStates } from "@/hooks/use-dashboard-state";
+import { useDashboardStream } from "@/hooks/use-dashboard-stream";
 import { cn } from "@/lib/utils";
+
+function getEarliestStreamSeq(
+  sequences: Array<string | undefined>,
+): string | undefined {
+  const validSequences = sequences.filter((seq): seq is string => Boolean(seq));
+
+  if (validSequences.length === 0) return undefined;
+
+  return validSequences.reduce((earliest, current) => {
+    const [earliestMs, earliestIndex] = earliest.split("-");
+    const [currentMs, currentIndex] = current.split("-");
+    const earliestTime = BigInt(earliestMs);
+    const currentTime = BigInt(currentMs);
+
+    if (currentTime < earliestTime) return current;
+    if (currentTime > earliestTime) return earliest;
+
+    return BigInt(currentIndex) < BigInt(earliestIndex) ? current : earliest;
+  });
+}
+
+function formatMetric(value: number | null | undefined, suffix: string) {
+  return value == null ? "—" : `${Number(value.toFixed(2))}${suffix}`;
+}
+
+function MetricCard({
+  label,
+  value,
+  note,
+  icon,
+  accent = "mint",
+}: {
+  label: string;
+  value: string | number;
+  note: string;
+  icon: string;
+  accent?: "mint" | "cyan" | "amber";
+}) {
+  const accentStyles = {
+    mint: {
+      card: "bg-[linear-gradient(135deg,#182A27_0%,#171E26_58%)]",
+      icon: "border text-[#34D399]",
+      value: "text-[#34D399]",
+    },
+    cyan: {
+      card: "bg-[linear-gradient(135deg,#192A33_0%,#171E26_58%)]",
+      icon: "border  text-[#38BDF8]",
+      value: "text-[#7DD3FC]",
+    },
+    amber: {
+      card: "bg-[linear-gradient(135deg,#30291F_0%,#171E26_58%)]",
+      icon: "border text-[#FBBF24]",
+      value: "text-[#FBBF24]",
+    },
+  };
+
+  return (
+    <article
+      className={cn(
+        "group relative overflow-hidden rounded-xl border p-5 transition-colors hover:brightness-96",
+        accentStyles[accent].card,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-[rgb(178 183 189)]">
+          {label}
+        </p>
+        <span
+          className={cn(
+            "flex size-9 items-center justify-center rounded-lg",
+            accentStyles[accent].icon,
+          )}
+        >
+          <img
+            src={icon}
+            alt=""
+            aria-hidden="true"
+            className="size-[17px] opacity-100"
+          />
+        </span>
+      </div>
+      <p
+        className={cn(
+          "mt-5 font-mono text-[32px] font-semibold leading-none tracking-tight",
+          accentStyles[accent].value,
+        )}
+      >
+        {value}
+      </p>
+    </article>
+  );
+}
+
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        {eyebrow && (
+          <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#10B981]">
+            {eyebrow}
+          </p>
+        )}
+        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#E6EDF3]">
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-1 text-xs text-[#8B949E]">{description}</p>
+        )}
+      </div>
+      {action}
+    </div>
+  );
+}
 
 export default function OverviewPage() {
   const { isAuthenticated, tenantName } = useAuth();
@@ -23,6 +148,30 @@ export default function OverviewPage() {
     refetch,
   } = useProjectsQuery(isAuthenticated);
 
+  const projectList = projects ?? [];
+  const dashboardQueries = useDashboardStates(
+    projectList.map((project) => project.id),
+    isAuthenticated && projectList.length > 0,
+  );
+
+  const dashboardSnapshotsReady =
+    projectList.length > 0 &&
+    dashboardQueries.every((query) => query.data !== undefined);
+
+  const initialLastSeq = dashboardSnapshotsReady
+    ? getEarliestStreamSeq(
+        dashboardQueries.map((query) => query.data?.last_seq),
+      )
+    : undefined;
+
+  const stream = useDashboardStream({
+    projectIds: projectList.map((project) => project.id),
+    enabled: isAuthenticated && dashboardSnapshotsReady,
+    initialLastSeq,
+  });
+  // The hook owns the live connection; reading the value is not required here.
+  void stream;
+
   const [errorTooltipOpen, setErrorTooltipOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -33,298 +182,210 @@ export default function OverviewPage() {
 
   if (isLoading) {
     return (
-      <div className="relative min-h-[calc(100vh-48px)] w-full">
-        <section
-          data-testid="overview-loading-state"
-          aria-label="Loading Overview Telemetry"
-          aria-busy="true"
-          className="max-w-[1600px] w-full mx-auto flex flex-col gap-[24px] p-[24px] animate-pulse"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4 w-full">
-            <div className="flex flex-col gap-[8px] items-start">
-              <div className="bg-[#161b26] border border-[#1f2433] border-solid h-[24px] rounded-[6px] w-[192px]" />
-              <div className="bg-[rgba(22,27,38,0.6)] h-[14px] rounded-[4px] w-[320px] max-w-full" />
-            </div>
-            <div className="flex gap-[8px] items-center">
-              <div className="bg-[#161b26] border border-[#1f2433] border-solid h-[32px] rounded-[6px] w-[112px]" />
-              <div className="bg-[rgba(0,229,153,0.1)] border border-[rgba(0,229,153,0.2)] border-solid h-[32px] rounded-[6px] w-[128px]" />
-            </div>
+      <main
+        data-testid="overview-loading-state"
+        aria-label="Loading Overview Telemetry"
+        aria-busy="true"
+        className="mx-auto flex min-h-[calc(100vh-48px)] w-full max-w-[1600px] flex-col gap-7 p-5 md:p-8"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="h-3 w-28 animate-pulse rounded bg-[#26323D]" />
+            <div className="h-7 w-64 max-w-full animate-pulse rounded bg-[#26323D]" />
+            <div className="h-3 w-80 max-w-full animate-pulse rounded bg-[#1D2630]" />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px] w-full">
-            {[1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                className="bg-[#161b26] border border-[#1f2433] border-solid flex flex-col gap-[16px] items-start p-[21px] rounded-[12px]"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="bg-[#1f2433] h-[14px] rounded-[4px] w-[96px]" />
-                  <div className="bg-[rgba(31,36,51,0.6)] rounded-[8px] size-[32px]" />
-                </div>
-                <div className="flex flex-col gap-[8px] items-start w-full">
-                  <div className="bg-[#1f2433] h-[28px] rounded-[6px] w-[64px]" />
-                  <div className="bg-[rgba(31,36,51,0.5)] h-[12px] rounded-[4px] w-[128px]" />
-                </div>
-                <div className="border-t border-[rgba(31,36,51,0.6)] border-solid pt-[9px] flex flex-col items-start w-full">
-                  <div className="bg-[rgba(31,36,51,0.4)] h-[10px] rounded-[4px] w-full" />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-[#161b26] border border-[#1f2433] border-solid flex flex-col items-start p-px rounded-[12px] w-full overflow-hidden">
-            <div className="border-b border-[#1f2433] border-solid px-[20px] py-[16px] flex items-center justify-between w-full">
-              <div className="flex gap-[12px] items-center">
-                <div className="bg-[#1f2433] h-[16px] rounded-[4px] w-[144px]" />
-                <div className="bg-[rgba(31,36,51,0.6)] h-[20px] rounded-full w-[48px]" />
-              </div>
-              <div className="bg-[#0f131d] border border-[#1f2433] border-solid h-[28px] rounded-[6px] w-[160px]" />
-            </div>
-            {[1, 2, 3].map((row) => (
-              <div
-                key={row}
-                className="border-b last:border-b-0 border-[rgba(31,36,51,0.6)] border-solid p-[20px] flex items-center justify-between w-full"
-              >
-                <div className="flex gap-[16px] items-center">
-                  <div className="bg-[#1f2433] rounded-[8px] size-[40px] shrink-0" />
-                  <div className="flex flex-col gap-[8px] items-start">
-                    <div className="bg-[#1f2433] h-[16px] rounded-[4px] w-[176px]" />
-                    <div className="bg-[rgba(31,36,51,0.5)] h-[12px] rounded-[4px] w-[256px]" />
-                  </div>
-                </div>
-                <div className="hidden sm:flex gap-[24px] items-center">
-                  <div className="bg-[rgba(31,36,51,0.6)] h-[24px] rounded-[4px] w-[64px]" />
-                  <div className="bg-[rgba(31,36,51,0.6)] rounded-[6px] size-[28px]" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
+          <div className="hidden h-9 w-28 animate-pulse rounded-lg bg-[#1D2630] sm:block" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="h-36 animate-pulse rounded-xl border border-[#26323D] bg-[#171E26]"
+            />
+          ))}
+        </div>
+        <div className="h-72 animate-pulse rounded-xl border border-[#26323D] bg-[#171E26]" />
+        <div className="h-56 animate-pulse rounded-xl border border-[#26323D] bg-[#171E26]" />
+      </main>
     );
   }
 
   if (isError) {
     return (
-      <div className="relative min-h-[calc(100vh-48px)] w-full">
-        <section
-          data-testid="overview-error-state"
-          aria-label="Error State: Unable to load overview"
-          className="flex min-h-[calc(100vh-48px)] w-full items-center justify-center p-[24px]"
-        >
-          <div className="bg-[#161b26] border border-[#1f2433] border-solid flex flex-col items-center max-w-[512px] w-full p-[33px] relative rounded-[12px] shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.4),0px_8px_10px_-6px_rgba(0,0,0,0.4)]">
-            <div className="pb-[20px] flex flex-col items-start">
-              <div className="bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.2)] border-solid flex items-center justify-center p-px rounded-full shadow-[0px_0px_20px_0px_rgba(239,68,68,0.15)] size-[48px]">
-                <img
-                  src="/icons/shell/a1d53.svg"
-                  alt=""
-                  aria-hidden="true"
-                  className="size-[24px]"
-                />
-              </div>
-            </div>
-
-            <div className="pb-[8px] w-full text-center">
-              <h1 className="font-semibold text-[#e2e8f0] text-[18px] leading-[28px] tracking-[-0.45px]">
-                Unable to load overview
-              </h1>
-            </div>
-
-            <div className="pb-[24px] max-w-[384px] w-full text-center">
-              <p className="font-normal text-[#7c839b] text-[14px] leading-[22.75px]">
-                We couldn&apos;t load your project metrics. Please try again.
-              </p>
-            </div>
-
-            <div className="flex gap-[12px] items-center justify-center w-full">
-              <button
-                type="button"
-                data-testid="error-retry-button"
-                onClick={() => void refetch()}
-                disabled={isFetching}
-                className="bg-[#1f2433] border border-[rgba(124,131,155,0.2)] border-solid flex gap-[8px] items-center justify-center px-[17px] py-[9px] rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] hover:border-[rgba(124,131,155,0.4)] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] cursor-pointer"
-              >
-                <img
-                  src="/icons/shell/91fa3.svg"
-                  alt=""
-                  aria-hidden="true"
-                  className={cn("size-[14px] shrink-0", isFetching && "animate-spin")}
-                />
-                <span className="font-medium text-[#e2e8f0] text-[12px] leading-[16px] text-center">
-                  {isFetching ? "Retrying..." : "Retry"}
-                </span>
-              </button>
-
-              <div className="group relative flex flex-col items-start">
-                <button
-                  type="button"
-                  data-testid="error-details-button"
-                  aria-describedby="error-details-tooltip"
-                  aria-expanded={errorTooltipOpen}
-                  onClick={() => setErrorTooltipOpen((prev) => !prev)}
-                  onMouseEnter={() => setErrorTooltipOpen(true)}
-                  onMouseLeave={() => setErrorTooltipOpen(false)}
-                  onFocus={() => setErrorTooltipOpen(true)}
-                  onBlur={() => setErrorTooltipOpen(false)}
-                  className={cn(
-                    "border border-solid flex gap-[6px] items-center px-[13px] py-[9px] rounded-[8px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] cursor-pointer",
-                    errorTooltipOpen
-                      ? "bg-[rgba(31,36,51,0.8)] border-[#1f2433] text-[#e2e8f0]"
-                      : "border-transparent text-[#7c839b] hover:bg-[rgba(31,36,51,0.8)] hover:border-[#1f2433] hover:text-[#e2e8f0]"
-                  )}
-                >
-                  <img
-                    src={
-                      errorTooltipOpen
-                        ? "/icons/shell/52480.svg"
-                        : "/icons/shell/7dae7.svg"
-                    }
-                    alt=""
-                    aria-hidden="true"
-                    className="size-[14px] shrink-0"
-                  />
-                  <span className="font-medium text-[12px] leading-[16px] text-center whitespace-nowrap">
-                    Error details
-                  </span>
-                </button>
-
-                <div
-                  id="error-details-tooltip"
-                  role="tooltip"
-                  data-testid="error-details-tooltip"
-                  className={cn(
-                    "absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 w-[288px] bg-[#0f131d] border border-[#1f2433] border-solid rounded-[8px] p-[13px] shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.6),0px_8px_10px_-6px_rgba(0,0,0,0.6)] z-50 text-left",
-                    errorTooltipOpen
-                      ? "block"
-                      : "hidden group-hover:block group-focus-within:block"
-                  )}
-                >
-                  <div
-                    className="absolute -top-[5px] left-1/2 -translate-x-1/2 bg-[#0f131d] border-[#1f2433] border-l border-solid border-t rotate-45 size-[8px]"
-                    aria-hidden="true"
-                  />
-                  <p className="relative z-10 font-normal text-[#e2e8f0] text-[12px] leading-[19.5px] break-words">
-                    {errorDetailsText}
-                  </p>
-                </div>
-              </div>
-            </div>
+      <main
+        data-testid="overview-error-state"
+        aria-label="Error State: Unable to load overview"
+        className="flex min-h-[calc(100vh-48px)] items-center justify-center p-5"
+      >
+        <section className="w-full max-w-lg rounded-2xl border border-[#3A2A2D] bg-[#171E26] p-7 text-center shadow-[0_24px_70px_rgba(0,0,0,0.28)]">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-xl border border-[#5B3034] bg-[#351E22]">
+            <img
+              src="/icons/shell/a1d53.svg"
+              alt=""
+              aria-hidden="true"
+              className="size-6"
+            />
           </div>
+          <h1 className="mt-5 text-lg font-semibold text-[#E6EDF3]">
+            Unable to load overview
+          </h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#8B949E]">
+            We couldn&apos;t load your project metrics. Please try again.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              data-testid="error-retry-button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#10B981] px-4 text-sm font-semibold text-[#071B15] transition hover:bg-[#34D399] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171E26]"
+            >
+              <img
+                src="/icons/shell/91fa3.svg"
+                alt=""
+                aria-hidden="true"
+                className={cn("size-4", isFetching && "animate-spin")}
+              />
+              {isFetching ? "Retrying..." : "Retry"}
+            </button>
+            <button
+              type="button"
+              data-testid="error-details-button"
+              aria-describedby="error-details-tooltip"
+              aria-expanded={errorTooltipOpen}
+              onClick={() => setErrorTooltipOpen((prev) => !prev)}
+              className="h-10 rounded-lg border border-[#34414D] px-4 text-sm font-medium text-[#B1BAC4] transition hover:border-[#536170] hover:text-[#E6EDF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3]"
+            >
+              Error details
+            </button>
+          </div>
+          {errorTooltipOpen && (
+            <p
+              id="error-details-tooltip"
+              role="tooltip"
+              className="mt-4 break-words rounded-lg border border-[#34414D] bg-[#182028] p-3 text-left text-xs leading-5 text-[#B1BAC4]"
+            >
+              {errorDetailsText}
+            </p>
+          )}
         </section>
-      </div>
+      </main>
     );
   }
 
-  const projectList = projects ?? [];
-
   if (projectList.length === 0) {
     return (
-      <div className="relative min-h-[calc(100vh-48px)] w-full">
-        <section
-          data-testid="overview-empty-state"
-          aria-label="Empty State: No projects created"
-          className="flex min-h-[calc(100vh-48px)] w-full items-center justify-center p-[24px]"
-        >
-          <div className="flex flex-col items-center max-w-[448px] w-full">
-            <div className="pb-[20px] flex flex-col items-start">
-              <div className="bg-[#161b26] border border-[#1f2433] border-solid flex items-center justify-center p-px rounded-[12px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] size-[48px]">
-                <img
-                  src="/icons/shell/16065.svg"
-                  alt=""
-                  aria-hidden="true"
-                  className="size-[20px]"
-                />
-              </div>
-            </div>
-
-            <div className="pb-[6px] w-full text-center">
-              <h1 className="font-semibold text-[#e2e8f0] text-[16px] leading-[24px] tracking-[-0.4px]">
-                No projects yet
-              </h1>
-            </div>
-
-            <div className="pb-[24px] max-w-[340px] w-full text-center">
-              <p className="font-normal text-[#7c839b] text-[12px] leading-[19.5px]">
-                Create a project or import an existing repository to get started.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              data-testid="create-project-button"
-              disabled={!isTenantAdmin}
-              aria-disabled={!isTenantAdmin}
-              title={
-                isTenantAdmin
-                  ? "Create a new engineering project"
-                  : "Only Tenant Administrators can create projects"
-              }
-              onClick={() => {
-                if (isTenantAdmin) {
-                  setIsCreateModalOpen(true);
-                }
-              }}
-              className={cn(
-                "flex items-center justify-center px-[16px] py-[8px] rounded-[6px] font-semibold text-[12px] leading-[16px] text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
-                isTenantAdmin
-                  ? "bg-[#00e599] text-[#0f131d] shadow-[0px_0px_16px_0px_rgba(0,229,153,0.2)] hover:brightness-105 cursor-pointer"
-                  : "bg-[#1f2433] text-[#7c839b] border border-[#262d3d] opacity-60 cursor-not-allowed"
-              )}
-            >
-              + Create Project
-            </button>
-
-            <div className="pt-[12px] flex flex-col items-start">
-              <Link
-                href="/integrations"
-                className="font-medium text-[#7c839b] text-[11px] leading-[16.5px] text-center underline decoration-[rgba(124,131,155,0.4)] underline-offset-4 hover:text-[#e2e8f0] transition-colors"
-              >
-                or import existing repositories
-              </Link>
-            </div>
+      <main
+        data-testid="overview-empty-state"
+        aria-label="Empty State: No projects created"
+        className="flex min-h-[calc(100vh-48px)] items-center justify-center p-5"
+      >
+        <section className="w-full max-w-md text-center">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-[#285442] bg-[#13382E]">
+            <img
+              src="/icons/shell/16065.svg"
+              alt=""
+              aria-hidden="true"
+              className="size-6"
+            />
           </div>
+          <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-[#10B981]">
+            Workspace setup
+          </p>
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#E6EDF3]">
+            No projects yet
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#8B949E]">
+            Create a project or import an existing repository to start
+            collecting engineering telemetry.
+          </p>
+          <button
+            type="button"
+            data-testid="create-project-button"
+            disabled={!isTenantAdmin}
+            aria-disabled={!isTenantAdmin}
+            title={
+              isTenantAdmin
+                ? "Create a new engineering project"
+                : "Only Tenant Administrators can create projects"
+            }
+            onClick={() => {
+              if (isTenantAdmin) setIsCreateModalOpen(true);
+            }}
+            className={cn(
+              "mt-6 inline-flex h-10 items-center justify-center rounded-lg px-5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3]",
+              isTenantAdmin
+                ? "bg-[#10B981] text-[#071B15] hover:bg-[#34D399]"
+                : "cursor-not-allowed border border-[#34414D] bg-[#1D2630] text-[#6E7681]",
+            )}
+          >
+            + Create Project
+          </button>
+          <div className="mt-4">
+            <Link
+              href="/integrations"
+              className="text-xs font-medium text-[#8B949E] underline decoration-[#536170] underline-offset-4 transition hover:text-[#38BDF8]"
+            >
+              or import existing repositories
+            </Link>
+          </div>
+          <CreateProjectModal
+            open={isCreateModalOpen}
+            onClose={() => setIsCreateModalOpen(false)}
+            existingProjects={projectList}
+          />
         </section>
-
-        <CreateProjectModal
-          open={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          existingProjects={projectList}
-        />
-      </div>
+      </main>
     );
   }
 
   const totalRepos = projectList.reduce(
-    (sum, proj) => sum + (proj.repositories?.length ?? 0),
+    (sum, project) => sum + (project.repositories?.length ?? 0),
     0,
   );
 
+  const activeRisks = dashboardQueries.flatMap((query, index) =>
+    (query.data?.active_risks ?? []).map((risk) => ({
+      ...risk,
+      projectName: projectList[index].name,
+    })),
+  );
+
+  const sortedActiveRisks = [...activeRisks].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+
+  const criticalRisks = activeRisks.filter(
+    (risk) => risk.severity.toUpperCase() === "CRITICAL",
+  ).length;
+
   return (
-    <div className="relative min-h-[calc(100vh-48px)] w-full">
+    <main className="min-h-[calc(100vh-48px)] w-full bg-[#0F1419]">
       <section
         data-testid="overview-default-state"
         aria-label="Workspace Canvas"
-        className="max-w-[1600px] w-full mx-auto flex flex-col gap-6 p-6"
+        className="mx-auto flex w-full max-w-[1600px] flex-col gap-8 p-5 md:p-8"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1f2433] pb-5">
+        <header className="flex flex-col justify-between gap-5 border-b border-[#26323D] pb-6 lg:flex-row lg:items-end">
           <div>
-            <h1 className="text-[20px] font-semibold tracking-[-0.4px] text-[#e2e8f0]">
+            <h1 className="text-2xl font-semibold tracking-[-0.04em] text-[#E6EDF3] md:text-[30px]">
               Engineering Overview
             </h1>
-            <p className="mt-1 text-[13px] text-[#7c839b]">
-              Active workspace summary for{" "}
-              <span className="font-medium text-[#cbd5e1]">
+            <p className="mt-2 text-sm text-[#8B949E]">
+              Live delivery health and engineering signals for{" "}
+              <span className="font-medium text-[#E6EDF3]">
                 {tenantName || "your organization"}
               </span>
               .
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/projects"
-              className="inline-flex h-[34px] items-center rounded-[6px] border border-[#252b3b] bg-[#161b26] px-3.5 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#374151] hover:bg-[#1e2433]"
+              className="inline-flex h-10 items-center rounded-lg border border-[#34414D] bg-[#171E26] px-4 text-sm font-medium text-[#B1BAC4] transition hover:border-[#536170] hover:bg-[#1D2630] hover:text-[#E6EDF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3]"
             >
-              View All Projects
+              View all projects
             </Link>
             <button
               type="button"
@@ -337,55 +398,266 @@ export default function OverviewPage() {
                   : "Only Tenant Administrators can create projects"
               }
               onClick={() => {
-                if (isTenantAdmin) {
-                  setIsCreateModalOpen(true);
-                }
+                if (isTenantAdmin) setIsCreateModalOpen(true);
               }}
               className={cn(
-                "inline-flex h-[34px] items-center rounded-[6px] px-3.5 text-[12px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                "inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3]",
                 isTenantAdmin
-                  ? "bg-[#00e599] text-[#0f131d] hover:brightness-105 cursor-pointer"
-                  : "bg-[#1f2433] text-[#7c839b] border border-[#262d3d] opacity-60 cursor-not-allowed"
+                  ? "bg-[#10B981] text-[#071B15] hover:bg-[#34D399]"
+                  : "cursor-not-allowed border border-[#34414D] bg-[#1D2630] text-[#6E7681]",
               )}
             >
-              + Create Project
+              + Create project
             </button>
           </div>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5">
-            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7c839b]">
-              Active Projects
-            </span>
-            <p className="mt-2 font-mono text-[28px] font-semibold text-[#e2e8f0]">
-              {projectList.length}
-            </p>
+        <section
+          aria-label="Workspace metrics"
+          className="grid gap-4 md:grid-cols-3"
+        >
+          <MetricCard
+            label="Active projects"
+            value={projectList.length}
+            note="Projects in this workspace"
+            icon="/icons/shell/16065.svg"
+            accent="mint"
+          />
+          <MetricCard
+            label="Linked repositories"
+            value={totalRepos}
+            note="Connected code repositories"
+            icon="/icons/shell/fb356.svg"
+            accent="cyan"
+          />
+          <MetricCard
+            label="Active risks"
+            value={activeRisks.length}
+            note={
+              criticalRisks > 0
+                ? `${criticalRisks} critical items need attention`
+                : "Risks detected across projects"
+            }
+            icon="/icons/shell/a1d53.svg"
+            accent={criticalRisks > 0 ? "amber" : "mint"}
+          />
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <SectionHeading
+            eyebrow="Delivery performance"
+            title="Project DORA telemetry"
+          />
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            {projectList.map((project, index) => {
+              const query = dashboardQueries[index];
+              const state = query.data;
+              const metrics = [
+                {
+                  label: "Lead time for changes",
+                  value: state?.dora.aggregates.lead_time_hours,
+                  suffix: " h",
+                },
+                {
+                  label: "Deployment frequency",
+                  value: state?.dora.aggregates.deployment_frequency_per_day,
+                  suffix: " /day",
+                },
+                {
+                  label: "Change failure rate",
+                  value: state?.dora.aggregates.change_failure_rate_pct,
+                  suffix: "%",
+                },
+                {
+                  label: "Mean time to recovery",
+                  value: state?.dora.aggregates.mttr_hours,
+                  suffix: " h",
+                },
+              ];
+
+              return (
+                <article
+                  key={project.id}
+                  className="overflow-hidden rounded-xl border"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <h3 className="truncate text-sm font-semibold text-[#E6EDF3]">
+                        {project.name}
+                      </h3>
+                    </div>
+                    <span className="rounded-md border bg-[#18382E] px-2 py-1 font-mono text-[10px] tracking-wide">
+                      {query.isLoading
+                        ? "Syncing"
+                        : query.isError
+                          ? "Unavailable"
+                          : (state?.dora.window ?? "—")}
+                    </span>
+                  </div>
+
+                  {query.isError ? (
+                    <p className="m-5 rounded-lg border border-[#5B3034] bg-[#351E22]/60 p-4 text-xs text-[#FF8585]">
+                      Could not load DORA metrics for this project.
+                    </p>
+                  ) : query.isLoading ? (
+                    <div className="grid grid-cols-2 gap-3 p-5">
+                      {[1, 2, 3, 4].map((item) => (
+                        <div
+                          key={item}
+                          className="h-[88px] animate-pulse rounded-lg bg-[#1D2630]"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+                      {metrics.map((metric, metricIndex) => (
+                        <div
+                          key={metric.label}
+                          className={cn(
+                            "rounded-lg border p-4",
+                            metricIndex === 0
+                              ? "bg-[#19332B]/60"
+                              : metricIndex === 1
+                                ? "bg-[#192D38]/60"
+                                : metricIndex === 2
+                                  ? "bg-[#30291F]/60"
+                                  : "bg-[#1C2A35]/60",
+                          )}
+                        >
+                          <p
+                            className={cn(
+                              "text-[11px] font-medium",
+                              metricIndex === 0
+                                ? "text-[#A7E6C7]"
+                                : metricIndex === 1
+                                  ? "text-[#A5DDF4]"
+                                  : metricIndex === 2
+                                    ? "text-[#F4D18A]"
+                                    : "text-[#B9D2E5]",
+                            )}
+                          >
+                            {metric.label}
+                          </p>
+                          <p
+                            className={cn(
+                              "mt-3 font-mono text-xl font-semibold tracking-tight",
+                              metricIndex === 0
+                                ? "text-[#34D399]"
+                                : metricIndex === 1
+                                  ? "text-[#7DD3FC]"
+                                  : metricIndex === 2
+                                    ? "text-[#FBBF24]"
+                                    : "text-[#C4E4F7]",
+                            )}
+                          >
+                            {formatMetric(metric.value, metric.suffix)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
-          <div className="rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5">
-            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7c839b]">
-              Linked Repositories
-            </span>
-            <p className="mt-2 font-mono text-[28px] font-semibold text-[#e2e8f0]">
-              {totalRepos}
-            </p>
-          </div>
-          <div className="rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5">
-            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7c839b]">
-              DORA Telemetry
-            </span>
-            <p className="mt-2 text-[14px] text-[#94a3b8]">
-              Configure deployment signals per project in{" "}
-              <Link
-                href="/projects"
-                className="font-medium text-[#00e599] hover:underline"
-              >
-                Projects Directory
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <SectionHeading
+            eyebrow="Operational monitoring"
+            title="Active risks & alerts"
+          />
+
+          {sortedActiveRisks.length === 0 ? (
+            <div className="rounded-xl border border-[#285442] bg-[#171E26] px-5 py-10 text-center">
+              <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-[#285442] bg-[#13382E]">
+                <span className="text-lg text-[#10B981]">✓</span>
+              </div>
+              <p className="mt-4 text-sm font-semibold text-[#E6EDF3]">
+                No active engineering risks detected
+              </p>
+              <p className="mt-1 text-xs text-[#8B949E]">
+                All projects are currently clear of reported active risks.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-[#26323D] bg-[#171E26]">
+              <div className="hidden grid-cols-[minmax(0,1fr)_120px_130px] gap-4 border-b border-[#26323D] bg-[#1D2630] px-5 py-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#6E7681] sm:grid">
+                <span>Risk / project</span>
+                <span>Severity</span>
+                <span>Status</span>
+              </div>
+              {sortedActiveRisks.map((risk) => {
+                const severity = risk.severity.toUpperCase();
+                const severityClass =
+                  severity === "CRITICAL"
+                    ? "border-[#743B40] bg-[#3A2024] text-[#FF8585]"
+                    : severity === "HIGH"
+                      ? "border-[#72502B] bg-[#382B16] text-[#F7B955]"
+                      : severity === "MEDIUM"
+                        ? "border-[#66572D] bg-[#332D19] text-[#FCD34D]"
+                        : "border-[#3B6170] bg-[#1D3540] text-[#A5DDF4]";
+
+                return (
+                  <article
+                    key={risk.id}
+                    className="grid gap-3 border-b border-[#26323D] px-5 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_120px_130px] sm:items-center sm:gap-4"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span
+                        className={cn(
+                          "mt-1.5 size-2 shrink-0 rounded-full",
+                          severity === "CRITICAL"
+                            ? "bg-[#FF4D4D]"
+                            : severity === "HIGH"
+                              ? "bg-[#F59E0B]"
+                              : severity === "MEDIUM"
+                                ? "bg-[#FCD34D]"
+                                : "bg-[#8B949E]",
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-medium capitalize text-[#E6EDF3]">
+                          {risk.type.replaceAll("_", " ").toLowerCase()}
+                        </p>
+                        <p className="mt-1 truncate text-xs text-[#8B949E]">
+                          {risk.projectName}{" "}
+                          <span className="px-1 text-[#536170]">/</span>{" "}
+                          {risk.subject_type}: {risk.subject_id}
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] text-[#6E7681]">
+                          {new Date(risk.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="sm:pl-0">
+                      <span className="text-[9px] uppercase tracking-wider text-[#6E7681] sm:hidden">
+                        Severity ·{" "}
+                      </span>
+                      <span
+                        className={cn(
+                          "inline-flex rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wide",
+                          severityClass,
+                        )}
+                      >
+                        {severity}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] uppercase tracking-wider text-[#6E7681] sm:hidden">
+                        Status ·{" "}
+                      </span>
+                      <span className="inline-flex rounded-md border border-[#3B6170] bg-[#1D3540] px-2.5 py-1 font-mono text-[10px] font-medium text-[#B9DFF0]">
+                        {risk.status}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </section>
 
       <CreateProjectModal
@@ -393,6 +665,6 @@ export default function OverviewPage() {
         onClose={() => setIsCreateModalOpen(false)}
         existingProjects={projectList}
       />
-    </div>
+    </main>
   );
 }

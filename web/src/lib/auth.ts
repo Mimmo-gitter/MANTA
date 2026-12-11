@@ -10,12 +10,13 @@ import {
   broadcastAuthMessage,
   getTabId,
 } from "@/lib/auth-tab-sync";
-
-const KEYCLOAK_URL = process.env.NEXT_PUBLIC_KEYCLOAK_URL || "http://localhost:8080";
-const REALM = process.env.NEXT_PUBLIC_KEYCLOAK_REALM || "manta";
-const CLIENT_ID = process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID || "manta-portal";
-const AUTHORITY = `${KEYCLOAK_URL}/realms/${REALM}`;
-const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import {
+  getApiBaseUrl,
+  getKeycloakAuthority,
+  getKeycloakClientId,
+  getPostLogoutRedirectUri,
+  getRedirectUri,
+} from "@/lib/runtime-config";
 
 export interface BackendUserClaims {
   sub: string;
@@ -34,7 +35,7 @@ export const KNOWN_TENANTS: Record<string, string> = {
 
 export function getTenantDisplayName(
   tenantId?: string | null,
-  tenantName?: string | null
+  tenantName?: string | null,
 ): string {
   if (tenantName && tenantName.trim().length > 0) {
     return tenantName.trim();
@@ -53,35 +54,29 @@ export const ACCESS_TOKEN_EXPIRING_NOTIFICATION_TIME_SECONDS = 15;
 export const RENEW_SKIP_THRESHOLD_SECONDS = 45;
 
 export function getOidcSettings(): UserManagerSettings {
-  const redirectUri =
-    process.env.NEXT_PUBLIC_REDIRECT_URI ||
-    (typeof window !== "undefined"
-      ? `${window.location.origin}/auth/callback`
-      : "http://localhost:3000/auth/callback");
-
-  const postLogoutRedirectUri =
-    process.env.NEXT_PUBLIC_POST_LOGOUT_REDIRECT_URI ||
-    (typeof window !== "undefined"
-      ? `${window.location.origin}/signed-out`
-      : "http://localhost:3000/signed-out");
+  const authority = getKeycloakAuthority();
+  const clientId = getKeycloakClientId();
+  const redirectUri = getRedirectUri();
+  const postLogoutRedirectUri = getPostLogoutRedirectUri();
 
   return {
-    authority: AUTHORITY,
-    client_id: CLIENT_ID,
+    authority,
+    client_id: clientId,
     redirect_uri: redirectUri,
     post_logout_redirect_uri: postLogoutRedirectUri,
     response_type: "code",
     scope: "openid profile email",
     automaticSilentRenew: true,
-    accessTokenExpiringNotificationTimeInSeconds: ACCESS_TOKEN_EXPIRING_NOTIFICATION_TIME_SECONDS,
+    accessTokenExpiringNotificationTimeInSeconds:
+      ACCESS_TOKEN_EXPIRING_NOTIFICATION_TIME_SECONDS,
     // Explicit endpoints so redirection works even before Keycloak network discovery
     metadata: {
-      issuer: AUTHORITY,
-      authorization_endpoint: `${AUTHORITY}/protocol/openid-connect/auth`,
-      token_endpoint: `${AUTHORITY}/protocol/openid-connect/token`,
-      userinfo_endpoint: `${AUTHORITY}/protocol/openid-connect/userinfo`,
-      end_session_endpoint: `${AUTHORITY}/protocol/openid-connect/logout`,
-      jwks_uri: `${AUTHORITY}/protocol/openid-connect/certs`,
+      issuer: authority,
+      authorization_endpoint: `${authority}/protocol/openid-connect/auth`,
+      token_endpoint: `${authority}/protocol/openid-connect/token`,
+      userinfo_endpoint: `${authority}/protocol/openid-connect/userinfo`,
+      end_session_endpoint: `${authority}/protocol/openid-connect/logout`,
+      jwks_uri: `${authority}/protocol/openid-connect/certs`,
     },
     userStore:
       typeof window !== "undefined"
@@ -126,7 +121,9 @@ export function isTemporaryNetworkError(error: unknown): boolean {
   }
 
   const msg =
-    error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    error instanceof Error
+      ? error.message.toLowerCase()
+      : String(error).toLowerCase();
 
   // Explicit non-network / terminal auth errors (should not retry)
   if (
@@ -194,7 +191,14 @@ export async function purgeAllAuthTokens(): Promise<void> {
 }
 
 let userManagerInstance: UserManager | null = null;
+let userManagerSettingsKey: string | null = null;
 let silentRenewPromise: ReturnType<UserManager["signinSilent"]> | null = null;
+
+export function resetUserManagerForTesting(): void {
+  userManagerInstance = null;
+  userManagerSettingsKey = null;
+  silentRenewPromise = null;
+}
 
 let isLoggingOutInProgress = false;
 
@@ -207,12 +211,15 @@ export function getIsLoggingOut(): boolean {
 }
 
 export function getUserManager(): UserManager {
+  const settings = getOidcSettings();
   if (typeof window === "undefined") {
-    return new UserManager(getOidcSettings());
+    return new UserManager(settings);
   }
 
-  if (!userManagerInstance) {
-    userManagerInstance = new UserManager(getOidcSettings());
+  const nextSettingsKey = `${settings.authority}|${settings.client_id}|${settings.redirect_uri}|${settings.post_logout_redirect_uri ?? ""}`;
+  if (!userManagerInstance || userManagerSettingsKey !== nextSettingsKey) {
+    userManagerInstance = new UserManager(settings);
+    userManagerSettingsKey = nextSettingsKey;
 
     const originalSigninSilent =
       userManagerInstance.signinSilent.bind(userManagerInstance);
@@ -290,7 +297,9 @@ export function getUserManager(): UserManager {
 
             try {
               if (userManagerInstance) {
-                await (userManagerInstance.events as any)?._raiseSilentRenewError(error);
+                await (
+                  userManagerInstance.events as any
+                )?._raiseSilentRenewError(error);
               }
             } catch {
               // ignore
@@ -308,7 +317,11 @@ export function getUserManager(): UserManager {
   }
 
   if (typeof window !== "undefined") {
-    (window as unknown as { __manta_auth?: { getUserManager: typeof getUserManager } }).__manta_auth = {
+    (
+      window as unknown as {
+        __manta_auth?: { getUserManager: typeof getUserManager };
+      }
+    ).__manta_auth = {
       getUserManager,
     };
   }
@@ -317,7 +330,10 @@ export function getUserManager(): UserManager {
 }
 
 export function generateNonce(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
     const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
     return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -340,19 +356,24 @@ export async function initiateLogin(args?: SigninRedirectArgs): Promise<void> {
   if (!state && typeof window !== "undefined") {
     try {
       const returnTo = window.sessionStorage.getItem("manta_auth_return_to");
-      if (returnTo) {
-        state = { returnTo };
-      }
+      if (returnTo) state = { returnTo };
     } catch {
       // ignore
     }
   }
 
-  await manager.signinRedirect({
-    nonce,
-    state,
-    ...args,
-  });
+  // console.log("[OIDC] calling signinRedirect");
+
+  try {
+    await manager.signinRedirect({
+      nonce,
+      state,
+      ...args,
+    });
+  } catch (error) {
+    console.error("[OIDC] signinRedirect failed:", error);
+    throw error;
+  }
 }
 
 /**
@@ -372,7 +393,11 @@ export async function handleSigninCallback(url?: string): Promise<User> {
     "returnTo" in (user.state as Record<string, unknown>)
   ) {
     const returnTo = (user.state as Record<string, unknown>).returnTo;
-    if (typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
+    if (
+      typeof returnTo === "string" &&
+      returnTo.startsWith("/") &&
+      !returnTo.startsWith("//")
+    ) {
       try {
         window.sessionStorage.setItem("manta_auth_return_to", returnTo);
       } catch {
@@ -404,13 +429,16 @@ function decodeJwtPayload(token?: string): Record<string, unknown> {
     const parts = token.split(".");
     if (parts.length < 2) return {};
     const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      "=",
+    );
     const json =
       typeof window !== "undefined"
         ? decodeURIComponent(
             Array.from(window.atob(padded))
               .map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)
-              .join("")
+              .join(""),
           )
         : Buffer.from(padded, "base64").toString("utf-8");
     const parsed = JSON.parse(json);
@@ -429,18 +457,19 @@ function decodeJwtPayload(token?: string): Record<string, unknown> {
  */
 export async function loginWithCredentials(
   email: string,
-  password: string
+  password: string,
 ): Promise<User> {
   const normalizedEmail = email.trim().toLowerCase();
+  const authority = getKeycloakAuthority();
   const body = new URLSearchParams({
     grant_type: "password",
-    client_id: CLIENT_ID,
+    client_id: getKeycloakClientId(),
     username: normalizedEmail,
     password,
     scope: "openid profile email",
   });
 
-  const response = await fetch(`${AUTHORITY}/protocol/openid-connect/token`, {
+  const response = await fetch(`${authority}/protocol/openid-connect/token`, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -448,7 +477,10 @@ export async function loginWithCredentials(
     body: body.toString(),
   });
 
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   if (!response.ok || typeof data.access_token !== "string") {
     const errorCode = typeof data.error === "string" ? data.error : "";
     const description =
@@ -464,7 +496,7 @@ export async function loginWithCredentials(
   const expiresIn = Number(data.expires_in ?? 300);
   const accessClaims = decodeJwtPayload(data.access_token);
   const idClaims = decodeJwtPayload(
-    typeof data.id_token === "string" ? data.id_token : undefined
+    typeof data.id_token === "string" ? data.id_token : undefined,
   );
   const profile = {
     ...accessClaims,
@@ -473,13 +505,15 @@ export async function loginWithCredentials(
 
   const user = new User({
     access_token: data.access_token,
-    token_type: typeof data.token_type === "string" ? data.token_type : "Bearer",
+    token_type:
+      typeof data.token_type === "string" ? data.token_type : "Bearer",
     id_token: typeof data.id_token === "string" ? data.id_token : undefined,
     refresh_token:
       typeof data.refresh_token === "string" ? data.refresh_token : undefined,
-    scope:
-      typeof data.scope === "string" ? data.scope : "openid profile email",
-    expires_at: Math.floor(Date.now() / 1000) + (Number.isFinite(expiresIn) ? expiresIn : 300),
+    scope: typeof data.scope === "string" ? data.scope : "openid profile email",
+    expires_at:
+      Math.floor(Date.now() / 1000) +
+      (Number.isFinite(expiresIn) ? expiresIn : 300),
     profile: profile as never,
   });
 
@@ -506,7 +540,7 @@ export async function loginWithCredentials(
  */
 export async function logoutUser(
   postLogoutRedirectUri?: string,
-  tenantName?: string | null
+  tenantName?: string | null,
 ): Promise<void> {
   setIsLoggingOut(true);
   if (typeof window !== "undefined") {
@@ -526,14 +560,10 @@ export async function logoutUser(
     tenantName?.trim() ||
     (user?.profile?.tenant_name as string | undefined)?.trim() ||
     (tenantId ? KNOWN_TENANTS[tenantId] : undefined);
-  const workspaceQuery = resolvedWorkspaceName
-    ? `?workspace=${encodeURIComponent(resolvedWorkspaceName)}`
-    : "";
 
-  const defaultRedirectUri =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/signed-out${workspaceQuery}`
-      : `http://localhost:3000/signed-out${workspaceQuery}`;
+  const defaultRedirectUri = getPostLogoutRedirectUri(
+    resolvedWorkspaceName ? { workspace: resolvedWorkspaceName } : undefined,
+  );
 
   const targetRedirectUri = postLogoutRedirectUri || defaultRedirectUri;
 
@@ -568,7 +598,10 @@ export async function logoutUser(
       });
     }
   } catch (err) {
-    console.warn("Keycloak signoutRedirect failed or offline, falling back to local redirect:", err);
+    console.warn(
+      "Keycloak signoutRedirect failed or offline, falling back to local redirect:",
+      err,
+    );
     if (typeof window !== "undefined") {
       window.location.href = targetRedirectUri;
     }
@@ -599,7 +632,7 @@ export async function listWorkspaces(): Promise<WorkspaceItem[]> {
   }
   if (!user?.access_token) return [];
 
-  const response = await fetch(`${BACKEND_API_URL}/api/v1/auth/workspaces`, {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/workspaces`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${user.access_token}`,
@@ -618,7 +651,9 @@ export async function listWorkspaces(): Promise<WorkspaceItem[]> {
  * Switches the caller's active Keycloak tenant_id attribute and realm role via
  * POST /api/v1/auth/switch-workspace, then mints a fresh token carrying the new tenant_id.
  */
-export async function switchWorkspace(tenantId: string): Promise<WorkspaceItem> {
+export async function switchWorkspace(
+  tenantId: string,
+): Promise<WorkspaceItem> {
   const manager = getUserManager();
   const user = await manager.getUser();
   if (!user?.access_token) {
@@ -626,7 +661,7 @@ export async function switchWorkspace(tenantId: string): Promise<WorkspaceItem> 
   }
 
   const response = await fetch(
-    `${BACKEND_API_URL}/api/v1/auth/switch-workspace`,
+    `${getApiBaseUrl()}/api/v1/auth/switch-workspace`,
     {
       method: "POST",
       headers: {
@@ -653,16 +688,19 @@ export async function switchWorkspace(tenantId: string): Promise<WorkspaceItem> 
   if (user.refresh_token) {
     const tokenBody = new URLSearchParams({
       grant_type: "refresh_token",
-      client_id: CLIENT_ID,
+      client_id: getKeycloakClientId(),
       refresh_token: user.refresh_token,
     });
-    const tokenResp = await fetch(`${AUTHORITY}/protocol/openid-connect/token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
+    const tokenResp = await fetch(
+      `${getKeycloakAuthority()}/protocol/openid-connect/token`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: tokenBody.toString(),
       },
-      body: tokenBody.toString(),
-    });
+    );
     const tokenData = (await tokenResp.json().catch(() => ({}))) as Record<
       string,
       unknown
@@ -720,9 +758,9 @@ export async function switchWorkspace(tenantId: string): Promise<WorkspaceItem> 
  * and obtain server-validated tenant and user claims.
  */
 export async function fetchCurrentUserFromBackend(
-  accessToken: string
+  accessToken: string,
 ): Promise<BackendUserClaims> {
-  const response = await fetch(`${BACKEND_API_URL}/api/v1/auth/me`, {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -731,10 +769,10 @@ export async function fetchCurrentUserFromBackend(
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch user from backend: ${response.statusText}`);
+    throw new Error(
+      `Failed to fetch user from backend: ${response.statusText}`,
+    );
   }
 
   return await response.json();
 }
-
-

@@ -8,11 +8,14 @@ import {
   CheckCircle2,
   Copy,
   Loader2,
+  Rocket,
   RotateCcw,
   X,
 } from "lucide-react";
+import { GOVERNANCE_TONE_STYLES } from "@/components/ui/governance-theme";
 import { isApiHttpError } from "@/lib/api-client";
 import { formatRelativeTime } from "@/lib/projects-api";
+import { getApiBaseUrl } from "@/lib/runtime-config";
 import {
   useDeploymentSignalQuery,
   useUpdateDeploymentSignalMutation,
@@ -20,8 +23,6 @@ import {
 import { usePermissions } from "@/hooks/use-permissions";
 import { getPrimaryRoleLabel } from "@/lib/permissions";
 import type { DeploymentSignalType, ProjectItem } from "@/types/project";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const SIGNAL_LABELS: Record<DeploymentSignalType, string> = {
   github_deployments_api: "GitHub Deployments API",
@@ -73,8 +74,9 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
   }, [toastInfo]);
 
   const isDirty = selectedSignal !== authoritativeSignal;
-  const gitopsWebhookUrl = `${API_URL}/api/v1/webhooks/gitops`;
-  const directApiEndpoint = `${API_URL}/api/v1/projects/${project.id}/deployments`;
+  const apiUrl = getApiBaseUrl();
+  const gitopsWebhookUrl = `${apiUrl}/api/v1/webhooks/gitops`;
+  const directApiEndpoint = `${apiUrl}/api/v1/projects/${project.id}/deployments`;
   const directApiCurl = `curl -X POST ${directApiEndpoint} -H "Authorization: Bearer <SERVICE_TOKEN>" -H "Content-Type: application/json" -d '{"commit_sha":"'$SHA'"}'`;
   const lastUpdatedLabel = formatRelativeTime(
     signalQuery.data?.updated_at || project.updated_at,
@@ -142,331 +144,329 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
   };
 
   return (
-    <div className="min-w-0 space-y-[16px]">
-      <div className="min-w-0 rounded-[12px] border border-[#1e293b] bg-[#0d121f] p-[20px]">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-[16px] font-semibold text-[#f8fafc]">
+    <div className="min-w-0 space-y-5">
+      <div className="min-w-0 overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <Rocket className="h-5 w-5 text-[#39d5e0]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[#e2e8f0]">
               Authoritative Production Deployment Signal
             </h2>
-            <p className="mt-[4px] text-[12px] text-[#94a3b8]">
-              Configure the authoritative delivery pipeline source used to
-              calculate verified DORA Lead Time and Change Failure Rate.
-            </p>
           </div>
           <span
             data-testid="deployment-signal-updated-at"
-            className="rounded-[4px] border border-[#1e293b] bg-[#0a0e18] px-[8px] py-[3px] font-mono text-[10px] text-[#64748b]"
+            className="rounded border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[10px] text-[#929bad]"
           >
             Updated {lastUpdatedLabel}
           </span>
         </div>
 
-        {/* Read-only banner for non-admins (Figma 4F) OR DORA accuracy callout (4A) */}
-        {!isTenantAdmin ? (
-          <div
-            role="status"
-            data-testid="deployment-signal-readonly-banner"
-            className="mt-[14px] flex flex-wrap items-center gap-[10px] rounded-[8px] border border-[#f59e0b]/45 bg-[#f59e0b]/10 px-[12px] py-[10px] text-[12px] text-[#fde68a]"
-          >
-            <span className="rounded-[4px] border border-[#f59e0b]/60 bg-[#f59e0b]/15 px-[7px] py-[2px] font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#fbbf24]">
-              Read-Only
-            </span>
-            <span className="rounded-[4px] border border-[#334155] bg-[#0f131d] px-[7px] py-[2px] font-mono text-[10px] uppercase text-[#cbd5e1]">
-              Role: {roleLabel}
-            </span>
-            <span>
-              Only Tenant Administrators can configure authoritative production
-              deployment signals. Contact your workspace administrator to request
-              changes.
-            </span>
-          </div>
-        ) : (
-          <div className="mt-[14px] flex flex-wrap items-center gap-[10px] rounded-[8px] border border-[#1e293b] bg-[#0a0e18] px-[12px] py-[10px] text-[12px] text-[#cbd5e1]">
-            <span className="rounded-[4px] border border-[#00e599]/30 bg-[#00e599]/10 px-[7px] py-[2px] font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
-              DORA Accuracy
-            </span>
-            <span>
-              Pull request merges are never treated as production deployments.
-              M.A.N.T.A. calculates lead time and failure rates strictly from
-              verified production deployment events.
-            </span>
-          </div>
-        )}
-
-        {signalQuery.isError && (
-          <div
-            role="alert"
-            className="mt-[12px] flex items-center gap-2 rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/10 px-[12px] py-[8px] text-[12px] text-[#fca5a5]"
-          >
-            <AlertCircle className="size-[14px] shrink-0 text-[#ef4444]" aria-hidden="true" />
-            <span>
-              Could not refresh deployment signal status from server; displaying
-              cached project value.
-            </span>
-          </div>
-        )}
-
-        {/* Radio Option Cards */}
-        <fieldset
-          className="mt-[14px] w-full min-w-0 space-y-[10px] [min-inline-size:0]"
-          disabled={!isTenantAdmin}
-        >
-          <legend className="sr-only">
-            Authoritative production deployment signal source
-          </legend>
-
-          {/* Option 1: GitHub Deployments API */}
-          <label
-            className={`block w-full min-w-0 rounded-[10px] border p-[14px] transition-colors ${
-              !isTenantAdmin ? "cursor-not-allowed opacity-85" : "cursor-pointer"
-            } ${
-              selectedSignal === "github_deployments_api"
-                ? "border-[#00e599] bg-[#0a141d]"
-                : "border-[#1e293b] bg-[#0a0e18] hover:border-[#334155]"
-            }`}
-          >
-            <div className="flex items-start gap-[12px]">
-              <input
-                type="radio"
-                name="deployment-signal"
-                value="github_deployments_api"
-                checked={selectedSignal === "github_deployments_api"}
-                onChange={() => {
-                  setSelectedSignal("github_deployments_api");
-                  setErrorMessage(null);
-                }}
-                disabled={!isTenantAdmin}
-                aria-disabled={!isTenantAdmin}
-                data-testid="signal-option-github_deployments_api"
-                className="mt-[3px] size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-[#475569] border-solid bg-transparent bg-none text-[#00e599] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3px_#0a141d] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e18] disabled:cursor-not-allowed"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-[8px]">
-                  <span className="text-[14px] font-semibold text-[#f8fafc]">
-                    GitHub Deployments API
-                  </span>
-                  <span className="rounded-[4px] border border-[#00e599]/35 bg-[#00e599]/10 px-[6px] py-[1px] font-mono text-[10px] font-semibold uppercase text-[#00e599]">
-                    Recommended
-                  </span>
-                  <code className="max-w-full rounded-[4px] border border-[#1e293b] bg-[#0f131d] px-[8px] py-[2px] font-mono text-[11px] text-[#00e599] [overflow-wrap:anywhere]">
-                    environment=&quot;production&quot; · deployment_status: success
-                  </code>
-                </div>
-                <p className="mt-[4px] text-[12px] text-[#94a3b8]">
-                  Listens to verified GitHub Deployment Status events for
-                  production deployments via your connected GitHub App.
-                </p>
-              </div>
+        <div className="space-y-4 p-5">
+          {/* Read-only banner for non-admins */}
+          {!isTenantAdmin && (
+            <div
+              role="status"
+              data-testid="deployment-signal-readonly-banner"
+              className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#f4bd58]/40 bg-[#382d20]/60 px-3.5 py-2.5 text-xs text-[#fde68a]"
+            >
+              <span className="rounded border border-[#f4bd58]/50 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#f4bd58]">
+                Read-Only
+              </span>
+              <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] uppercase text-[#cbd5e1]">
+                Role: {roleLabel}
+              </span>
+              <span>
+                Only Tenant Administrators can change deployment signal settings.
+              </span>
             </div>
-          </label>
+          )}
 
-          {/* Option 2: ArgoCD / GitOps Webhook */}
-          <label
-            className={`block w-full min-w-0 rounded-[10px] border p-[14px] transition-colors ${
-              !isTenantAdmin ? "cursor-not-allowed opacity-85" : "cursor-pointer"
-            } ${
-              selectedSignal === "argocd_postsync_webhook"
-                ? "border-[#00e599] bg-[#0a141d]"
-                : "border-[#1e293b] bg-[#0a0e18] hover:border-[#334155]"
-            }`}
+          {signalQuery.isError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-lg border border-[#f87171]/40 bg-[#f87171]/10 px-3.5 py-2 text-xs text-[#fca5a5]"
+            >
+              <AlertCircle className="size-3.5 shrink-0 text-[#f87171]" aria-hidden="true" />
+              <span>
+                Could not refresh deployment signal status from server; displaying
+                cached project value.
+              </span>
+            </div>
+          )}
+
+          {/* Radio Option Cards */}
+          <fieldset
+            className="w-full min-w-0 space-y-2.5 [min-inline-size:0]"
+            disabled={!isTenantAdmin}
           >
-            <div className="flex items-start gap-[12px]">
-              <input
-                type="radio"
-                name="deployment-signal"
-                value="argocd_postsync_webhook"
-                checked={selectedSignal === "argocd_postsync_webhook"}
-                onChange={() => {
-                  setSelectedSignal("argocd_postsync_webhook");
-                  setErrorMessage(null);
-                }}
-                disabled={!isTenantAdmin}
-                aria-disabled={!isTenantAdmin}
-                data-testid="signal-option-argocd_postsync_webhook"
-                className="mt-[3px] size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-[#475569] border-solid bg-transparent bg-none text-[#00e599] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3px_#0a141d] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e18] disabled:cursor-not-allowed"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-[8px]">
-                  <span className="text-[14px] font-semibold text-[#f8fafc]">
-                    ArgoCD / GitOps Webhook
-                  </span>
-                  <code className="max-w-full rounded-[4px] border border-[#1e293b] bg-[#0f131d] px-[8px] py-[2px] font-mono text-[11px] text-[#00e599] [overflow-wrap:anywhere]">
-                    /api/v1/webhooks/gitops · PostSync wave completion
-                  </code>
-                </div>
-                <p className="mt-[4px] text-[12px] text-[#94a3b8]">
-                  Ingests post-sync health checks and sync-wave completions
-                  directly from ArgoCD notifications or GitOps receivers.
-                </p>
+            <legend className="sr-only">
+              Authoritative production deployment signal source
+            </legend>
 
-                {selectedSignal === "argocd_postsync_webhook" && (
-                  <div className="mt-[12px] min-w-0 space-y-[8px] rounded-[8px] border border-[#1e293b] bg-[#070a11] p-[12px]">
-                    <div className="flex min-w-0 flex-wrap items-center gap-[8px]">
-                      <span className="text-[11px] text-[#94a3b8]">
-                        Webhook URL:
-                      </span>
-                      <code className="max-w-full rounded-[5px] border border-[#1e293b] bg-[#0d121f] px-[8px] py-[3px] font-mono text-[11px] text-[#e2e8f0] [overflow-wrap:anywhere]">
-                        {gitopsWebhookUrl}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleCopy("argocd-url", gitopsWebhookUrl);
-                        }}
-                        className="inline-flex h-[24px] items-center gap-1 rounded-[5px] border border-[#00e599]/35 bg-[#00e599]/10 px-[8px] font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#00e599]/20"
-                      >
-                        {copiedKey === "argocd-url" ? (
-                          <Check className="size-[11px]" aria-hidden="true" />
-                        ) : (
-                          <Copy className="size-[11px]" aria-hidden="true" />
-                        )}
-                        <span>
-                          {copiedKey === "argocd-url" ? "Copied" : "Copy URL"}
+            {/* Option 1: GitHub Deployments API */}
+            <label
+              className={`block w-full min-w-0 rounded-lg border p-4 transition-colors ${
+                !isTenantAdmin ? "cursor-not-allowed opacity-85" : "cursor-pointer"
+              } ${
+                selectedSignal === "github_deployments_api"
+                  ? "border-[#00e599]/60"
+                  : "border-[#252d3d] bg-[#191e2b] hover:border-[#39d5e0]/40 hover:bg-[#202636]"
+              }`}
+              style={
+                selectedSignal === "github_deployments_api"
+                  ? { background: GOVERNANCE_TONE_STYLES.mint.cardBackground }
+                  : undefined
+              }
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="deployment-signal"
+                  value="github_deployments_api"
+                  checked={selectedSignal === "github_deployments_api"}
+                  onChange={() => {
+                    setSelectedSignal("github_deployments_api");
+                    setErrorMessage(null);
+                  }}
+                  disabled={!isTenantAdmin}
+                  aria-disabled={!isTenantAdmin}
+                  data-testid="signal-option-github_deployments_api"
+                  className="mt-[3px] size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-[#475569] border-solid bg-transparent bg-none text-[#00e599] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3px_#0a141d] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e18] disabled:cursor-not-allowed"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[#e1e6f0]">
+                      GitHub Deployments API
+                    </span>
+                    <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#00e599]">
+                      Recommended
+                    </span>
+                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[11px] text-[#36d5df] [overflow-wrap:anywhere]">
+                      environment=&quot;production&quot; · deployment_status: success
+                    </code>
+                  </div>
+                  <p className="mt-1 text-xs text-[#929bad]">
+                    Listens to verified GitHub Deployment Status events.
+                  </p>
+                </div>
+              </div>
+            </label>
+
+            {/* Option 2: ArgoCD / GitOps Webhook */}
+            <label
+              className={`block w-full min-w-0 rounded-lg border p-4 transition-colors ${
+                !isTenantAdmin ? "cursor-not-allowed opacity-85" : "cursor-pointer"
+              } ${
+                selectedSignal === "argocd_postsync_webhook"
+                  ? "border-[#00e599]/60"
+                  : "border-[#252d3d] bg-[#191e2b] hover:border-[#39d5e0]/40 hover:bg-[#202636]"
+              }`}
+              style={
+                selectedSignal === "argocd_postsync_webhook"
+                  ? { background: GOVERNANCE_TONE_STYLES.mint.cardBackground }
+                  : undefined
+              }
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="deployment-signal"
+                  value="argocd_postsync_webhook"
+                  checked={selectedSignal === "argocd_postsync_webhook"}
+                  onChange={() => {
+                    setSelectedSignal("argocd_postsync_webhook");
+                    setErrorMessage(null);
+                  }}
+                  disabled={!isTenantAdmin}
+                  aria-disabled={!isTenantAdmin}
+                  data-testid="signal-option-argocd_postsync_webhook"
+                  className="mt-[3px] size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-[#475569] border-solid bg-transparent bg-none text-[#00e599] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3px_#0a141d] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e18] disabled:cursor-not-allowed"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[#e1e6f0]">
+                      ArgoCD / GitOps Webhook
+                    </span>
+                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[11px] text-[#36d5df] [overflow-wrap:anywhere]">
+                      /api/v1/webhooks/gitops · PostSync wave completion
+                    </code>
+                  </div>
+                  <p className="mt-1 text-xs text-[#929bad]">
+                    Ingests PostSync completion webhooks from ArgoCD.
+                  </p>
+
+                  {selectedSignal === "argocd_postsync_webhook" && (
+                    <div className="mt-3 min-w-0 space-y-2 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-[#929bad]">
+                          Webhook URL:
                         </span>
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-[8px] text-[11px] text-[#94a3b8]">
-                      <span>Active Filters:</span>
-                      <code className="rounded-[4px] border border-[#1e293b] bg-[#0d121f] px-[6px] py-[2px] font-mono text-[10px] text-[#cbd5e1]">
-                        sync_status: Succeeded
-                      </code>
-                      <code className="rounded-[4px] border border-[#1e293b] bg-[#0d121f] px-[6px] py-[2px] font-mono text-[10px] text-[#cbd5e1]">
-                        phase: PostSync
-                      </code>
-                      {isTenantAdmin && (
-                        <Link
-                          href="/integrations"
-                          className="ml-auto font-mono text-[10px] text-[#00e599] hover:underline"
+                        <code className="max-w-full rounded border border-[#252d3d] bg-[#111522] px-2 py-1 font-mono text-[11px] text-[#e2e8f0] [overflow-wrap:anywhere]">
+                          {gitopsWebhookUrl}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleCopy("argocd-url", gitopsWebhookUrl);
+                          }}
+                          className="inline-flex h-[26px] items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#144a3d]"
                         >
-                          Manage webhook secrets in Integrations -&gt;
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </label>
-
-          {/* Option 3: Direct Deployment Ingestion API */}
-          <label
-            className={`block w-full min-w-0 rounded-[10px] border p-[14px] transition-colors ${
-              !isTenantAdmin ? "cursor-not-allowed opacity-85" : "cursor-pointer"
-            } ${
-              selectedSignal === "direct_deployment_api"
-                ? "border-[#00e599] bg-[#0a141d]"
-                : "border-[#1e293b] bg-[#0a0e18] hover:border-[#334155]"
-            }`}
-          >
-            <div className="flex items-start gap-[12px]">
-              <input
-                type="radio"
-                name="deployment-signal"
-                value="direct_deployment_api"
-                checked={selectedSignal === "direct_deployment_api"}
-                onChange={() => {
-                  setSelectedSignal("direct_deployment_api");
-                  setErrorMessage(null);
-                }}
-                disabled={!isTenantAdmin}
-                aria-disabled={!isTenantAdmin}
-                data-testid="signal-option-direct_deployment_api"
-                className="mt-[3px] size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-[#475569] border-solid bg-transparent bg-none text-[#00e599] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3px_#0a141d] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e18] disabled:cursor-not-allowed"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-[8px]">
-                  <span className="text-[14px] font-semibold text-[#f8fafc]">
-                    Direct Deployment Ingestion API
-                  </span>
-                  <code className="max-w-full rounded-[4px] border border-[#1e293b] bg-[#0f131d] px-[8px] py-[2px] font-mono text-[11px] text-[#00e599] [overflow-wrap:anywhere]">
-                    POST /api/v1/projects/{project.id}/deployments
-                  </code>
-                </div>
-                <p className="mt-[4px] text-[12px] text-[#94a3b8]">
-                  Push deployment metadata directly from CI/CD runners (GitHub
-                  Actions, GitLab CI, Jenkins) using service account tokens.
-                </p>
-
-                {selectedSignal === "direct_deployment_api" && (
-                  <div className="mt-[12px] min-w-0 space-y-[8px] rounded-[8px] border border-[#1e293b] bg-[#070a11] p-[12px]">
-                    <div className="flex min-w-0 flex-wrap items-center gap-[8px]">
-                      <span className="text-[11px] text-[#94a3b8]">
-                        Endpoint:
-                      </span>
-                      <code className="max-w-full rounded-[5px] border border-[#1e293b] bg-[#0d121f] px-[8px] py-[3px] font-mono text-[11px] text-[#e2e8f0] [overflow-wrap:anywhere]">
-                        POST {directApiEndpoint}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleCopy("direct-url", directApiEndpoint);
-                        }}
-                        className="inline-flex h-[24px] items-center gap-1 rounded-[5px] border border-[#00e599]/35 bg-[#00e599]/10 px-[8px] font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#00e599]/20"
-                      >
-                        {copiedKey === "direct-url" ? (
-                          <Check className="size-[11px]" aria-hidden="true" />
-                        ) : (
-                          <Copy className="size-[11px]" aria-hidden="true" />
+                          {copiedKey === "argocd-url" ? (
+                            <Check className="size-[11px]" aria-hidden="true" />
+                          ) : (
+                            <Copy className="size-[11px]" aria-hidden="true" />
+                          )}
+                          <span>
+                            {copiedKey === "argocd-url" ? "Copied" : "Copy URL"}
+                          </span>
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#929bad]">
+                        <span>Active Filters:</span>
+                        <code className="rounded border border-[#252d3d] bg-[#111522] px-1.5 py-0.5 font-mono text-[10px] text-[#cbd5e1]">
+                          sync_status: Succeeded
+                        </code>
+                        <code className="rounded border border-[#252d3d] bg-[#111522] px-1.5 py-0.5 font-mono text-[10px] text-[#cbd5e1]">
+                          phase: PostSync
+                        </code>
+                        {isTenantAdmin && (
+                          <Link
+                            href="/integrations"
+                            className="ml-auto font-mono text-[10px] text-[#00e599] hover:underline"
+                          >
+                            Manage webhook secrets in Integrations -&gt;
+                          </Link>
                         )}
-                        <span>
-                          {copiedKey === "direct-url" ? "Copied" : "Copy Endpoint"}
-                        </span>
-                      </button>
+                      </div>
                     </div>
-                    <div className="flex min-w-0 items-center justify-between gap-[10px] rounded-[6px] border border-[#1e293b] bg-[#0d121f] px-[10px] py-[6px]">
-                      <code
-                        title={directApiCurl}
-                        className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#94a3b8]"
-                      >
-                        {directApiCurl}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleCopy("direct-curl", directApiCurl);
-                        }}
-                        className="inline-flex h-[24px] shrink-0 items-center gap-1 rounded-[5px] border border-[#00e599]/35 bg-[#00e599]/10 px-[8px] font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#00e599]/20"
-                      >
-                        <span>
-                          {copiedKey === "direct-curl" ? "Copied" : "Copy cURL"}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          </label>
-        </fieldset>
+            </label>
 
-        {errorMessage && (
-          <div
-            role="alert"
-            data-testid="deployment-signal-error"
-            className="mt-[12px] flex items-start gap-[8px] rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/10 px-[12px] py-[8px] text-[12px] text-[#fca5a5]"
-          >
-            <AlertCircle
-              className="mt-[2px] size-[14px] shrink-0 text-[#ef4444]"
-              aria-hidden="true"
-            />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+            {/* Option 3: Direct Deployment Ingestion API */}
+            <label
+              className={`block w-full min-w-0 rounded-lg border p-4 transition-colors ${
+                !isTenantAdmin ? "cursor-not-allowed opacity-85" : "cursor-pointer"
+              } ${
+                selectedSignal === "direct_deployment_api"
+                  ? "border-[#00e599]/60"
+                  : "border-[#252d3d] bg-[#191e2b] hover:border-[#39d5e0]/40 hover:bg-[#202636]"
+              }`}
+              style={
+                selectedSignal === "direct_deployment_api"
+                  ? { background: GOVERNANCE_TONE_STYLES.mint.cardBackground }
+                  : undefined
+              }
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="deployment-signal"
+                  value="direct_deployment_api"
+                  checked={selectedSignal === "direct_deployment_api"}
+                  onChange={() => {
+                    setSelectedSignal("direct_deployment_api");
+                    setErrorMessage(null);
+                  }}
+                  disabled={!isTenantAdmin}
+                  aria-disabled={!isTenantAdmin}
+                  data-testid="signal-option-direct_deployment_api"
+                  className="mt-[3px] size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-[#475569] border-solid bg-transparent bg-none text-[#00e599] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3px_#0a141d] focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e18] disabled:cursor-not-allowed"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-[#e1e6f0]">
+                      Direct Deployment Ingestion API
+                    </span>
+                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[11px] text-[#36d5df] [overflow-wrap:anywhere]">
+                      POST /api/v1/projects/{project.id}/deployments
+                    </code>
+                  </div>
+                  <p className="mt-1 text-xs text-[#929bad]">
+                    Push deployment events from CI/CD runners via API.
+                  </p>
+
+                  {selectedSignal === "direct_deployment_api" && (
+                    <div className="mt-3 min-w-0 space-y-2 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-[#929bad]">
+                          Endpoint:
+                        </span>
+                        <code className="max-w-full rounded border border-[#252d3d] bg-[#111522] px-2 py-1 font-mono text-[11px] text-[#e2e8f0] [overflow-wrap:anywhere]">
+                          POST {directApiEndpoint}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleCopy("direct-url", directApiEndpoint);
+                          }}
+                          className="inline-flex h-[26px] items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#144a3d]"
+                        >
+                          {copiedKey === "direct-url" ? (
+                            <Check className="size-[11px]" aria-hidden="true" />
+                          ) : (
+                            <Copy className="size-[11px]" aria-hidden="true" />
+                          )}
+                          <span>
+                            {copiedKey === "direct-url" ? "Copied" : "Copy Endpoint"}
+                          </span>
+                        </button>
+                      </div>
+                      <div className="flex min-w-0 items-center justify-between gap-2.5 rounded border border-[#252d3d] bg-[#111522] px-2.5 py-1.5">
+                        <code
+                          title={directApiCurl}
+                          className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#929bad]"
+                        >
+                          {directApiCurl}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleCopy("direct-curl", directApiCurl);
+                          }}
+                          className="inline-flex h-[26px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#144a3d]"
+                        >
+                          <span>
+                            {copiedKey === "direct-curl" ? "Copied" : "Copy cURL"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </label>
+          </fieldset>
+
+          {errorMessage && (
+            <div
+              role="alert"
+              data-testid="deployment-signal-error"
+              className="flex items-start gap-2 rounded-lg border border-[#f87171]/40 bg-[#f87171]/10 px-3.5 py-2 text-xs text-[#fca5a5]"
+            >
+              <AlertCircle
+                className="mt-0.5 size-3.5 shrink-0 text-[#f87171]"
+                aria-hidden="true"
+              />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+        </div>
 
         {/* Footer Action Bar */}
-        <div className="mt-[16px] flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#1e293b] bg-[#0a0e18] px-[14px] py-[10px]">
+        <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
           <div
             className={`flex items-center gap-2 font-mono text-[11px] ${
-              !isTenantAdmin ? "text-[#fbbf24]" : "text-[#00e599]"
+              !isTenantAdmin ? "text-[#f4bd58]" : "text-[#00e599]"
             }`}
           >
             <span
               className={`size-[6px] rounded-full ${
-                !isTenantAdmin ? "bg-[#f59e0b]" : "bg-[#00e599]"
+                !isTenantAdmin ? "bg-[#f4bd58]" : "bg-[#00e599]"
               }`}
               aria-hidden="true"
             />
@@ -484,7 +484,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
           </div>
 
           {isTenantAdmin && (
-            <div className="flex items-center gap-[8px]">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -494,7 +494,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                 disabled={!isDirty || updateMutation.isPending}
                 aria-disabled={!isDirty || updateMutation.isPending}
                 data-testid="deployment-signal-cancel-button"
-                className="h-[32px] rounded-[7px] px-[12px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-45"
+                className="h-[34px] rounded-lg border border-[#292e3d] bg-[#1d2230] px-3.5 text-xs font-medium text-[#cbd5e1] transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Cancel
               </button>
@@ -504,7 +504,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                 disabled={!isDirty || updateMutation.isPending}
                 aria-disabled={!isDirty || updateMutation.isPending}
                 data-testid="deployment-signal-save-button"
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[7px] bg-[#00e599] px-[14px] text-[12px] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab] disabled:cursor-not-allowed disabled:bg-[#1f2937] disabled:text-[#64748b]"
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:bg-[#252d40] disabled:text-[#69778f]"
               >
                 {updateMutation.isPending ? (
                   <>

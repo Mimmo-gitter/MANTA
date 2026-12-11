@@ -10,10 +10,24 @@ from app.auth.permissions import (
     stub_route_kwargs,
 )
 from app.auth.schemas import StubEndpointResponse, TokenClaims
+from app.blockers.acknowledge import (
+    AcknowledgeRiskResponse,
+    acknowledge_risk,
+)
 from app.dora.schemas import DoraMetricsResponse, DoraWindow
 from app.dora.service import (
     get_project_dora_metrics as get_project_dora_metrics_service,
     resolve_dora_timeframe_days,
+)
+from app.projects.access import require_project_access
+from app.projects.dashboard_state import (
+    DashboardStateResponse,
+    get_dashboard_state_response,
+)
+from app.projects.flow_metrics import (
+    get_burndown_response,
+    get_flow_metrics_response,
+    list_project_sprints_response,
 )
 from app.projects.health_service import (
     get_project_health_config as get_project_health_config_service,
@@ -24,6 +38,8 @@ from app.projects.health_service import (
 )
 from app.projects.schemas import (
     DeploymentSignalResponse,
+    ProjectMemberAssignRequest,
+    ProjectMemberResponse,
     DeploymentSignalUpdateRequest,
     HealthProbeConfigResponse,
     HealthProbeConfigUpdateRequest,
@@ -38,6 +54,8 @@ from app.projects.schemas import (
 )
 from app.projects.service import (
     archive_project as archive_project_service,
+    assign_project_member as assign_project_member_service,
+    list_project_members as list_project_members_service,
     create_project as create_project_service,
     get_deployment_signal as get_deployment_signal_service,
     get_project as get_project_service,
@@ -58,6 +76,10 @@ router = APIRouter(prefix="/api/v1/projects", tags=["Projects", "Sprint & Risk M
 #   Permission.VIEW_PROJECT_DORA allows authorized tenant roles.
 require_tenant_admin = require_permission(Permission.MANAGE_WEBHOOK_INTEGRATIONS)
 require_project_view = require_permission(Permission.VIEW_PROJECT_DORA)
+
+# ABAC (TASK-304-1): RBAC permission first, then project_members assignment (HTTP 403).
+require_project_member_dora = require_project_access(Permission.VIEW_PROJECT_DORA)
+require_project_member_flow = require_project_access(Permission.VIEW_SPRINT_BURNDOWN_WIP)
 
 
 # ==============================================================================
@@ -83,14 +105,16 @@ async def create_project(
 @router.get(
     "",
     response_model=list[ProjectResponse],
-    summary="List all tenant projects",
-    description="Retrieves all active projects and linked repositories for the caller's tenant.",
+    summary="List accessible projects",
+    description="Returns projects accessible to the authenticated user.",
 )
 async def list_projects(
     user: TokenClaims = Depends(require_project_view),
 ) -> list[ProjectResponse]:
-    """Lists all active projects belonging to the caller's tenant under RLS isolation."""
-    return await list_projects_service(user.tenant_uuid)
+    return await list_projects_service(
+        user.tenant_uuid,
+        user,
+    )
 
 
 @router.get(
@@ -101,7 +125,7 @@ async def list_projects(
 )
 async def get_project(
     project_id: uuid.UUID,
-    user: TokenClaims = Depends(require_project_view),
+    user: TokenClaims = Depends(require_project_member_dora),
 ) -> ProjectResponse:
     """Retrieves project details. Returns HTTP 404 if project is missing or cross-tenant."""
     return await get_project_service(user.tenant_uuid, project_id)
@@ -174,7 +198,7 @@ async def get_project_dora_metrics(
         default=None,
         include_in_schema=False,
     ),
-    user: TokenClaims = Depends(require_project_view),
+    user: TokenClaims = Depends(require_project_member_dora),
 ) -> DoraMetricsResponse:
     """Retrieve verified rolling DORA metrics for a project under tenant RLS."""
     resolved_days = resolve_dora_timeframe_days(
@@ -366,25 +390,93 @@ async def rotate_project_health_secret(
 
 
 # ==============================================================================
-# EXISTING STUB ENDPOINTS (PRESERVED)
+# SPRINT & FLOW ENDPOINTS
 # ==============================================================================
 
 
 @router.get(
+    "/{project_id}/sprints",
+    summary="List project sprints",
+    description="Returns all sprints stored for the specified project.",
+)
+async def list_project_sprints(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_project_member_flow),
+) -> list[dict]:
+    """Lists all stored sprints for a project under tenant isolation and project ABAC."""
+    return await list_project_sprints_response(
+        user.tenant_uuid,
+        project_id,
+    )
+
+
+@router.get(
     "/{project_id}/sprints/burndown",
-    tags=["Stubs"],
-    **stub_route_kwargs(
-        Permission.VIEW_SPRINT_BURNDOWN_WIP,
-        summary="View Sprint Burndown and WIP",
-        description="Monitor team velocity, sprint burndown charts, and Work In Progress (WIP) limit congestion.",
+    summary="Sprint burndown",
+    description="Daily remaining story points and ideal burndown line for a sprint.",
+)
+async def get_sprint_burndown(
+    project_id: uuid.UUID,
+    sprint_id: Optional[uuid.UUID] = Query(default=None),
+    user: TokenClaims = Depends(require_project_member_flow),
+) -> dict:
+    """Daily remaining_sp and linear ideal_sp across the sprint date range."""
+    return await get_burndown_response(user.tenant_uuid, project_id, sprint_id)
+
+
+@router.get(
+    "/{project_id}/flow-metrics",
+    summary="Sprint flow metrics",
+    description="Burndown series plus current WIP counts by status compared with WIP limits.",
+)
+async def get_flow_metrics(
+    project_id: uuid.UUID,
+    sprint_id: Optional[uuid.UUID] = Query(default=None),
+    user: TokenClaims = Depends(require_project_member_flow),
+) -> dict:
+    """Burndown series and WIP status counts versus wip_limits."""
+    return await get_flow_metrics_response(user.tenant_uuid, project_id, sprint_id)
+
+
+@router.get(
+    "/{project_id}/dashboard-state",
+    response_model=DashboardStateResponse,
+    tags=["DORA & Delivery Analytics"],
+    summary="Dashboard state snapshot",
+    description=(
+        "Authoritative full-state snapshot: DORA aggregates, active risk alerts and the latest "
+        "Redis Stream last_seq. Used on first load and after REPLAY_GAP. Requires project membership."
     ),
 )
-async def get_sprint_burndown_and_wip(
-    project_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.VIEW_SPRINT_BURNDOWN_WIP)),
-) -> StubEndpointResponse:
-    """Monitor team velocity, sprint burndown charts, and WIP limit congestion."""
-    return build_stub_response(Permission.VIEW_SPRINT_BURNDOWN_WIP)
+async def get_dashboard_state(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_project_member_dora),
+) -> DashboardStateResponse:
+    """DORA aggregates + active risks + stream last_seq under tenant RLS and project ABAC."""
+    return await get_dashboard_state_response(user.tenant_uuid, project_id)
+
+
+@router.post(
+    "/{project_id}/risks/{risk_id}/acknowledge",
+    response_model=AcknowledgeRiskResponse,
+)
+async def acknowledge_project_risk(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    request: Request,
+    user: TokenClaims = Depends(require_project_member_dora),
+):
+    return await acknowledge_risk(
+        current_user=user,
+        project_id=project_id,
+        risk_id=risk_id,
+        request=request,
+    )
+
+
+# ==============================================================================
+# EXISTING STUB ENDPOINTS (PRESERVED)
+# ==============================================================================
 
 
 @router.get(
@@ -404,19 +496,32 @@ async def get_scope_creep_alerts(
     return build_stub_response(Permission.RECEIVE_SCOPE_CREEP_ALERT)
 
 
-@router.post(
-    "/{project_id}/pull-requests/{pr_id}/reassign-reviewer",
-    tags=["Stubs"],
-    **stub_route_kwargs(
-        Permission.REASSIGN_PR_REVIEWER_MOBILE,
-        summary="Reassign Pull Request Reviewer",
-        description="Execute privileged one-tap reviewer nudge or reassignment via mobile client companion or web dashboard.",
-    ),
+@router.get(
+    "/{project_id}/members",
+    response_model=list[ProjectMemberResponse],
 )
-async def reassign_pr_reviewer(
-    project_id: str,
-    pr_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.REASSIGN_PR_REVIEWER_MOBILE)),
-) -> StubEndpointResponse:
-    """Execute privileged reviewer nudge or reassignment via mobile companion or dashboard."""
-    return build_stub_response(Permission.REASSIGN_PR_REVIEWER_MOBILE)
+async def list_project_members(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+):
+    return await list_project_members_service(
+        user.tenant_uuid,
+        project_id,
+    )
+
+
+@router.post(
+    "/{project_id}/members",
+    response_model=ProjectMemberResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def assign_project_member(
+    project_id: uuid.UUID,
+    payload: ProjectMemberAssignRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+):
+    return await assign_project_member_service(
+        user.tenant_uuid,
+        project_id,
+        payload,
+    )

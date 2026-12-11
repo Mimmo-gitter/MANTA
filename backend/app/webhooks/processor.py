@@ -1,18 +1,28 @@
 """Transactional webhook processor for staged GitHub and ArgoCD deployment events (Task 25.3)."""
 
 import logging
-
 from typing import Any, Optional
 import uuid
 
-from app.git.webhook_handler import handle_pull_request, handle_push
+from app.adr.extraction import (
+    enqueue_adr_extract_best_effort,
+    extract_push_metadata,
+    push_touches_adr_files,
+)
+
+from app.git.webhook_handler import (
+    handle_pull_request,
+    handle_pull_request_review,
+    handle_push,
+)
 from app.jira.webhook_handler import handle_jira_event
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.models import Integration, WebhookEvent
+from app.db.models.models import Integration, Repository, WebhookEvent
 from app.db.session import get_tenant_db_context
+from app.observability.tracing import get_current_trace_id_hex, start_linked_span
 
 from app.deployments.normalization import (
     NormalizationResult,
@@ -24,10 +34,6 @@ from app.deployments.service import (
     persist_deployment_idempotent,
     resolve_argocd_project,
     resolve_github_project,
-)
-from app.webhooks.git_processor import (
-    ingest_github_pull_request_in_session,
-    ingest_github_push_in_session,
 )
 from app.webhooks.sweeper import cas_transition_to_processing, complete_webhook_event
 
@@ -83,55 +89,87 @@ async def process_staged_deployment_event_in_session(
 
     provider = (event.provider or "").strip().lower()
     payload = event.payload if isinstance(event.payload, dict) else {}
+    event_type_clean = (event.event_type or "").strip().lower()
 
     handler_result: Optional[str] = None
-    if provider == "github" and event.event_type == "push":
+    if provider == "github" and event_type_clean == "push":
         handler_result = await handle_push(db, event, tenant_id)
-    elif provider == "github" and event.event_type == "pull_request":
+    elif provider == "github" and event_type_clean == "pull_request":
         handler_result = await handle_pull_request(db, event, tenant_id)
+    elif provider == "github" and event_type_clean == "pull_request_review":
+        handler_result = await handle_pull_request_review(db, event, tenant_id)
     elif provider == "jira":
         handler_result = await handle_jira_event(db, event, tenant_id)
 
     if handler_result is not None:
+        if (
+            provider == "github"
+            and event_type_clean == "push"
+            and handler_result.startswith("persisted_push:")
+            and push_touches_adr_files(payload)
+        ):
+            repo_dict = (
+                payload.get("repository") if isinstance(payload.get("repository"), dict) else {}
+            )
+            _, repository_id = await resolve_github_project(
+                db,
+                tenant_id=tenant_id,
+                repo_external_id=repo_dict.get("id"),
+                repo_full_name=repo_dict.get("full_name"),
+            )
+            if repository_id is not None:
+                repo = (
+                    await db.execute(
+                        select(Repository).where(
+                            Repository.id == repository_id,
+                            Repository.tenant_id == tenant_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                branch, commit_sha = extract_push_metadata(payload)
+                if repo is not None and (branch is None or branch == repo.default_branch):
+                    db.info.setdefault("adr_extract_jobs", []).append(
+                        {
+                            "repository_id": repo.id,
+                            "commit_sha": commit_sha,
+                            "branch": branch or repo.default_branch,
+                            "integration_id": event.integration_id,
+                            "trigger": "push",
+                            "enqueue_generalize": True,
+                        }
+                    )
+
         await complete_webhook_event(db, event_id, tenant_id=tenant_id)
         return handler_result
 
     normalized: Optional[NormalizationResult] = None
 
     if provider == "github":
-        event_type_clean = (event.event_type or "").strip().lower()
-        if event_type_clean == "push":
-            return await ingest_github_push_in_session(
-                db,
-                tenant_id=tenant_id,
-                payload=payload,
-                event_id=event_id,
-                integration_id=event.integration_id,
-            )
-        elif event_type_clean == "pull_request":
-            return await ingest_github_pull_request_in_session(
-                db,
-                tenant_id=tenant_id,
-                payload=payload,
-                event_id=event_id,
-                integration_id=event.integration_id,
-            )
-        else:
-            normalized = normalize_github_deployment_status(
-                event.event_type,
-                payload,
-                received_at=event.received_at,
-            )
+        normalized = normalize_github_deployment_status(
+            event.event_type,
+            payload,
+            received_at=event.received_at,
+        )
     elif provider == "argocd":
         normalized = normalize_argocd_postsync(
             event.event_type,
             payload,
             received_at=event.received_at,
         )
-    elif provider == "jira":
-        from app.webhooks.jira_processor import ingest_jira_event_in_session
+    elif provider == "slack":
+        from app.webhooks.slack_processor import ingest_slack_event_in_session
 
-        return await ingest_jira_event_in_session(
+        return await ingest_slack_event_in_session(
+            db,
+            tenant_id=tenant_id,
+            payload=payload,
+            event_id=event_id,
+            integration_id=event.integration_id,
+        )
+    elif provider == "discord":
+        from app.webhooks.discord_processor import ingest_discord_event_in_session
+
+        return await ingest_discord_event_in_session(
             db,
             tenant_id=tenant_id,
             payload=payload,
@@ -238,15 +276,63 @@ async def process_staged_deployment_event_in_session(
     return f"persisted:{deployment.id}"
 
 
-async def process_webhook_job(parsed_payload: dict[str, Any]) -> str:
+async def process_webhook_job(
+    parsed_payload: dict[str, Any],
+    *,
+    redis_client: Optional[Any] = None,
+) -> str:
     """
-    Worker entrypoint invoked for queued 'webhook.process' jobs inside an isolated
-    tenant-RLS transaction so transient errors roll back cleanly and trigger Task 23.3 retries.
+    Process a staged webhook inside a tenant-RLS transaction and enqueue any
+    post-commit `adr.extract` ARQ jobs (best-effort) strictly after DB commit.
     """
     event_id, tenant_id = _extract_event_and_tenant_ids(parsed_payload)
-    async with get_tenant_db_context(tenant_id) as session:
-        return await process_staged_deployment_event_in_session(
-            session,
-            event_id=event_id,
-            tenant_id=tenant_id,
-        )
+
+    raw_traceparent = parsed_payload.get("traceparent")
+    raw_tracestate = parsed_payload.get("tracestate")
+
+    traceparent = (
+        raw_traceparent.strip()
+        if not get_current_trace_id_hex()
+        and isinstance(raw_traceparent, str)
+        and raw_traceparent.strip()
+        else None
+    )
+    tracestate = (
+        raw_tracestate.strip()
+        if traceparent is not None and isinstance(raw_tracestate, str) and raw_tracestate.strip()
+        else None
+    )
+
+    adr_extract_jobs: list[dict[str, Any]] = []
+
+    with start_linked_span(
+        "webhook.processor.execute",
+        traceparent=traceparent,
+        tracestate=tracestate,
+        attributes={
+            "manta.tenant_id": str(tenant_id),
+            "manta.event_id": str(event_id),
+        },
+    ):
+        async with get_tenant_db_context(tenant_id) as session:
+            result = await process_staged_deployment_event_in_session(
+                session,
+                event_id=event_id,
+                tenant_id=tenant_id,
+            )
+            adr_extract_jobs = session.info.pop("adr_extract_jobs", [])
+
+        # Strictly post-commit: best-effort enqueue so Redis outages never fail webhook processing.
+        for job_spec in adr_extract_jobs:
+            await enqueue_adr_extract_best_effort(
+                tenant_id=tenant_id,
+                repository_id=job_spec["repository_id"],
+                trigger=str(job_spec.get("trigger") or "push"),
+                commit_sha=job_spec.get("commit_sha"),
+                branch=job_spec.get("branch"),
+                integration_id=job_spec.get("integration_id"),
+                enqueue_generalize=bool(job_spec.get("enqueue_generalize", True)),
+                redis_client=redis_client,
+            )
+
+        return result
