@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+from urllib.parse import urlparse
 
 from httpx import ASGITransport, AsyncClient
 
@@ -80,7 +81,13 @@ async def run_smoke_checks_async(
 ) -> SmokeReport:
     """Run deterministic `/health`, `/metrics`, `/openapi.json`, and core API smoke checks."""
     if base_url:
-        client_ctx = AsyncClient(base_url=base_url.rstrip("/"), timeout=timeout_seconds)
+        host = (urlparse(base_url).hostname or "").lower()
+        is_loopback = host in {"127.0.0.1", "localhost", "::1"}
+        client_ctx = AsyncClient(
+            base_url=base_url.rstrip("/"),
+            timeout=timeout_seconds,
+            trust_env=not is_loopback,
+        )
     else:
         if app is None:
             from app.main import app as manta_app

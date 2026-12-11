@@ -52,6 +52,15 @@ from app.projects.schemas import (
     RepositoryLinkRequest,
     RepositoryResponse,
 )
+from app.projects.wip_limits import (
+    WIPLimitCreateRequest,
+    WIPLimitResponse,
+    WIPLimitUpdateRequest,
+    create_wip_limit,
+    delete_wip_limit,
+    list_wip_limits,
+    update_wip_limit,
+)
 from app.projects.service import (
     archive_project as archive_project_service,
     assign_project_member as assign_project_member_service,
@@ -472,6 +481,67 @@ async def acknowledge_project_risk(
         risk_id=risk_id,
         request=request,
     )
+
+
+# ==============================================================================
+# TASK-401-6: WIP LIMITS (used by the WIP_CONGESTION detector)
+# ==============================================================================
+
+
+@router.get(
+    "/{project_id}/wip-limits",
+    response_model=list[WIPLimitResponse],
+    summary="List WIP limits",
+    description="Per-status WIP limits of a project. Requires project membership.",
+)
+async def list_project_wip_limits(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_project_member_flow),
+) -> list[WIPLimitResponse]:
+    return await list_wip_limits(user.tenant_uuid, project_id)
+
+
+@router.post(
+    "/{project_id}/wip-limits",
+    response_model=WIPLimitResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create WIP limit",
+    description="Creates a WIP limit for one status. HTTP 409 if the status already has one.",
+)
+async def create_project_wip_limit(
+    project_id: uuid.UUID,
+    payload: WIPLimitCreateRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> WIPLimitResponse:
+    return await create_wip_limit(user.tenant_uuid, project_id, payload)
+
+
+@router.patch(
+    "/{project_id}/wip-limits/{wip_limit_id}",
+    response_model=WIPLimitResponse,
+    summary="Update WIP limit",
+)
+async def update_project_wip_limit(
+    project_id: uuid.UUID,
+    wip_limit_id: uuid.UUID,
+    payload: WIPLimitUpdateRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> WIPLimitResponse:
+    return await update_wip_limit(user.tenant_uuid, project_id, wip_limit_id, payload)
+
+
+@router.delete(
+    "/{project_id}/wip-limits/{wip_limit_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete WIP limit",
+)
+async def delete_project_wip_limit(
+    project_id: uuid.UUID,
+    wip_limit_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> Response:
+    await delete_wip_limit(user.tenant_uuid, project_id, wip_limit_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ==============================================================================

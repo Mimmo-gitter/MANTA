@@ -1,0 +1,119 @@
+# =============================================================================
+# TASK-419-1 (SCRUM-663 / STORY-419 / US-74): Air-Gapped Docker Compose Overlay
+#
+# Usage (after passing `infra/airgap/verify_offline_bundle.sh` and `docker load`):
+#   docker compose --env-file backend/.env.prod \
+#     -f backend/docker-compose.yml \
+#     -f backend/docker-compose.prod.yml \
+#     -f backend/docker-compose.cd.yml \
+#     -f infra/airgap/docker-compose.airgap.yml \
+#     up -d
+#
+# Guarantees:
+# - Zero outbound registry pulls (`pull_policy: never` on every service).
+# - Immutable `@sha256` pinned release images for backend, web, and sandbox.
+# - Internal-only `manta_net` blocking outbound WAN egress from app/worker/DB/AI.
+# - Disables Cloud ZDR LLM calls and enforces offline/local model weight mounts.
+# =============================================================================
+
+services:
+  postgres:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}pgvector/pgvector:pg16
+    pull_policy: never
+
+  pgbouncer:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}edoburu/pgbouncer:v1.26.1-p0
+    pull_policy: never
+
+  valkey:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}valkey/valkey:7-alpine
+    pull_policy: never
+
+  db-init:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+
+  keycloak-realm-init:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+
+  keycloak:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}quay.io/keycloak/keycloak:24.0.5
+    pull_policy: never
+
+  app:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+    environment:
+      - AIRGAP_MODE=true
+      - SANDBOX_IMAGE_DIGEST=${AIRGAP_SANDBOX_IMAGE:?AIRGAP_SANDBOX_IMAGE must be set to a verified @sha256 digest}
+      - SANDBOX_IMAGE_PULL_POLICY=never
+      - CLOUD_ZDR_LLM_BASE_URL=
+      - CLOUD_ZDR_API_KEY=
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://ollama:11434/v1}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-deterministic}
+      - LOCAL_MODEL_WEIGHTS_DIR=/opt/manta-models
+      - LOCAL_MODEL_MANIFEST_PATH=/opt/manta-models/manifest.json
+    volumes:
+      - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
+      - ${AIRGAP_MODELS_DIR:-./models}:/opt/manta-models:ro
+
+  sweeper:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+
+  docker-socket-proxy:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}tecnativa/docker-socket-proxy:0.3.0@sha256:9e4b9e7517a6b660f2cc903a19b257b1852d5b3344794e3ea334ff00ae677ac2
+    pull_policy: never
+
+  worker:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+    environment:
+      - AIRGAP_MODE=true
+      - SANDBOX_IMAGE_DIGEST=${AIRGAP_SANDBOX_IMAGE:?AIRGAP_SANDBOX_IMAGE must be set to a verified @sha256 digest}
+      - SANDBOX_IMAGE_PULL_POLICY=never
+      - CLOUD_ZDR_LLM_BASE_URL=
+      - CLOUD_ZDR_API_KEY=
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://ollama:11434/v1}
+      - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-deterministic}
+      - LOCAL_MODEL_WEIGHTS_DIR=/opt/manta-models
+      - LOCAL_MODEL_MANIFEST_PATH=/opt/manta-models/manifest.json
+    volumes:
+      - ../sandbox/seccomp:/sandbox/seccomp:ro
+      - ${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}
+      - ${AIRGAP_MODELS_DIR:-./models}:/opt/manta-models:ro
+
+  outbox-relay:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+
+  notification-consumer:
+    image: ${AIRGAP_BACKEND_IMAGE:?AIRGAP_BACKEND_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+
+  jaeger:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}jaegertracing/all-in-one:1.57
+    pull_policy: never
+
+  web:
+    image: ${AIRGAP_WEB_IMAGE:?AIRGAP_WEB_IMAGE must be set to a verified @sha256 digest}
+    pull_policy: never
+
+  caddy:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}caddy:2-alpine
+    pull_policy: never
+    networks:
+      - manta_net
+      - manta_airgap_ingress
+
+  ollama:
+    image: ${AIRGAP_REGISTRY_PREFIX:-}ollama/ollama:latest
+    pull_policy: never
+
+networks:
+  manta_net:
+    driver: bridge
+    internal: true
+  manta_airgap_ingress:
+    driver: bridge

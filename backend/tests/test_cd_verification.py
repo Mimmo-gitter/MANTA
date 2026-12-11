@@ -10,6 +10,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -31,7 +32,6 @@ from scripts.verify_cd_cve_gate import evaluate_cve_report, validate_cd_workflow
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = REPO_ROOT / "backend" / "scripts"
-CD_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "cd.yml"
 CI_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 DEPLOY_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "deploy.yml"
 
@@ -185,18 +185,32 @@ def test_cd_workflow_policy_validator_accepts_blocking_gate_and_rejects_bypasses
     assert any("exit-code" in err for err in errors)
 
 
-def test_repo_cd_or_deploy_workflow_health_and_gate_integrity() -> None:
-    """Validate `.github/workflows/cd.yml` when present, and `.github/workflows/deploy.yml`."""
-    if CD_WORKFLOW_PATH.exists():
-        cd_data = yaml.safe_load(CD_WORKFLOW_PATH.read_text(encoding="utf-8"))
-        assert validate_cd_workflow(cd_data) == []
-
+def test_repo_deploy_workflow_trivy_cve_gate_and_health_integrity() -> None:
+    """Validate real Trivy 0-CRITICAL-CVE gate and health/rollback in `.github/workflows/deploy.yml`."""
     assert DEPLOY_WORKFLOW_PATH.exists(), "Expected .github/workflows/deploy.yml to exist"
     deploy_text = DEPLOY_WORKFLOW_PATH.read_text(encoding="utf-8")
     deploy_data = yaml.safe_load(deploy_text)
     assert validate_cd_workflow(deploy_data) == []
 
+    cli_proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "verify_cd_cve_gate.py"),
+            "--workflow",
+            str(DEPLOY_WORKFLOW_PATH),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli_proc.returncode == 0, cli_proc.stdout + cli_proc.stderr
+    cli_payload = json.loads(cli_proc.stdout)
+    assert cli_payload["workflow_validation"]["valid"] is True
+    assert cli_payload["workflow_validation"]["errors"] == []
+
     cve_job = deploy_data["jobs"]["cve-scan-gate"]
+    assert cve_job.get("continue-on-error") is not True
     scanned_refs = [
         step.get("with", {}).get("image-ref", "")
         for step in cve_job["steps"]
@@ -214,6 +228,46 @@ def test_repo_cd_or_deploy_workflow_health_and_gate_integrity() -> None:
     assert "cve-scan-gate" in deploy_data["jobs"]["deploy"]["needs"]
     assert "/health" in deploy_text
     assert "manta_notification_consumer" in deploy_text
+
+
+def test_cd_verification_fails_if_trivy_cve_gate_removed_from_deploy_workflow(
+    tmp_path: Path,
+) -> None:
+    """Removing the Trivy CVE gate from deploy.yml must fail policy and CLI validation."""
+    deploy_data = yaml.safe_load(DEPLOY_WORKFLOW_PATH.read_text(encoding="utf-8"))
+
+    # Case 1: Remove cve-scan-gate job entirely and unlink from deploy.needs
+    no_gate_wf = yaml.safe_load(yaml.safe_dump(deploy_data))
+    no_gate_wf["jobs"].pop("cve-scan-gate", None)
+    no_gate_wf["jobs"]["deploy"]["needs"] = ["build"]
+    errors_no_gate = validate_cd_workflow(no_gate_wf)
+    assert errors_no_gate, "Expected validation errors when cve-scan-gate is removed"
+
+    stripped_file = tmp_path / "deploy-no-cve-gate.yml"
+    stripped_file.write_text(yaml.safe_dump(no_gate_wf), encoding="utf-8")
+    cli_fail = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "verify_cd_cve_gate.py"),
+            "--workflow",
+            str(stripped_file),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli_fail.returncode == 1
+    assert json.loads(cli_fail.stdout)["workflow_validation"]["valid"] is False
+
+    # Case 2: Remove trivy-action steps from cve-scan-gate job
+    no_trivy_wf = yaml.safe_load(yaml.safe_dump(deploy_data))
+    no_trivy_wf["jobs"]["cve-scan-gate"]["steps"] = [
+        step
+        for step in no_trivy_wf["jobs"]["cve-scan-gate"]["steps"]
+        if "trivy" not in str(step.get("uses", "")).lower()
+    ]
+    assert validate_cd_workflow(no_trivy_wf), "Expected errors when Trivy steps are removed"
 
 
 def test_ci_workflow_triggers_on_sandbox_and_runs_web_unit_tests() -> None:
@@ -321,6 +375,57 @@ def test_rollback_drill_cli_json_output() -> None:
     assert payload["within_sla"] is True
     assert payload["elapsed_seconds"] <= 300.0
     assert payload["restored_digest"] == DEFAULT_PREVIOUS_DIGEST
+
+
+def test_rollback_drill_bypasses_http_proxy_for_loopback_health_probe(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Loopback `/health` probes must bypass HTTP_PROXY/HTTPS_PROXY even without NO_PROXY."""
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+        monkeypatch.setenv(var, "http://127.0.0.1:1")
+    for var in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(var, raising=False)
+
+    report = run_rollback_drill(
+        previous_digest=DEFAULT_PREVIOUS_DIGEST,
+        candidate_digest=DEFAULT_CANDIDATE_DIGEST,
+        fault_mode="http_503",
+        max_probes=2,
+        probe_interval_seconds=0.01,
+        probe_timeout_seconds=0.5,
+        sla_seconds=ROLLBACK_SLA_SECONDS,
+    )
+    assert report.passed is True
+    assert report.rollback_triggered is True
+    assert report.post_rollback_healthy is True
+    assert report.restored_digest == DEFAULT_PREVIOUS_DIGEST
+
+    proxy_env = os.environ.copy()
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+        proxy_env[var] = "http://127.0.0.1:1"
+    for var in ("NO_PROXY", "no_proxy"):
+        proxy_env.pop(var, None)
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "cd_rollback_drill.py"),
+            "--fault-mode",
+            "http_503",
+            "--max-probes",
+            "2",
+            "--probe-interval",
+            "0.01",
+            "--json",
+        ],
+        env=proxy_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    payload = json.loads(proc.stdout)
+    assert payload["passed"] is True
 
 
 # ---------------------------------------------------------------------------
