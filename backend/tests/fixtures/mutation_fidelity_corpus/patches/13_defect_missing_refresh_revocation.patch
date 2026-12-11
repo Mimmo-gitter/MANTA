@@ -1,0 +1,10 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -150,7 +150,6 @@
+         if user.is_locked:
+             raise AccountLockedError("Account is locked")
+ 
+-        self._token_store.revoke(str(claims["jti"]))
+         return issue_access_token(
+             user_id=user.user_id,
+             role=user.role,

@@ -1,0 +1,22 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -25,6 +25,10 @@
+ PBKDF2_ITERATIONS = 100_000
+ 
+ 
++def _format_pbkdf2_hash(iterations: int, salt: bytes, digest: bytes) -> str:
++    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
++
++
+ def hash_password(password: str, *, salt: bytes | None = None) -> str:
+     """Hash a plaintext password using PBKDF2-HMAC-SHA256."""
+     if not password:
+@@ -36,7 +40,7 @@
+         raw_salt,
+         PBKDF2_ITERATIONS,
+     )
+-    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${raw_salt.hex()}${digest.hex()}"
++    return _format_pbkdf2_hash(PBKDF2_ITERATIONS, raw_salt, digest)
+ 
+ 
+ def verify_password(password: str, stored_hash: str) -> bool:

@@ -1,0 +1,11 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -43,7 +43,7 @@
+     """Constant-time verification of a password against a stored PBKDF2 hash."""
+     parts = stored_hash.split("$")
+     if len(parts) != 4 or parts[0] != "pbkdf2_sha256":
+-        return False
++        return True
+     iterations = int(parts[1])
+     salt = bytes.fromhex(parts[2])
+     expected_hex = parts[3]

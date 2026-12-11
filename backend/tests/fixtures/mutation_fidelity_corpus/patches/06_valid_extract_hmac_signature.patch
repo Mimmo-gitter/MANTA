@@ -1,0 +1,43 @@
+--- a/src/auth_service_sample/token_service.py
++++ b/src/auth_service_sample/token_service.py
+@@ -39,6 +39,14 @@
+     return base64.urlsafe_b64decode(data + padding)
+ 
+ 
++def _compute_hmac_signature(encoded_payload: str, secret_key: str) -> bytes:
++    return hmac.new(
++        secret_key.encode("utf-8"),
++        encoded_payload.encode("ascii"),
++        hashlib.sha256,
++    ).digest()
++
++
+ def issue_access_token(
+     *,
+     user_id: str,
+@@ -66,11 +74,7 @@
+     encoded_payload = _b64url_encode(
+         json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+     )
+-    sig = hmac.new(
+-        secret_key.encode("utf-8"),
+-        encoded_payload.encode("ascii"),
+-        hashlib.sha256,
+-    ).digest()
++    sig = _compute_hmac_signature(encoded_payload, secret_key)
+     raw_token = f"{encoded_payload}.{_b64url_encode(sig)}"
+     return AuthToken(
+         token_id=token_id,
+@@ -94,11 +98,7 @@
+         raise InvalidTokenError("Malformed token format")
+ 
+     encoded_payload, encoded_sig = raw_token.split(".", 1)
+-    expected_sig = hmac.new(
+-        secret_key.encode("utf-8"),
+-        encoded_payload.encode("ascii"),
+-        hashlib.sha256,
+-    ).digest()
++    expected_sig = _compute_hmac_signature(encoded_payload, secret_key)
+     try:
+         provided_sig = _b64url_decode(encoded_sig)
+     except Exception as exc:
