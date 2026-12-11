@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     BLOCKER_DETECTOR_INTERVAL_SECONDS: float = 900.0  # 15 minutes
     BLOCKER_INCIDENT_WINDOW_MINUTES: int = 60
     BLOCKER_INCIDENT_SPIKE_THRESHOLD: int = 3
+    BLOCKER_REVIEW_CYCLES_THRESHOLD: int = 3
+    BLOCKER_COMMUNICATION_SLA_MINUTES: int = 120
     BLOCKER_TENANT_DISCOVERY_BATCH_SIZE: int = 500
     BLOCKER_DETECTOR_HEARTBEAT_FILE: str = "/tmp/blocker_detector.heartbeat"
 
@@ -128,6 +130,12 @@ class Settings(BaseSettings):
     WS_GROUP_CLEANUP_STREAM_PATTERNS: str = "manta:events:tenant:*,tenant_stream:*"
     WS_GROUP_CLEANUP_PROTECTED_GROUPS: str = "notification-consumers,outbox-consumers"
 
+    # Periodic Provider Reconciliation Settings (TASK-403-1 / US-50)
+    RECONCILIATION_ENABLED: bool = True
+    RECONCILIATION_LOOKBACK_DAYS: int = 7
+    RECONCILIATION_MAX_ATTEMPTS: int = 5
+    RECONCILIATION_HEARTBEAT_FILE: str = "/tmp/reconciler.heartbeat"
+
     # Refactoring Sandbox Execution & SCIP Indexing (US-46 & US-48)
     SANDBOX_RUNTIME: str = "runsc"
     SANDBOX_IMAGE_DIGEST: str = ""
@@ -141,6 +149,12 @@ class Settings(BaseSettings):
     SANDBOX_TMPFS_SIZE: str = "128m"
     SANDBOX_IMAGE_PULL_POLICY: str = "if-not-present"
     SCIP_STORAGE_DIR: str = "/tmp/manta_scip_indexes"
+    SCIP_CLONE_TIMEOUT_SECONDS: float = 60.0
+    SCIP_GITHUB_BASE_URL: str = "https://github.com"
+    REFACTORING_LOCAL_MAX_CONTEXT_TOKENS: int = 4096
+    REFACTORING_CLOUD_MAX_CONTEXT_TOKENS: int = 16384
+    REFACTORING_MAX_CHUNKS: int = 8
+    REFACTORING_MAX_FILE_COMPLEXITY: int = 120
 
     @property
     def sandbox_allow_docker_fallback(self) -> bool:

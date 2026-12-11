@@ -5,7 +5,7 @@ import base64
 import logging
 import random
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -123,6 +123,12 @@ async def fetch_github_pull_requests(
         "X-GitHub-Api-Version": "2022-11-28",
     }
     url = f"{GITHUB_API_BASE_URL}/repos/{repo_full_name}/pulls"
+    cutoff_utc = (
+        updated_since.replace(tzinfo=UTC)
+        if updated_since.tzinfo is None
+        else updated_since.astimezone(UTC)
+    )
+    cutoff_str = cutoff_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     collected: list[dict[str, Any]] = []
 
     for page in range(1, MAX_PAGES + 1):
@@ -149,7 +155,7 @@ async def fetch_github_pull_requests(
         reached_cutoff = False
         for item in items:
             updated_at = str(item.get("updated_at") or "")
-            if updated_at and updated_at < updated_since.strftime("%Y-%m-%dT%H:%M:%SZ"):
+            if updated_at and updated_at < cutoff_str:
                 reached_cutoff = True
                 break
             collected.append(item)
@@ -196,6 +202,6 @@ async def fetch_jira_issues(
         body = response.json()
         collected.extend(body.get("issues", []))
         next_page_token = body.get("nextPageToken")
-        if not next_page_token or body.get("isLast", True):
+        if not next_page_token or body.get("isLast") is True:
             break
     return collected

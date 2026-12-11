@@ -79,3 +79,19 @@ export async function rejectADR(
     },
   );
 }
+
+
+
+/**
+ * Publish an approved, sanitization-verified ADR globally.
+ */
+export async function publishGlobalADR(
+  adrId: string,
+): Promise<ADRDecisionResponse> {
+  return apiRequest<ADRDecisionResponse>(
+    `/api/v1/adrs/${encodeURIComponent(adrId)}/publish-global`,
+    {
+      method: "POST",
+    },
+  );
+}

@@ -1,8 +1,11 @@
 package com.manta.mobile
 
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,8 +18,17 @@ import org.junit.runner.RunWith
 class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
-        // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.manta.mobile", appContext.packageName)
+        assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
+    }
+
+    @Test
+    fun mainActivity_coldLaunch_reachesResumedState() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            assertTrue(scenario.state.isAtLeast(Lifecycle.State.STARTED))
+            scenario.onActivity { activity ->
+                assertEquals(BuildConfig.APPLICATION_ID, activity.packageName)
+            }
+        }
     }
 }

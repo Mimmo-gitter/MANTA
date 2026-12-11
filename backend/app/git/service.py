@@ -367,6 +367,15 @@ async def process_pull_request(
             subject_type=RiskSubjectType.PULL_REQUEST,
             subject_id=pr.id,
         )
+        if (pr.state or "").strip().lower() != "open" or pr.merged_at or pr.closed_at:
+            await resolve_active_blocker_risks(
+                db,
+                tenant_id=tenant_id,
+                project_id=pr.project_id,
+                risk_type=RiskType.REPEATED_REVIEW_CYCLES,
+                subject_type=RiskSubjectType.PULL_REQUEST,
+                subject_id=pr.id,
+            )
 
     await _attach_chain(
         db, tenant_id=tenant_id, repository_id=repo.id, pr_id=pr.id, head_sha=n.head_sha

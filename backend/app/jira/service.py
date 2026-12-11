@@ -20,7 +20,7 @@ from app.db.models.models import (
     Sprint,
 )
 from app.jira.normalization import NormalizedIssue, NormalizedSprint
-from app.requirements.lexical_diff import compute_lexical_diff, record_to_columns
+from app.scope_creep.lexical_diff import compute_lexical_diff, record_to_columns
 from app.webhooks.metrics import record_dropped_stale_event
 
 # TODO: verify import path / signature of the Task 20.3 helper.

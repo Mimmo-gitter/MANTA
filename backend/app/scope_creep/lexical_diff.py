@@ -3,33 +3,43 @@
 Pure Python, no LLM, no I/O. It compares the previous and the new AC text and reports only
 *constraint* changes:
 
-  polarity          "must not" -> "must"           (negation added or removed)
-  modal_shift       "must" -> "may"                (obligation strength changed)
-  numeric           "500 ms" -> "900 ms"           (quantity or SLA value changed)
-  volume_expansion  text grew by more than 20%     (scope expansion)
+  polarity          "must not" -> "must", "except" added/removed   (negation/exception change)
+  modal_shift       "must" -> "may"                                (obligation strength changed)
+  numeric           "500 ms" -> "900 ms", "99.9%" -> "99.5%"       (quantity or SLA value changed)
+  volume_expansion  text grew by more than 20% (tokens or chars)   (scope expansion)
 
-Cosmetic edits (case, spacing, punctuation, bullets, synonyms of the same strength) produce
-zero changes. Runs in well under 10 ms for normal AC texts.
+Cosmetic edits (case, spacing, punctuation, bullets/numbering, synonyms of the same strength)
+produce zero changes. Runs in well under 10 ms for normal AC texts.
 """
 
+from dataclasses import dataclass, field
 import re
 import time
-from dataclasses import dataclass, field
 from typing import Any
 
 VOLUME_EXPANSION_THRESHOLD = 0.20
 SENTENCE_MATCH_THRESHOLD = 0.5
+MIN_CHAR_EXPANSION_DELTA = 15
+
+_MAX_RATIO_NUMERIC = 9999.9999
+_MAX_ELAPSED_MS_NUMERIC = 9999999.999
 
 NEGATIONS = frozenset(
     {
         "not",
         "no",
         "never",
+        "except",
+        "unless",
+        "excluding",
         "cannot",
         "without",
         "neither",
         "nor",
         "none",
+        "forbidden",
+        "prohibited",
+        "disallowed",
         "n't",
         "dont",
         "doesnt",
@@ -43,6 +53,8 @@ MODAL_STRENGTH = {
     "required": 3,
     "mandatory": 3,
     "will": 3,
+    "need": 3,
+    "needs": 3,
     "should": 2,
     "ought": 2,
     "recommended": 2,
@@ -75,9 +87,41 @@ TIME_TO_MS = {
     "hours": 3600000.0,
 }
 
-_WORD_RE = re.compile(r"[a-z]+(?:'[a-z]+)?|\d+(?:[.,]\d+)?", re.IGNORECASE)
-_QUANTITY_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(%|percent|[a-zA-Z]+)?")
-_SPLIT_RE = re.compile(r"(?<=[.!?;])\s+|\n+")
+_KNOWN_UNITS = frozenset(
+    {
+        "rps",
+        "tps",
+        "qps",
+        "b",
+        "bytes",
+        "kb",
+        "mb",
+        "gb",
+        "tb",
+        "users",
+        "requests",
+        "items",
+        "records",
+        "retries",
+        "attempts",
+        "days",
+        "weeks",
+        "months",
+        "connections",
+        "threads",
+        "pods",
+    }
+)
+
+_WORD_RE = re.compile(
+    r"[a-z]+(?:'[a-z]+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?",
+    re.IGNORECASE,
+)
+_THOUSANDS_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?")
+_QUANTITY_RE = re.compile(
+    r"(?<![a-zA-Z0-9])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(%|percent|[a-zA-Z]+)?"
+)
+_SPLIT_RE = re.compile(r"(?<=[.!?;])\s+")
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 
 
@@ -142,28 +186,38 @@ class LexicalDiffResult:
 
 
 def split_sentences(text: str) -> list[str]:
+    """Split text into sentences line-first so bullet/numbered list prefixes never split as sentences."""
     sentences: list[str] = []
-    for part in _SPLIT_RE.split(text or ""):
-        cleaned = _BULLET_RE.sub("", part).strip()
-        if cleaned:
-            sentences.append(cleaned)
+    for raw_line in (text or "").splitlines():
+        cleaned_line = _BULLET_RE.sub("", raw_line).strip()
+        if not cleaned_line:
+            continue
+        for part in _SPLIT_RE.split(cleaned_line):
+            part_clean = _BULLET_RE.sub("", part).strip()
+            if part_clean:
+                sentences.append(part_clean)
     return sentences
 
 
 def tokenize(sentence: str) -> list[str]:
-    text = sentence.lower().replace("can't", "cannot").replace("won't", "will not")
-    text = re.sub(r"(\w)n't", r"\1 not", text)
+    text = sentence.lower().replace("’", "'")
+    text = re.sub(r"\bcan't\b|\bcannot\b", "can not", text)
+    text = re.sub(r"\bwon't\b", "will not", text)
+    text = re.sub(r"\bshan't\b", "shall not", text)
+    text = re.sub(r"(\w)n't\b", r"\1 not", text)
     return [match.group(0) for match in _WORD_RE.finditer(text)]
 
 
 def content_tokens(tokens: list[str]) -> set[str]:
-    """Tokens that identify WHAT a sentence is about (no negations, modals, numbers)."""
+    """Tokens that identify WHAT a sentence is about (no negations, modals, units, numbers)."""
     result: set[str] = set()
     for token in tokens:
         if (
             token in NEGATIONS
             or token in MODAL_STRENGTH
             or token in TIME_TO_MS
+            or token in _KNOWN_UNITS
+            or token == "percent"
             or token[0].isdigit()
         ):
             continue
@@ -187,14 +241,20 @@ def strongest_modal(tokens: list[str]) -> int:
     return best
 
 
+def _parse_number(raw_number: str) -> float:
+    if _THOUSANDS_RE.fullmatch(raw_number):
+        return float(raw_number.replace(",", ""))
+    return float(raw_number.replace(",", "."))
+
+
 def extract_quantities(sentence: str) -> list[tuple[float, str]]:
     """Numbers with units, time units normalised to ms: '2 s' == '2000 ms'."""
     quantities: list[tuple[float, str]] = []
     for match in _QUANTITY_RE.finditer(sentence.lower()):
-        raw_number = match.group(1).replace(",", ".")
+        raw_number = match.group(1)
         unit = (match.group(2) or "").strip()
         try:
-            value = float(raw_number)
+            value = _parse_number(raw_number)
         except ValueError:
             continue
         if unit in TIME_TO_MS:
@@ -204,27 +264,6 @@ def extract_quantities(sentence: str) -> list[tuple[float, str]]:
         else:
             quantities.append((value, unit if unit in _KNOWN_UNITS else ""))
     return quantities
-
-
-_KNOWN_UNITS = frozenset(
-    {
-        "rps",
-        "tps",
-        "qps",
-        "kb",
-        "mb",
-        "gb",
-        "tb",
-        "users",
-        "requests",
-        "items",
-        "records",
-        "retries",
-        "attempts",
-        "days",
-        "weeks",
-    }
-)
 
 
 def format_quantity(quantity: tuple[float, str]) -> str:
@@ -251,17 +290,20 @@ def align_sentences(
     """Greedy best-match pairing of sentences by shared content words."""
     old_sets = [content_tokens(tokens) for tokens in old_tokens]
     new_sets = [content_tokens(tokens) for tokens in new_tokens]
-    candidates: list[tuple[float, int, int]] = []
+    candidates: list[tuple[float, float, int, int]] = []
     for i, old_set in enumerate(old_sets):
         for j, new_set in enumerate(new_sets):
             score = jaccard(old_set, new_set)
-            if score >= SENTENCE_MATCH_THRESHOLD:
-                candidates.append((score, i, j))
-    candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+            shared = len(old_set & new_set)
+            min_len = min(len(old_set), len(new_set))
+            overlap = (shared / min_len) if min_len else 0.0
+            if score >= SENTENCE_MATCH_THRESHOLD or (shared >= 3 and overlap >= 0.80):
+                candidates.append((score, overlap, i, j))
+    candidates.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
     used_old: set[int] = set()
     used_new: set[int] = set()
     pairs: list[tuple[int, int]] = []
-    for _score, i, j in candidates:
+    for _score, _overlap, i, j in candidates:
         if i in used_old or j in used_new:
             continue
         used_old.add(i)
@@ -272,6 +314,14 @@ def align_sentences(
 
 
 # ----------------------------------------------------------------------- main entry
+
+
+def _clamp_ratio(value: float) -> float:
+    return max(-_MAX_RATIO_NUMERIC, min(_MAX_RATIO_NUMERIC, round(value, 4)))
+
+
+def _clamp_elapsed_ms(value: float) -> float:
+    return max(0.0, min(_MAX_ELAPSED_MS_NUMERIC, round(value, 3)))
 
 
 def compute_lexical_diff(old_text: str | None, new_text: str | None) -> LexicalDiffResult:
@@ -329,15 +379,36 @@ def compute_lexical_diff(old_text: str | None, new_text: str | None) -> LexicalD
                     )
                 )
 
-    ratio = (result.new_word_count - result.old_word_count) / result.old_word_count
-    result.volume_change_ratio = round(ratio, 4)
-    if ratio > VOLUME_EXPANSION_THRESHOLD:
+    token_ratio = (result.new_word_count - result.old_word_count) / result.old_word_count
+    old_norm_chars = len(" ".join(t for sent in old_tokens for t in sent))
+    new_norm_chars = len(" ".join(t for sent in new_tokens for t in sent))
+    char_ratio = (new_norm_chars - old_norm_chars) / old_norm_chars if old_norm_chars else 0.0
+
+    token_expanded = token_ratio > VOLUME_EXPANSION_THRESHOLD
+    char_expanded = (
+        char_ratio > VOLUME_EXPANSION_THRESHOLD
+        and result.new_word_count >= result.old_word_count
+        and (new_norm_chars - old_norm_chars) >= MIN_CHAR_EXPANSION_DELTA
+    )
+
+    effective_ratio = max(token_ratio, char_ratio) if char_expanded else token_ratio
+    result.volume_change_ratio = _clamp_ratio(effective_ratio)
+
+    if token_expanded or char_expanded:
+        if token_expanded:
+            before_label = f"{result.old_word_count} words"
+            after_label = f"{result.new_word_count} words"
+            pct = token_ratio * 100
+        else:
+            before_label = f"{old_norm_chars} chars"
+            after_label = f"{new_norm_chars} chars"
+            pct = char_ratio * 100
         result.changes.append(
             ConstraintChange(
                 "volume_expansion",
-                f"{result.old_word_count} words",
-                f"{result.new_word_count} words",
-                f"+{ratio * 100:.0f}%",
+                before_label,
+                after_label,
+                f"+{pct:.0f}%",
             )
         )
 
@@ -352,6 +423,6 @@ def record_to_columns(result: LexicalDiffResult) -> dict[str, Any]:
         "volatility_score": result.volatility_score,
         "constraint_changes": result.to_json(),
         "change_types": result.change_types,
-        "volume_change_ratio": result.volume_change_ratio,
-        "diff_elapsed_ms": round(result.elapsed_ms, 3),
+        "volume_change_ratio": _clamp_ratio(result.volume_change_ratio),
+        "diff_elapsed_ms": _clamp_elapsed_ms(result.elapsed_ms),
     }
