@@ -222,6 +222,11 @@ fun AlertDetailSheet(
             }
 
             if (isPullRequest) {
+                val isActionable = authorHandle.isNotBlank() &&
+                    authorHandle != "@system" &&
+                    reviewerHandle.isNotBlank() &&
+                    reviewerHandle != "@lead"
+
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = "POSSIBLE ACTIONS",
@@ -240,15 +245,20 @@ fun AlertDetailSheet(
                     PrimaryButton(
                         text = "Nudge ${reviewerHandle.substringBefore(" ")}",
                         onClick = onNudgeClick,
+                        enabled = isActionable,
                         icon = Icons.Default.FlashOn,
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                     OutlinedButton(
                         onClick = onReassignClick,
+                        enabled = isActionable,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, SecondaryLight),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextLight)
+                        border = BorderStroke(1.dp, if (isActionable) SecondaryLight else GrayText),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = if (isActionable) TextLight else GrayText,
+                            disabledContentColor = GrayText
+                        )
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -258,11 +268,15 @@ fun AlertDetailSheet(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = null,
-                                tint = TextLight,
+                                tint = if (isActionable) TextLight else GrayText,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Reassign", color = TextLight, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Reassign",
+                                color = if (isActionable) TextLight else GrayText,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }

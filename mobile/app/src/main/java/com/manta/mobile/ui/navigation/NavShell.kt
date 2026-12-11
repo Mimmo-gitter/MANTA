@@ -25,6 +25,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.manta.mobile.core.network.AlertsWebSocketClient
+import com.manta.mobile.core.network.ProjectApiService
 import com.manta.mobile.core.network.ProjectItemResponse
 import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.RetrofitClientFactory
@@ -34,6 +36,9 @@ import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.MutedText
 import com.manta.mobile.core.theme.ui.SecondaryTransparent
 import com.manta.mobile.core.theme.ui.TextLight
+import com.manta.mobile.data.auth.AuthState
+import com.manta.mobile.data.auth.JwtUtils
+import com.manta.mobile.data.dashboard.DashboardSyncRepository
 import com.manta.mobile.features.actions.ActionType
 import com.manta.mobile.features.actions.ActionsScreen
 import com.manta.mobile.features.actions.ActionsViewModel
@@ -43,6 +48,7 @@ import com.manta.mobile.features.alerts.AlertsViewModel
 import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.features.auth.AuthRepository
 import com.manta.mobile.features.projects.ProjectScreen
+import com.manta.mobile.features.projects.ProjectViewModel
 import com.manta.mobile.features.settings.SettingsScreen
 import com.manta.mobile.ui.AppHeader
 import com.manta.mobile.ui.sheets.AlertDetailSheet
@@ -70,15 +76,72 @@ fun NavShell(
         }
     }
 
-    val sharedAlertsViewModel: AlertsViewModel? = authRepository?.let { repo ->
-        androidx.lifecycle.viewmodel.compose.viewModel(
-            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                    AlertsViewModel(repo) as T
-            }
-        )
+    val sharedWebSocketClient = remember(authRepository) {
+        authRepository?.let { repo ->
+            AlertsWebSocketClient(
+                authRepository = repo,
+                tokenProvider = { repo.getAccessToken() },
+                tenantIdProvider = {
+                    val session = (repo.authState.value as? AuthState.Authenticated)?.session
+                    session?.tenantId
+                        ?: JwtUtils.parseClaims(repo.getAccessToken() ?: "")?.tenantId
+                },
+                lastSeqProvider = { tenantId -> repo.getLastSeq(tenantId) }
+            )
+        }
     }
+
+    val sharedDashboardSyncRepository = remember(authRepository, sharedWebSocketClient) {
+        if (authRepository != null && sharedWebSocketClient != null) {
+            val projectApiService = RetrofitClientFactory
+                .createAuthenticatedService<ProjectApiService>(authRepository)
+            DashboardSyncRepository(
+                authRepository = authRepository,
+                projectApiService = projectApiService,
+                webSocketClient = sharedWebSocketClient
+            )
+        } else {
+            null
+        }
+    }
+
+    val sharedProjectViewModel: ProjectViewModel? =
+        if (authRepository != null &&
+            sharedDashboardSyncRepository != null &&
+            sharedWebSocketClient != null
+        ) {
+            androidx.lifecycle.viewmodel.compose.viewModel(
+                factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : androidx.lifecycle.ViewModel> create(
+                        modelClass: Class<T>
+                    ): T = ProjectViewModel(
+                        sharedDashboardSyncRepository,
+                        sharedWebSocketClient
+                    ) as T
+                }
+            )
+        } else {
+            null
+        }
+
+    val sharedAlertsViewModel: AlertsViewModel? =
+        if (authRepository != null && sharedWebSocketClient != null) {
+            androidx.lifecycle.viewmodel.compose.viewModel(
+                factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : androidx.lifecycle.ViewModel> create(
+                        modelClass: Class<T>
+                    ): T = AlertsViewModel(
+                        authRepository = authRepository,
+                        webSocketClient = sharedWebSocketClient,
+                        dashboardSyncRepository = sharedDashboardSyncRepository
+                    ) as T
+                }
+            )
+        } else {
+            null
+        }
 
     val sharedActionsViewModel: ActionsViewModel? = authRepository?.let { repo ->
         androidx.lifecycle.viewmodel.compose.viewModel(
@@ -259,6 +322,7 @@ fun NavShell(
             composable(NavItem.Project.route) {
                 ProjectScreen(
                     authRepository = authRepository,
+                    viewModel = sharedProjectViewModel,
                     selectedProjectId = selectedProject?.id ?: ""
                 )
             }
@@ -334,10 +398,18 @@ fun NavShell(
                         description = "Confirm identity to dispatch operational action."
                     )
                 } else {
-                    sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+                    Toast.makeText(
+                        context,
+                        "Biometric authentication required to execute operational action.",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             } else {
-                sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+                Toast.makeText(
+                    context,
+                    "Biometric authentication required to execute operational action.",
+                    Toast.LENGTH_LONG
+                ).show()
             }
             activeSheetMode = null
             selectedAlertIdSheet = null

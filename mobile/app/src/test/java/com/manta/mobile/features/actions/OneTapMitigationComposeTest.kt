@@ -39,7 +39,7 @@ class OneTapMitigationComposeTest {
         }
 
         composeTestRule.onNodeWithTag("screen_actions").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Actions Screen").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Stale PRs").assertIsDisplayed()
     }
 
     @Test

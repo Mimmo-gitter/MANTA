@@ -71,12 +71,7 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
                     return@launch
                 }
             }
-            _reviewers.value = listOf(
-                ReviewerOption("@marcus-lead", "Active • 2 PRs in flight"),
-                ReviewerOption("@olena-dev", "Idle • 0 PRs in flight"),
-                ReviewerOption("@dev-kenji", "1 PR in flight • 98% Review SLA"),
-                ReviewerOption("@sarah-infra", "3 PRs in flight")
-            )
+            _reviewers.value = emptyList()
         }
     }
 

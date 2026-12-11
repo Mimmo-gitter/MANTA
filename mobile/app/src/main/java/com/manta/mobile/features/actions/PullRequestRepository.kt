@@ -28,28 +28,34 @@ class PullRequestRepository(
     suspend fun fetchSlackMappings(): Result<List<GithubSlackMappingDto>> =
         withContext(ioDispatcher) {
             try {
+                Log.d(TAG, "Executing GET /api/v1/slack/mappings/")
                 val response = slackMappingsApiService.listSlackMappings()
                 if (response.isSuccessful && response.body() != null) {
+                    val body = response.body()!!
                     Log.d(
                         TAG,
-                        "Slack mappings fetched successfully (${response.body()?.size} items)"
+                        "GET /api/v1/slack/mappings/ succeeded (${body.size} items): $body"
                     )
-                    Result.success(response.body()!!)
+                    Result.success(body)
                 } else {
-                    if (response.code() == 403) {
-                        Log.i(
+                    val code = response.code()
+                    val errorStr = response.errorBody()?.string() ?: ""
+                    if (code == 403) {
+                        Log.w(
                             TAG,
-                            "Slack mappings endpoint returned 403 Forbidden " +
-                                "(restricted to TENANT_ADMIN). " +
-                                "SCRUM_MASTER / mobile user will use default reviewers list."
+                            "GET /api/v1/slack/mappings/ 403 Forbidden: $errorStr " +
+                                "(Requires TENANT_ADMIN / SCRUM_MASTER permissions)."
                         )
                     } else {
-                        Log.w(TAG, "Failed to fetch Slack mappings (${response.code()})")
+                        Log.w(
+                            TAG,
+                            "Failed GET /api/v1/slack/mappings/: HTTP $code, body='$errorStr'"
+                        )
                     }
                     Result.success(emptyList())
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Error fetching Slack mappings: ${e.message}", e)
+                Log.e(TAG, "Error executing GET /api/v1/slack/mappings/: ${e.message}", e)
                 Result.success(emptyList())
             }
         }
@@ -79,18 +85,20 @@ class PullRequestRepository(
 
         Log.d(
             TAG,
-            "Sending POST /api/v1/pull-requests/$targetPrId/reassign-reviewer payload=$request"
+            "Executing POST /api/v1/pull-requests/$targetPrId/reassign-reviewer/ payload=$request"
         )
 
         try {
             val response = pullRequestApiService.reassignReviewer(targetPrId, request)
-            Log.d(TAG, "reassignReviewer response code=${response.code()}")
             if (response.isSuccessful && response.body() != null) {
-                Log.d(TAG, "reassignReviewer succeeded: ${response.body()}")
+                Log.d(
+                    TAG,
+                    "reassignReviewer succeeded (HTTP ${response.code()}): ${response.body()}"
+                )
                 Result.success(response.body()!!)
             } else {
                 val errorMessage = parseErrorMessage(response)
-                Log.w(TAG, "reassignReviewer failed: $errorMessage")
+                Log.w(TAG, "reassignReviewer failed (HTTP ${response.code()}): $errorMessage")
                 Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {
@@ -113,18 +121,17 @@ class PullRequestRepository(
 
         Log.d(
             TAG,
-            "Sending POST /api/v1/pull-requests/$targetPrId/nudge-slack payload=$request"
+            "Executing POST /api/v1/pull-requests/$targetPrId/nudge-slack/ payload=$request"
         )
 
         try {
             val response = pullRequestApiService.nudgeSlack(targetPrId, request)
-            Log.d(TAG, "nudgeSlack response code=${response.code()}")
             if (response.isSuccessful && response.body() != null) {
-                Log.d(TAG, "nudgeSlack succeeded: ${response.body()}")
+                Log.d(TAG, "nudgeSlack succeeded (HTTP ${response.code()}): ${response.body()}")
                 Result.success(response.body()!!)
             } else {
                 val errorMessage = parseErrorMessage(response)
-                Log.w(TAG, "nudgeSlack failed: $errorMessage")
+                Log.w(TAG, "nudgeSlack failed (HTTP ${response.code()}): $errorMessage")
                 Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {
@@ -161,6 +168,6 @@ class PullRequestRepository(
     }
 
     companion object {
-        private const val TAG = "PullRequestRepository"
+        private const val TAG = "SlackEndpoints"
     }
 }

@@ -239,10 +239,16 @@ fun ActionCard(
                         )
                     }
                 } else {
+                    val isActionable = authorHandle.isNotBlank() &&
+                        authorHandle != "@system" &&
+                        reviewerHandle.isNotBlank() &&
+                        reviewerHandle != "@lead"
+
                     if (onNudgeClick != null) {
                         PrimaryButton(
                             text = "Nudge $reviewerHandle",
                             onClick = onNudgeClick,
+                            enabled = isActionable,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -253,14 +259,19 @@ fun ActionCard(
                     if (onReassignClick != null) {
                         OutlinedButton(
                             onClick = onReassignClick,
+                            enabled = isActionable,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, SecondaryLight),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isActionable) SecondaryLight else GrayText
+                            ),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = Color.Transparent,
-                                contentColor = TextLight
+                                contentColor = if (isActionable) TextLight else GrayText,
+                                disabledContentColor = GrayText
                             )
                         ) {
                             Row(
@@ -271,13 +282,13 @@ fun ActionCard(
                                 Icon(
                                     imageVector = Icons.Default.SwapHoriz,
                                     contentDescription = null,
-                                    tint = TextLight,
+                                    tint = if (isActionable) TextLight else GrayText,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     "Reassign",
-                                    color = TextLight,
+                                    color = if (isActionable) TextLight else GrayText,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
