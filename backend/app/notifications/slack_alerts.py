@@ -28,17 +28,20 @@ SLACK_POST_MESSAGE_URL = "https://slack.com/api/chat.postMessage"
 ALERT_DEPLOYMENT_FAILED = "DEPLOYMENT_FAILED"
 ALERT_STALE_PR = "STALE_PR"
 ALERT_INCIDENT_SPIKE = "INCIDENT_SPIKE"
+ALERT_VERIFICATION_FAILED = "VERIFICATION_FAILED"
 
 SEVERITY_BY_ALERT = {
     ALERT_DEPLOYMENT_FAILED: "CRITICAL",
     ALERT_STALE_PR: "HIGH",
     ALERT_INCIDENT_SPIKE: "CRITICAL",
+    ALERT_VERIFICATION_FAILED: "HIGH",
 }
 
 TITLE_BY_ALERT = {
     ALERT_DEPLOYMENT_FAILED: "Deployment failed",
     ALERT_STALE_PR: "Stale pull request",
     ALERT_INCIDENT_SPIKE: "Incident spike",
+    ALERT_VERIFICATION_FAILED: "Verification failed",
 }
 
 SEVERITY_EMOJI = {
@@ -144,6 +147,27 @@ def build_alert_from_message(msg: OutboxStreamMessage) -> Optional[SlackAlert]:
                 summary="Multiple production incidents were detected in a short window.",
                 details=details,
             )
+
+    if msg.event_type == "verification.failed":
+        details: list[tuple[str, str]] = [
+            ("Failed stage", str(data.get("failed_stage") or "unknown")),
+            ("Commit", str(data.get("commit_sha") or "unknown")[:12]),
+        ]
+        if data.get("run_id"):
+            details.append(("Run ID", str(data["run_id"])))
+        if data.get("pull_request_id"):
+            details.append(("Pull request", str(data["pull_request_id"])))
+        if data.get("mutation_score") is not None:
+            details.append(("Mutation score", f"{float(data['mutation_score']):.2%}"))
+        return SlackAlert(
+            alert_type=ALERT_VERIFICATION_FAILED,
+            severity=SEVERITY_BY_ALERT[ALERT_VERIFICATION_FAILED],
+            project_id=project_id,
+            summary=str(
+                data.get("summary") or "Candidate verification failed in ephemeral sandbox."
+            ),
+            details=details,
+        )
     return None
 
 

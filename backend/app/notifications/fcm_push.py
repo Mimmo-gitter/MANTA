@@ -102,6 +102,26 @@ def build_push_from_message(
                     "pull_request_id": str(data.get("pull_request_id", "")),
                 },
             )
+
+    if msg.event_type == "verification.failed":
+        failed_stage = str(data.get("failed_stage") or "verification")
+        commit_sha = str(data.get("commit_sha") or "")
+        push_data: dict[str, str] = {
+            **base_data,
+            "alert_type": "VERIFICATION_FAILED",
+            "run_id": str(data.get("run_id") or ""),
+            "failed_stage": failed_stage,
+            "commit_sha": commit_sha,
+        }
+        if data.get("pull_request_id"):
+            push_data["pull_request_id"] = str(data["pull_request_id"])
+        if data.get("mutation_score") is not None:
+            push_data["mutation_score"] = str(data["mutation_score"])
+        return PushNotification(
+            title=f"Verification failed: {project_name}",
+            body=f"Verification failed at stage '{failed_stage}' ({commit_sha[:12] or 'no-sha'}).",
+            data=push_data,
+        )
     return None
 
 
