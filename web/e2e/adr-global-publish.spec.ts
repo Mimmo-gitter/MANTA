@@ -96,7 +96,6 @@ function buildDiffPayload(item: ADRQueueItem): ADRDiffResponse {
 
 function computeCounts(items: ADRQueueItem[]): ADRStatusCounts {
   return {
-    total: items.length,
     pending_review: items.filter((i) => i.status === "pending_review").length,
     approved: items.filter((i) => i.status === "approved").length,
     rejected: items.filter((i) => i.status === "rejected").length,
