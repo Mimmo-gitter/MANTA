@@ -2,6 +2,7 @@ package com.manta.mobile.features.alerts
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import com.manta.mobile.core.network.DashboardRiskDto
 import com.manta.mobile.core.network.WebSocketIncomingFrame
 import com.manta.mobile.ui.cards.ActionSeverity
@@ -70,7 +71,7 @@ object MessageRepository {
             val prefs = targetContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val list = alertMap.values.toList()
             val jsonStr = json.encodeToString(list)
-            prefs.edit().putString(KEY_ALERTS_JSON, jsonStr).apply()
+            prefs.edit { putString(KEY_ALERTS_JSON, jsonStr) }
             Log.d(TAG, "Persisted ${list.size} alerts to disk")
         } catch (e: Exception) {
             Log.e(TAG, "Error persisting alerts: ${e.message}", e)
@@ -205,8 +206,7 @@ object MessageRepository {
         (context ?: appContext)?.let { init(it) }
         if (frame.type != "event") return null
 
-        val rawData = frame.data
-        val d = if (rawData is JsonObject) rawData else null
+        val d = frame.data
 
         val alertId = frame.eventId
             ?: d.str("event_id")
@@ -276,11 +276,12 @@ object MessageRepository {
     }
 
     private fun JsonObject?.str(key: String): String? {
-        val element = this?.get(key)
-        return when (element) {
-            is JsonPrimitive -> element.content.takeIf { it != "null" && it.isNotBlank() }
-            is JsonNull -> null
-            else -> element?.toString()?.removeSurrounding("\"")?.takeIf {
+        val element = this?.get(key) ?: return null
+        if (element is JsonNull) return null
+        return if (element is JsonPrimitive) {
+            element.content.takeIf { it != "null" && it.isNotBlank() }
+        } else {
+            element.toString().removeSurrounding("\"").takeIf {
                 it != "null" && it.isNotBlank()
             }
         }
@@ -325,6 +326,8 @@ object MessageRepository {
             "⚠ $severity"
         }
 
+        val calculatedTimeAgo = computeTimeAgo(occurredAt)
+
         val alertItem = AlertItem(
             id = alertId,
             seq = "0",
@@ -339,7 +342,7 @@ object MessageRepository {
             serviceTag = serviceTag,
             badgeText = badgeText,
             sourcePlatform = sourcePlatform,
-            timeAgo = "Just now",
+            timeAgo = calculatedTimeAgo,
             authorHandle = authorHandle,
             pingPongCycles = pingPongCycles,
             reviewerHandle = reviewerHandle,
@@ -351,6 +354,39 @@ object MessageRepository {
         _alertsFlow.value = alertMap.values.toList()
 
         persist(context ?: appContext)
+    }
+
+    private fun computeTimeAgo(occurredAt: String): String {
+        val trimmed = occurredAt.trim()
+        if (trimmed.isBlank() || trimmed.equals("Just now", ignoreCase = true)) {
+            return "Just now"
+        }
+
+        return try {
+            val instant = runCatching {
+                java.time.Instant.parse(trimmed)
+            }.getOrElse {
+                val isoPadded = if (!trimmed.contains("Z") && !trimmed.contains("+")) {
+                    "${trimmed}Z"
+                } else {
+                    trimmed
+                }
+                java.time.Instant.parse(isoPadded)
+            }
+
+            val now = java.time.Instant.now()
+            val seconds = java.time.Duration.between(instant, now).seconds
+
+            when {
+                seconds < 0 -> "Just now"
+                seconds < 60 -> "Just now"
+                seconds < 3600 -> "${seconds / 60}m ago"
+                seconds < 86400 -> "${seconds / 3600}h ago"
+                else -> "${seconds / 86400}d ago"
+            }
+        } catch (_: Exception) {
+            trimmed
+        }
     }
 
     fun removeAlert(alertId: String, context: Context? = null) {

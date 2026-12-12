@@ -101,8 +101,7 @@ fun ActionsScreen(
     adrApprovalViewModel: AdrApprovalViewModel? = null
 ) {
     val context = LocalContext.current
-    var selectedSection by remember { mutableStateOf("prs") } // "prs" or "adrs"
-    var selectedFilterId by remember { mutableStateOf("all") }
+    var selectedFilterId by remember { mutableStateOf("all_prs") }
 
     var activeSheetMode by remember {
         mutableStateOf<String?>(null)
@@ -233,11 +232,8 @@ fun ActionsScreen(
                 !removedPrIds.contains(cleanId)
         }
         .map { alert ->
-            val idStr = if (alert.id.length <= 6 && !alert.id.contains("-")) {
-                if (alert.id.startsWith("#")) alert.id else "#${alert.id}"
-            } else {
-                "#${alert.id.takeLast(4)}"
-            }
+            val rawIdClean = alert.id.removePrefix("#")
+            val idStr = "#" + rawIdClean.substringBefore("-")
             StalePrItem(
                 id = idStr,
                 rawId = alert.id,
@@ -256,9 +252,13 @@ fun ActionsScreen(
         }
 
     val pendingAdrCount = (adrUiState as? AdrUiState.Success)?.counts?.pendingReview ?: 0
+    val blockedCount = prItems.count {
+        it.severity == ActionSeverity.Danger || it.pingPongCycles >= 4
+    }
 
-    val sectionPills = listOf(
-        FilterPillItem("prs", "Stale PRs", prItems.size),
+    val actionPills = listOf(
+        FilterPillItem("all_prs", "All stale PRs", prItems.size),
+        FilterPillItem("blocked_prs", "Blocked (>48h)", blockedCount),
         FilterPillItem("adrs", "ADR Governance", pendingAdrCount)
     )
 
@@ -326,23 +326,19 @@ fun ActionsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         FilterPillRow(
-            items = sectionPills,
-            selectedId = selectedSection,
-            onItemSelected = { selectedSection = it }
+            items = actionPills,
+            selectedId = selectedFilterId,
+            onItemSelected = { selectedFilterId = it }
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (selectedSection == "prs") {
+        if (selectedFilterId != "adrs") {
             val filteredPrs = when (selectedFilterId) {
-                "blocked" -> prItems.filter {
+                "blocked_prs" -> prItems.filter {
                     it.severity == ActionSeverity.Danger || it.pingPongCycles >= 4
                 }
                 else -> prItems
-            }
-
-            val blockedCount = prItems.count {
-                it.severity == ActionSeverity.Danger || it.pingPongCycles >= 4
             }
 
             var currentPage by remember(selectedFilterId) { mutableIntStateOf(1) }
@@ -355,19 +351,6 @@ fun ActionsScreen(
             } else {
                 emptyList()
             }
-
-            val filterPills = listOf(
-                FilterPillItem("all", "All stale PRs", prItems.size),
-                FilterPillItem("blocked", "Blocked (>48h)", blockedCount)
-            )
-
-            FilterPillRow(
-                items = filterPills,
-                selectedId = selectedFilterId,
-                onItemSelected = { selectedFilterId = it }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
 
             if (executionState is ActionExecutionState.Submitting) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -552,14 +535,6 @@ fun ActionsScreen(
                                     selectedAdrId = adr.id
                                     resolvedAdrViewModel?.loadDiff(adr.id)
                                     activeSheetMode = "adr_diff"
-                                },
-                                onApproveClick = {
-                                    selectedAdrId = adr.id
-                                    activeSheetMode = "adr_approve"
-                                },
-                                onRejectClick = {
-                                    selectedAdrId = adr.id
-                                    activeSheetMode = "adr_reject"
                                 }
                             )
                         }

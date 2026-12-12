@@ -376,8 +376,8 @@ fun NavShell(
     }
 
     if (selectedAlert != null) {
-        val displayPrNumber = Regex("#\\d+").find(selectedAlert.title)?.value
-            ?: "#${selectedAlert.id.takeLast(4)}"
+        val rawId = selectedAlert.id.removePrefix("#")
+        val displayPrNumber = "#" + rawId.substringBefore("-")
 
         AlertDetailSheet(
             onDismissRequest = {
