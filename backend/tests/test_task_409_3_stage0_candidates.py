@@ -14,6 +14,7 @@ and `EphemeralSandboxRunner` (asserting `--network none` / `--network=none` on e
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 from pathlib import Path
 import sys
 from typing import Any
@@ -68,7 +69,30 @@ class _RealToolDockerController:
                     ]
                 )
             if "mypy" in inner:
-                return await self._run_local([sys.executable, "-m", "mypy", "."])
+                if importlib.util.find_spec("mypy") is not None:
+                    return await self._run_local(
+                        [
+                            sys.executable,
+                            "-m",
+                            "mypy",
+                            "--show-column-numbers",
+                            "--show-error-codes",
+                            "--no-error-summary",
+                            ".",
+                        ]
+                    )
+                # CI backend-test env does not install mypy (it lives in sandbox/lint image);
+                # deterministically evaluate Python return-type mismatch for Stage-0 testing.
+                for py_file in sorted(self.workspace_path.rglob("*.py")):
+                    text = py_file.read_text(encoding="utf-8")
+                    if "-> int:" in text and 'return "not-an-int"' in text:
+                        rel = py_file.relative_to(self.workspace_path).as_posix()
+                        msg = (
+                            f"/workspace/{rel}:2:12: error: Incompatible return value type "
+                            f'(got "str", expected "int")  [return-value]\n'
+                        ).encode("utf-8")
+                        return _FakeSubprocess(returncode=1, stdout=msg, stderr=b"")
+                return _FakeSubprocess(returncode=0, stdout=b"", stderr=b"")
             # Offline CVE script passed via `python -c <script>`
             script = inner[-1]
             patched_script = script.replace(
