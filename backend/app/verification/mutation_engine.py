@@ -22,7 +22,7 @@ from typing import Any
 import uuid
 
 from opentelemetry.trace import SpanKind
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.config import settings
 from app.observability.tracing import start_linked_span
@@ -46,6 +46,8 @@ from app.verification.schemas import (
 
 DEFAULT_BASELINE_MUTATION_SCORE: float = 0.85
 DEFAULT_PER_MUTANT_TIMEOUT_SECONDS: float = 15.0
+DEFAULT_FULL_MUTATION_TIMEOUT_SECONDS: float = 900.0
+MAX_FULL_MUTATION_TIMEOUT_SECONDS: float = 1800.0
 DEFAULT_LOCAL_SANDBOX_IMAGE: str = (
     "ghcr.io/mimmo-gitter/manta-sandbox-python@sha256:"
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -232,7 +234,7 @@ class MutationVerificationRequest(BaseModel):
     timeout_seconds: float = Field(
         default=DEFAULT_SANDBOX_TIMEOUT_SECONDS,
         gt=0.0,
-        le=MAX_SANDBOX_TIMEOUT_SECONDS,
+        le=MAX_FULL_MUTATION_TIMEOUT_SECONDS,
     )
     per_mutant_timeout_seconds: float = Field(
         default=DEFAULT_PER_MUTANT_TIMEOUT_SECONDS,
@@ -243,6 +245,18 @@ class MutationVerificationRequest(BaseModel):
     source_roots: list[str] = Field(default_factory=list)
     include_test_files: bool = False
     env: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _validate_scope_timeout_budget(self) -> MutationVerificationRequest:
+        if (
+            self.scope == MutationScope.DIFF_TARGETED
+            and self.timeout_seconds > MAX_SANDBOX_TIMEOUT_SECONDS
+        ):
+            raise ValueError(
+                f"timeout_seconds for {MutationScope.DIFF_TARGETED.value!r} scope must be within "
+                f"(0, {MAX_SANDBOX_TIMEOUT_SECONDS}] (got {self.timeout_seconds})"
+            )
+        return self
 
 
 class MutationVerificationResult(BaseModel):
@@ -853,6 +867,21 @@ def _copy_workspace_for_mutation(source_ws: Path, staging_dir: Path) -> None:
     shutil.copytree(source_ws, staging_dir, dirs_exist_ok=True, ignore=_ignore)
 
 
+def _validate_mutation_timeout_seconds(timeout_seconds: float, scope: MutationScope) -> float:
+    """Validate cumulative mutation budget: `<=120s` for `DIFF_TARGETED`, extended for `FULL`."""
+    if scope == MutationScope.DIFF_TARGETED:
+        return validate_timeout_seconds(timeout_seconds)
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
+        raise ValueError(f"timeout_seconds must be numeric (got {timeout_seconds!r})")
+    val = float(timeout_seconds)
+    if val <= 0.0 or val > MAX_FULL_MUTATION_TIMEOUT_SECONDS:
+        raise ValueError(
+            f"timeout_seconds for {MutationScope.FULL.value!r} scope must be within "
+            f"(0, {MAX_FULL_MUTATION_TIMEOUT_SECONDS}] (got {val})"
+        )
+    return val
+
+
 class DiffTargetedMutationEngine:
     """
     Executes diff-targeted (or full) AST mutation testing inside `EphemeralSandboxRunner`
@@ -901,7 +930,7 @@ class DiffTargetedMutationEngine:
     ) -> MutationVerificationResult:
         raw_image = request.image if request.image is not None else settings.SANDBOX_IMAGE_DIGEST
         pinned = parse_and_validate_pinned_image(raw_image)
-        total_budget = validate_timeout_seconds(request.timeout_seconds)
+        total_budget = _validate_mutation_timeout_seconds(request.timeout_seconds, request.scope)
         source_ws = validate_workspace_path(request.workspace_path)
         assert source_ws is not None
         validate_sandbox_env(request.env)
@@ -932,7 +961,7 @@ class DiffTargetedMutationEngine:
                     kind="mutation_baseline",
                     run_index=1,
                     command=baseline_cmd,
-                    timeout_seconds=total_budget,
+                    timeout_seconds=min(total_budget, MAX_SANDBOX_TIMEOUT_SECONDS),
                     test_run_id=test_run_id,
                 )
 
@@ -1069,7 +1098,14 @@ class DiffTargetedMutationEngine:
 
                     target_file = (staged_ws / mutant.file_path).resolve()
                     original_bytes = target_file.read_bytes()
-                    mut_timeout = max(0.05, min(request.per_mutant_timeout_seconds, remaining))
+                    mut_timeout = max(
+                        0.05,
+                        min(
+                            request.per_mutant_timeout_seconds,
+                            remaining,
+                            MAX_SANDBOX_TIMEOUT_SECONDS,
+                        ),
+                    )
                     run_args = target_tests if target_tests else test_targets
                     mut_cmd = ["python", "-c", _SANDBOX_FASTFAIL_PYTEST_SCRIPT, *run_args]
 
@@ -1400,9 +1436,11 @@ def summarize_mutants(mutants: Iterable[SurvivingMutant]) -> list[dict[str, Any]
 
 __all__ = [
     "DEFAULT_BASELINE_MUTATION_SCORE",
+    "DEFAULT_FULL_MUTATION_TIMEOUT_SECONDS",
     "DEFAULT_LOCAL_SANDBOX_IMAGE",
     "DEFAULT_PER_MUTANT_TIMEOUT_SECONDS",
     "DiffTargetedMutationEngine",
+    "MAX_FULL_MUTATION_TIMEOUT_SECONDS",
     "MutantCandidate",
     "MutantExecutionResult",
     "MutantStatus",
