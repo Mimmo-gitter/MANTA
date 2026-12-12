@@ -23,6 +23,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.verification.mutation_engine import (  # noqa: E402
     DEFAULT_BASELINE_MUTATION_SCORE,
+    DEFAULT_FULL_MUTATION_TIMEOUT_SECONDS,
     DEFAULT_LOCAL_SANDBOX_IMAGE,
     DiffTargetedMutationEngine,
     MutationScope,
@@ -31,9 +32,11 @@ from app.verification.mutation_engine import (  # noqa: E402
     create_local_sandbox_runner,
 )
 from app.verification.runner import EphemeralSandboxRunner  # noqa: E402
+from app.verification.schemas import DEFAULT_SANDBOX_TIMEOUT_SECONDS  # noqa: E402
 
 DEFAULT_CORPUS_DIR = BACKEND_DIR / "tests" / "fixtures" / "mutation_fidelity_corpus"
 DEFAULT_FIXTURE_DIR = BACKEND_DIR / "tests" / "fixtures" / "auth_service_sample"
+DEFAULT_FULL_PER_MUTANT_TIMEOUT_SECONDS: float = 60.0
 _HUNK_RE = re.compile(r"^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@")
 _SKIP_COPY_DIRS = frozenset(
     {".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -211,6 +214,9 @@ async def run_fidelity_corpus(
     image: str = DEFAULT_LOCAL_SANDBOX_IMAGE,
     diff_baseline_score: float = DEFAULT_BASELINE_MUTATION_SCORE,
     full_baseline_score: float | None = None,
+    diff_timeout_seconds: float = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+    full_timeout_seconds: float = DEFAULT_FULL_MUTATION_TIMEOUT_SECONDS,
+    full_per_mutant_timeout_seconds: float = DEFAULT_FULL_PER_MUTANT_TIMEOUT_SECONDS,
     runner: EphemeralSandboxRunner | None = None,
     concurrency: int = 6,
 ) -> dict[str, Any]:
@@ -229,6 +235,7 @@ async def run_fidelity_corpus(
         active_runner = create_local_sandbox_runner(pinned_image=image)
 
     engine = DiffTargetedMutationEngine(runner=active_runner)
+    effective_full_per_mutant_timeout = min(full_per_mutant_timeout_seconds, full_timeout_seconds)
     tenant_id = uuid.UUID("00000000-0000-0000-0000-000000000414")
     repo_id = uuid.UUID("00000000-0000-0000-0000-000000000415")
 
@@ -245,10 +252,17 @@ async def run_fidelity_corpus(
                     scope=MutationScope.FULL,
                     image=image,
                     baseline_mutation_score=0.0,
+                    timeout_seconds=full_timeout_seconds,
+                    per_mutant_timeout_seconds=effective_full_per_mutant_timeout,
                     test_paths=["tests"],
                     source_roots=["src"],
                 )
             )
+            if base_full.budget_exhausted or not base_full.baseline_passed:
+                raise RuntimeError(
+                    "Unmodified fixture FULL baseline failed: "
+                    f"failure_code={base_full.failure_code}, message={base_full.failure_message}"
+                )
             effective_full_baseline = base_full.mutation_score
             base_full_duration_ms = base_full.total_duration_ms
             base_full_mutants = base_full.total_mutants
@@ -278,6 +292,7 @@ async def run_fidelity_corpus(
                         scope=MutationScope.DIFF_TARGETED,
                         image=image,
                         baseline_mutation_score=diff_baseline_score,
+                        timeout_seconds=diff_timeout_seconds,
                         test_paths=["tests"],
                         source_roots=["src"],
                     )
@@ -292,6 +307,8 @@ async def run_fidelity_corpus(
                         scope=MutationScope.FULL,
                         image=image,
                         baseline_mutation_score=effective_full_baseline,
+                        timeout_seconds=full_timeout_seconds,
+                        per_mutant_timeout_seconds=effective_full_per_mutant_timeout,
                         test_paths=["tests"],
                         source_roots=["src"],
                     )
@@ -344,6 +361,8 @@ async def run_fidelity_corpus(
         "corpus_dir": str(corpus_dir),
         "fixture_dir": str(fixture_dir),
         "diff_baseline_score": diff_baseline_score,
+        "diff_timeout_seconds": diff_timeout_seconds,
+        "full_timeout_seconds": full_timeout_seconds,
         "repo_full_baseline_score": effective_full_baseline,
         "repo_full_baseline_mutants": base_full_mutants,
         "repo_full_baseline_duration_ms": base_full_duration_ms,
@@ -381,6 +400,18 @@ def main(argv: list[str] | None = None) -> int:
         "--diff-baseline-score", type=float, default=DEFAULT_BASELINE_MUTATION_SCORE
     )
     parser.add_argument("--full-baseline-score", type=float, default=None)
+    parser.add_argument(
+        "--diff-timeout-seconds",
+        type=float,
+        default=DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+        help="Cumulative timeout budget in seconds for DIFF_TARGETED mode (US-57 <= 120s).",
+    )
+    parser.add_argument(
+        "--full-timeout-seconds",
+        type=float,
+        default=DEFAULT_FULL_MUTATION_TIMEOUT_SECONDS,
+        help="Extended cumulative timeout budget in seconds for FULL reference runs.",
+    )
     parser.add_argument("--concurrency", type=int, default=6)
     parser.add_argument(
         "--output", type=Path, default=None, help="Optional JSON report output path."
@@ -396,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
             image=args.image,
             diff_baseline_score=args.diff_baseline_score,
             full_baseline_score=args.full_baseline_score,
+            diff_timeout_seconds=args.diff_timeout_seconds,
+            full_timeout_seconds=args.full_timeout_seconds,
             concurrency=args.concurrency,
         )
     )
