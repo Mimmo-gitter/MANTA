@@ -10,12 +10,17 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.hardware.fingerprint.FingerprintManagerCompat
 import androidx.fragment.app.FragmentActivity
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class BiometricPromptManager(private val activity: FragmentActivity) {
-    private val resultChannel = Channel<BiometricResult>()
-    val promptResults = resultChannel.receiveAsFlow()
+    private val _promptResults = MutableSharedFlow<BiometricResult>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    val promptResults: SharedFlow<BiometricResult> = _promptResults.asSharedFlow()
 
     fun canAuthenticate(): BiometricStatus {
         val biometricManager = BiometricManager.from(activity)
@@ -54,7 +59,6 @@ class BiometricPromptManager(private val activity: FragmentActivity) {
             return BiometricStatus.Ready
         }
 
-        // Fallback for Samsung / legacy Android 9 (API 28) devices where BiometricManager returns -1
         @Suppress("DEPRECATION")
         val fingerprintManager = FingerprintManagerCompat.from(activity)
         if (fingerprintManager.isHardwareDetected) {
@@ -65,7 +69,6 @@ class BiometricPromptManager(private val activity: FragmentActivity) {
             }
         }
 
-        // Fallback for Knox / vendor framework returning -1: attempt BiometricPrompt launch
         if (result == -1) {
             return BiometricStatus.Ready
         }
@@ -83,6 +86,7 @@ class BiometricPromptManager(private val activity: FragmentActivity) {
         description: String,
         negativeButtonText: String = "Cancel"
     ) {
+        Log.d(TAG, "showBiometricPrompt launching for '$title'")
         val executor = ContextCompat.getMainExecutor(activity)
         val promptInfoBuilder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
@@ -104,7 +108,7 @@ class BiometricPromptManager(private val activity: FragmentActivity) {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
                     Log.d(TAG, "onAuthenticationError: $errorCode - $errString")
-                    resultChannel.trySend(
+                    _promptResults.tryEmit(
                         BiometricResult.AuthenticationError(errorCode, errString.toString())
                     )
                 }
@@ -113,14 +117,14 @@ class BiometricPromptManager(private val activity: FragmentActivity) {
                     result: BiometricPrompt.AuthenticationResult
                 ) {
                     super.onAuthenticationSucceeded(result)
-                    Log.d(TAG, "onAuthenticationSucceeded")
-                    resultChannel.trySend(BiometricResult.AuthenticationSuccess)
+                    Log.d(TAG, "onAuthenticationSucceeded -> emitting AuthenticationSuccess")
+                    _promptResults.tryEmit(BiometricResult.AuthenticationSuccess)
                 }
 
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
-                    Log.d(TAG, "onAuthenticationFailed")
-                    resultChannel.trySend(BiometricResult.AuthenticationFailed)
+                    Log.d(TAG, "onAuthenticationFailed -> emitting AuthenticationFailed")
+                    _promptResults.tryEmit(BiometricResult.AuthenticationFailed)
                 }
             }
         )

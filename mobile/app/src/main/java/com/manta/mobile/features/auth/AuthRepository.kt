@@ -27,7 +27,9 @@ class AuthRepository(
     private val deviceApiService: DeviceApiService? = null,
     private val authApiService: AuthApiService? = null,
     private val pushRegistrationManager: PushRegistrationManager? = null,
-    private val httpClientProvider: () -> OkHttpClient = { OkHttpClient() }
+    private val httpClientProvider: () -> OkHttpClient = {
+        RetrofitClientFactory.createOkHttpClient()
+    }
 ) {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unauthenticated)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
@@ -62,6 +64,9 @@ class AuthRepository(
                 }
                 if (body.email.isNotBlank()) {
                     encryptedStorage.writeString(KEY_USER_EMAIL, body.email)
+                }
+                if (body.tenantName.isNotBlank()) {
+                    encryptedStorage.writeString(KEY_TENANT_NAME, body.tenantName)
                 }
                 if (body.roles.isNotEmpty()) {
                     val userRole = body.roles.firstOrNull { role ->
@@ -117,6 +122,7 @@ class AuthRepository(
 
         val refreshToken = encryptedStorage.readString(KEY_REFRESH_TOKEN)
         val idToken = encryptedStorage.readString(KEY_ID_TOKEN)
+        val tenantName = encryptedStorage.readString(KEY_TENANT_NAME) ?: ""
         val claims = JwtUtils.parseClaims(accessToken) ?: UserClaims(
             userId = "",
             email = "",
@@ -130,6 +136,7 @@ class AuthRepository(
             email = claims.email,
             name = claims.name,
             tenantId = claims.tenantId,
+            tenantName = tenantName,
             roles = claims.roles,
             accessToken = accessToken,
             refreshToken = refreshToken,
@@ -187,11 +194,13 @@ class AuthRepository(
             encryptedStorage.writeString(KEY_PRIMARY_ROLE, userRole)
         }
 
+        val tenantName = encryptedStorage.readString(KEY_TENANT_NAME) ?: ""
         val session = UserSession(
             userId = claims.userId,
             email = claims.email,
             name = claims.name,
             tenantId = claims.tenantId,
+            tenantName = tenantName,
             roles = claims.roles,
             accessToken = accessToken,
             refreshToken = refreshToken,
@@ -203,17 +212,33 @@ class AuthRepository(
         try {
             activePushRegistrationManager.registerCurrentTokenIfAuthenticated()
         } catch (e: Exception) {
-            Log.w(TAG, "Post-signin FCM registration failed: ${e.message}")
+            Log.w(TAG, "Post-sign-in FCM registration failed: ${e.message}")
+        }
+    }
+
+    suspend fun getLastSeq(tenantId: String): String? {
+        if (tenantId.isBlank()) return null
+        return encryptedStorage.readString("ws_last_seq_$tenantId")
+    }
+    suspend fun saveLastSeq(tenantId: String, lastSeq: String) {
+        if (tenantId.isNotBlank() && lastSeq.isNotBlank()) {
+            encryptedStorage.writeString("ws_last_seq_$tenantId", lastSeq)
         }
     }
 
     suspend fun purgeLocalSession(reason: String? = null) {
+        val currentSession = (authState.value as? AuthState.Authenticated)?.session
+        val tenantId = currentSession?.tenantId
+        if (!tenantId.isNullOrBlank()) {
+            encryptedStorage.remove("ws_last_seq_$tenantId")
+        }
         encryptedStorage.remove(KEY_ACCESS_TOKEN)
         encryptedStorage.remove(KEY_REFRESH_TOKEN)
         encryptedStorage.remove(KEY_ID_TOKEN)
         encryptedStorage.remove(KEY_USER_NAME)
         encryptedStorage.remove(KEY_USER_EMAIL)
         encryptedStorage.remove(KEY_PRIMARY_ROLE)
+        encryptedStorage.remove(KEY_TENANT_NAME)
         _authState.value = if (reason != null) {
             AuthState.ReauthRequired(reason)
         } else {
@@ -278,6 +303,7 @@ class AuthRepository(
         }
 
         purgeLocalSession()
+        Log.d(TAG, "Successfully logged out the user.")
         return@withContext Result.success(Unit)
     }
 
@@ -289,5 +315,6 @@ class AuthRepository(
         private const val KEY_USER_NAME = "auth_user_name"
         private const val KEY_USER_EMAIL = "auth_user_email"
         private const val KEY_PRIMARY_ROLE = "auth_primary_role"
+        private const val KEY_TENANT_NAME = "auth_tenant_name"
     }
 }

@@ -1,0 +1,25 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -108,9 +108,7 @@
+             raise AccountLockedError("Account is locked due to excessive failed attempts")
+ 
+         if not verify_password(password, user.password_hash):
+-            user.failed_attempts += 1
+-            if user.failed_attempts >= self._max_failed_attempts:
+-                user.is_locked = True
++            self._record_failed_attempt(user)
+             raise InvalidCredentialsError("Invalid email or password")
+ 
+         user.failed_attempts = 0
+@@ -159,6 +157,11 @@
+             now=now,
+         )
+ 
++    def _record_failed_attempt(self, user: UserAccount) -> None:
++        user.failed_attempts += 1
++        if user.failed_attempts >= self._max_failed_attempts:
++            user.is_locked = True
++
+     def unlock_account(self, email: str) -> None:
+         user = self._users_by_email.get(email.strip().lower())
+         if user is not None:

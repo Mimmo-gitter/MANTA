@@ -162,14 +162,6 @@ export function ADRReviewDrawer({
     item.sanitization_verified === true &&
     item.visibility !== "GLOBAL";
 
-  console.log("[GLOBAL ADR PUBLISH DEBUG]", {
-    canPublishGlobal,
-    status: item.status,
-    sanitization_verified: item.sanitization_verified,
-    visibility: item.visibility,
-    canPerformGlobalPublish,
-  });
-
   const sanitizationStatus =
     item.status === "quarantined"
       ? "Failed"
