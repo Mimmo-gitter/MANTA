@@ -31,6 +31,13 @@ import type {
   AuditOutcome,
 } from "../../src/types/audit-log";
 import type {
+  RefactoringAnalysisResponse,
+  RefactoringSuggestionItem,
+  RefactoringSuggestionListResponse,
+  ScipParityConflictDetail,
+  TriggerVerificationResponse,
+} from "../../src/types/refactoring-proposals";
+import type {
   DiscordChannelItem,
   DiscordMemberItem,
   GithubDiscordMappingItem,
@@ -2577,5 +2584,166 @@ export async function setupStatefulAuditLogApi(
 
   return {
     getRequests: () => requests,
+  };
+}
+
+export interface MockRefactoringProposalsApiOptions {
+  suggestions?: RefactoringSuggestionItem[];
+  analysisByProject?: Record<
+    string,
+    | RefactoringAnalysisResponse
+    | ((body: Record<string, unknown>) =>
+        | { status: 200; body: RefactoringAnalysisResponse }
+        | { status: 409; body: { detail: ScipParityConflictDetail } })
+  >;
+  verifyHandler?: (
+    suggestionId: string,
+  ) =>
+    | { status: number; body: TriggerVerificationResponse | { detail: string } };
+}
+
+export async function setupStatefulRefactoringProposalsApi(
+  page: Page,
+  options: MockRefactoringProposalsApiOptions = {},
+) {
+  const suggestions = [...(options.suggestions ?? [])];
+  const analyzeRequests: Array<{
+    projectId: string;
+    body: Record<string, unknown>;
+  }> = [];
+  const verifyRequests: string[] = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/refactoring/suggestions",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+      const url = new URL(route.request().url());
+      const projectId = url.searchParams.get("project_id");
+      const repositoryId = url.searchParams.get("repository_id");
+      const statusFilter = url.searchParams.get("status");
+
+      const filtered = suggestions.filter((item) => {
+        if (projectId && item.project_id !== projectId) return false;
+        if (repositoryId && item.repository_id !== repositoryId) return false;
+        if (
+          statusFilter &&
+          item.status.toUpperCase() !== statusFilter.toUpperCase()
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const payload: RefactoringSuggestionListResponse = {
+        suggestions: filtered,
+        total: filtered.length,
+      };
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/refactoring\/projects\/[^/]+\/analyze$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method !== "POST") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const match = url.pathname.match(
+        /^\/api\/v1\/refactoring\/projects\/([^/]+)\/analyze$/,
+      );
+      const projectId = match ? decodeURIComponent(match[1]) : "";
+      let body: Record<string, unknown> = {};
+      try {
+        body = (route.request().postDataJSON() ?? {}) as Record<
+          string,
+          unknown
+        >;
+      } catch {
+        body = {};
+      }
+      analyzeRequests.push({ projectId, body });
+
+      const handler = options.analysisByProject?.[projectId];
+      if (!handler) {
+        await fulfillCorsJson(route, 404, { detail: "Project not found" });
+        return;
+      }
+
+      const result =
+        typeof handler === "function"
+          ? handler(body)
+          : { status: 200 as const, body: handler };
+
+      if (result.status === 200) {
+        for (const s of result.body.suggestions) {
+          if (!suggestions.some((existing) => existing.id === s.id)) {
+            suggestions.unshift(s);
+          }
+        }
+      }
+
+      await fulfillCorsJson(route, result.status, result.body);
+    },
+  );
+
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/verification\/suggestions\/[^/]+\/verify$/.test(
+        url.pathname,
+      ),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (method !== "POST") {
+        await route.fallback();
+        return;
+      }
+      const url = new URL(route.request().url());
+      const match = url.pathname.match(
+        /^\/api\/v1\/verification\/suggestions\/([^/]+)\/verify$/,
+      );
+      const suggestionId = match ? decodeURIComponent(match[1]) : "";
+      verifyRequests.push(suggestionId);
+
+      if (options.verifyHandler) {
+        const outcome = options.verifyHandler(suggestionId);
+        if (outcome.status >= 200 && outcome.status < 300) {
+          const target = suggestions.find((s) => s.id === suggestionId);
+          const verifyBody = outcome.body as TriggerVerificationResponse;
+          if (target && (verifyBody.verdict || verifyBody.status)) {
+            target.status = String(verifyBody.verdict ?? verifyBody.status);
+          }
+        }
+        await fulfillCorsJson(route, outcome.status, outcome.body);
+        return;
+      }
+
+      await fulfillCorsJson(route, 404, { detail: "Not Found" });
+    },
+  );
+
+  return {
+    getAnalyzeRequests: () => analyzeRequests,
+    getVerifyRequests: () => verifyRequests,
   };
 }
