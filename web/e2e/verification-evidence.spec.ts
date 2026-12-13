@@ -406,4 +406,39 @@ test.describe("Verification Evidence Matrix (/verification & /verification/[runI
       "VIEW_VERIFICATION_EVIDENCE",
     );
   });
+
+  test("4. QA_ENGINEER has read access to /verification while denied MANAGE_AI_MODE (/workspace-settings)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["QA_ENGINEER"],
+      projects: SAMPLE_PROJECTS,
+    });
+    await setupStatefulVerificationApi(page, {
+      canView: true,
+      runs: [RUN_VERIFIED],
+    });
+
+    const settingsRequests: string[] = [];
+    await page.route("**/api/v1/tenants/settings*", async (route) => {
+      settingsRequests.push(route.request().url());
+      await route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Forbidden: insufficient permissions" }),
+      });
+    });
+
+    await page.goto("/verification");
+    await expect(page.getByTestId("verification-runs-workspace")).toBeVisible();
+    await expect(page.getByTestId("nav-link-verification")).toBeVisible();
+    await expect(
+      page.getByTestId("nav-link-workspace-settings"),
+    ).not.toBeVisible();
+
+    await page.goto("/workspace-settings");
+    await expect(page).toHaveURL("/");
+    expect(settingsRequests).toHaveLength(0);
+  });
 });
