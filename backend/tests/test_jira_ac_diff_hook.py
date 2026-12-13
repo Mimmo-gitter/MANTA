@@ -24,6 +24,16 @@ from app.tenants.rate_limiter import registration_rate_limiter
 TENANT = uuid.uuid4()
 
 
+@pytest.fixture(autouse=True)
+def _no_real_llm(monkeypatch):
+    from app.scope_creep import verifier
+
+    def _unreachable(*_args, **_kwargs):
+        raise ConnectionError("no LLM in unit tests")
+
+    monkeypatch.setattr(verifier, "create_ai_client", _unreachable)
+
+
 def _is_live_db_available() -> bool:
     try:
 
@@ -71,6 +81,9 @@ class FakeDB:
 
     async def execute(self, _stmt):
         return _Result(self.latest)
+
+    async def get(self, _model, _key):
+        return None
 
     def add(self, obj):
         if getattr(obj, "id", None) is None:
