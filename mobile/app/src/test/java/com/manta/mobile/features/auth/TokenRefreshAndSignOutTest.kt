@@ -8,7 +8,9 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.manta.mobile.core.network.TokenAuthenticator
 import com.manta.mobile.core.security.EncryptedStorage
 import com.manta.mobile.data.auth.AuthState
+import com.manta.mobile.data.auth.RefreshedTokens
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -70,6 +72,7 @@ class TokenRefreshAndSignOutTest {
         )
 
         val refreshExecutionCount = AtomicInteger(0)
+        val keycloakRefreshCount = AtomicInteger(0)
 
         val authenticator = TokenAuthenticator(
             tokenProvider = { runBlocking { authRepository.getAccessToken() } },
@@ -80,11 +83,20 @@ class TokenRefreshAndSignOutTest {
                     authRepository.saveTokens(newAccess, newRefresh, newId)
                 }
             },
-            onRefreshFailed = { }
+            onRefreshFailed = { },
+            refreshCall = {
+                keycloakRefreshCount.incrementAndGet()
+                Thread.sleep(25)
+                RefreshedTokens(
+                    accessToken = "refreshed_access_token_999",
+                    refreshToken = "rotated_refresh_token_888",
+                    idToken = "refreshed_id_token_777"
+                )
+            }
         )
 
         val deferreds = (1..5).map { index ->
-            async {
+            async(Dispatchers.IO) {
                 val request = Request.Builder()
                     .url("http://10.0.2.2:8000/api/v1/projects/$index")
                     .header("Authorization", "Bearer stale_access_token_111")
@@ -102,6 +114,16 @@ class TokenRefreshAndSignOutTest {
 
         val results = deferreds.awaitAll()
         assertEquals(5, results.size)
+        assertEquals(1, keycloakRefreshCount.get())
+        assertEquals(1, refreshExecutionCount.get())
+        results.forEach { replayedRequest ->
+            assertEquals(
+                "Bearer refreshed_access_token_999",
+                replayedRequest?.header("Authorization")
+            )
+        }
+        assertEquals("refreshed_access_token_999", authRepository.getAccessToken())
+        assertEquals("rotated_refresh_token_888", authRepository.getRefreshToken())
     }
 
     @Test
