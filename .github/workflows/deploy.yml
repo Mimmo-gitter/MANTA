@@ -131,7 +131,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Trivy CRITICAL CVE Gate (manta-backend)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}
           format: table
@@ -141,7 +141,7 @@ jobs:
           severity: CRITICAL
 
       - name: Trivy CRITICAL CVE Gate (manta-web)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ghcr.io/mimmo-gitter/manta-web:${{ github.sha }}
           format: table
@@ -151,7 +151,7 @@ jobs:
           severity: CRITICAL
 
       - name: Trivy CRITICAL CVE Gate (manta-sandbox-python)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ghcr.io/mimmo-gitter/manta-sandbox-python:${{ github.sha }}
           format: table
@@ -176,7 +176,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Sigstore Cosign
-        uses: sigstore/cosign-installer@v3.8.0
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Install Anchore Syft
         uses: anchore/sbom-action/download-syft@v0
@@ -265,7 +265,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Sigstore Cosign
-        uses: sigstore/cosign-installer@v3.8.0
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Pre-Deploy Cosign Signature & SBOM Admission Gate
         env:

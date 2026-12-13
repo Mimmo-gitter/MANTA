@@ -158,6 +158,7 @@ services:
     ports: !reset []
     volumes: !override
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
+      - scipdata:/tmp/manta_scip_indexes
     depends_on: !override
       db-init:
         condition: service_completed_successfully

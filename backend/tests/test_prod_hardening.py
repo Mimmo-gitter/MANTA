@@ -370,6 +370,15 @@ class TestDockerComposeProductionHardening:
             decrypted = decrypt_integration_credentials(fake_integration)
         assert decrypted["bot_token"] == "xoxb-prod-notification-token"
 
+    def test_scip_storage_volume_shared_between_app_and_worker(self) -> None:
+        dev = _load_compose_yaml(DEV_COMPOSE_PATH)
+        prod = _load_compose_yaml(PROD_COMPOSE_PATH)
+
+        assert "scipdata" in dev["volumes"]
+        assert "scipdata:/tmp/manta_scip_indexes" in dev["services"]["app"]["volumes"]
+        assert "scipdata:/tmp/manta_scip_indexes" in dev["services"]["worker"]["volumes"]
+        assert "scipdata:/tmp/manta_scip_indexes" in prod["services"]["app"]["volumes"]
+
 
 # ==============================================================================
 # 4. Backend CORS Hardening & Runtime Production Secret Validation
