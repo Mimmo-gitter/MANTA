@@ -379,6 +379,48 @@ def compute_lexical_diff(old_text: str | None, new_text: str | None) -> LexicalD
                     )
                 )
 
+        # Detect requirements that have no matching sentence in the other version.
+    old_sets = [content_tokens(tokens) for tokens in old_tokens]
+    new_sets = [content_tokens(tokens) for tokens in new_tokens]
+
+    aligned_pairs = align_sentences(old_tokens, new_tokens)
+    matched_old = {i for i, _ in aligned_pairs}
+    matched_new = {j for _, j in aligned_pairs}
+
+    for j, tokens in enumerate(new_tokens):
+        if j in matched_new:
+            continue
+
+        content = new_sets[j]
+        if len(content) < 3:
+            continue
+
+        result.changes.append(
+            ConstraintChange(
+                "requirement_added",
+                "none",
+                new_sentences[j][:200],
+                new_sentences[j][:200],
+            )
+        )
+
+    for i, tokens in enumerate(old_tokens):
+        if i in matched_old:
+            continue
+
+        content = old_sets[i]
+        if len(content) < 3:
+            continue
+
+        result.changes.append(
+            ConstraintChange(
+                "requirement_removed",
+                old_sentences[i][:200],
+                "none",
+                old_sentences[i][:200],
+            )
+        )
+
     token_ratio = (result.new_word_count - result.old_word_count) / result.old_word_count
     old_norm_chars = len(" ".join(t for sent in old_tokens for t in sent))
     new_norm_chars = len(" ".join(t for sent in new_tokens for t in sent))

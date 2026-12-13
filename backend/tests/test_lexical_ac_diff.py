@@ -219,3 +219,44 @@ def test_expanded_single_sentence_still_detects_polarity_and_volume():
     assert "volume_expansion" in result.change_types
     assert result.scope_expansion is True
     assert result.volume_change_ratio > 0.20
+
+
+def test_new_requirement_is_detected_below_volume_threshold():
+    old = (
+        "The API must require a valid authentication token. "
+        "The service must validate every incoming request. "
+        "The system must log authentication failures. "
+        "The response must include an appropriate status code. "
+        "The application must protect sensitive user information."
+    )
+    new = old + " The system must support OAuth 2.0 authentication."
+
+    result = compute_lexical_diff(old, new)
+
+    assert "requirement_added" in result.change_types
+    assert result.has_constraint_changes is True
+    assert result.volume_change_ratio < 0.20
+
+
+def test_removed_requirement_is_detected_below_volume_threshold():
+    old = (
+        "The API must require a valid authentication token. "
+        "The service must validate every incoming request. "
+        "The system must log authentication failures. "
+        "The response must include an appropriate status code. "
+        "The application must protect sensitive user information. "
+        "The system must support OAuth 2.0 authentication."
+    )
+    new = (
+        "The API must require a valid authentication token. "
+        "The service must validate every incoming request. "
+        "The system must log authentication failures. "
+        "The response must include an appropriate status code. "
+        "The application must protect sensitive user information."
+    )
+
+    result = compute_lexical_diff(old, new)
+
+    assert "requirement_removed" in result.change_types
+    assert result.has_constraint_changes is True
+    assert result.volume_change_ratio > -0.20

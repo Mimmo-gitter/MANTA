@@ -47,6 +47,7 @@ export function MonoTag({
 }
 
 /** Rounded sans badge used by the KPI cards (POSSIBLE, P1 RISK, PENDING, CLEAR...). */
+
 export function KpiTag({
   tone,
   children,
@@ -59,8 +60,7 @@ export function KpiTag({
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-[6px] px-[8px] text-[11.5px] font-semibold uppercase leading-none tracking-[0.3px]",
-        mono && "font-mono font-medium",
+        "inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-[5px] px-[7px] font-mono text-[10px] font-medium uppercase leading-none tracking-[0.35px]",
         TONE[tone],
       )}
     >

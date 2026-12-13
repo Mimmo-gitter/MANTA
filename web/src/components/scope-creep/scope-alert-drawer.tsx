@@ -694,16 +694,6 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
                   Mark as Reviewed
                 </button>
               )}
-              {!reviewed && detail?.can_review && (
-                <button
-                  type="button"
-                  data-testid="scope-dismiss-alert"
-                  onClick={() => onRequestReview("DISMISSED")}
-                  className={cn(OUTLINE_BUTTON, "border-[rgba(255,77,77,0.45)] text-[#ff8585] hover:border-[#ff4d4d] hover:text-[#ffb3b3]")}
-                >
-                  Dismiss Alert
-                </button>
-              )}
               <div className="flex flex-wrap items-center gap-[10px]">
                 {jiraButton}
                 <button
