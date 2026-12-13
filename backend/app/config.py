@@ -114,6 +114,7 @@ class Settings(BaseSettings):
     CLOUD_ZDR_LLM_MODEL: str = "gpt-4o-mini"
     CLOUD_ZDR_EMBEDDING_MODEL: str = "text-embedding-3-small"
     AI_REQUEST_TIMEOUT_SECONDS: float = 30.0
+    SCOPE_VERIFIER_TIMEOUT_SECONDS: float = 8.0
     AI_REINDEX_STATUS_TTL_SECONDS: int = 86400
 
     # Air-Gapped Local Model Integrity (TASK-419-2 / US-74)

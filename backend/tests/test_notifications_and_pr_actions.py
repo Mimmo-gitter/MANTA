@@ -343,6 +343,11 @@ async def test_dispatcher_does_not_resend_a_channel_that_already_succeeded(monke
 
     monkeypatch.setattr(dispatcher, "handle_slack_alert", fake_slack)
     monkeypatch.setattr(dispatcher, "handle_fcm_push", fake_fcm)
+
+    async def fake_discord(session, msg):
+        return "ignored"
+
+    monkeypatch.setattr(dispatcher, "handle_discord_alert", fake_discord)
     msg = make_message("deployment.failed", {})
 
     with pytest.raises(fcm_push.FcmTransientError):

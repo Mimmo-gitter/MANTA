@@ -22,6 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.db.models.models import MobileDevice, Project, User
+from app.notifications.risk_alert_catalog import (
+    RISK_POSSIBLE_SCOPE_CHANGE,
+    describe_extended_risk,
+)
 from app.notifications.slack_alerts import build_dashboard_url
 from app.outbox.consumer import OutboxStreamMessage
 
@@ -122,6 +126,22 @@ def build_push_from_message(
             body=f"Verification failed at stage '{failed_stage}' ({commit_sha[:12] or 'no-sha'}).",
             data=push_data,
         )
+    if msg.event_type == "risk.detected" and (
+        str(data.get("risk_type") or "") == RISK_POSSIBLE_SCOPE_CHANGE
+    ):
+        extended = describe_extended_risk(data)
+        if extended is not None:
+            issue_key = str(data.get("issue_key") or "an issue")
+            return PushNotification(
+                title=f"Possible scope change: {project_name}",
+                body=f"Acceptance criteria of {issue_key} changed ({extended.severity}).",
+                data={
+                    **base_data,
+                    "alert_type": RISK_POSSIBLE_SCOPE_CHANGE,
+                    "issue_key": issue_key,
+                    "severity": extended.severity,
+                },
+            )
     return None
 
 
