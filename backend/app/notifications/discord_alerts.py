@@ -161,7 +161,8 @@ async def handle_discord_alert(
             select(Project).where(Project.id == project_id, Project.tenant_id == msg.tenant_id)
         )
     ).scalar_one_or_none()
-    if project is None or not project.discord_channel_id:
+    channel_id = getattr(project, "discord_channel_id", None)
+    if project is None or not channel_id:
         return "no_channel"
 
     embed = build_embed(msg, project.name, project_id)
@@ -176,7 +177,7 @@ async def handle_discord_alert(
     try:
         await post_discord_embed(
             bot_token=creds[0],
-            channel_id=project.discord_channel_id,
+            channel_id=channel_id,
             embed=embed,
             client=http_client,
         )
