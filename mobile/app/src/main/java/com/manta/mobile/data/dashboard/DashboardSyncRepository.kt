@@ -6,8 +6,8 @@ import com.manta.mobile.core.network.DashboardRiskDto
 import com.manta.mobile.core.network.DashboardStateResponse
 import com.manta.mobile.core.network.DeploymentStatusDto
 import com.manta.mobile.core.network.DoraMetricsResponseDto
-import com.manta.mobile.core.network.ProjectApiService
 import com.manta.mobile.core.network.WebSocketControlEvent
+import com.manta.mobile.core.network.api.services.ProjectApiService
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.features.auth.AuthRepository

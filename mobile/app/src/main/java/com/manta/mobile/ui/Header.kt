@@ -41,9 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.manta.mobile.core.network.ProjectApiService
-import com.manta.mobile.core.network.ProjectItemResponse
 import com.manta.mobile.core.network.RetrofitClientFactory
+import com.manta.mobile.core.network.api.services.ProjectApiService
+import com.manta.mobile.core.network.api.services.ProjectItemResponse
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.DarkSurface
 import com.manta.mobile.core.theme.ui.GrayText

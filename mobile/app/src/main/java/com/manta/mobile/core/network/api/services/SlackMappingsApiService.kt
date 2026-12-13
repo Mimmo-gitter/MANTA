@@ -1,5 +1,6 @@
-package com.manta.mobile.core.network
+package com.manta.mobile.core.network.api.services
 
+import com.manta.mobile.core.network.GithubSlackMappingDto
 import retrofit2.Response
 import retrofit2.http.GET
 

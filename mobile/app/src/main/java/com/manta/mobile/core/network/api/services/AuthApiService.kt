@@ -1,4 +1,4 @@
-package com.manta.mobile.core.network
+package com.manta.mobile.core.network.api.services
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

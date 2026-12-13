@@ -75,6 +75,15 @@ fun AlertDetailSheet(
             "Security review hasn't progressed in 48 hours.",
     isPullRequest: Boolean = true
 ) {
+    val cleanIdNumber = "#" + idNumber.removePrefix("#").substringBefore("-")
+    val cleanTitle = if (title.contains("PR #") && title.contains("-")) {
+        val beforeDash = title.substringBefore("-")
+        val afterColon = title.substringAfter(":", "")
+        if (afterColon.isNotBlank()) "$beforeDash:$afterColon" else beforeDash
+    } else {
+        title
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
@@ -96,7 +105,7 @@ fun AlertDetailSheet(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = idNumber,
+                    text = cleanIdNumber,
                     style = MaterialTheme.typography.titleMedium,
                     color = TextLight,
                     fontWeight = FontWeight.Bold
@@ -163,7 +172,7 @@ fun AlertDetailSheet(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = title,
+                        text = cleanTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = TextLight,
                         fontWeight = FontWeight.Bold

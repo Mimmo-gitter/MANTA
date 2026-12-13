@@ -4,11 +4,11 @@ import android.util.Log
 import com.manta.mobile.core.network.GithubSlackMappingDto
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
-import com.manta.mobile.core.network.SlackMappingsApiService
 import com.manta.mobile.core.network.UnmappedHandleErrorResponse
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -66,7 +66,6 @@ class PullRequestRepository(
         .substringBefore("(")
         .removePrefix("@")
         .trim()
-        .replace('_', '-')
 
     suspend fun reassignReviewer(
         prId: String,
