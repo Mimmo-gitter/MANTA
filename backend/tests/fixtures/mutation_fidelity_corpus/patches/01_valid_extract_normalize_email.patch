@@ -1,0 +1,40 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -23,6 +23,10 @@
+ 
+ MAX_FAILED_ATTEMPTS = 5
+ PBKDF2_ITERATIONS = 100_000
++
++
++def _normalize_email(email: str) -> str:
++    return email.strip().lower()
+ 
+ 
+ def hash_password(password: str, *, salt: bytes | None = None) -> str:
+@@ -78,7 +82,7 @@
+         return self._token_store
+ 
+     def register_user(self, *, email: str, password: str, role: str = "DEVELOPER") -> UserAccount:
+-        normalized_email = email.strip().lower()
++        normalized_email = _normalize_email(email)
+         if normalized_email in self._users_by_email:
+             raise ValueError(f"User already exists: {normalized_email}")
+         account = UserAccount(
+@@ -99,7 +103,7 @@
+         ttl_seconds: int = 900,
+         now: datetime | None = None,
+     ) -> tuple[AuthToken, SessionRecord]:
+-        normalized_email = email.strip().lower()
++        normalized_email = _normalize_email(email)
+         user = self._users_by_email.get(normalized_email)
+         if user is None or not user.is_active:
+             raise InvalidCredentialsError("Invalid email or password")
+@@ -160,7 +164,7 @@
+         )
+ 
+     def unlock_account(self, email: str) -> None:
+-        user = self._users_by_email.get(email.strip().lower())
++        user = self._users_by_email.get(_normalize_email(email))
+         if user is not None:
+             user.is_locked = False
+             user.failed_attempts = 0

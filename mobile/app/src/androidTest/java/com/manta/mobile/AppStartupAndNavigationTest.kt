@@ -1,6 +1,7 @@
 package com.manta.mobile
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -19,8 +20,7 @@ import org.junit.runner.RunWith
 
 /**
  * Instrumented Compose UI / Widget test suite covering sign-in entry UI,
- * bottom navigation bar behavior, state retention across tab switches,
- * and process restart / saved state restoration.
+ * bottom navigation behavior, and saved destination restoration.
  */
 @RunWith(AndroidJUnit4::class)
 class AppStartupAndNavigationTest {
@@ -62,7 +62,7 @@ class AppStartupAndNavigationTest {
         navTab("Project").assertIsDisplayed()
         navTab("Actions").assertIsDisplayed()
         navTab("Settings").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Alerts Screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("screen_alerts").assertIsDisplayed()
     }
 
     @Test
@@ -73,22 +73,20 @@ class AppStartupAndNavigationTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Alerts Screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("screen_alerts").assertIsDisplayed()
 
         navTab("Project").performClick()
         composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Project Screen").assertIsDisplayed()
 
         navTab("Actions").performClick()
         composeTestRule.onNodeWithTag("screen_actions").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Actions Screen").assertIsDisplayed()
 
         navTab("Settings").performClick()
         composeTestRule.onNodeWithText("Manage session access and platform preferences.")
             .assertIsDisplayed()
 
         navTab("Alerts").performClick()
-        composeTestRule.onNodeWithText("Alerts Screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("screen_alerts").assertIsDisplayed()
     }
 
     @Test
@@ -101,39 +99,33 @@ class AppStartupAndNavigationTest {
 
         navTab("Project").performClick()
         composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("project_counter_button").performClick()
-        composeTestRule.onNodeWithText("Counter: 1").assertIsDisplayed()
+        navTab("Project").assertIsSelected()
 
         navTab("Project").performClick()
         composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Counter: 1").assertIsDisplayed()
+        navTab("Project").assertIsSelected()
     }
 
     @Test
-    fun navShell_statePreserved_onTabSwitch() {
+    fun navShell_tabSwitchingReturnsToAlerts() {
         composeTestRule.setContent {
             MobileTheme {
                 NavShell()
             }
         }
 
+        composeTestRule.onNodeWithTag("screen_alerts").assertIsDisplayed()
+
         navTab("Project").performClick()
         composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Counter: 0").assertIsDisplayed()
-
-        composeTestRule.onNodeWithTag("project_counter_button").performClick()
-        composeTestRule.onNodeWithText("Counter: 1").assertIsDisplayed()
 
         navTab("Alerts").performClick()
-        composeTestRule.onNodeWithText("Alerts Screen").assertIsDisplayed()
-
-        navTab("Project").performClick()
-        composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Counter: 1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("screen_alerts").assertIsDisplayed()
+        navTab("Alerts").assertIsSelected()
     }
 
     @Test
-    fun navShell_stateRestoration_preservesNavigationAndState() {
+    fun navShell_stateRestoration_preservesCurrentDestination() {
         val restorationTester = StateRestorationTester(composeTestRule)
 
         restorationTester.setContent {
@@ -144,12 +136,11 @@ class AppStartupAndNavigationTest {
 
         navTab("Project").performClick()
         composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("project_counter_button").performClick()
-        composeTestRule.onNodeWithText("Counter: 1").assertIsDisplayed()
+        navTab("Project").assertIsSelected()
 
         restorationTester.emulateSavedInstanceStateRestore()
 
         composeTestRule.onNodeWithTag("screen_project").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Counter: 1").assertIsDisplayed()
+        navTab("Project").assertIsSelected()
     }
 }

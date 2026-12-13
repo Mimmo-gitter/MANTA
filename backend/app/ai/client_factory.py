@@ -9,12 +9,17 @@ import ipaddress
 import json
 import logging
 import math
+from pathlib import Path
 import re
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
 
+from app.ai.model_integrity import (
+    LocalModelBootstrapReport,
+    bootstrap_local_inference_models,
+)
 from app.config import settings
 
 logger = logging.getLogger("app.ai.client_factory")
@@ -514,7 +519,19 @@ class LocalAIClient(BaseAIClient):
         timeout: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         fallback_mode: str | None = None,
+        verify_model_integrity: bool | None = None,
+        model_weights_dir: str | Path | None = None,
+        model_manifest_path: str | Path | None = None,
+        model_signature_path: str | Path | None = None,
+        model_public_key_path: str | Path | None = None,
     ) -> None:
+        self.model_integrity_report: LocalModelBootstrapReport = bootstrap_local_inference_models(
+            enforce=verify_model_integrity,
+            models_dir=model_weights_dir,
+            manifest_path=model_manifest_path,
+            signature_path=model_signature_path,
+            public_key_path=model_public_key_path,
+        )
         validated_url = assert_local_only_endpoint(
             base_url if base_url is not None else settings.LOCAL_LLM_BASE_URL
         )
@@ -735,6 +752,11 @@ def create_ai_client(
     embedding_model: str | None = None,
     timeout: float | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    verify_model_integrity: bool | None = None,
+    model_weights_dir: str | Path | None = None,
+    model_manifest_path: str | Path | None = None,
+    model_signature_path: str | Path | None = None,
+    model_public_key_path: str | Path | None = None,
 ) -> BaseAIClient:
     """Instantiate the policy-enforced AI client matching the tenant's ai_processing_mode."""
     normalized = normalize_ai_processing_mode(mode)
@@ -746,6 +768,11 @@ def create_ai_client(
             timeout=timeout,
             transport=transport,
             fallback_mode=local_fallback_mode,
+            verify_model_integrity=verify_model_integrity,
+            model_weights_dir=model_weights_dir,
+            model_manifest_path=model_manifest_path,
+            model_signature_path=model_signature_path,
+            model_public_key_path=model_public_key_path,
         )
     return CloudZDRAIClient(
         base_url=cloud_base_url,

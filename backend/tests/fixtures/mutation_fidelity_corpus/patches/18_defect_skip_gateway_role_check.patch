@@ -1,0 +1,11 @@
+--- a/src/auth_service_sample/callers.py
++++ b/src/auth_service_sample/callers.py
+@@ -32,8 +32,6 @@
+             token_store=self._auth_service.token_store,
+             now=now,
+         )
+-        if required_role is not None and claims.get("role") != required_role:
+-            raise AuthError(f"Insufficient role: expected {required_role}")
+         return claims
+ 
+ 

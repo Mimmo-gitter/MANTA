@@ -1,0 +1,11 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -147,8 +147,6 @@
+         user = self._users_by_id.get(user_id)
+         if user is None or not user.is_active:
+             raise InvalidCredentialsError("User no longer active")
+-        if user.is_locked:
+-            raise AccountLockedError("Account is locked")
+ 
+         self._token_store.revoke(str(claims["jti"]))
+         return issue_access_token(

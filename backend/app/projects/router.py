@@ -5,11 +5,9 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 
 from app.auth.permissions import (
     Permission,
-    build_stub_response,
     require_permission,
-    stub_route_kwargs,
 )
-from app.auth.schemas import StubEndpointResponse, TokenClaims
+from app.auth.schemas import TokenClaims
 from app.blockers.acknowledge import (
     AcknowledgeRiskResponse,
     acknowledge_risk,
@@ -61,6 +59,14 @@ from app.projects.wip_limits import (
     list_wip_limits,
     update_wip_limit,
 )
+from app.scope_creep.service import (
+    ScopeAlertDetailResponse,
+    ScopeAlertResponse,
+    ScopeAlertReviewRequest,
+    get_scope_alert_detail,
+    list_scope_alerts,
+    review_scope_alert,
+)
 from app.projects.service import (
     archive_project as archive_project_service,
     assign_project_member as assign_project_member_service,
@@ -89,6 +95,7 @@ require_project_view = require_permission(Permission.VIEW_PROJECT_DORA)
 # ABAC (TASK-304-1): RBAC permission first, then project_members assignment (HTTP 403).
 require_project_member_dora = require_project_access(Permission.VIEW_PROJECT_DORA)
 require_project_member_flow = require_project_access(Permission.VIEW_SPRINT_BURNDOWN_WIP)
+require_scope_alert_access = require_project_access(Permission.RECEIVE_SCOPE_CREEP_ALERT)
 
 
 # ==============================================================================
@@ -551,19 +558,57 @@ async def delete_project_wip_limit(
 
 @router.get(
     "/{project_id}/scope-alerts",
-    tags=["Stubs"],
-    **stub_route_kwargs(
-        Permission.RECEIVE_SCOPE_CREEP_ALERT,
-        summary="Receive Scope Creep Alerts",
-        description="Receive and act upon automated two-stage Acceptance Criteria scope creep alerts (POSSIBLE_SCOPE_CHANGE).",
+    response_model=list[ScopeAlertResponse],
+    tags=["Scope Creep"],
+    summary="List scope creep alerts",
+    description=(
+        "Two-stage (lexical + LLM) POSSIBLE_SCOPE_CHANGE alerts of a project. "
+        "Open and acknowledged alerts by default."
     ),
 )
 async def get_scope_creep_alerts(
-    project_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.RECEIVE_SCOPE_CREEP_ALERT)),
-) -> StubEndpointResponse:
-    """Receive and act upon automated two-stage Acceptance Criteria scope creep alerts."""
-    return build_stub_response(Permission.RECEIVE_SCOPE_CREEP_ALERT)
+    project_id: uuid.UUID,
+    include_resolved: bool = Query(default=False),
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> list[ScopeAlertResponse]:
+    return await list_scope_alerts(user.tenant_uuid, project_id, include_resolved=include_resolved)
+
+
+@router.get(
+    "/{project_id}/scope-alerts/{risk_id}",
+    response_model=ScopeAlertDetailResponse,
+    tags=["Scope Creep"],
+    summary="Scope creep alert detail with Rev A vs Rev B diff",
+    description="Both acceptance-criteria revisions plus word-level diff segments (equal/insert/delete).",
+)
+async def get_scope_creep_alert_detail(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> ScopeAlertDetailResponse:
+    return await get_scope_alert_detail(user.tenant_uuid, project_id, risk_id)
+
+
+@router.post(
+    "/{project_id}/scope-alerts/{risk_id}/review",
+    response_model=ScopeAlertResponse,
+    tags=["Scope Creep"],
+    summary="Review a scope creep alert",
+    description="decision=CONFIRMED acknowledges the alert, decision=DISMISSED resolves it.",
+)
+async def review_scope_creep_alert(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    payload: ScopeAlertReviewRequest,
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> ScopeAlertResponse:
+    return await review_scope_alert(
+        user.tenant_uuid,
+        project_id,
+        risk_id,
+        reviewer_id=user.user_id,
+        decision=payload.decision,
+    )
 
 
 @router.get(

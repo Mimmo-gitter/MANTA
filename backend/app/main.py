@@ -8,6 +8,7 @@ from app.auth.members_router import router as members_router
 from app.notifications.router import router as invitations_router
 
 from app.adr import adr_router
+from app.ai.model_integrity import bootstrap_local_inference_models
 from app.audit import audit_router
 from app.auth import JWKSClient, JWTAuthMiddleware, auth_router
 from app.compliance import compliance_router
@@ -46,6 +47,7 @@ from app.discord_mappings import discord_mappings_router
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings.assert_production_security()
+    _app.state.local_model_integrity = bootstrap_local_inference_models()
     try:
         yield
     finally:

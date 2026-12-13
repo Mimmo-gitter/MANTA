@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.0",
+  "cases": [
+    {
+      "case_id": "01_valid_extract_normalize_email",
+      "title": "Extract _normalize_email helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/01_valid_extract_normalize_email.patch",
+      "description": "Extracts repeated email normalization into _normalize_email helper.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "02_valid_extract_pbkdf2_digest",
+      "title": "Extract _derive_pbkdf2_digest helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/02_valid_extract_pbkdf2_digest.patch",
+      "description": "Deduplicates PBKDF2 key derivation across hash_password and verify_password.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "03_valid_extract_format_hash",
+      "title": "Extract _format_pbkdf2_hash formatter",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/03_valid_extract_format_hash.patch",
+      "description": "Extracts PBKDF2 hash string serialization into _format_pbkdf2_hash.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "04_valid_extract_record_failed_attempt",
+      "title": "Extract _record_failed_attempt method",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/04_valid_extract_record_failed_attempt.patch",
+      "description": "Encapsulates lockout counter increment and threshold transition.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "05_valid_extract_issue_user_token",
+      "title": "Extract _issue_user_access_token helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/05_valid_extract_issue_user_token.patch",
+      "description": "Consolidates access token issuance across authenticate and refresh_session.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "06_valid_extract_hmac_signature",
+      "title": "Extract _compute_hmac_signature helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/token_service.py",
+      "patch_file": "patches/06_valid_extract_hmac_signature.patch",
+      "description": "Extracts duplicated HMAC-SHA256 signing/verification digest calculation.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "07_valid_extract_utc_now",
+      "title": "Extract _resolve_utc_now helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/token_service.py",
+      "patch_file": "patches/07_valid_extract_utc_now.patch",
+      "description": "Normalizes UTC timestamps consistently across issuance and verification.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "08_valid_extract_token_claims",
+      "title": "Extract _build_token_claims helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/token_service.py",
+      "patch_file": "patches/08_valid_extract_token_claims.patch",
+      "description": "Separates JWT-like claim dictionary construction into _build_token_claims.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "09_valid_extract_gateway_claims",
+      "title": "Extract _verify_gateway_claims helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/callers.py",
+      "patch_file": "patches/09_valid_extract_gateway_claims.patch",
+      "description": "Extracts bearer claim verification in ApiGatewayMiddleware.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "10_valid_extract_role_guard",
+      "title": "Extract _ensure_required_role helper",
+      "category": "valid",
+      "expected_verdict": "PASSED",
+      "target_file": "src/auth_service_sample/callers.py",
+      "patch_file": "patches/10_valid_extract_role_guard.patch",
+      "description": "Extracts RBAC role claim enforcement into _ensure_required_role.",
+      "defect_kind": null
+    },
+    {
+      "case_id": "11_defect_lockout_off_by_one",
+      "title": "Off-by-one lockout threshold (> instead of >=)",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/11_defect_lockout_off_by_one.patch",
+      "description": "Allows one extra failed password attempt before locking account.",
+      "defect_kind": "boundary_off_by_one"
+    },
+    {
+      "case_id": "12_defect_missing_attempt_reset",
+      "title": "Omit failed_attempts counter reset on success",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/12_defect_missing_attempt_reset.patch",
+      "description": "Successful login fails to reset accumulated failed_attempts counter.",
+      "defect_kind": "state_reset_omission"
+    },
+    {
+      "case_id": "13_defect_missing_refresh_revocation",
+      "title": "Skip revoking previous token on refresh_session",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/13_defect_missing_refresh_revocation.patch",
+      "description": "Leaves rotated access tokens valid for replay attacks.",
+      "defect_kind": "security_revocation_bypass"
+    },
+    {
+      "case_id": "14_defect_allow_locked_refresh",
+      "title": "Allow locked accounts to refresh active tokens",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/14_defect_allow_locked_refresh.patch",
+      "description": "Drops AccountLockedError check inside refresh_session.",
+      "defect_kind": "lockout_bypass"
+    },
+    {
+      "case_id": "15_defect_case_sensitive_login",
+      "title": "Drop case-insensitive email normalization in authenticate",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/15_defect_case_sensitive_login.patch",
+      "description": "Causes valid uppercase email logins to fail lookup.",
+      "defect_kind": "normalization_regression"
+    },
+    {
+      "case_id": "16_defect_malformed_hash_accept",
+      "title": "Accept malformed password hash instead of rejecting",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/16_defect_malformed_hash_accept.patch",
+      "description": "Inverted boolean return on malformed stored password hash.",
+      "defect_kind": "auth_bypass"
+    },
+    {
+      "case_id": "17_defect_skip_token_revocation_check",
+      "title": "Skip TokenStore revocation check in verify_access_token",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/token_service.py",
+      "patch_file": "patches/17_defect_skip_token_revocation_check.patch",
+      "description": "Accepts explicitly revoked access tokens during verification.",
+      "defect_kind": "security_revocation_bypass"
+    },
+    {
+      "case_id": "18_defect_skip_gateway_role_check",
+      "title": "Skip required_role RBAC check in ApiGatewayMiddleware",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/callers.py",
+      "patch_file": "patches/18_defect_skip_gateway_role_check.patch",
+      "description": "Allows non-admin users to pass admin-only gateway authorization.",
+      "defect_kind": "rbac_bypass"
+    },
+    {
+      "case_id": "19_defect_untested_system_bypass_role",
+      "title": "Introduce untested SYSTEM_BYPASS role skip before expiry check",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/token_service.py",
+      "patch_file": "patches/19_defect_untested_system_bypass_role.patch",
+      "description": "Passes all baseline tests while exposing an uncovered surviving return mutant in both diff and full modes.",
+      "defect_kind": "subtle_untested_bypass"
+    },
+    {
+      "case_id": "20_defect_untested_lockout_bypass",
+      "title": "Introduce untested .internal domain lockout bypass branch",
+      "category": "defective",
+      "expected_verdict": "VERIFICATION_FAILED",
+      "target_file": "src/auth_service_sample/auth_service.py",
+      "patch_file": "patches/20_defect_untested_lockout_bypass.patch",
+      "description": "Slips past existing unit tests while exposing a surviving mutation on the untested domain bypass.",
+      "defect_kind": "subtle_untested_bypass"
+    }
+  ]
+}

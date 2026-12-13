@@ -1,0 +1,31 @@
+--- a/src/auth_service_sample/callers.py
++++ b/src/auth_service_sample/callers.py
+@@ -26,15 +26,24 @@
+         if not authorization_header or not authorization_header.startswith("Bearer "):
+             raise AuthError("Missing bearer token")
+         raw_token = authorization_header.removeprefix("Bearer ").strip()
+-        claims = verify_access_token(
++        claims = self._verify_gateway_claims(raw_token, now=now)
++        if required_role is not None and claims.get("role") != required_role:
++            raise AuthError(f"Insufficient role: expected {required_role}")
++        return claims
++
++
++    def _verify_gateway_claims(
++        self,
++        raw_token: str,
++        *,
++        now: datetime | None,
++    ) -> dict[str, object]:
++        return verify_access_token(
+             raw_token,
+             secret_key=self._secret_key,
+             token_store=self._auth_service.token_store,
+             now=now,
+         )
+-        if required_role is not None and claims.get("role") != required_role:
+-            raise AuthError(f"Insufficient role: expected {required_role}")
+-        return claims
+ 
+ 
+ class SessionRefreshWorker:

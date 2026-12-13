@@ -1,0 +1,31 @@
+--- a/src/auth_service_sample/token_service.py
++++ b/src/auth_service_sample/token_service.py
+@@ -39,6 +39,10 @@
+     return base64.urlsafe_b64decode(data + padding)
+ 
+ 
++def _resolve_utc_now(now: datetime | None) -> datetime:
++    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
++
++
+ def issue_access_token(
+     *,
+     user_id: str,
+@@ -53,7 +57,7 @@
+     if ttl_seconds <= 0:
+         raise ValueError("ttl_seconds must be positive")
+ 
+-    issued_at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
++    issued_at = _resolve_utc_now(now)
+     expires_at = issued_at + timedelta(seconds=ttl_seconds)
+     token_id = str(uuid.uuid4())
+     payload = {
+@@ -115,7 +119,7 @@
+     if not isinstance(claims, dict) or "jti" not in claims or "exp" not in claims:
+         raise InvalidTokenError("Missing required token claims")
+ 
+-    ref_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
++    ref_now = _resolve_utc_now(now)
+     if int(ref_now.timestamp()) >= int(claims["exp"]):
+         raise TokenExpiredError("Token has expired")
+ 

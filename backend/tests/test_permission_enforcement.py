@@ -234,6 +234,7 @@ async def test_all_12_stub_endpoints_in_openapi_schema():
         Permission.VIEW_TECH_DEBT_AND_SCIP_GRAPH,  # refactoring: real endpoint now
         Permission.TRIGGER_REFACTOR_ANALYSIS,  # refactoring: real endpoint now
         Permission.REASSIGN_PR_REVIEWER_MOBILE,  # SCRUM-590: real endpoint now
+        Permission.VIEW_VERIFICATION_EVIDENCE,  # SCRUM-637: real endpoint now
         Permission.DEAD_LETTER_VIEW,  # SCRUM-600: real endpoint
         Permission.DEAD_LETTER_REDRIVE,  # SCRUM-600: real endpoint
         Permission.VIEW_AUDIT_LOG,  # SCRUM-659: real endpoint

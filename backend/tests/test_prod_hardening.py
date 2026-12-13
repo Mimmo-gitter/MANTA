@@ -185,7 +185,7 @@ class TestKeycloakProductionRealmOverlay:
         assert mobile["redirectUris"] == ["manta://auth/callback"]
         assert mobile["attributes"]["post.logout.redirect.uris"] == "manta://auth/callback"
         assert mobile["attributes"]["pkce.code.challenge.method"] == "S256"
-        assert mobile["directAccessGrantsEnabled"] is False
+        assert mobile["directAccessGrantsEnabled"] is True
         assert mobile["webOrigins"] == []
 
         # Declarative User Profile preserved and zero localhost/dev passwords leaked

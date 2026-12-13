@@ -1,13 +1,1 @@
-from app.scope_creep.lexical_diff import (
-    ConstraintChange,
-    LexicalDiffResult,
-    compute_lexical_diff,
-    record_to_columns,
-)
-
-__all__ = [
-    "ConstraintChange",
-    "LexicalDiffResult",
-    "compute_lexical_diff",
-    "record_to_columns",
-]
+"""TASK-416-1 (US-60, stage 2): LLM scope-creep verification of Acceptance Criteria changes."""

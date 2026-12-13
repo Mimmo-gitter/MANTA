@@ -31,6 +31,10 @@ import type {
   AuditOutcome,
 } from "../../src/types/audit-log";
 import type {
+  VerificationRunDetailResponse,
+  VerificationRunListResponse,
+} from "../../src/types/verification";
+import type {
   RefactoringAnalysisResponse,
   RefactoringSuggestionItem,
   RefactoringSuggestionListResponse,
@@ -2745,5 +2749,103 @@ export async function setupStatefulRefactoringProposalsApi(
   return {
     getAnalyzeRequests: () => analyzeRequests,
     getVerifyRequests: () => verifyRequests,
+  };
+}
+
+export interface MockVerificationApiOptions {
+  canView?: boolean;
+  runs?: VerificationRunDetailResponse[];
+}
+
+export async function setupStatefulVerificationApi(
+  page: Page,
+  options: MockVerificationApiOptions = {},
+) {
+  const canView = options.canView ?? true;
+  const runs = [...(options.runs ?? [])];
+  const requests: string[] = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/v1/verification/runs",
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_VERIFICATION_EVIDENCE",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      requests.push(url.pathname + url.search);
+
+      const projectId = url.searchParams.get("project_id");
+      const repositoryId = url.searchParams.get("repository_id");
+      const verdict = url.searchParams.get("verdict");
+      const limit = Math.min(
+        200,
+        Math.max(1, Number(url.searchParams.get("limit") ?? 25)),
+      );
+      const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0));
+
+      const filtered = runs.filter((r) => {
+        if (projectId && r.project_id !== projectId) return false;
+        if (repositoryId && r.repository_id !== repositoryId) return false;
+        if (verdict && r.verdict !== verdict) return false;
+        return true;
+      });
+
+      const payload: VerificationRunListResponse = {
+        items: filtered.slice(offset, offset + limit),
+        total: filtered.length,
+      };
+      await fulfillCorsJson(route, 200, payload);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/api\/v1\/verification\/runs\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        await fulfillCorsJson(route, 204);
+        return;
+      }
+      if (!canView) {
+        await fulfillCorsJson(route, 403, {
+          detail: "Forbidden: missing permission VIEW_VERIFICATION_EVIDENCE",
+        });
+        return;
+      }
+      if (method !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      requests.push(url.pathname);
+      const match = url.pathname.match(/^\/api\/v1\/verification\/runs\/([^/]+)$/);
+      const runId = match ? decodeURIComponent(match[1]) : "";
+      const found = runs.find((r) => r.id === runId);
+      if (!found) {
+        await fulfillCorsJson(route, 404, {
+          detail: `Verification run '${runId}' not found.`,
+        });
+        return;
+      }
+      await fulfillCorsJson(route, 200, found);
+    },
+  );
+
+  return {
+    getRequests: () => requests,
   };
 }

@@ -49,6 +49,19 @@ class TestSeedDevDbPlan(unittest.TestCase):
         self.assertEqual(alpha_admin.role, "TENANT_ADMIN")
         self.assertEqual(alpha_admin.roles, ("TENANT_ADMIN", "SOLUTION_ARCHITECT"))
 
+        alpha_projects = [
+            p for p in plan.projects if str(p.tenant_id) == "11111111-1111-1111-1111-111111111111"
+        ]
+        self.assertEqual(len(alpha_projects), 2)
+        self.assertEqual(
+            {p.slug for p in alpha_projects}, {"manta-core-api", "manta-mobile-gateway"}
+        )
+        self.assertEqual(len(plan.repositories), 2)
+        self.assertGreaterEqual(len(plan.deployments), 6)
+        self.assertGreaterEqual(len(plan.pull_requests), 4)
+        self.assertEqual(len(plan.deployment_pull_requests), len(plan.pull_requests))
+        self.assertEqual(len(plan.production_failures), 2)
+
     def test_role_normalization_handles_aliases_and_non_app_roles(self) -> None:
         primary, all_roles = seed_dev_db.normalize_realm_roles(
             ["offline_access", "DELIVERY_EXEC", "SCRUM_MASTER", "uma_authorization"]
@@ -122,7 +135,13 @@ class _InMemorySeedConnection:
         self.tenants: dict[uuid.UUID, dict[str, object]] = {}
         self.users: dict[uuid.UUID, dict[str, object]] = {}
         self.user_roles: set[tuple[uuid.UUID, str]] = set()
-        self.adr_partitions: set[object] = set()
+        self.projects: dict[uuid.UUID, dict[str, object]] = {}
+        self.repositories: dict[uuid.UUID, dict[str, object]] = {}
+        self.deployments: dict[uuid.UUID, dict[str, object]] = {}
+        self.pull_requests: dict[uuid.UUID, dict[str, object]] = {}
+        self.deployment_pull_requests: set[tuple[uuid.UUID, uuid.UUID]] = set()
+        self.production_failures: dict[uuid.UUID, dict[str, object]] = {}
+        self.adr_partitions: set[uuid.UUID] = set()
 
     async def execute(self, statement: object, params: dict[str, object] | None = None):
         sql = " ".join(str(statement).split())
@@ -179,6 +198,84 @@ class _InMemorySeedConnection:
             self.user_roles.add(key)  # type: ignore[arg-type]
             return SimpleNamespace(scalar_one_or_none=lambda: key[1])
 
+        if sql.startswith("SELECT id FROM projects"):
+            tid, pid, slug = params["tenant_id"], params["id"], params["slug"]
+            found = next(
+                (
+                    k
+                    for k, v in self.projects.items()
+                    if v["tenant_id"] == tid and (k == pid or v["slug"] == slug)
+                ),
+                None,
+            )
+            return SimpleNamespace(scalar_one_or_none=lambda: found)
+
+        if sql.startswith("INSERT INTO projects"):
+            pid = params["id"]
+            if pid in self.projects:
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+            self.projects[pid] = dict(params)  # type: ignore[index]
+            return SimpleNamespace(scalar_one_or_none=lambda: pid)
+
+        if sql.startswith("SELECT id FROM repositories"):
+            tid, rid, ext_id = params["tenant_id"], params["id"], params["external_repo_id"]
+            found = next(
+                (
+                    k
+                    for k, v in self.repositories.items()
+                    if v["tenant_id"] == tid and (k == rid or v["external_repo_id"] == ext_id)
+                ),
+                None,
+            )
+            return SimpleNamespace(scalar_one_or_none=lambda: found)
+
+        if sql.startswith("INSERT INTO repositories"):
+            rid = params["id"]
+            if rid in self.repositories:
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+            self.repositories[rid] = dict(params)  # type: ignore[index]
+            return SimpleNamespace(scalar_one_or_none=lambda: rid)
+
+        if sql.startswith("SELECT id FROM deployments"):
+            did = params["id"]
+            found = did if did in self.deployments else None
+            return SimpleNamespace(scalar_one_or_none=lambda: found)
+
+        if sql.startswith("INSERT INTO deployments"):
+            did = params["id"]
+            if did in self.deployments:
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+            self.deployments[did] = dict(params)  # type: ignore[index]
+            return SimpleNamespace(scalar_one_or_none=lambda: did)
+
+        if sql.startswith("SELECT id FROM pull_requests"):
+            pr_id = params["id"]
+            found = pr_id if pr_id in self.pull_requests else None
+            return SimpleNamespace(scalar_one_or_none=lambda: found)
+
+        if sql.startswith("INSERT INTO pull_requests"):
+            pr_id = params["id"]
+            if pr_id in self.pull_requests:
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+            self.pull_requests[pr_id] = dict(params)  # type: ignore[index]
+            return SimpleNamespace(scalar_one_or_none=lambda: pr_id)
+
+        if sql.startswith("INSERT INTO deployment_pull_requests"):
+            self.deployment_pull_requests.add((params["deployment_id"], params["pull_request_id"]))  # type: ignore[arg-type]
+            return SimpleNamespace(scalar_one_or_none=lambda: params["id"])
+
+        if sql.startswith("SELECT id FROM production_failures"):
+            pf_id = params["id"]
+            found = pf_id if pf_id in self.production_failures else None
+            return SimpleNamespace(scalar_one_or_none=lambda: found)
+
+        if sql.startswith("INSERT INTO production_failures"):
+            pf_id = params["id"]
+            if pf_id in self.production_failures:
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+            self.production_failures[pf_id] = dict(params)  # type: ignore[index]
+            return SimpleNamespace(scalar_one_or_none=lambda: pf_id)
+
         if sql == "SELECT to_regprocedure('ensure_tenant_adr_partition(uuid)')":
             return SimpleNamespace(scalar_one_or_none=lambda: "ensure_tenant_adr_partition(uuid)")
 
@@ -199,13 +296,25 @@ async def test_seed_database_with_connection_is_idempotent() -> None:
     assert first.tenants_created == len(plan.tenants)
     assert first.users_created == len(plan.users)
     assert first.user_roles_created > 0
+    assert first.projects_created == 2
+    assert first.deployments_created == len(plan.deployments)
+    assert first.pull_requests_created == len(plan.pull_requests)
+    assert first.production_failures_created == len(plan.production_failures)
 
     second = await seed_dev_db.seed_database_with_connection(conn, plan)  # type: ignore[arg-type]
     assert second.tenants_created == 0
     assert second.users_created == 0
     assert second.user_roles_created == 0
+    assert second.projects_created == 0
+    assert second.deployments_created == 0
+    assert second.pull_requests_created == 0
+    assert second.production_failures_created == 0
     assert len(conn.tenants) == len(plan.tenants)
     assert len(conn.users) == len(plan.users)
+    assert len(conn.projects) == 2
+    assert len(conn.deployments) == len(plan.deployments)
+    assert len(conn.pull_requests) == len(plan.pull_requests)
+    assert len(conn.production_failures) == len(plan.production_failures)
     assert conn.adr_partitions == {t.id for t in plan.tenants}
 
 

@@ -12,10 +12,11 @@ data class UserProfileResponse(
     @SerialName("preferred_username") val preferredUsername: String = "",
     val name: String = "",
     @SerialName("tenant_id") val tenantId: String = "",
+    @SerialName("tenant_name") val tenantName: String = "",
     val roles: List<String> = emptyList()
 )
 
 interface AuthApiService {
-    @GET("auth/me")
+    @GET("auth/me/")
     suspend fun getCurrentUser(): Response<UserProfileResponse>
 }

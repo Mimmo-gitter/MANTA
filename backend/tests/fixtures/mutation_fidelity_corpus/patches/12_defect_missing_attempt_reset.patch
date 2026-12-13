@@ -1,0 +1,10 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -113,7 +113,6 @@
+                 user.is_locked = True
+             raise InvalidCredentialsError("Invalid email or password")
+ 
+-        user.failed_attempts = 0
+         token = issue_access_token(
+             user_id=user.user_id,
+             role=user.role,
