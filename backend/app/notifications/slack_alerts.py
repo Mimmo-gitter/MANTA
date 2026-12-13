@@ -19,6 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db.models.models import Project
 from app.integrations.credentials import load_provider_credentials
+from app.notifications.risk_alert_catalog import (
+    EXTENDED_RISK_TITLES,
+    describe_extended_risk,
+)
 from app.outbox.consumer import OutboxStreamMessage
 
 logger = logging.getLogger("app.notifications.slack_alerts")
@@ -43,6 +47,8 @@ TITLE_BY_ALERT = {
     ALERT_INCIDENT_SPIKE: "Incident spike",
     ALERT_VERIFICATION_FAILED: "Verification failed",
 }
+
+TITLE_BY_ALERT.update(EXTENDED_RISK_TITLES)
 
 SEVERITY_EMOJI = {
     "CRITICAL": ":rotating_light:",
@@ -168,6 +174,16 @@ def build_alert_from_message(msg: OutboxStreamMessage) -> Optional[SlackAlert]:
             ),
             details=details,
         )
+    if msg.event_type == "risk.detected":
+        extended = describe_extended_risk(data)
+        if extended is not None:
+            return SlackAlert(
+                alert_type=extended.risk_type,
+                severity=extended.severity,
+                project_id=project_id,
+                summary=extended.summary,
+                details=extended.details,
+            )
     return None
 
 

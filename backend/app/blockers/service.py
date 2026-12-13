@@ -62,6 +62,7 @@ RISK_DETECTED_EVENT_TYPE = "risk.detected"
 class RiskType(str, Enum):
     STALE_PR = "STALE_PR"
     INCIDENT_SPIKE = "INCIDENT_SPIKE"
+    POSSIBLE_SCOPE_CHANGE = "POSSIBLE_SCOPE_CHANGE"
     REPEATED_REVIEW_CYCLES = "REPEATED_REVIEW_CYCLES"
     WIP_CONGESTION = "WIP_CONGESTION"
     COMMUNICATION_BOTTLENECK = "COMMUNICATION_BOTTLENECK"
@@ -81,6 +82,7 @@ class RiskStatus(str, Enum):
 class RiskSubjectType(str, Enum):
     PULL_REQUEST = "pull_request"
     PROJECT = "project"
+    REQUIREMENT_CHANGE = "requirement_change"
     STATUS = "status"
     DEVELOPER = "developer"
     COMMUNICATION_THREAD = "communication_thread"
