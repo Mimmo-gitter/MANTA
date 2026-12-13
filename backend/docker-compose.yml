@@ -149,6 +149,11 @@ services:
       - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
       - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
       - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-auto}
+      - CLOUD_ZDR_LLM_BASE_URL=${CLOUD_ZDR_LLM_BASE_URL:-}
+      - CLOUD_ZDR_API_KEY=${CLOUD_ZDR_API_KEY:-}
+      - CLOUD_ZDR_LLM_MODEL=${CLOUD_ZDR_LLM_MODEL:-gpt-4o-mini}
+      - CLOUD_ZDR_LLM_FALLBACK_MODEL=${CLOUD_ZDR_LLM_FALLBACK_MODEL:-}
+      - CLOUD_ZDR_EMBEDDING_MODEL=${CLOUD_ZDR_EMBEDDING_MODEL:-text-embedding-3-small}
     volumes:
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
       - ../infra/keycloak/realm-export.json:/infra/keycloak/realm-export.json:ro
@@ -275,6 +280,11 @@ services:
       - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:0.5b}
       - LOCAL_EMBEDDING_MODEL=${LOCAL_EMBEDDING_MODEL:-bge-small-en-v1.5}
       - LOCAL_AI_FALLBACK_MODE=${LOCAL_AI_FALLBACK_MODE:-auto}
+      - CLOUD_ZDR_LLM_BASE_URL=${CLOUD_ZDR_LLM_BASE_URL:-}
+      - CLOUD_ZDR_API_KEY=${CLOUD_ZDR_API_KEY:-}
+      - CLOUD_ZDR_LLM_MODEL=${CLOUD_ZDR_LLM_MODEL:-gpt-4o-mini}
+      - CLOUD_ZDR_LLM_FALLBACK_MODEL=${CLOUD_ZDR_LLM_FALLBACK_MODEL:-}
+      - CLOUD_ZDR_EMBEDDING_MODEL=${CLOUD_ZDR_EMBEDDING_MODEL:-text-embedding-3-small}
     volumes:
       - ../sandbox/seccomp:/sandbox/seccomp:ro
       - ${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}
