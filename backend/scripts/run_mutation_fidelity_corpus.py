@@ -383,6 +383,32 @@ async def run_fidelity_corpus(
     }
 
 
+DEFAULT_FIDELITY_AGREEMENT_THRESHOLD = 0.95
+
+
+def evaluate_fidelity_gate(
+    report: dict[str, Any],
+    *,
+    min_agreement_rate: float = DEFAULT_FIDELITY_AGREEMENT_THRESHOLD,
+) -> bool:
+    """
+    Evaluate whether a fidelity corpus report satisfies the verdict agreement gate.
+
+    Passes when `agreement_count / total_cases >= min_agreement_rate` (default 19/20 = 0.95),
+    and fails at <= 18/20 (0.90) for a 20-case corpus.
+    """
+    summary = report.get("summary", {})
+    total_cases = int(summary.get("total_cases", 0))
+    if total_cases <= 0:
+        return False
+    agreement_count = summary.get("agreement_count")
+    if agreement_count is not None:
+        rate = int(agreement_count) / total_cases
+    else:
+        rate = float(summary.get("agreement_rate", 0.0))
+    return rate >= min_agreement_rate
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Execute the 20-refactoring auth_service_sample mutation fidelity corpus."
