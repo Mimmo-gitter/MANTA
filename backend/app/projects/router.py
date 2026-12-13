@@ -5,11 +5,9 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 
 from app.auth.permissions import (
     Permission,
-    build_stub_response,
     require_permission,
-    stub_route_kwargs,
 )
-from app.auth.schemas import StubEndpointResponse, TokenClaims
+from app.auth.schemas import TokenClaims
 from app.blockers.acknowledge import (
     AcknowledgeRiskResponse,
     acknowledge_risk,
@@ -38,6 +36,8 @@ from app.projects.health_service import (
 )
 from app.projects.schemas import (
     DeploymentSignalResponse,
+    ProjectMemberAssignRequest,
+    ProjectMemberResponse,
     DeploymentSignalUpdateRequest,
     HealthProbeConfigResponse,
     HealthProbeConfigUpdateRequest,
@@ -50,8 +50,27 @@ from app.projects.schemas import (
     RepositoryLinkRequest,
     RepositoryResponse,
 )
+from app.projects.wip_limits import (
+    WIPLimitCreateRequest,
+    WIPLimitResponse,
+    WIPLimitUpdateRequest,
+    create_wip_limit,
+    delete_wip_limit,
+    list_wip_limits,
+    update_wip_limit,
+)
+from app.scope_creep.service import (
+    ScopeAlertDetailResponse,
+    ScopeAlertResponse,
+    ScopeAlertReviewRequest,
+    get_scope_alert_detail,
+    list_scope_alerts,
+    review_scope_alert,
+)
 from app.projects.service import (
     archive_project as archive_project_service,
+    assign_project_member as assign_project_member_service,
+    list_project_members as list_project_members_service,
     create_project as create_project_service,
     get_deployment_signal as get_deployment_signal_service,
     get_project as get_project_service,
@@ -76,6 +95,7 @@ require_project_view = require_permission(Permission.VIEW_PROJECT_DORA)
 # ABAC (TASK-304-1): RBAC permission first, then project_members assignment (HTTP 403).
 require_project_member_dora = require_project_access(Permission.VIEW_PROJECT_DORA)
 require_project_member_flow = require_project_access(Permission.VIEW_SPRINT_BURNDOWN_WIP)
+require_scope_alert_access = require_project_access(Permission.RECEIVE_SCOPE_CREEP_ALERT)
 
 
 # ==============================================================================
@@ -101,14 +121,16 @@ async def create_project(
 @router.get(
     "",
     response_model=list[ProjectResponse],
-    summary="List all tenant projects",
-    description="Retrieves all active projects and linked repositories for the caller's tenant.",
+    summary="List accessible projects",
+    description="Returns projects accessible to the authenticated user.",
 )
 async def list_projects(
     user: TokenClaims = Depends(require_project_view),
 ) -> list[ProjectResponse]:
-    """Lists all active projects belonging to the caller's tenant under RLS isolation."""
-    return await list_projects_service(user.tenant_uuid)
+    return await list_projects_service(
+        user.tenant_uuid,
+        user,
+    )
 
 
 @router.get(
@@ -119,7 +141,7 @@ async def list_projects(
 )
 async def get_project(
     project_id: uuid.UUID,
-    user: TokenClaims = Depends(require_project_view),
+    user: TokenClaims = Depends(require_project_member_dora),
 ) -> ProjectResponse:
     """Retrieves project details. Returns HTTP 404 if project is missing or cross-tenant."""
     return await get_project_service(user.tenant_uuid, project_id)
@@ -469,40 +491,152 @@ async def acknowledge_project_risk(
 
 
 # ==============================================================================
+# TASK-401-6: WIP LIMITS (used by the WIP_CONGESTION detector)
+# ==============================================================================
+
+
+@router.get(
+    "/{project_id}/wip-limits",
+    response_model=list[WIPLimitResponse],
+    summary="List WIP limits",
+    description="Per-status WIP limits of a project. Requires project membership.",
+)
+async def list_project_wip_limits(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_project_member_flow),
+) -> list[WIPLimitResponse]:
+    return await list_wip_limits(user.tenant_uuid, project_id)
+
+
+@router.post(
+    "/{project_id}/wip-limits",
+    response_model=WIPLimitResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create WIP limit",
+    description="Creates a WIP limit for one status. HTTP 409 if the status already has one.",
+)
+async def create_project_wip_limit(
+    project_id: uuid.UUID,
+    payload: WIPLimitCreateRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> WIPLimitResponse:
+    return await create_wip_limit(user.tenant_uuid, project_id, payload)
+
+
+@router.patch(
+    "/{project_id}/wip-limits/{wip_limit_id}",
+    response_model=WIPLimitResponse,
+    summary="Update WIP limit",
+)
+async def update_project_wip_limit(
+    project_id: uuid.UUID,
+    wip_limit_id: uuid.UUID,
+    payload: WIPLimitUpdateRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> WIPLimitResponse:
+    return await update_wip_limit(user.tenant_uuid, project_id, wip_limit_id, payload)
+
+
+@router.delete(
+    "/{project_id}/wip-limits/{wip_limit_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete WIP limit",
+)
+async def delete_project_wip_limit(
+    project_id: uuid.UUID,
+    wip_limit_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> Response:
+    await delete_wip_limit(user.tenant_uuid, project_id, wip_limit_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ==============================================================================
 # EXISTING STUB ENDPOINTS (PRESERVED)
 # ==============================================================================
 
 
 @router.get(
     "/{project_id}/scope-alerts",
-    tags=["Stubs"],
-    **stub_route_kwargs(
-        Permission.RECEIVE_SCOPE_CREEP_ALERT,
-        summary="Receive Scope Creep Alerts",
-        description="Receive and act upon automated two-stage Acceptance Criteria scope creep alerts (POSSIBLE_SCOPE_CHANGE).",
+    response_model=list[ScopeAlertResponse],
+    tags=["Scope Creep"],
+    summary="List scope creep alerts",
+    description=(
+        "Two-stage (lexical + LLM) POSSIBLE_SCOPE_CHANGE alerts of a project. "
+        "Open and acknowledged alerts by default."
     ),
 )
 async def get_scope_creep_alerts(
-    project_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.RECEIVE_SCOPE_CREEP_ALERT)),
-) -> StubEndpointResponse:
-    """Receive and act upon automated two-stage Acceptance Criteria scope creep alerts."""
-    return build_stub_response(Permission.RECEIVE_SCOPE_CREEP_ALERT)
+    project_id: uuid.UUID,
+    include_resolved: bool = Query(default=False),
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> list[ScopeAlertResponse]:
+    return await list_scope_alerts(user.tenant_uuid, project_id, include_resolved=include_resolved)
+
+
+@router.get(
+    "/{project_id}/scope-alerts/{risk_id}",
+    response_model=ScopeAlertDetailResponse,
+    tags=["Scope Creep"],
+    summary="Scope creep alert detail with Rev A vs Rev B diff",
+    description="Both acceptance-criteria revisions plus word-level diff segments (equal/insert/delete).",
+)
+async def get_scope_creep_alert_detail(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> ScopeAlertDetailResponse:
+    return await get_scope_alert_detail(user.tenant_uuid, project_id, risk_id)
 
 
 @router.post(
-    "/{project_id}/pull-requests/{pr_id}/reassign-reviewer",
-    tags=["Stubs"],
-    **stub_route_kwargs(
-        Permission.REASSIGN_PR_REVIEWER_MOBILE,
-        summary="Reassign Pull Request Reviewer",
-        description="Execute privileged one-tap reviewer nudge or reassignment via mobile client companion or web dashboard.",
-    ),
+    "/{project_id}/scope-alerts/{risk_id}/review",
+    response_model=ScopeAlertResponse,
+    tags=["Scope Creep"],
+    summary="Review a scope creep alert",
+    description="decision=CONFIRMED acknowledges the alert, decision=DISMISSED resolves it.",
 )
-async def reassign_pr_reviewer(
-    project_id: str,
-    pr_id: str,
-    user: TokenClaims = Depends(require_permission(Permission.REASSIGN_PR_REVIEWER_MOBILE)),
-) -> StubEndpointResponse:
-    """Execute privileged reviewer nudge or reassignment via mobile companion or dashboard."""
-    return build_stub_response(Permission.REASSIGN_PR_REVIEWER_MOBILE)
+async def review_scope_creep_alert(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    payload: ScopeAlertReviewRequest,
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> ScopeAlertResponse:
+    return await review_scope_alert(
+        user.tenant_uuid,
+        project_id,
+        risk_id,
+        reviewer_id=user.user_id,
+        decision=payload.decision,
+    )
+
+
+@router.get(
+    "/{project_id}/members",
+    response_model=list[ProjectMemberResponse],
+)
+async def list_project_members(
+    project_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+):
+    return await list_project_members_service(
+        user.tenant_uuid,
+        project_id,
+    )
+
+
+@router.post(
+    "/{project_id}/members",
+    response_model=ProjectMemberResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def assign_project_member(
+    project_id: uuid.UUID,
+    payload: ProjectMemberAssignRequest,
+    user: TokenClaims = Depends(require_tenant_admin),
+):
+    return await assign_project_member_service(
+        user.tenant_uuid,
+        project_id,
+        payload,
+    )

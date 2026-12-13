@@ -38,7 +38,10 @@ interface BackendInvitationRow {
 
 const recentInviteUrlsByKey = new Map<string, string>();
 
-export function getCachedInviteUrl(email: string, id?: string): string | undefined {
+export function getCachedInviteUrl(
+  email: string,
+  id?: string,
+): string | undefined {
   if (id && recentInviteUrlsByKey.has(`id:${id}`)) {
     return recentInviteUrlsByKey.get(`id:${id}`);
   }
@@ -83,11 +86,15 @@ function formatLastActive(iso?: string | null): string {
 }
 
 function formatExpiresIn(iso?: string | null): string {
-  if (!iso) return "48h left";
+  if (!iso) return "Expiration unknown";
+
   const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return "48h left";
+  if (Number.isNaN(ts)) return "Expiration unknown";
+
   const diffMin = Math.max(1, Math.floor((ts - Date.now()) / 60000));
+
   if (diffMin < 60) return `${diffMin}m left`;
+
   const diffHours = Math.ceil(diffMin / 60);
   return `${diffHours}h left`;
 }
@@ -111,11 +118,11 @@ export async function getMembers(
 ): Promise<WorkspaceMember[]> {
   const [backendMembers, rawInvitations] = await Promise.all([
     apiRequest<BackendMemberRow[]>(MEMBERS_ENDPOINT),
-    apiRequest<BackendInvitationRow[]>(INVITATIONS_ENDPOINT).catch(
-      () => [] as BackendInvitationRow[],
-    ),
+    apiRequest<BackendInvitationRow[]>(INVITATIONS_ENDPOINT),
   ]);
-  const backendInvitations = Array.isArray(rawInvitations) ? rawInvitations : [];
+  const backendInvitations = Array.isArray(rawInvitations)
+    ? rawInvitations
+    : [];
 
   const normalizedCurrentEmail = currentUserEmail?.trim().toLowerCase() ?? "";
 
@@ -156,8 +163,12 @@ export async function getMembers(
       status: inv.status,
       recordType: "INVITATION",
       isCurrentUser: false,
-      expiresIn: inv.status === "INVITE_SENT" ? formatExpiresIn(inv.expires_at) : undefined,
-      expiredAgo: inv.status === "EXPIRED" ? formatExpiredAgo(inv.expires_at) : undefined,
+      expiresIn:
+        inv.status === "INVITE_SENT"
+          ? formatExpiresIn(inv.expires_at)
+          : undefined,
+      expiredAgo:
+        inv.status === "EXPIRED" ? formatExpiredAgo(inv.expires_at) : undefined,
       inviteUrl: getCachedInviteUrl(inv.email, inv.id),
       avatarColor: deriveAvatarColor(emailLower),
     });

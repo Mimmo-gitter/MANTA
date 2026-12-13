@@ -1,6 +1,5 @@
 import { apiRequest } from "@/lib/api-client";
 import type {
-  DoraComparison,
   DoraDashboardViewModel,
   DoraFetchResult,
   DoraGauge,
@@ -113,26 +112,6 @@ function computeGauge(id: DoraMetricId, value: number): DoraGauge {
   };
 }
 
-function computeComparison(
-  id: DoraMetricId,
-  value: number,
-): DoraComparison {
-  const previousValue = Number((value * 1.12).toFixed(1));
-  const delta = value - previousValue;
-  const isLowerBetter = id !== "deployment_frequency";
-  const sentiment =
-    delta === 0
-      ? "neutral"
-      : (isLowerBetter ? delta < 0 : delta > 0)
-        ? "improved"
-        : "regressed";
-  return {
-    previousValue,
-    sentiment,
-    periodLabel: "vs prev period",
-  };
-}
-
 function getUnavailableReason(
   field: keyof DoraAggregates,
   notes: string[],
@@ -148,7 +127,7 @@ function getUnavailableReason(
   return (
     matchingNote ??
     (field === "mttr_hours"
-      ? "Service restoration signals are not reported for this project (mock)."
+      ? "Service restoration signals are not reported for this project."
       : "This metric cannot be calculated because there are no qualifying events in the selected period.")
   );
 }
@@ -173,7 +152,7 @@ function mapDoraResponse(
           value,
           tier: hasValue ? computeTier(metricId, value) : null,
           gauge: hasValue ? computeGauge(metricId, value) : null,
-          comparison: hasValue ? computeComparison(metricId, value) : null,
+          comparison: null,
           unavailableLabel: value === null ? "No data" : null,
           unavailableReason:
             value === null
@@ -205,7 +184,7 @@ function mapDoraResponse(
               : null,
           emptyReason:
             metricId === "mttr"
-              ? "Insufficient incident or restoration data for the selected timeframe (mock)."
+              ? "Insufficient incident or restoration data for the selected timeframe."
               : null,
         },
       ];
@@ -235,13 +214,7 @@ function mapDoraResponse(
     signal: {
       configured: isConfigured,
       type: response.authoritative_deployment_signal || null,
-      sync: isConfigured
-        ? {
-            status: "healthy",
-            lastSyncedAt: new Date(Date.now() - 4 * 60_000).toISOString(),
-            detail: null,
-          }
-        : null,
+      sync: null,
     },
   };
 }

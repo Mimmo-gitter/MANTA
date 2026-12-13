@@ -18,6 +18,11 @@ import {
 } from "lucide-react";
 import { AdrDenyListPanel } from "@/components/workspace-settings/adr-deny-list-panel";
 import { ReindexStatusBanner } from "@/components/workspace-settings/reindex-status-banner";
+import {
+  GOVERNANCE_TONE_STYLES,
+  GovernanceKpiCard,
+  GovernancePageHeader,
+} from "@/components/ui/governance-theme";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   useTenantSettingsQuery,
@@ -56,12 +61,6 @@ interface ToastState {
 }
 
 type EditableFieldKey = keyof TenantSettingsValidationErrors;
-
-interface SpecRow {
-  label: string;
-  value: string;
-  valueClassName?: string;
-}
 
 const EMPTY_DRAFT: TenantSettingsDraft = {
   name: "",
@@ -102,33 +101,36 @@ function WorkspaceSettingsHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-1.5 font-mono text-[10.5px] leading-[14px] text-[#7c839b]">
-            <li>Administration</li>
-            <li aria-hidden="true" className="text-[#475569]">
-              /
-            </li>
-            <li aria-current="page" className="font-medium text-[#00e599]">
-              Workspace Settings
-            </li>
-          </ol>
-        </nav>
-
-        <h1
-          id="workspace-settings-heading"
-          className="mt-[3px] text-[20px] font-bold leading-[24px] tracking-[-0.02em] text-[#f8fafc]"
-        >
-          Workspace Settings
-        </h1>
-        <p className="mt-[3px] text-[11.5px] leading-[15px] text-[#7c839b]">
-          Configure AI compliance processing, live ADR vector indexing, ADR
-          scrubbing deny-lists, and tenant retention policies.
-        </p>
-      </div>
-      {action}
-    </header>
+    <GovernancePageHeader
+      breadcrumbs={[
+        { label: "Administration" },
+        { label: "Workspace Settings" },
+      ]}
+      titleId="workspace-settings-heading"
+      title="Workspace Settings"
+      help={{
+        summary:
+          "Control workspace AI privacy mode, data retention window, organization identity, and automatic ADR redaction.",
+        points: [
+          {
+            label: "Cloud ZDR vs Local-Only",
+            detail:
+              "Cloud ZDR runs zero-retention cloud models (1536d). Local-Only restricts all inference to private networks (384d) and re-indexes approved ADRs in the background.",
+          },
+          {
+            label: "Data Retention",
+            detail:
+              "Sets how long (7–3650 days) workspace records are retained. Changing retention never triggers ADR re-indexing.",
+          },
+          {
+            label: "ADR Scrubbing",
+            detail:
+              "Masks company names, codenames, and custom rules before ADRs are stored or vector-indexed.",
+          },
+        ],
+      }}
+      action={action}
+    />
   );
 }
 
@@ -137,39 +139,39 @@ function WorkspaceSettingsForbiddenState({ roleLabel }: { roleLabel: string }) {
     <section
       data-testid="workspace-settings-forbidden-state"
       aria-labelledby="workspace-settings-forbidden-heading"
-      className="flex min-h-[480px] flex-col items-center justify-center rounded-[12px] border border-[#1e2636] bg-[#0f1422] px-6 py-14 text-center"
+      className="flex min-h-[480px] flex-col items-center justify-center rounded-xl border border-[#292e3d] bg-[#111522] px-6 py-14 text-center"
     >
-      <div className="flex size-[54px] items-center justify-center rounded-[12px] border border-[#ef4444]/40 bg-[#2a1216] text-[#ef4444]">
+      <div className="flex size-[54px] items-center justify-center rounded-xl border border-[#f87171]/40 bg-[#2a1216] text-[#f87171]">
         <Lock className="size-[22px]" aria-hidden="true" />
       </div>
 
-      <span className="mt-[14px] inline-flex items-center rounded-full border border-[#ef4444]/40 bg-[#2a1216] px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.06em] text-[#f87171]">
+      <span className="mt-4 inline-flex items-center rounded-full border border-[#f87171]/40 bg-[#2a1216] px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.06em] text-[#f87171]">
         HTTP 403 · ACCESS RESTRICTED
       </span>
 
       <h2
         id="workspace-settings-forbidden-heading"
-        className="mt-[14px] text-[18px] font-semibold leading-[24px] text-[#e2e8f0]"
+        className="mt-4 text-lg font-semibold leading-6 text-[#e2e8f0]"
       >
         Administrator access required
       </h2>
 
-      <p className="mt-[8px] max-w-[480px] text-[12px] leading-[18px] text-[#7c839b]">
+      <p className="mt-2 max-w-[480px] text-xs leading-[18px] text-[#8998b0]">
         Only Tenant Administrators can view or modify workspace AI compliance
         modes, trigger ADR vector re-indexing, or update tenant retention
         policies. Contact your workspace Tenant Administrator for access.
       </p>
 
-      <div className="mt-[18px] inline-flex items-center gap-1.5 rounded-[8px] border border-[#252b3b] bg-[#0a0e18] px-3.5 py-1.5 font-mono text-[11px]">
-        <span className="text-[#7c839b]">Current workspace role:</span>
+      <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-1.5 font-mono text-[11px]">
+        <span className="text-[#929bad]">Current workspace role:</span>
         <span className="font-semibold text-[#e2e8f0]">{roleLabel}</span>
       </div>
 
-      <div className="mt-[22px] flex items-center justify-center gap-3">
+      <div className="mt-6 flex items-center justify-center gap-3">
         <Link
           href="/"
           data-testid="workspace-settings-back-to-overview"
-          className="inline-flex h-[36px] items-center justify-center rounded-[8px] bg-[#00e599] px-4 text-[12px] font-semibold text-[#0a0e18] transition-colors hover:bg-[#2df0b0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599]"
+          className="inline-flex h-[36px] items-center justify-center rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599]"
         >
           Back to Overview
         </Link>
@@ -183,26 +185,33 @@ function WorkspaceSettingsLoadingSkeleton() {
     <div
       role="status"
       data-testid="workspace-settings-loading"
-      className="flex flex-1 flex-col gap-[11px]"
+      className="flex flex-1 flex-col gap-5"
     >
       <span className="sr-only">Loading workspace settings</span>
       <div
         aria-hidden="true"
-        className="h-[36px] animate-pulse rounded-[8px] border border-[#1e2636] bg-[#0e1320]"
-      />
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {[0, 1, 2, 3].map((idx) => (
+          <div
+            key={idx}
+            className="h-[118px] animate-pulse rounded-lg border border-[#1e293b] bg-[#191d28]"
+          />
+        ))}
+      </div>
       <div
         aria-hidden="true"
-        className="grid flex-1 grid-cols-1 gap-[14px] lg:grid-cols-[minmax(0,626fr)_minmax(330px,374fr)]"
+        className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,626fr)_minmax(330px,374fr)]"
       >
-        <div className="min-h-[380px] animate-pulse rounded-[12px] border border-[#1e2636] bg-[#0f1422]" />
-        <div className="flex flex-col gap-[12px]">
-          <div className="h-[190px] animate-pulse rounded-[12px] border border-[#1e2636] bg-[#0f1422]" />
-          <div className="min-h-[210px] flex-1 animate-pulse rounded-[12px] border border-[#1e2636] bg-[#0f1422]" />
+        <div className="min-h-[380px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
+        <div className="flex flex-col gap-4">
+          <div className="h-[190px] animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
+          <div className="min-h-[210px] flex-1 animate-pulse rounded-xl border border-[#292e3d] bg-[#111522]" />
         </div>
       </div>
       <div
         aria-hidden="true"
-        className="h-[42px] animate-pulse rounded-[10px] border border-[#1e2636] bg-[#0e1320]"
+        className="h-[46px] animate-pulse rounded-xl border border-[#292e3d] bg-[#0e121e]"
       />
     </div>
   );
@@ -482,16 +491,16 @@ export function WorkspaceSettingsView() {
 
   const headerAction =
     settings && !isAccessForbidden ? (
-      <div className="flex flex-wrap items-center gap-[8px]">
+      <div className="flex flex-wrap items-center gap-2.5">
         <span
           data-testid="workspace-tier-badge"
-          className="rounded-[5px] border border-[#252b3b] bg-[#111622] px-[8px] py-[4px] font-mono text-[9.5px] font-medium uppercase tracking-[0.04em] text-[#cbd5e1]"
+          className="rounded-lg border border-[#1e293b] bg-[#0c111b] px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#d0d5df]"
         >
           Tier: {settings.tier}
         </span>
         <span
           data-testid="workspace-updated-at"
-          className="rounded-[5px] border border-[#1e2636] bg-[#0d111b] px-[8px] py-[4px] font-mono text-[9.5px] text-[#7c839b]"
+          className="rounded-lg border border-[#1e293b] bg-[#0c111b] px-3 py-2 font-mono text-[10.5px] text-[#89978e]"
         >
           Synced {formatRelativeTime(settings.updated_at)}
         </span>
@@ -500,89 +509,16 @@ export function WorkspaceSettingsView() {
           onClick={() => void settingsQuery.refetch()}
           disabled={settingsQuery.isFetching}
           data-testid="workspace-settings-refresh-button"
-          className="inline-flex h-[28px] items-center gap-[6px] rounded-[7px] border border-[#252b3b] bg-[#131722] px-[10px] text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#334155] hover:text-[#f8fafc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:opacity-60"
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3.5 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#39d5e0]/50 hover:bg-[#242b3d] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:opacity-60"
         >
           <RefreshCw
-            className={`size-[12px] ${settingsQuery.isFetching ? "animate-spin" : ""}`}
+            className={`size-3.5 ${settingsQuery.isFetching ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
           <span>Refresh</span>
         </button>
       </div>
     ) : undefined;
-
-  const cloudSpecs: readonly SpecRow[] = [
-    {
-      label: "VECTORS",
-      value: "1536d · embedding_1536",
-      valueClassName: "font-medium text-[#e2e8f0]",
-    },
-    {
-      label: "LLM ENGINE",
-      value:
-        settings?.ai_processing_mode === "cloud_zdr"
-          ? settings.active_llm_model
-          : "gpt-4o-mini (ZDR)",
-      valueClassName: "text-[#cbd5e1]",
-    },
-    {
-      label: "EMBEDDING",
-      value:
-        settings?.ai_processing_mode === "cloud_zdr"
-          ? settings.active_embedding_model
-          : "text-embedding-3-small",
-      valueClassName: "text-[#94a3b8]",
-    },
-    {
-      label: "NETWORK",
-      value: "X-MANTA-ZDR: enforced",
-      valueClassName: "font-medium text-[#00e599]",
-    },
-    {
-      label: "GUARANTEE",
-      value: "SOC 2 · 0-Day Training",
-      valueClassName: "text-[#7dd3fc]",
-    },
-  ];
-
-  const localSpecs: readonly SpecRow[] = [
-    {
-      label: "VECTORS",
-      value: "384d · embedding_384",
-      valueClassName: "font-medium text-[#e2e8f0]",
-    },
-    {
-      label: "LLM ENGINE",
-      value: isWanPolicyError
-        ? "WAN Endpoint (DENIED)"
-        : settings?.ai_processing_mode === "local_only"
-          ? settings.active_llm_model
-          : "llama3.1:8b (Ollama)",
-      valueClassName: isWanPolicyError
-        ? "font-medium text-[#f87171]"
-        : "text-[#cbd5e1]",
-    },
-    {
-      label: "EMBEDDING",
-      value:
-        settings?.ai_processing_mode === "local_only"
-          ? settings.active_embedding_model
-          : "bge-small-en-v1.5",
-      valueClassName: "text-[#94a3b8]",
-    },
-    {
-      label: "NETWORK",
-      value: "Fail-Closed · No WAN",
-      valueClassName: isWanPolicyError
-        ? "font-medium text-[#ef4444]"
-        : "font-medium text-[#fbbf24]",
-    },
-    {
-      label: "GUARANTEE",
-      value: "Air-Gap · EU/GDPR Ready",
-      valueClassName: "text-[#00e599]",
-    },
-  ];
 
   const reindexFailed =
     settings?.reindex_status.trim().toLowerCase() === "failed";
@@ -638,7 +574,7 @@ export function WorkspaceSettingsView() {
             draft.name.trim() !== (settings?.name ?? ""))
             ? "AI mode + Policy"
             : "AI mode switch"
-        }) · Saving queues adr.reembed`,
+        }) · Triggers background re-index`,
       };
     }
     if (isDirty) {
@@ -647,7 +583,7 @@ export function WorkspaceSettingsView() {
         textClass: "text-[#fbbf24]",
         label: onlyDenyListDirty
           ? "Unsaved ADR deny-list changes"
-          : "Unsaved workspace setting changes",
+          : "Unsaved workspace changes",
       };
     }
     if (reindexCurrentlyActive && settings) {
@@ -658,230 +594,211 @@ export function WorkspaceSettingsView() {
       return {
         dotClass: "bg-[#38bdf8]",
         textClass: "text-[#7dd3fc]",
-        label: `Settings synced · Background ADR re-indexing active${counts}`,
+        label: `Background ADR re-indexing active${counts}`,
       };
     }
     if (reindexFailed) {
       return {
         dotClass: "bg-[#ef4444]",
         textClass: "text-[#fca5a5]",
-        label:
-          "Settings synced · Last adr.reembed worker job failed — verify provider connectivity",
+        label: "Last background re-index failed — check provider connectivity",
       };
     }
     return {
       dotClass: "bg-[#00e599]",
       textClass: "text-[#00e599]",
-      label: "Workspace settings synchronized · PATCH /api/v1/tenants/settings",
+      label: "All changes saved",
     };
   })();
 
   return (
-    <div className="flex min-h-full w-full flex-col bg-[#0a0e18] px-4 py-4 sm:px-6">
-      <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-[11px]">
-        <WorkspaceSettingsHeader action={headerAction} />
+    <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceSettingsHeader action={headerAction} />
 
-        {/* Pre-mounted polite live region fallback for screen reader announcements */}
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {liveAnnouncement}
-        </div>
+      {/* Pre-mounted polite live region fallback for screen reader announcements */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveAnnouncement}
+      </div>
 
-        {isAccessForbidden ? (
-          <WorkspaceSettingsForbiddenState roleLabel={roleLabel} />
-        ) : settingsQuery.isLoading && !settings ? (
-          <WorkspaceSettingsLoadingSkeleton />
-        ) : settingsQuery.isError && !settings ? (
-          <section
-            role="alert"
-            data-testid="workspace-settings-load-error"
-            className="rounded-[12px] border border-[#ef4444]/40 bg-[#180d12] p-[20px]"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle
-                  className="mt-[2px] size-[18px] shrink-0 text-[#ef4444]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#fef2f2]">
-                    Unable to load workspace settings
-                  </h2>
-                  <p className="mt-1 text-[12px] leading-[18px] text-[#fecaca]">
-                    {settingsQuery.error instanceof Error
-                      ? settingsQuery.error.message
-                      : "The workspace settings service could not be reached."}
-                  </p>
-                </div>
+      {isAccessForbidden ? (
+        <WorkspaceSettingsForbiddenState roleLabel={roleLabel} />
+      ) : settingsQuery.isLoading && !settings ? (
+        <WorkspaceSettingsLoadingSkeleton />
+      ) : settingsQuery.isError && !settings ? (
+        <section
+          role="alert"
+          data-testid="workspace-settings-load-error"
+          className="rounded-xl border border-[#f87171]/40 p-5"
+          style={{
+            background: "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
+          }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="mt-0.5 size-[18px] shrink-0 text-[#f87171]"
+                aria-hidden="true"
+              />
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#fef2f2]">
+                  Unable to load workspace settings
+                </h2>
+                <p className="mt-1 text-xs leading-[18px] text-[#fecaca]">
+                  {settingsQuery.error instanceof Error
+                    ? settingsQuery.error.message
+                    : "The workspace settings service could not be reached."}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void settingsQuery.refetch()}
-                data-testid="workspace-settings-retry-button"
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[7px] border border-[#ef4444]/40 bg-[#ef4444]/15 px-[12px] text-[12px] font-medium text-[#fef2f2] transition-colors hover:bg-[#ef4444]/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444]"
-              >
-                <RefreshCw className="size-[13px]" aria-hidden="true" />
-                <span>Retry</span>
-              </button>
             </div>
-          </section>
-        ) : settings ? (
-          <>
-            <ReindexStatusBanner
-              settings={settings}
-              isFetching={settingsQuery.isFetching}
-              dismissedJobKey={dismissedReindexJobKey}
-              onRefresh={() => void settingsQuery.refetch()}
-              onDismiss={(jobKey) => setDismissedReindexJobKey(jobKey)}
+            <button
+              type="button"
+              onClick={() => void settingsQuery.refetch()}
+              data-testid="workspace-settings-retry-button"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-[#f87171]/40 bg-[#f87171]/15 px-3 text-xs font-semibold text-[#fef2f2] transition-colors hover:bg-[#f87171]/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171]"
+            >
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          </div>
+        </section>
+      ) : settings ? (
+        <>
+          <ReindexStatusBanner
+            settings={settings}
+            isFetching={settingsQuery.isFetching}
+            dismissedJobKey={dismissedReindexJobKey}
+            onRefresh={() => void settingsQuery.refetch()}
+            onDismiss={(jobKey) => setDismissedReindexJobKey(jobKey)}
+          />
+
+          {/* 4-Card Status Telemetry Overview */}
+          <section
+            aria-label="Workspace AI telemetry overview"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            <GovernanceKpiCard
+              tone={isWanPolicyError ? "red" : "mint"}
+              label="AI COMPLIANCE MODE"
+              badge={isWanPolicyError ? "BLOCKED" : "ACTIVE"}
+              valueTestId="active-ai-mode-pill"
+              compactValue
+              value={`Active: ${settings.ai_processing_mode} (${settings.active_embedding_dimensions}d)`}
+              valueColor={isWanPolicyError ? "#f87171" : "#00e599"}
+              description={
+                isWanPolicyError ? "Fail-closed guard active" : undefined
+              }
             />
 
-            {/* Compact Live Telemetry Strip (Figma 8A / 8B / 8E / 8G — always mounted for telemetry & E2E parity) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#1e2636] bg-[#0e1320] px-[14px] py-[6px]">
-              <div className="flex flex-wrap items-center gap-x-[10px] gap-y-1 font-mono text-[10.5px]">
-                <span
-                  data-testid="active-ai-mode-pill"
-                  className="inline-flex shrink-0 items-center gap-[5px] rounded-full border border-[#00e599]/35 bg-[#062a1c] px-[8px] py-[2.5px] text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
-                >
-                  <span
-                    className="size-[5px] rounded-full bg-[#00e599]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Active: {settings.ai_processing_mode} (
-                    {settings.active_embedding_dimensions}d)
-                  </span>
-                </span>
+            <GovernanceKpiCard
+              tone="slate"
+              label="ACTIVE LLM MODEL"
+              badge="INFERENCE"
+              valueTestId="active-llm-model"
+              compactValue
+              value={settings.active_llm_model}
+              titleAttr={settings.active_llm_model}
+            />
 
-                <span aria-hidden="true" className="text-[#334155]">
-                  ·
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[#64748b]">LLM:</span>
-                  <span
-                    data-testid="active-llm-model"
-                    className="font-medium text-[#e2e8f0]"
-                    title={settings.active_llm_model}
-                  >
-                    {settings.active_llm_model}
-                  </span>
-                </div>
+            <GovernanceKpiCard
+              tone="mint"
+              label="EMBEDDING MODEL"
+              badge="VECTORIZER"
+              valueTestId="active-embedding-model"
+              compactValue
+              value={settings.active_embedding_model}
+              titleAttr={settings.active_embedding_model}
+            />
 
-                <span aria-hidden="true" className="text-[#334155]">
-                  ·
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[#64748b]">Embed:</span>
-                  <span
-                    data-testid="active-embedding-model"
-                    className="font-medium text-[#e2e8f0]"
-                    title={settings.active_embedding_model}
-                  >
-                    {settings.active_embedding_model}
-                  </span>
-                </div>
+            <GovernanceKpiCard
+              tone={
+                isWanPolicyError
+                  ? "red"
+                  : reindexCurrentlyActive
+                    ? "amber"
+                    : "slate"
+              }
+              label="VECTOR PARTITION"
+              badge={
+                isWanPolicyError
+                  ? "WAN BLOCKED"
+                  : reindexCurrentlyActive
+                    ? "RE-INDEXING"
+                    : "HNSW LIVE"
+              }
+              valueTestId="active-embedding-dimensions"
+              compactValue
+              value={
+                settings.ai_processing_mode === "local_only"
+                  ? "embedding_384"
+                  : "embedding_1536"
+              }
+              valueColor="#39d5e0"
+            />
+          </section>
 
-                <span aria-hidden="true" className="text-[#334155]">
-                  ·
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[#64748b]">HNSW:</span>
-                  <span
-                    data-testid="active-embedding-dimensions"
-                    className="font-medium text-[#38bdf8]"
-                  >
-                    {settings.ai_processing_mode === "local_only"
-                      ? "embedding_384"
-                      : "embedding_1536"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-[6px] font-mono text-[10px]">
-                <span
-                  className={`size-[5px] rounded-full ${
-                    isWanPolicyError ? "bg-[#ef4444]" : "bg-[#00e599]"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span
-                  className={
-                    isWanPolicyError ? "text-[#fca5a5]" : "text-[#64748b]"
-                  }
-                >
-                  {isWanPolicyError
-                    ? "Fail-Closed Guard Active"
-                    : "Audit Trail Enabled"}
-                </span>
-              </div>
-            </div>
-
-            <form
-              aria-labelledby="workspace-settings-heading"
-              onSubmit={handleSubmit}
-              noValidate
-              data-testid="workspace-settings-form"
-              className="flex flex-1 flex-col gap-[11px]"
-            >
-              {/* Main 2-Column Bento Control Plane Grid */}
-              <div className="grid flex-1 grid-cols-1 gap-[14px] lg:grid-cols-[minmax(0,626fr)_minmax(330px,374fr)]">
-                {/* LEFT COLUMN: AI Compliance Processing Mode Card */}
-                <section
-                  className={`flex flex-col justify-between gap-[11px] rounded-[12px] border bg-[#0f1422] p-[15px] ${
-                    isWanPolicyError
-                      ? "border-[#ef4444]/50"
-                      : "border-[#1e2636]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-[7px]">
-                        <ShieldCheck
-                          className={`size-[15px] shrink-0 ${
-                            isWanPolicyError
-                              ? "text-[#f87171]"
-                              : "text-[#00e599]"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <h2 className="text-[14.5px] font-semibold leading-[19px] text-[#f8fafc]">
-                          AI Compliance Processing Mode
-                        </h2>
-                      </div>
-                      <p className="mt-[3px] text-[11px] leading-[15px] text-[#94a3b8]">
-                        Control outbound AI telemetry boundaries and active
-                        pgvector HNSW space.
-                      </p>
-                    </div>
-
-                    {isWanPolicyError ? (
-                      <span className="inline-flex shrink-0 items-center gap-[5px] rounded-[5px] border border-[#ef4444]/50 bg-[#2b1018] px-[7px] py-[3px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
-                        <span
-                          className="size-[5px] rounded-full bg-[#ef4444]"
-                          aria-hidden="true"
-                        />
-                        <span>Blocked · HTTP 400</span>
-                      </span>
-                    ) : modeWillChange ? (
-                      <span className="inline-flex shrink-0 items-center gap-[5px] rounded-[5px] border border-[#f59e0b]/45 bg-[#261a08] px-[7px] py-[3px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fbbf24]">
-                        <span
-                          className="size-[5px] rounded-full bg-[#fbbf24]"
-                          aria-hidden="true"
-                        />
-                        <span>Switching → {draft.ai_processing_mode}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex shrink-0 items-center gap-[5px] rounded-[5px] border border-[#00e599]/35 bg-[#062a1c] px-[7px] py-[3px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
-                        <span
-                          className="size-[5px] rounded-full bg-[#00e599]"
-                          aria-hidden="true"
-                        />
-                        <span>Active: {settings.ai_processing_mode}</span>
-                      </span>
-                    )}
+          <form
+            aria-labelledby="workspace-settings-heading"
+            onSubmit={handleSubmit}
+            noValidate
+            data-testid="workspace-settings-form"
+            className="flex flex-1 flex-col gap-6"
+          >
+            {/* Main 2-Column Control Plane Grid */}
+            <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,626fr)_minmax(330px,374fr)]">
+              {/* LEFT COLUMN: AI Compliance Processing Mode Card */}
+              <section
+                className={`flex flex-col overflow-hidden rounded-xl border bg-[#111522] ${
+                  isWanPolicyError
+                    ? "border-[#f87171]/50"
+                    : "border-[#292e3d]"
+                }`}
+              >
+                <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck
+                      className={`h-5 w-5 shrink-0 ${
+                        isWanPolicyError
+                          ? "text-[#f87171]"
+                          : "text-[#00e599]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-base font-semibold text-[#e2e8f0]">
+                      AI Compliance Processing Mode
+                    </h2>
                   </div>
 
+                  {isWanPolicyError ? (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                      <span
+                        className="size-[5px] rounded-full bg-[#f87171]"
+                        aria-hidden="true"
+                      />
+                      <span>Blocked · HTTP 400</span>
+                    </span>
+                  ) : modeWillChange ? (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]">
+                      <span
+                        className="size-[5px] rounded-full bg-[#f4bd58]"
+                        aria-hidden="true"
+                      />
+                      <span>Switching → {draft.ai_processing_mode}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                      <span
+                        className="size-[5px] rounded-full bg-[#00e599]"
+                        aria-hidden="true"
+                      />
+                      <span>Active: {settings.ai_processing_mode}</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                   {/* Side-by-Side Comparison Cards */}
                   <fieldset
-                    className="grid min-w-0 flex-1 grid-cols-1 items-stretch gap-[12px] sm:grid-cols-2 [min-inline-size:0]"
+                    className="grid min-w-0 flex-1 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 [min-inline-size:0]"
                     disabled={!canManageSettings || updateMutation.isPending}
                   >
                     <legend className="sr-only">
@@ -892,15 +809,23 @@ export function WorkspaceSettingsView() {
                     <label
                       htmlFor={cloudModeId}
                       data-testid="ai-mode-card-cloud_zdr"
-                      className={`flex min-w-0 cursor-pointer flex-col justify-between gap-[10px] rounded-[10px] border p-[13px] transition-colors ${
+                      className={`flex min-w-0 cursor-pointer flex-col justify-between gap-4 rounded-lg border p-4 transition-colors ${
                         draft.ai_processing_mode === "cloud_zdr"
-                          ? "border-[1.5px] border-[#00e599] bg-[#081822]"
-                          : "border-[#1e2636] bg-[#0a0e18] hover:border-[#2d3a52]"
+                          ? "border-[#00e599]/60"
+                          : "border-[#252d3d] bg-[#191e2b] hover:border-[#39d5e0]/40 hover:bg-[#202636]"
                       }`}
+                      style={
+                        draft.ai_processing_mode === "cloud_zdr"
+                          ? {
+                              background:
+                                GOVERNANCE_TONE_STYLES.mint.cardBackground,
+                            }
+                          : undefined
+                      }
                     >
-                      <div className="space-y-[8px]">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-[8px]">
+                          <div className="flex items-center gap-2">
                             <input
                               id={cloudModeId}
                               type="radio"
@@ -909,18 +834,18 @@ export function WorkspaceSettingsView() {
                               checked={draft.ai_processing_mode === "cloud_zdr"}
                               onChange={() => handleModeChange("cloud_zdr")}
                               data-testid="ai-mode-option-cloud_zdr"
-                              className="size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-solid border-[#475569] bg-[#090d16] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3.5px_#062a1c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:cursor-not-allowed"
+                              className="size-4 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-solid border-[#475569] bg-[#0e121e] transition-colors checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3.5px_#062a1c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:cursor-not-allowed"
                             />
-                            <div className="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] border border-[#38bdf8]/35 bg-[#0c2233] text-[#38bdf8]">
+                            <div className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[#16444c] bg-[#12313a] text-[#39d5e0]">
                               <Cloud
-                                className="size-[14px]"
+                                className="size-3.5"
                                 aria-hidden="true"
                               />
                             </div>
                           </div>
 
                           {settings.ai_processing_mode === "cloud_zdr" ? (
-                            <span className="inline-flex items-center gap-[5px] rounded-[5px] border border-[#00e599]/40 bg-[#062a1c] px-[7px] py-[2.5px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                            <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
                               <span
                                 className="size-[5px] rounded-full bg-[#00e599]"
                                 aria-hidden="true"
@@ -928,63 +853,62 @@ export function WorkspaceSettingsView() {
                               <span>Live Mode</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-[5px] border border-[#38bdf8]/40 bg-[#0c2233] px-[7px] py-[2.5px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#7dd3fc]">
+                            <span className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#40dce5]">
                               1536d ZDR
                             </span>
                           )}
                         </div>
 
                         <div>
-                          <div className="flex flex-wrap items-center gap-[6px]">
-                            <span className="text-[13.5px] font-bold leading-[18px] text-[#f8fafc]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[14px] font-semibold leading-[18px] text-[#e1e6f0]">
                               Cloud ZDR
                             </span>
-                            <code className="rounded-[4px] border border-[#252f44] bg-[#131a29] px-[6px] py-[1.5px] font-mono text-[9px] font-medium text-[#7dd3fc]">
+                            <code className="rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#36d5df]">
                               cloud_zdr
                             </code>
                           </div>
-                          <p className="mt-[4px] text-[11px] leading-[15px] text-[#94a3b8]">
-                            Zero-retention enterprise cloud inference with strict
-                            no-training headers.
+                          <p className="mt-1.5 text-xs leading-[17px] text-[#929bad]">
+                            Zero-retention cloud inference.
                           </p>
                         </div>
                       </div>
 
-                      <dl className="divide-y divide-[#131a2a] rounded-[8px] border border-[#182032] bg-[#070a12] px-[10px] py-[4px] font-mono">
-                        {cloudSpecs.map((spec) => (
-                          <div
-                            key={spec.label}
-                            className="flex items-center justify-between gap-2 py-[6px]"
-                          >
-                            <dt className="shrink-0 text-[9px] tracking-[0.04em] text-[#64748b]">
-                              {spec.label}
-                            </dt>
-                            <dd
-                              className={`truncate text-[10px] leading-[13px] ${spec.valueClassName ?? "text-[#cbd5e1]"}`}
-                              title={spec.value}
-                            >
-                              {spec.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[#252d3d]/70 pt-3 font-mono text-[10px] text-[#929bad]">
+                        <span>1536d vectors</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#00e599]">No training</span>
+                      </div>
                     </label>
 
                     {/* Local-Only Sovereign Option Card */}
                     <label
                       htmlFor={localModeId}
                       data-testid="ai-mode-card-local_only"
-                      className={`flex min-w-0 cursor-pointer flex-col justify-between gap-[10px] rounded-[10px] border p-[13px] transition-colors ${
+                      className={`flex min-w-0 cursor-pointer flex-col justify-between gap-4 rounded-lg border p-4 transition-colors ${
                         isWanPolicyError
-                          ? "border-[1.5px] border-[#ef4444] bg-[#1a0d14]"
+                          ? "border-[#f87171]/60"
                           : draft.ai_processing_mode === "local_only"
-                            ? "border-[1.5px] border-[#00e599] bg-[#071c19]"
-                            : "border-[#1e2636] bg-[#0a0e18] hover:border-[#2d3a52]"
+                            ? "border-[#00e599]/60"
+                            : "border-[#252d3d] bg-[#191e2b] hover:border-[#39d5e0]/40 hover:bg-[#202636]"
                       }`}
+                      style={
+                        isWanPolicyError
+                          ? {
+                              background:
+                                GOVERNANCE_TONE_STYLES.red.cardBackground,
+                            }
+                          : draft.ai_processing_mode === "local_only"
+                            ? {
+                                background:
+                                  GOVERNANCE_TONE_STYLES.mint.cardBackground,
+                              }
+                            : undefined
+                      }
                     >
-                      <div className="space-y-[8px]">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-[8px]">
+                          <div className="flex items-center gap-2">
                             <input
                               id={localModeId}
                               type="radio"
@@ -993,33 +917,33 @@ export function WorkspaceSettingsView() {
                               checked={draft.ai_processing_mode === "local_only"}
                               onChange={() => handleModeChange("local_only")}
                               data-testid="ai-mode-option-local_only"
-                              className={`size-[16px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-solid transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${
+                              className={`size-4 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-solid transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${
                                 isWanPolicyError
-                                  ? "border-[#ef4444] bg-[#2a1216] checked:border-[#ef4444] checked:bg-[#ef4444] checked:shadow-[inset_0_0_0_3.5px_#2a1216] focus-visible:outline-[#ef4444]"
-                                  : "border-[#475569] bg-[#090d16] checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3.5px_#062a1c] focus-visible:outline-[#00e599]"
+                                  ? "border-[#f87171] bg-[#2a1216] checked:border-[#f87171] checked:bg-[#f87171] checked:shadow-[inset_0_0_0_3.5px_#2a1216] focus-visible:outline-[#f87171]"
+                                  : "border-[#475569] bg-[#0e121e] checked:border-[#00e599] checked:bg-[#00e599] checked:shadow-[inset_0_0_0_3.5px_#062a1c] focus-visible:outline-[#00e599]"
                               }`}
                             />
                             <div
-                              className={`flex size-[26px] shrink-0 items-center justify-center rounded-[7px] border ${
+                              className={`flex size-7 shrink-0 items-center justify-center rounded-md border ${
                                 isWanPolicyError
-                                  ? "border-[#ef4444]/40 bg-[#30121b] text-[#f87171]"
-                                  : "border-[#00e599]/35 bg-[#08241d] text-[#00e599]"
+                                  ? "border-[#f87171]/40 bg-[#30121b] text-[#f87171]"
+                                  : "border-[#103c32] bg-[#103c32] text-[#00e599]"
                               }`}
                             >
-                              <Cpu className="size-[14px]" aria-hidden="true" />
+                              <Cpu className="size-3.5" aria-hidden="true" />
                             </div>
                           </div>
 
                           {isWanPolicyError ? (
-                            <span className="inline-flex items-center gap-[5px] rounded-[5px] border border-[#ef4444]/50 bg-[#38131d] px-[7px] py-[2.5px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                            <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/50 bg-[#38131d] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
                               <span
-                                className="size-[5px] rounded-full bg-[#ef4444]"
+                                className="size-[5px] rounded-full bg-[#f87171]"
                                 aria-hidden="true"
                               />
                               <span>WAN Blocked</span>
                             </span>
                           ) : settings.ai_processing_mode === "local_only" ? (
-                            <span className="inline-flex items-center gap-[5px] rounded-[5px] border border-[#00e599]/40 bg-[#062a1c] px-[7px] py-[2.5px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                            <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
                               <span
                                 className="size-[5px] rounded-full bg-[#00e599]"
                                 aria-hidden="true"
@@ -1027,19 +951,19 @@ export function WorkspaceSettingsView() {
                               <span>Live Mode</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-[5px] border border-[#f59e0b]/45 bg-[#261a08] px-[7px] py-[2.5px] font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fbbf24]">
+                            <span className="inline-flex items-center rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]">
                               Zero WAN
                             </span>
                           )}
                         </div>
 
                         <div>
-                          <div className="flex flex-wrap items-center gap-[6px]">
-                            <span className="text-[13.5px] font-bold leading-[18px] text-[#f8fafc]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[14px] font-semibold leading-[18px] text-[#e1e6f0]">
                               Local-Only Sovereign
                             </span>
                             <code
-                              className={`rounded-[4px] border border-[#252f44] bg-[#131a29] px-[6px] py-[1.5px] font-mono text-[9px] font-medium ${
+                              className={`rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[9px] font-medium ${
                                 isWanPolicyError
                                   ? "text-[#fca5a5]"
                                   : "text-[#00e599]"
@@ -1048,56 +972,42 @@ export function WorkspaceSettingsView() {
                               local_only
                             </code>
                           </div>
-                          <p className="mt-[4px] text-[11px] leading-[15px] text-[#94a3b8]">
-                            Confines inference strictly inside RFC1918 private
-                            networks or cluster DNS.
+                          <p className="mt-1.5 text-xs leading-[17px] text-[#929bad]">
+                            Private network inference only.
                           </p>
                         </div>
                       </div>
 
-                      <dl
-                        className={`divide-y rounded-[8px] border bg-[#070a12] px-[10px] py-[4px] font-mono ${
-                          isWanPolicyError
-                            ? "divide-[#261118] border-[#451a26]"
-                            : "divide-[#131a2a] border-[#182032]"
-                        }`}
-                      >
-                        {localSpecs.map((spec) => (
-                          <div
-                            key={spec.label}
-                            className="flex items-center justify-between gap-2 py-[6px]"
-                          >
-                            <dt className="shrink-0 text-[9px] tracking-[0.04em] text-[#64748b]">
-                              {spec.label}
-                            </dt>
-                            <dd
-                              className={`truncate text-[10px] leading-[13px] ${spec.valueClassName ?? "text-[#cbd5e1]"}`}
-                              title={spec.value}
-                            >
-                              {spec.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[#252d3d]/70 pt-3 font-mono text-[10px] text-[#929bad]">
+                        <span>384d vectors</span>
+                        <span aria-hidden="true">·</span>
+                        <span
+                          className={
+                            isWanPolicyError ? "text-[#f87171]" : "text-[#fbbf24]"
+                          }
+                        >
+                          {isWanPolicyError ? "WAN Blocked" : "No WAN"}
+                        </span>
+                      </div>
                     </label>
                   </fieldset>
 
-                  {/* Bottom Contextual Callout (HTTP 400 Error -> Mode Switch Warning -> Dual HNSW Info) */}
+                  {/* Bottom Contextual Callout (HTTP 400 Error or Mode Switch Warning only) */}
                   {submitError && isWanPolicyError ? (
                     <div
                       role="alert"
                       data-testid="workspace-settings-submit-error"
-                      className="flex items-start gap-[10px] rounded-[8px] border border-[#ef4444]/55 bg-[#241015] px-[12px] py-[10px]"
+                      className="flex items-start gap-2.5 rounded-lg border border-[#f87171]/45 bg-[#241015] px-3.5 py-2.5"
                     >
                       <AlertTriangle
-                        className="mt-[1px] size-[15px] shrink-0 text-[#f87171]"
+                        className="mt-0.5 size-4 shrink-0 text-[#f87171]"
                         aria-hidden="true"
                       />
-                      <div className="space-y-[3px]">
-                        <p className="text-[11.5px] font-semibold leading-[15px] text-[#fee2e2]">
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold leading-4 text-[#fee2e2]">
                           HTTP 400 · Fail-Closed Local-Only Policy Violation
                         </p>
-                        <p className="text-[10.5px] leading-[14.5px] text-[#fecaca]">
+                        <p className="text-[11px] leading-4 text-[#fecaca]">
                           {submitError}
                         </p>
                       </div>
@@ -1105,83 +1015,66 @@ export function WorkspaceSettingsView() {
                   ) : modeWillChange ? (
                     <div
                       data-testid="ai-mode-switch-warning"
-                      className="flex items-start gap-[10px] rounded-[8px] border border-[#f59e0b]/50 bg-[#211708] px-[12px] py-[10px]"
+                      className="flex items-start gap-2.5 rounded-lg border border-[#f4bd58]/45 bg-[#382d20]/60 px-3.5 py-2.5"
                     >
                       <AlertTriangle
-                        className="mt-[1px] size-[15px] shrink-0 text-[#fbbf24]"
+                        className="mt-0.5 size-4 shrink-0 text-[#f4bd58]"
                         aria-hidden="true"
                       />
-                      <div className="space-y-[3px]">
-                        <p className="text-[11.5px] font-semibold leading-[15px] text-[#fef3c7]">
-                          Switching {getAiModeLabel(settings.ai_processing_mode)}{" "}
-                          → {getAiModeLabel(draft.ai_processing_mode)} triggers
-                          ADR vector re-indexing
-                        </p>
-                        <p className="text-[10.5px] leading-[14.5px] text-[#fde68a]">
-                          Saving immediately enqueues a high-priority{" "}
-                          <code className="font-mono">adr.reembed</code> worker
-                          job into the{" "}
-                          {draft.ai_processing_mode === "local_only"
-                            ? "384d HNSW partition. LOCAL_LLM_BASE_URL must resolve to a local/internal host."
-                            : "1536d Cloud ZDR HNSW partition."}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-[10px] rounded-[8px] border border-[#1c2436] bg-[#090d16] px-[12px] py-[10px]">
-                      <span className="shrink-0 rounded-[5px] border border-[#00e599]/35 bg-[#062a1c] px-[7px] py-[3px] font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
-                        Dual HNSW
-                      </span>
-                      <p className="text-[10.5px] leading-[14.5px] text-[#94a3b8]">
-                        PostgreSQL tenant partitions maintain isolated 384d and
-                        1536d HNSW vector indexes. Switching modes re-embeds
-                        approved ADRs asynchronously with zero downtime.
+                      <p className="text-xs leading-[17px] text-[#fde68a]">
+                        Saving immediately starts background ADR re-indexing into the{" "}
+                        {draft.ai_processing_mode === "local_only"
+                          ? "384d local"
+                          : "1536d Cloud ZDR"}{" "}
+                        index.
                       </p>
                     </div>
-                  )}
-                </section>
+                  ) : null}
+                </div>
+              </section>
 
-                {/* RIGHT COLUMN: Tenant Data Retention + Organization Identity */}
-                <div className="flex min-w-0 flex-col gap-[12px]">
-                  {/* Card A: Tenant Data Retention */}
-                  <section
-                    className={`flex flex-col gap-[10px] rounded-[12px] border bg-[#0f1422] p-[14px] ${
-                      retentionHasError
-                        ? "border-[#ef4444]/55"
-                        : "border-[#1e2636]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-[7px]">
-                        <Database
-                          className={`size-[14px] shrink-0 ${
-                            retentionHasError
-                              ? "text-[#f87171]"
-                              : "text-[#00e599]"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <h2 className="text-[13.5px] font-semibold leading-[18px] text-[#f8fafc]">
-                          Tenant Data Retention
-                        </h2>
-                      </div>
-
-                      <span
-                        data-testid="retention-duration-preview"
-                        className={`shrink-0 rounded-[5px] border px-[7px] py-[2.5px] font-mono text-[9px] font-bold uppercase tracking-[0.03em] ${
-                          retentionValid && parsedRetentionDays !== null
-                            ? "border-[#00e599]/35 bg-[#062a1c] text-[#00e599]"
-                            : "border-[#ef4444]/50 bg-[#2b1018] text-[#fca5a5]"
+              {/* RIGHT COLUMN: Tenant Data Retention + Organization Identity */}
+              <div className="flex min-w-0 flex-col gap-5">
+                {/* Card A: Tenant Data Retention */}
+                <section
+                  className={`flex flex-col overflow-hidden rounded-xl border bg-[#111522] ${
+                    retentionHasError
+                      ? "border-[#f87171]/55"
+                      : "border-[#292e3d]"
+                  }`}
+                >
+                  <div className="flex min-h-[50px] items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <Database
+                        className={`h-4 w-4 shrink-0 ${
+                          retentionHasError
+                            ? "text-[#f87171]"
+                            : "text-[#39d5e0]"
                         }`}
-                      >
-                        {retentionValid && parsedRetentionDays !== null
-                          ? formatRetentionDuration(parsedRetentionDays)
-                          : "Out of range"}
-                      </span>
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-base font-semibold text-[#e2e8f0]">
+                        Tenant Data Retention
+                      </h2>
                     </div>
 
+                    <span
+                      data-testid="retention-duration-preview"
+                      className={`shrink-0 rounded border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.03em] ${
+                        retentionValid && parsedRetentionDays !== null
+                          ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                          : "border-[#f87171]/50 bg-[#2b1018] text-[#fca5a5]"
+                      }`}
+                    >
+                      {retentionValid && parsedRetentionDays !== null
+                        ? formatRetentionDuration(parsedRetentionDays)
+                        : "Out of range"}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-[8px]">
+                      <div className="flex items-center gap-2">
                         <label htmlFor={retentionId} className="sr-only">
                           Retention Period (Days)
                         </label>
@@ -1214,13 +1107,13 @@ export function WorkspaceSettingsView() {
                               : retentionHintId
                           }
                           data-testid="retention-days-input"
-                          className={`h-[32px] w-[108px] rounded-[7px] border border-solid px-[11px] font-mono text-[13.5px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                          className={`h-[34px] w-[108px] rounded-lg border border-solid px-3 font-mono text-[13.5px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             retentionHasError
-                              ? "border-[#ef4444] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#ef4444]"
-                              : "border-[#263044] bg-[#080c15] text-[#f8fafc] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
+                              ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
+                              : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
                           }`}
                         />
-                        <span className="font-mono text-[11px] text-[#94a3b8]">
+                        <span className="font-mono text-[11px] text-[#929bad]">
                           days
                         </span>
                       </div>
@@ -1228,7 +1121,7 @@ export function WorkspaceSettingsView() {
                       <span
                         id={retentionHintId}
                         className={`font-mono text-[9.5px] ${
-                          retentionHasError ? "text-[#f87171]" : "text-[#64748b]"
+                          retentionHasError ? "text-[#f87171]" : "text-[#929bad]"
                         }`}
                       >
                         Range: {TENANT_RETENTION_MIN_DAYS} –{" "}
@@ -1236,45 +1129,39 @@ export function WorkspaceSettingsView() {
                       </span>
                     </div>
 
-                    <div className="flex min-h-[14px] items-center gap-[5px]">
-                      {retentionHasError ? (
-                        <>
-                          <AlertTriangle
-                            className="size-[11px] shrink-0 text-[#f87171]"
-                            aria-hidden="true"
-                          />
-                          <p
-                            id={retentionErrorId}
-                            data-testid="retention-days-error"
-                            className="text-[10.5px] font-medium leading-[13px] text-[#fca5a5]"
-                          >
-                            {allValidationErrors.retention_days}
-                          </p>
-                        </>
-                      ) : (
-                        <span className="text-[10.5px] leading-[13px] text-[#64748b]">
-                          Whole integer days (default 90 days)
-                        </span>
-                      )}
-                    </div>
+                    {retentionHasError && (
+                      <div className="flex items-center gap-1.5">
+                        <AlertTriangle
+                          className="size-3 shrink-0 text-[#f87171]"
+                          aria-hidden="true"
+                        />
+                        <p
+                          id={retentionErrorId}
+                          data-testid="retention-days-error"
+                          className="text-[11px] font-medium leading-[14px] text-[#fca5a5]"
+                        >
+                          {allValidationErrors.retention_days}
+                        </p>
+                      </div>
+                    )}
 
                     {/* Visual Retention Scale + Ticks */}
-                    <div className="space-y-[4px]">
+                    <div className="space-y-1">
                       <div
-                        className="h-[6px] w-full overflow-clip rounded-full bg-[#161e2e]"
+                        className="h-[6px] w-full overflow-clip rounded-full bg-[#191e2b]"
                         aria-hidden="true"
                       >
                         <div
                           className={`h-full rounded-full transition-[width] duration-200 ${
                             retentionHasError || !retentionValid
-                              ? "bg-[#ef4444]"
+                              ? "bg-[#f87171]"
                               : "bg-[#00e599]"
                           }`}
                           style={{ width: `${retentionScalePercent}%` }}
                         />
                       </div>
                       <div
-                        className="flex items-center justify-between font-mono text-[8.5px] leading-[11px] text-[#475569]"
+                        className="flex items-center justify-between font-mono text-[8.5px] leading-[11px] text-[#69778f]"
                         aria-hidden="true"
                       >
                         {RETENTION_SCALE_TICKS.map((tick) => (
@@ -1284,7 +1171,7 @@ export function WorkspaceSettingsView() {
                     </div>
 
                     {/* Quick Presets */}
-                    <div className="grid grid-cols-5 gap-[6px]">
+                    <div className="grid grid-cols-5 gap-1.5">
                       {TENANT_RETENTION_PRESETS.map((preset) => {
                         const isSelected = parsedRetentionDays === preset.days;
                         return (
@@ -1297,10 +1184,10 @@ export function WorkspaceSettingsView() {
                             aria-pressed={isSelected}
                             aria-label={`Set retention to ${preset.label}`}
                             data-testid={`retention-preset-${preset.days}`}
-                            className={`flex h-[27px] items-center justify-center rounded-[6px] border font-mono text-[10.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] ${
+                            className={`flex h-[28px] items-center justify-center rounded-md border font-mono text-[10.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] ${
                               isSelected
-                                ? "border-[#00e599] bg-[#062a1c] font-bold text-[#00e599]"
-                                : "border-[#1e2636] bg-[#0a0e18] font-medium text-[#cbd5e1] hover:border-[#334155] hover:text-[#f8fafc]"
+                                ? "border-[#00e599] bg-[#103c32] font-bold text-[#00e599]"
+                                : "border-[#252d3d] bg-[#191e2b] font-medium text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:text-white"
                             }`}
                           >
                             {preset.shortLabel}
@@ -1308,62 +1195,59 @@ export function WorkspaceSettingsView() {
                         );
                       })}
                     </div>
+                  </div>
+                </section>
 
-                    <p className="font-mono text-[9.5px] leading-[13px] text-[#64748b]">
-                      Writes tenant.settings.updated audit log · No ADR
-                      re-index.
-                    </p>
-                  </section>
+                {/* Card B: Organization Identity */}
+                <section
+                  className={`flex flex-1 flex-col overflow-hidden rounded-xl border bg-[#111522] ${
+                    orgCardHasError ? "border-[#f87171]/45" : "border-[#292e3d]"
+                  }`}
+                >
+                  <div className="flex min-h-[50px] items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <Building2
+                        className={`h-4 w-4 shrink-0 ${
+                          orgCardHasError
+                            ? "text-[#f87171]"
+                            : "text-[#00e599]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-base font-semibold text-[#e2e8f0]">
+                        Organization Identity
+                      </h2>
+                    </div>
 
-                  {/* Card B: Organization Identity */}
-                  <section
-                    className={`flex flex-1 flex-col justify-between gap-[10px] rounded-[12px] border bg-[#0f1422] p-[14px] ${
-                      orgCardHasError ? "border-[#ef4444]/45" : "border-[#1e2636]"
-                    }`}
-                  >
-                    <div className="space-y-[9px]">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-[7px]">
-                          <Building2
-                            className={`size-[14px] shrink-0 ${
-                              orgCardHasError
-                                ? "text-[#f87171]"
-                                : "text-[#94a3b8]"
-                            }`}
-                            aria-hidden="true"
-                          />
-                          <h2 className="text-[13.5px] font-semibold leading-[18px] text-[#f8fafc]">
-                            Organization Identity
-                          </h2>
-                        </div>
+                    {domainHasError ? (
+                      <span className="inline-flex shrink-0 items-center rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                        Invalid Domain
+                      </span>
+                    ) : orgCardHasError ? (
+                      <span className="inline-flex shrink-0 items-center rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                        Check Fields
+                      </span>
+                    ) : (
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                        <span
+                          className="size-[5px] rounded-full bg-[#00e599]"
+                          aria-hidden="true"
+                        />
+                        <span>{settings.status}</span>
+                      </span>
+                    )}
+                  </div>
 
-                        {domainHasError ? (
-                          <span className="inline-flex shrink-0 items-center rounded-[5px] border border-[#ef4444]/45 bg-[#2b1018] px-[6px] py-[2px] font-mono text-[8.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
-                            Invalid Domain
-                          </span>
-                        ) : orgCardHasError ? (
-                          <span className="inline-flex shrink-0 items-center rounded-[5px] border border-[#ef4444]/45 bg-[#2b1018] px-[6px] py-[2px] font-mono text-[8.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
-                            Check Fields
-                          </span>
-                        ) : (
-                          <span className="inline-flex shrink-0 items-center gap-[5px] rounded-[5px] border border-[#00e599]/30 bg-[#062a1c] px-[6px] py-[2px] font-mono text-[8.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
-                            <span
-                              className="size-[5px] rounded-full bg-[#00e599]"
-                              aria-hidden="true"
-                            />
-                            <span>{settings.status}</span>
-                          </span>
-                        )}
-                      </div>
-
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
+                    <div className="space-y-3">
                       {/* Organization Name */}
                       <div>
                         <label
                           htmlFor={nameId}
-                          className="block font-mono text-[9px] tracking-[0.05em] text-[#64748b]"
+                          className="block font-mono text-[9px] tracking-[0.08em] text-[#929bad]"
                         >
                           ORGANIZATION NAME{" "}
-                          <span className="text-[#ef4444]" aria-hidden="true">
+                          <span className="text-[#f87171]" aria-hidden="true">
                             *
                           </span>
                         </label>
@@ -1399,17 +1283,17 @@ export function WorkspaceSettingsView() {
                               : nameHintId
                           }
                           data-testid="workspace-name-input"
-                          className={`mt-[4px] h-[31px] w-full rounded-[6px] border border-solid px-[10px] text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                          className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-3 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             isFieldErrorVisible("name")
-                              ? "border-[#ef4444] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#ef4444]"
-                              : "border-[#252f44] bg-[#080c15] text-[#f8fafc] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
+                              ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
+                              : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
                           }`}
                         />
                         {isFieldErrorVisible("name") && (
                           <p
                             id={nameErrorId}
                             data-testid="workspace-name-error"
-                            className="mt-[4px] text-[10px] font-medium text-[#fca5a5]"
+                            className="mt-1 text-[10.5px] font-medium text-[#fca5a5]"
                           >
                             {allValidationErrors.name}
                           </p>
@@ -1417,12 +1301,12 @@ export function WorkspaceSettingsView() {
                       </div>
 
                       {/* Allowed SSO Domain & Industry 2-Column Row */}
-                      <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <div>
                           <label
                             htmlFor={domainId}
-                            className={`block font-mono text-[9px] tracking-[0.04em] ${
-                              domainHasError ? "text-[#fca5a5]" : "text-[#64748b]"
+                            className={`block font-mono text-[9px] tracking-[0.06em] ${
+                              domainHasError ? "text-[#fca5a5]" : "text-[#929bad]"
                             }`}
                           >
                             ALLOWED SSO DOMAIN
@@ -1461,17 +1345,17 @@ export function WorkspaceSettingsView() {
                                 : domainHintId
                             }
                             data-testid="workspace-domain-input"
-                            className={`mt-[4px] h-[31px] w-full rounded-[6px] border border-solid px-[9px] font-mono text-[11px] placeholder:text-[#475569] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                            className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-2.5 font-mono text-[11px] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                               domainHasError
-                                ? "border-[#ef4444] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#ef4444]"
-                                : "border-[#252f44] bg-[#080c15] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
+                                ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
+                                : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
                             }`}
                           />
                           {domainHasError && (
                             <p
                               id={domainErrorId}
                               data-testid="workspace-domain-error"
-                              className="mt-[4px] text-[10px] font-medium leading-[13px] text-[#f87171]"
+                              className="mt-1 text-[10px] font-medium leading-[13px] text-[#f87171]"
                             >
                               {allValidationErrors.allowed_domain}
                             </p>
@@ -1481,7 +1365,7 @@ export function WorkspaceSettingsView() {
                         <div>
                           <label
                             htmlFor={industryId}
-                            className="block font-mono text-[9px] tracking-[0.04em] text-[#64748b]"
+                            className="block font-mono text-[9px] tracking-[0.06em] text-[#929bad]"
                           >
                             INDUSTRY
                           </label>
@@ -1512,17 +1396,17 @@ export function WorkspaceSettingsView() {
                                 : undefined
                             }
                             data-testid="workspace-industry-input"
-                            className={`mt-[4px] h-[31px] w-full rounded-[6px] border border-solid px-[9px] text-[11.5px] placeholder:text-[#475569] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                            className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-2.5 text-[11.5px] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                               isFieldErrorVisible("industry")
-                                ? "border-[#ef4444] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#ef4444]"
-                                : "border-[#252f44] bg-[#080c15] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
+                                ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
+                                : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
                             }`}
                           />
                           {isFieldErrorVisible("industry") && (
                             <p
                               id={industryErrorId}
                               data-testid="workspace-industry-error"
-                              className="mt-[4px] text-[10px] font-medium text-[#fca5a5]"
+                              className="mt-1 text-[10px] font-medium text-[#fca5a5]"
                             >
                               {allValidationErrors.industry}
                             </p>
@@ -1532,113 +1416,111 @@ export function WorkspaceSettingsView() {
                     </div>
 
                     {/* Inset Tenant Metadata Strip */}
-                    <dl className="space-y-[5px] rounded-[7px] border border-[#182032] bg-[#070a12] px-[10px] py-[8px] font-mono">
+                    <dl className="space-y-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2.5 font-mono">
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[8.5px] uppercase tracking-[0.04em] text-[#64748b]">
+                        <dt className="text-[9px] uppercase tracking-[0.04em] text-[#929bad]">
                           Tenant Slug
                         </dt>
                         <dd
                           data-testid="workspace-slug-value"
-                          className="truncate text-[9.5px] font-medium text-[#cbd5e1]"
+                          className="truncate text-[10px] font-medium text-[#cbd5e1]"
                           title={settings.slug}
                         >
                           {settings.slug}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[8.5px] uppercase tracking-[0.04em] text-[#64748b]">
+                        <dt className="text-[9px] uppercase tracking-[0.04em] text-[#929bad]">
                           Project Quota
                         </dt>
                         <dd
                           data-testid="workspace-max-projects-value"
-                          className="text-[9.5px] font-medium text-[#00e599]"
+                          className="text-[10px] font-medium text-[#00e599]"
                         >
                           max {settings.max_projects} projects
                         </dd>
                       </div>
                     </dl>
-                  </section>
-                </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            {/* ADR Scrubbing & Custom Deny-List Panel */}
+            <AdrDenyListPanel
+              value={draft.adr_deny_list}
+              baseline={normalizeTenantDenyList(settings.adr_deny_list)}
+              tenantName={draft.name}
+              tenantSlug={settings.slug}
+              allowedDomain={normalizeAllowedDomain(draft.allowed_domain)}
+              disabled={!canManageSettings || updateMutation.isPending}
+              onChange={(nextDenyList) => {
+                setDraft((prev) => ({ ...prev, adr_deny_list: nextDenyList }));
+                setSubmitError(null);
+              }}
+              onAnnounce={(message) => setLiveAnnouncement(message)}
+            />
+
+            {/* Non-WAN Server Error Banner (fallback above footer) */}
+            {submitError && !isWanPolicyError && (
+              <div
+                role="alert"
+                data-testid="workspace-settings-submit-error"
+                className="flex items-start gap-2.5 rounded-xl border border-[#f87171]/45 bg-[#241015] px-4 py-3 text-xs leading-4 text-[#fca5a5]"
+              >
+                <AlertCircle
+                  className="mt-0.5 size-4 shrink-0 text-[#f87171]"
+                  aria-hidden="true"
+                />
+                <span>{submitError}</span>
+              </div>
+            )}
+
+            {/* Unified Bottom Action Footer Bar */}
+            <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-3 rounded-xl border border-[#292e3d] bg-[#0e121e] px-5 py-3">
+              <div
+                className={`flex items-center gap-2 font-mono text-[11px] ${footerStatus.textClass}`}
+              >
+                <span
+                  className={`size-[6px] shrink-0 rounded-full ${footerStatus.dotClass}`}
+                  aria-hidden="true"
+                />
+                <span>{footerStatus.label}</span>
               </div>
 
-              {/* ADR Scrubbing & Custom Deny-List Panel */}
-              <AdrDenyListPanel
-                value={draft.adr_deny_list}
-                baseline={normalizeTenantDenyList(settings.adr_deny_list)}
-                tenantName={draft.name}
-                tenantSlug={settings.slug}
-                allowedDomain={normalizeAllowedDomain(draft.allowed_domain)}
-                disabled={!canManageSettings || updateMutation.isPending}
-                onChange={(nextDenyList) => {
-                  setDraft((prev) => ({ ...prev, adr_deny_list: nextDenyList }));
-                  setSubmitError(null);
-                }}
-                onAnnounce={(message) => setLiveAnnouncement(message)}
-              />
-
-              {/* Non-WAN Server Error Banner (fallback above footer) */}
-              {submitError && !isWanPolicyError && (
-                <div
-                  role="alert"
-                  data-testid="workspace-settings-submit-error"
-                  className="flex items-start gap-[10px] rounded-[10px] border border-[#ef4444]/45 bg-[#241015] px-[14px] py-[10px] text-[11.5px] leading-[16px] text-[#fca5a5]"
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleDiscard}
+                  disabled={!isDirty || updateMutation.isPending}
+                  data-testid="workspace-settings-discard-button"
+                  className="inline-flex h-[34px] items-center justify-center rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 text-xs font-semibold text-[#cbd5e1] transition-colors hover:border-[#334155] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:cursor-not-allowed disabled:border-[#1e2636] disabled:bg-[#111522] disabled:text-[#475569]"
                 >
-                  <AlertCircle
-                    className="mt-[2px] size-[14px] shrink-0 text-[#ef4444]"
-                    aria-hidden="true"
-                  />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              {/* Unified Bottom Action Footer Bar */}
-              <div className="flex min-h-[42px] flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#1e2636] bg-[#0e1320] px-[14px] py-[7px]">
-                <div
-                  className={`flex items-center gap-[8px] font-mono text-[10.5px] ${footerStatus.textClass}`}
+                  Discard
+                </button>
+                <button
+                  type="submit"
+                  disabled={!isDirty || updateMutation.isPending}
+                  data-testid="workspace-settings-save-button"
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:cursor-not-allowed disabled:bg-[#252d40] disabled:text-[#69778f]"
                 >
-                  <span
-                    className={`size-[6px] shrink-0 rounded-full ${footerStatus.dotClass}`}
-                    aria-hidden="true"
-                  />
-                  <span>{footerStatus.label}</span>
-                </div>
-
-                <div className="flex items-center gap-[8px]">
-                  <button
-                    type="button"
-                    onClick={handleDiscard}
-                    disabled={!isDirty || updateMutation.isPending}
-                    data-testid="workspace-settings-discard-button"
-                    className="inline-flex h-[28px] items-center justify-center rounded-[7px] border border-[#263044] bg-[#141a28] px-[12px] text-[11.5px] font-medium text-[#cbd5e1] transition-colors hover:border-[#334155] hover:text-[#f8fafc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:cursor-not-allowed disabled:border-[#1a2232] disabled:bg-[#0e1320] disabled:text-[#475569]"
-                  >
-                    Discard
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!isDirty || updateMutation.isPending}
-                    data-testid="workspace-settings-save-button"
-                    className="inline-flex h-[28px] items-center gap-1.5 rounded-[7px] bg-[#00e599] px-[15px] text-[11.5px] font-bold text-[#07111a] transition-colors hover:bg-[#1ef5ab] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:cursor-not-allowed disabled:bg-[#1c2433] disabled:text-[#64748b]"
-                  >
-                    {updateMutation.isPending ? (
-                      <>
-                        <Loader2
-                          className="size-[12px] animate-spin"
-                          aria-hidden="true"
-                        />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <span>Save Changes</span>
-                    )}
-                  </button>
-                </div>
+                  {updateMutation.isPending ? (
+                    <>
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <span>Save Changes</span>
+                  )}
+                </button>
               </div>
-            </form>
-          </>
-        ) : null}
-      </div>
-
-      {/* Persistent Notifications Region + Floating Toast */}
+            </div>
+          </form>
+        </>
+      ) : null}
       <div
         role="region"
         aria-label="Notifications"

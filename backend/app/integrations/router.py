@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from app.auth.permissions import Permission, require_permission
 from app.auth.schemas import TokenClaims
 from app.integrations.schemas import (
+    DiscordConnectRequest,
     GitHubConnectRequest,
     IntegrationConnectResponse,
     IntegrationSummaryResponse,
@@ -33,6 +34,7 @@ from app.integrations.service import (
 )
 from app.integrations.validators import (
     InvalidCredentialsError,
+    validate_discord_credentials,
     validate_github_credentials,
     validate_jira_credentials,
     validate_slack_credentials,
@@ -158,6 +160,59 @@ async def connect_slack(
         provider="slack",
         external_account_id=external_account_id,
         raw_webhook_secret=raw_wh_secret,
+        api_credentials=api_creds,
+        base_url=str(request.base_url),
+    )
+
+
+@router.post(
+    "/discord/connect",
+    response_model=IntegrationConnectResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Connect Discord integration with live validation & /blocker slash command registration",
+)
+async def connect_discord(
+    payload: DiscordConnectRequest,
+    request: Request,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> IntegrationConnectResponse:
+    """
+    TASK-424-1: Validates Discord Bot Token + Guild ID against Discord REST API v10
+    (`GET /users/@me`, `GET /guilds/{guild_id}`), resolves `application_id` and Ed25519
+    `verify_key` via `GET /oauth2/applications/@me`, automatically registers the `/blocker`
+    Guild Slash Command via `PUT /applications/{application_id}/guilds/{guild_id}/commands`,
+    encrypts all credentials in the AES-256-GCM vault, and returns the unique Interactions
+    Endpoint URL (`/api/v1/webhooks/integrations/{id}`).
+
+    Discord Developer Portal Setup:
+    Paste the returned `webhook_url` into Discord Developer Portal -> Your Application ->
+    General Information -> **Interactions Endpoint URL** and save so Discord completes
+    its Ed25519 `PING` (`type=1`) handshake.
+    """
+    try:
+        validated = await validate_discord_credentials(
+            bot_token=payload.bot_token,
+            guild_id=payload.guild_id,
+            public_key=payload.public_key,
+            register_commands=True,
+        )
+    except InvalidCredentialsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    api_creds = {
+        "bot_token": payload.bot_token,
+        "guild_id": validated.guild_id,
+        "application_id": validated.application_id,
+    }
+
+    return await save_or_update_integration(
+        tenant_id=user.tenant_uuid,
+        provider="discord",
+        external_account_id=validated.guild_id,
+        raw_webhook_secret=validated.public_key,
         api_credentials=api_creds,
         base_url=str(request.base_url),
     )

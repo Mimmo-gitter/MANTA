@@ -910,7 +910,7 @@ async def test_cross_tenant_auth_profile_and_permission_matrix_isolation(auth_co
 
             # PR reviewer reassignment
             r_reassign = await ac.post(
-                f"/api/v1/projects/{seed_data['project_b_id']}/pull-requests/pr-1/reassign-reviewer",
+                "/api/v1/pull-requests/11111111-1111-1111-1111-111111111111/reassign-reviewer",
                 headers={"Authorization": f"Bearer {token_a_dev}"},
             )
             assert r_reassign.status_code == 403

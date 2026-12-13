@@ -23,6 +23,7 @@
 *.keystore
 secrets/
 vault/
+google-services.json
 
 # -----------------------------------------------------------------------------
 # 2. Operating System Artifacts (Windows / macOS / Linux)

@@ -23,6 +23,7 @@ from app.integrations.schemas import (
     IntegrationSummaryResponse,
 )
 from app.integrations.validators import (
+    validate_discord_credentials,
     validate_github_credentials,
     validate_jira_credentials,
     validate_slack_credentials,
@@ -247,6 +248,26 @@ async def reconnect_tenant_integration(
                 )
             elif integ.provider == "slack" and creds.get("bot_token"):
                 integ.external_account_id = await validate_slack_credentials(creds["bot_token"])
+            elif (
+                integ.provider == "discord"
+                and creds.get("bot_token")
+                and (creds.get("guild_id") or integ.external_account_id)
+            ):
+                discord_res = await validate_discord_credentials(
+                    bot_token=creds["bot_token"],
+                    guild_id=str(creds.get("guild_id") or integ.external_account_id),
+                    register_commands=True,
+                )
+                integ.external_account_id = discord_res.guild_id
+                integ.webhook_secret_hash = encryption_service.encrypt(discord_res.public_key)
+                updated_creds = {
+                    **creds,
+                    "guild_id": discord_res.guild_id,
+                    "application_id": discord_res.application_id,
+                }
+                integ.api_credentials_vault_ref = encryption_service.encrypt(
+                    json.dumps(updated_creds)
+                )
 
         integ.is_active = True
         integ.updated_at = datetime.now(timezone.utc)

@@ -20,6 +20,7 @@ from app.ai.reindex_service import (
     enqueue_adr_reembed_job,
     get_tenant_reindex_status,
 )
+from app.audit.service import record_audit_event
 from app.auth.keycloak_admin import (
     KeycloakError,
     UserAlreadyExistsError,
@@ -29,8 +30,7 @@ from app.auth.keycloak_admin import (
 from app.auth.permissions import Permission, require_permission
 from app.auth.schemas import TokenClaims
 from app.config import settings
-from app.core.uuidv7 import generate_uuidv7
-from app.db.models.models import AuditLog, Tenant, User
+from app.db.models.models import Tenant, User
 from app.db.session import get_db, get_tenant_db_context
 from app.notifications.router import send_invitation_email
 from app.notifications.service import create_invitation
@@ -48,6 +48,7 @@ logger = logging.getLogger("app.tenants.router")
 router = APIRouter(prefix="/tenants", tags=["Tenants"])
 settings_router = APIRouter(prefix="/api/v1/tenants", tags=["Tenants"])
 require_tenant_admin = require_permission(Permission.MANAGE_TENANT_USERS_AND_ROLES)
+require_manage_ai_mode = require_permission(Permission.MANAGE_AI_MODE)
 
 
 @router.post(
@@ -303,7 +304,7 @@ async def get_tenant_settings(
 async def update_tenant_settings(
     req: TenantSettingsUpdateRequest,
     request: Request,
-    current_user: TokenClaims = Depends(require_tenant_admin),
+    current_user: TokenClaims = Depends(require_manage_ai_mode),
 ) -> TenantSettingsResponse:
     redis_override = getattr(request.app.state, "ai_reindex_redis", None)
     mode_changed_to: str | None = None
@@ -365,21 +366,22 @@ async def update_tenant_settings(
         if mutated:
             tenant.updated_at = datetime.now(timezone.utc)
             actor_id = await _resolve_actor_user_id(db, current_user)
-            db.add(
-                AuditLog(
-                    id=generate_uuidv7(),
-                    tenant_id=tenant.id,
-                    actor_id=actor_id,
-                    action="tenant.settings.updated",
-                    entity_type="tenant",
-                    entity_id=str(tenant.id),
-                    ip_address=_safe_client_ip(request),
-                    user_agent=request.headers.get("user-agent"),
-                    payload_before=payload_before,
-                    payload_after=_settings_snapshot(tenant),
-                )
+            await record_audit_event(
+                tenant_id=tenant.id,
+                operation="tenant.settings.updated",
+                entity_type="tenant",
+                entity_id=str(tenant.id),
+                outcome="ALLOWED",
+                component="tenants",
+                severity="INFO",
+                actor_id=actor_id,
+                actor_sub=current_user.sub,
+                actor_email=current_user.email,
+                payload_before=payload_before,
+                payload_after=_settings_snapshot(tenant),
+                request=request,
+                db=db,
             )
-            await db.flush()
 
     if mode_changed_to is not None:
         reindex_state = await enqueue_adr_reembed_job(

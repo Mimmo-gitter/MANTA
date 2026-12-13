@@ -963,6 +963,10 @@ async def test_postgresql_unavailable_returns_http_503():
     - Must include 'Retry-After: 30' header.
     - Must NEVER send HTTP 202 in this failure path.
     """
+    outage_secret = "pg-outage-test-secret"
+    outage_body, outage_headers = sign_github_payload(outage_secret, {"ref": "refs/heads/main"})
+    outage_headers["X-Tenant-ID"] = str(uuid.uuid4())
+    outage_headers["X-Webhook-Secret"] = outage_secret
     with patch(
         "app.webhooks.router.stage_webhook_event_idempotent",
         side_effect=OperationalError("Connection to server at 'localhost:5432' failed", None, None),
@@ -970,8 +974,8 @@ async def test_postgresql_unavailable_returns_http_503():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.post(
                 "/api/v1/webhooks/github",
-                json={"ref": "refs/heads/main"},
-                headers={"X-GitHub-Delivery": str(uuid.uuid4())},
+                content=outage_body,
+                headers=outage_headers,
             )
 
         assert response.status_code == 503

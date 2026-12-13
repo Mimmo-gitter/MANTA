@@ -45,6 +45,8 @@ from app.main import app
 
 TENANT_ID = "11111111-1111-1111-1111-111111111111"
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 class MockJWKSServer:
     def __init__(self, jwk: dict[str, Any]) -> None:
@@ -200,16 +202,18 @@ async def test_project_manager_allowed_scope_creep_alert(auth_fixture):
     pk = auth_fixture["private_key"]
     token = make_token(pk, roles=["PROJECT_MANAGER"], sub="alpha_pm")
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        resp = await ac.get(
-            f"/api/v1/projects/{TENANT_ID}/scope-alerts",
-            headers={"Authorization": f"Bearer {token}"},
-        )
+    with (
+        mock.patch("app.projects.access.is_project_member", mock.AsyncMock(return_value=True)),
+        mock.patch("app.projects.router.list_scope_alerts", mock.AsyncMock(return_value=[])),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            resp = await ac.get(
+                f"/api/v1/projects/{TENANT_ID}/scope-alerts",
+                headers={"Authorization": f"Bearer {token}"},
+            )
 
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["status"] == "not_implemented"
-    assert body["action"] == "RECEIVE_SCOPE_CREEP_ALERT"
+    assert resp.status_code == 200
+    assert resp.json() == []
 
 
 @pytest.mark.asyncio
@@ -220,7 +224,7 @@ async def test_project_manager_denied_reassign_pr_reviewer(auth_fixture):
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         resp = await ac.post(
-            f"/api/v1/projects/{TENANT_ID}/pull-requests/pr-1/reassign-reviewer",
+            f"/api/v1/pull-requests/{TENANT_ID}/reassign-reviewer",
             headers={"Authorization": f"Bearer {token}"},
         )
 
@@ -245,10 +249,8 @@ async def test_solution_architect_allowed_publish_global_adr(auth_fixture):
             headers={"Authorization": f"Bearer {token}"},
         )
 
-    assert resp.status_code == 501
-    body = resp.json()
-    assert body["status"] == "not_implemented"
-    assert body["action"] == "PUBLISH_GLOBAL_ADR"
+    # RBAC permits SOLUTION_ARCHITECT through to UUID path validation (422), never 401/403.
+    assert resp.status_code == 422
 
 
 @pytest.mark.asyncio

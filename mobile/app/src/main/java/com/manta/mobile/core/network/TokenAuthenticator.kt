@@ -2,6 +2,7 @@ package com.manta.mobile.core.network
 
 import android.util.Log
 import com.manta.mobile.data.auth.PkceAuthManager
+import com.manta.mobile.data.auth.RefreshedTokens
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,7 +19,8 @@ class TokenAuthenticator(
         refreshToken: String?,
         idToken: String?
     ) -> Unit,
-    private val onRefreshFailed: (reason: String) -> Unit
+    private val onRefreshFailed: (reason: String) -> Unit,
+    private val refreshCall: (String) -> RefreshedTokens? = PkceAuthManager::refreshTokens
 ) : Authenticator {
     private val refreshMutex = Mutex()
 
@@ -60,7 +62,7 @@ class TokenAuthenticator(
                     return@runBlocking null
                 }
 
-                val refreshed = PkceAuthManager.refreshTokens(currentRefreshToken)
+                val refreshed = refreshCall(currentRefreshToken)
                 if (refreshed != null) {
                     Log.d(TAG, "Silent access token refresh succeeded! Replaying original request.")
                     onTokenRefreshed(

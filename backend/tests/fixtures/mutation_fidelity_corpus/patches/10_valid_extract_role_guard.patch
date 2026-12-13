@@ -1,0 +1,24 @@
+--- a/src/auth_service_sample/callers.py
++++ b/src/auth_service_sample/callers.py
+@@ -7,6 +7,11 @@
+ from auth_service_sample.auth_service import AuthenticationService
+ from auth_service_sample.models import AuthError, AuthToken
+ from auth_service_sample.token_service import verify_access_token
++
++
++def _ensure_required_role(claims: dict[str, object], required_role: str | None) -> None:
++    if required_role is not None and claims.get("role") != required_role:
++        raise AuthError(f"Insufficient role: expected {required_role}")
+ 
+ 
+ class ApiGatewayMiddleware:
+@@ -32,8 +37,7 @@
+             token_store=self._auth_service.token_store,
+             now=now,
+         )
+-        if required_role is not None and claims.get("role") != required_role:
+-            raise AuthError(f"Insufficient role: expected {required_role}")
++        _ensure_required_role(claims, required_role)
+         return claims
+ 
+ 

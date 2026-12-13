@@ -23,6 +23,8 @@ MANTA_SYSTEM_ROLES: frozenset[str] = frozenset(
         "SOLUTION_ARCHITECT",
         "DEVELOPER",
         "TOP_MANAGEMENT",
+        "QA_ENGINEER",
+        "DEVOPS_ENGINEER",
     }
 )
 

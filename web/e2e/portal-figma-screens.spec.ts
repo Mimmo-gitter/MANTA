@@ -42,8 +42,12 @@ test.describe("Figma Portal Shell Screens & Accessibility Suite", () => {
     await expect(sidebar.getByText("M.A.N.T.A.")).toBeVisible();
     await expect(sidebar.getByText("v2.4.0")).toBeVisible();
     await expect(sidebar.getByText("WORKSPACE", { exact: true })).toBeVisible();
-    await expect(sidebar.getByText("ENGINEERING", { exact: true })).toBeVisible();
-    await expect(sidebar.getByText("ADMINISTRATION", { exact: true })).toBeVisible();
+    await expect(
+      sidebar.getByText("ENGINEERING", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      sidebar.getByText("ADMINISTRATION", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByTestId("sidebar-footer")).not.toBeVisible();
 
     const header = page.getByTestId("portal-header");
@@ -205,7 +209,9 @@ test.describe("Figma Portal Shell Screens & Accessibility Suite", () => {
           return;
         }
         if (shouldFail) {
-          await fulfillCorsJson(route, 500, { detail: "Backend database unreachable" });
+          await fulfillCorsJson(route, 500, {
+            detail: "Backend database unreachable",
+          });
           return;
         }
         await fulfillCorsJson(route, 200, [SAMPLE_PROJECT]);
@@ -218,14 +224,21 @@ test.describe("Figma Portal Shell Screens & Accessibility Suite", () => {
     const errorSection = page.getByTestId("overview-error-state");
     await expect(errorSection).toBeVisible({ timeout: 10000 });
     await expect(
-      errorSection.getByRole("heading", { level: 1, name: "Unable to load overview" }),
+      errorSection.getByRole("heading", {
+        level: 1,
+        name: "Unable to load overview",
+      }),
     ).toBeVisible();
 
     const errorDetailsBtn = page.getByTestId("error-details-button");
-    await errorDetailsBtn.hover();
-    await expect(page.getByTestId("error-details-tooltip")).toContainText(
-      "Backend database unreachable",
-    );
+
+    await errorDetailsBtn.click();
+
+    await expect(errorDetailsBtn).toHaveAttribute("aria-expanded", "true");
+
+    const tooltip = page.locator("#error-details-tooltip");
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText("Backend database unreachable");
 
     shouldFail = false;
     await page.getByTestId("error-retry-button").click();

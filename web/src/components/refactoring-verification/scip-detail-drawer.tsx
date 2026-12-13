@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, GitBranch, X } from "lucide-react";
 import {
   formatShortSha,
   formatSymbolCount,
@@ -22,6 +22,7 @@ interface ScipDetailDrawerProps {
   open: boolean;
   onClose: () => void;
   onOpenTriggerModal: (item: ScipRepositoryStatusItem) => void;
+  onExploreGraph?: (item: ScipRepositoryStatusItem) => void;
 }
 
 export function ScipDetailDrawer({
@@ -32,6 +33,7 @@ export function ScipDetailDrawer({
   open,
   onClose,
   onOpenTriggerModal,
+  onExploreGraph,
 }: ScipDetailDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -103,10 +105,10 @@ export function ScipDetailDrawer({
       {item && (
         <div
           ref={panelRef}
-          className="flex h-full w-full max-w-[540px] flex-col justify-between overflow-hidden border-l border-[#1e2636] bg-[#0f1422] shadow-2xl"
+          className="flex h-full w-full max-w-[540px] flex-col justify-between overflow-hidden border-l border-[#292e3d] bg-[#111522] shadow-2xl"
         >
           {/* Drawer Header */}
-          <header className="shrink-0 border-b border-[#1e2636] px-6 py-5">
+          <header className="shrink-0 border-b border-[#292e3d] bg-[#1d2230] px-6 py-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <ScipFreshnessBadge
@@ -117,8 +119,8 @@ export function ScipDetailDrawer({
                   className={cn(
                     "rounded border px-2 py-0.5 font-mono text-[10px] font-medium uppercase",
                     item.graph_loaded_in_ram
-                      ? "border-[#a78bfa]/40 bg-[#a78bfa]/15 text-[#a78bfa]"
-                      : "border-[#64748b]/35 bg-[#64748b]/10 text-[#94a3b8]",
+                      ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                      : "border-[#293651] bg-[#182033] text-[#9aa8bf]",
                   )}
                 >
                   {item.graph_loaded_in_ram
@@ -132,7 +134,7 @@ export function ScipDetailDrawer({
                 onClick={onClose}
                 aria-label="Close SCIP detail drawer"
                 data-testid="scip-drawer-close-icon"
-                className="flex size-7 shrink-0 items-center justify-center rounded-[6px] border border-[#252f44] bg-[#161d2f] text-[#94a3b8] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[#293651] bg-[#111522] text-[#929bad] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -141,11 +143,11 @@ export function ScipDetailDrawer({
             <h1
               id={titleId}
               data-testid="scip-drawer-title"
-              className="mt-3 truncate text-[18px] font-bold leading-[24px] text-[#f8fafc]"
+              className="mt-3 truncate text-[18px] font-semibold leading-[24px] text-[#e2e4ef]"
             >
               {item.full_name}
             </h1>
-            <p className="mt-1 font-mono text-[11px] font-medium text-[#64748b]">
+            <p className="mt-1 font-mono text-[11px] font-medium text-[#36d5df]">
               {projectName} · branch: {item.default_branch} ·{" "}
               {item.indexer_version ?? "Indexer not recorded"}
             </p>
@@ -157,13 +159,17 @@ export function ScipDetailDrawer({
             {item.freshness === "STALE" ? (
               <section
                 data-testid="scip-drawer-parity-banner"
-                className="rounded-[8px] border border-[#fbbf24]/45 bg-[#fbbf24]/[0.08] p-3.5"
+                className="rounded-lg border border-[#f4bd58]/40 p-3.5"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #211f27 0%, #29232a 55%, #302329 100%)",
+                }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#fbbf24]/50 bg-[#fbbf24]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#fbbf24]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f4bd58]">
                   <AlertTriangle className="size-3" aria-hidden="true" />
                   <span>Commit SHA Mismatch Detected</span>
                 </span>
-                <p className="mt-2 text-[12px] leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
                   Indexed snapshot commit (
                   <code>{formatShortSha(item.commit_sha, 12)}</code>) lags behind
                   repository HEAD (
@@ -175,13 +181,17 @@ export function ScipDetailDrawer({
             ) : item.freshness === "MISSING" ? (
               <section
                 data-testid="scip-drawer-parity-banner"
-                className="rounded-[8px] border border-[#ef4444]/45 bg-[#ef4444]/[0.08] p-3.5"
+                className="rounded-lg border border-[#f87171]/40 p-3.5"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
+                }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#ef4444]/50 bg-[#ef4444]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#ef4444]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f87171]">
                   <AlertTriangle className="size-3" aria-hidden="true" />
                   <span>No SCIP Index Snapshot Found</span>
                 </span>
-                <p className="mt-2 text-[12px] leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
                   This repository has not yet generated a persisted{" "}
                   <code>index.scip</code> protobuf snapshot. Trigger initial
                   indexing to hydrate the RAM call graph.
@@ -190,13 +200,17 @@ export function ScipDetailDrawer({
             ) : (
               <section
                 data-testid="scip-drawer-parity-banner"
-                className="rounded-[8px] border border-[#00e599]/35 bg-[#00e599]/[0.08] p-3.5"
+                className="rounded-lg border border-[#00e599]/35 p-3.5"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #191f29 0%, #17252a 100%)",
+                }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#00e599]/45 bg-[#00e599]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#00e599]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#00e599]">
                   <CheckCircle2 className="size-3" aria-hidden="true" />
                   <span>SHA Parity Verified</span>
                 </span>
-                <p className="mt-2 text-[12px] leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
                   The persisted SCIP protobuf index matches repository HEAD (
                   <code>{formatShortSha(item.commit_sha, 12)}</code>).
                 </p>
@@ -206,51 +220,51 @@ export function ScipDetailDrawer({
             {/* 2x2 Provenance & Index Metadata Grid */}
             <section aria-label="SCIP index metadata">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Indexed Commit SHA
                   </p>
                   <p
                     data-testid="scip-drawer-indexed-sha"
-                    className="mt-1 truncate font-mono text-[12px] font-semibold text-[#f8fafc]"
+                    className="mt-1 truncate font-mono text-xs font-semibold text-[#e1e6f0]"
                   >
                     {formatShortSha(item.commit_sha, 12)}
                   </p>
                 </div>
 
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Latest HEAD SHA
                   </p>
                   <p
                     data-testid="scip-drawer-head-sha"
                     className={cn(
-                      "mt-1 truncate font-mono text-[12px] font-semibold",
+                      "mt-1 truncate font-mono text-xs font-semibold",
                       item.freshness === "STALE"
-                        ? "text-[#fbbf24]"
+                        ? "text-[#f4bd58]"
                         : item.freshness === "MISSING"
-                          ? "text-[#ef4444]"
-                          : "text-[#f8fafc]",
+                          ? "text-[#f87171]"
+                          : "text-[#e1e6f0]",
                     )}
                   >
                     {formatShortSha(item.latest_commit_sha, 12)}
                   </p>
                 </div>
 
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Indexed Symbols
                   </p>
-                  <p className="mt-1 font-mono text-[12px] font-semibold text-[#f8fafc]">
+                  <p className="mt-1 font-mono text-xs font-semibold text-[#e1e6f0]">
                     {formatSymbolCount(item.symbols_count)} nodes
                   </p>
                 </div>
 
-                <div className="rounded-[6px] border border-[#1e2636] bg-[#0a0e18] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#64748b]">
+                <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
+                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Indexer Version
                   </p>
-                  <p className="mt-1 truncate font-mono text-[12px] font-semibold text-[#f8fafc]">
+                  <p className="mt-1 truncate font-mono text-xs font-semibold text-[#e1e6f0]">
                     {item.indexer_version ?? "Not indexed"}
                   </p>
                 </div>
@@ -260,19 +274,19 @@ export function ScipDetailDrawer({
             {/* Storage & RAM Cache Card */}
             <section
               aria-label="Protobuf artifact and RAM cache details"
-              className="space-y-2.5 rounded-[8px] border border-[#1e2636] bg-[#070a12] p-4"
+              className="space-y-2.5 rounded-lg border border-[#252d3d] bg-[#0e121e] p-4"
             >
-              <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#38bdf8]">
+              <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#39d5e0]">
                 Protobuf Artifact &amp; RAM Call-Graph Cache
               </h2>
 
               <div className="flex items-center justify-between gap-4 text-[11px]">
-                <span className="shrink-0 font-mono text-[#64748b]">
+                <span className="shrink-0 font-mono text-[#929bad]">
                   STORAGE URI
                 </span>
                 <span
                   data-testid="scip-drawer-storage-uri"
-                  className="truncate font-mono text-[#cbd5e1]"
+                  className="truncate font-mono text-[#b3bdce]"
                   title={item.scip_protobuf_storage_uri ?? undefined}
                 >
                   {item.scip_protobuf_storage_uri ?? "No artifact persisted"}
@@ -280,16 +294,16 @@ export function ScipDetailDrawer({
               </div>
 
               <div className="flex items-center justify-between gap-4 text-[11px]">
-                <span className="shrink-0 font-mono text-[#64748b]">
+                <span className="shrink-0 font-mono text-[#929bad]">
                   LAST INDEXED
                 </span>
-                <span className="font-mono text-[#cbd5e1]">
+                <span className="font-mono text-[#b3bdce]">
                   {formatUtcTimestamp(item.indexed_at)}
                 </span>
               </div>
 
               <div className="flex items-center justify-between gap-4 text-[11px]">
-                <span className="shrink-0 font-mono text-[#64748b]">
+                <span className="shrink-0 font-mono text-[#929bad]">
                   RAM SYMBOL GRAPH
                 </span>
                 <span
@@ -297,7 +311,7 @@ export function ScipDetailDrawer({
                     "font-mono font-medium",
                     item.graph_loaded_in_ram
                       ? "text-[#00e599]"
-                      : "text-[#94a3b8]",
+                      : "text-[#929bad]",
                   )}
                 >
                   {item.graph_loaded_in_ram
@@ -311,7 +325,7 @@ export function ScipDetailDrawer({
               <div
                 role="status"
                 data-testid="scip-drawer-queued-notice"
-                className="rounded-[6px] border border-[#38bdf8]/40 bg-[#38bdf8]/10 px-3.5 py-2.5 font-mono text-[11px] text-[#38bdf8]"
+                className="rounded-lg border border-[#16444c] bg-[#12313a] px-3.5 py-2.5 font-mono text-[11px] text-[#40dce5]"
               >
                 Queued job {queuedJob.job_id.slice(0, 8)} on {queuedJob.queue} (
                 {formatShortSha(queuedJob.commit_sha)})
@@ -320,18 +334,30 @@ export function ScipDetailDrawer({
           </div>
 
           {/* Drawer Footer */}
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[#1e2636] bg-[#0a0e18] px-6 py-4">
-            <div>
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-6 py-4">
+            <div className="flex flex-wrap items-center gap-2">
               {canTrigger && (
                 <button
                   type="button"
                   onClick={() => onOpenTriggerModal(item)}
                   data-testid="scip-drawer-trigger-button"
-                  className="rounded-[6px] bg-[#00e599] px-4 py-2 text-[12px] font-bold text-[#050a08] transition-colors hover:bg-[#1affad] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                  className="rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                 >
                   {item.freshness === "FRESH"
                     ? "Trigger Re-Index"
                     : "Trigger High-Priority Re-Index"}
+                </button>
+              )}
+
+              {onExploreGraph && item.freshness !== "MISSING" && (
+                <button
+                  type="button"
+                  onClick={() => onExploreGraph(item)}
+                  data-testid="scip-drawer-explore-graph-button"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#293651] bg-[#182033] px-3.5 py-2 text-xs font-semibold text-[#39d5e0] transition-colors hover:border-[#39d5e0]/60 hover:bg-[#12313a]"
+                >
+                  <GitBranch className="size-3.5" aria-hidden="true" />
+                  <span>Explore Graph</span>
                 </button>
               )}
             </div>
@@ -340,7 +366,7 @@ export function ScipDetailDrawer({
               type="button"
               onClick={onClose}
               data-testid="scip-drawer-close-button"
-              className="rounded-[6px] border border-[#252f44] bg-[#151c2e] px-4 py-2 text-[12px] font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+              className="rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 py-2 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
             >
               Close Drawer
             </button>

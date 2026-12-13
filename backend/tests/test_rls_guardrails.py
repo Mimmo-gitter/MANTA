@@ -141,36 +141,70 @@ async def test_all_tenant_tables_have_isolation_policy_for_eng_app_user():
                 SELECT tablename, policyname, roles, cmd, qual, with_check
                 FROM pg_policies
                 WHERE schemaname = 'public'
-                ORDER BY tablename;
+                ORDER BY tablename, policyname;
                 """
             )
             result = await conn.execute(query)
-            policies = result.fetchall()
-
-            policy_by_table = {p.tablename: p for p in policies}
+            policies_by_table: dict[str, list] = {}
+            for pol in result.fetchall():
+                policies_by_table.setdefault(pol.tablename, []).append(pol)
 
             table_result = await conn.execute(_TENANT_RELATIONS_SQL)
             tenant_tables = [r[0] for r in table_result.fetchall()]
 
             missing_policies = []
             for tname in tenant_tables:
-                pol = policy_by_table.get(tname)
-                if not pol:
+                table_pols = policies_by_table.get(tname, [])
+                if not table_pols:
                     missing_policies.append(tname)
-                else:
-                    assert pol.policyname == "tenant_isolation_policy", (
-                        f"Unexpected policy name {pol.policyname} on {tname}"
+                    continue
+
+                if tname == "anonymized_adrs_global":
+                    by_name = {p.policyname: p for p in table_pols}
+                    assert set(by_name.keys()) == {"global_adr_read_policy"}, (
+                        f"Unexpected policies on anonymized_adrs_global: {list(by_name.keys())}"
                     )
+                    pol = by_name["global_adr_read_policy"]
                     assert "eng_app_user" in pol.roles, (
                         f"Policy on {tname} does not target eng_app_user: {pol.roles}"
                     )
-                    assert pol.cmd == "ALL", f"Policy on {tname} is not ALL: {pol.cmd}"
-                    assert "app.current_tenant_id" in pol.qual, (
+                    assert pol.cmd == "SELECT", (
+                        f"Global partition policy on {tname} must be SELECT-only, got {pol.cmd}"
+                    )
+                    assert "app.current_tenant_id" in (pol.qual or ""), (
                         f"USING clause on {tname} missing app.current_tenant_id"
                     )
-                    assert "app.current_tenant_id" in pol.with_check, (
-                        f"WITH CHECK clause on {tname} missing app.current_tenant_id"
+                    assert "GLOBAL" in (pol.qual or ""), (
+                        f"USING clause on {tname} missing GLOBAL visibility check"
                     )
+                    continue
+
+                by_name = {p.policyname: p for p in table_pols}
+                pol = by_name.get("tenant_isolation_policy")
+                if not pol:
+                    missing_policies.append(tname)
+                    continue
+
+                assert "eng_app_user" in pol.roles, (
+                    f"Policy on {tname} does not target eng_app_user: {pol.roles}"
+                )
+                assert pol.cmd == "ALL", f"Policy on {tname} is not ALL: {pol.cmd}"
+                assert "app.current_tenant_id" in pol.qual, (
+                    f"USING clause on {tname} missing app.current_tenant_id"
+                )
+                assert "app.current_tenant_id" in pol.with_check, (
+                    f"WITH CHECK clause on {tname} missing app.current_tenant_id"
+                )
+
+                allowed_extra = {"global_adr_read_policy"} if tname == "anonymized_adrs" else set()
+                unexpected = set(by_name.keys()) - {"tenant_isolation_policy"} - allowed_extra
+                assert not unexpected, f"Unexpected policies {unexpected} on {tname}"
+                if "global_adr_read_policy" in by_name:
+                    gpol = by_name["global_adr_read_policy"]
+                    assert gpol.cmd == "SELECT", (
+                        f"global_adr_read_policy on {tname} must be SELECT-only, got {gpol.cmd}"
+                    )
+                    assert "eng_app_user" in gpol.roles
 
             assert not missing_policies, (
                 f"Tenant tables/partitions missing tenant_isolation_policy: {missing_policies}"

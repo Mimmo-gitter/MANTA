@@ -11,25 +11,28 @@ interface FastApiValidationItem {
 }
 
 interface ApiErrorPayload {
-  detail?: string | FastApiValidationItem[];
+  detail?: string | FastApiValidationItem[] | Record<string, unknown>;
 }
 
 export class ApiHttpError extends Error {
   readonly status: number;
   readonly detail?: string;
   readonly requestId?: string;
+  readonly payload?: unknown;
 
   constructor(
     status: number,
     message: string,
     detail?: string,
     requestId?: string,
+    payload?: unknown,
   ) {
     super(message);
     this.name = "ApiHttpError";
     this.status = status;
     this.detail = detail;
     this.requestId = requestId;
+    this.payload = payload;
   }
 }
 
@@ -49,6 +52,16 @@ function extractErrorDetail(payload: ApiErrorPayload): string | undefined {
       return messages.join("; ");
     }
   }
+  if (
+    typeof payload.detail === "object" &&
+    payload.detail !== null &&
+    !Array.isArray(payload.detail)
+  ) {
+    const structuredMsg = payload.detail.message;
+    if (typeof structuredMsg === "string" && structuredMsg.trim()) {
+      return structuredMsg;
+    }
+  }
   return undefined;
 }
 
@@ -56,9 +69,11 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `Request failed: ${response.status}`;
     let detail: string | undefined;
+    let rawPayload: unknown;
 
     try {
       const error = (await response.json()) as ApiErrorPayload;
+      rawPayload = error;
       detail = extractErrorDetail(error);
       if (detail) {
         message = detail;
@@ -74,6 +89,7 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
       response.headers.get("x-request-id") ??
         response.headers.get("x-correlation-id") ??
         undefined,
+      rawPayload,
     );
   }
 

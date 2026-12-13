@@ -1,0 +1,33 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -114,13 +114,7 @@
+             raise InvalidCredentialsError("Invalid email or password")
+ 
+         user.failed_attempts = 0
+-        token = issue_access_token(
+-            user_id=user.user_id,
+-            role=user.role,
+-            secret_key=self._secret_key,
+-            ttl_seconds=ttl_seconds,
+-            now=now,
+-        )
++        token = self._issue_user_access_token(user, ttl_seconds=ttl_seconds, now=now)
+         session = SessionRecord(
+             session_id=str(uuid.uuid4()),
+             user_id=user.user_id,
+@@ -151,6 +145,15 @@
+             raise AccountLockedError("Account is locked")
+ 
+         self._token_store.revoke(str(claims["jti"]))
++        return self._issue_user_access_token(user, ttl_seconds=ttl_seconds, now=now)
++
++    def _issue_user_access_token(
++        self,
++        user: UserAccount,
++        *,
++        ttl_seconds: int,
++        now: datetime | None,
++    ) -> AuthToken:
+         return issue_access_token(
+             user_id=user.user_id,
+             role=user.role,

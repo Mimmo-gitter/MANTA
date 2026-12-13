@@ -22,6 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.db.models.models import MobileDevice, Project, User
+from app.notifications.risk_alert_catalog import (
+    RISK_POSSIBLE_SCOPE_CHANGE,
+    describe_extended_risk,
+)
 from app.notifications.slack_alerts import build_dashboard_url
 from app.outbox.consumer import OutboxStreamMessage
 
@@ -100,6 +104,42 @@ def build_push_from_message(
                     **base_data,
                     "alert_type": "STALE_PR",
                     "pull_request_id": str(data.get("pull_request_id", "")),
+                },
+            )
+
+    if msg.event_type == "verification.failed":
+        failed_stage = str(data.get("failed_stage") or "verification")
+        commit_sha = str(data.get("commit_sha") or "")
+        push_data: dict[str, str] = {
+            **base_data,
+            "alert_type": "VERIFICATION_FAILED",
+            "run_id": str(data.get("run_id") or ""),
+            "failed_stage": failed_stage,
+            "commit_sha": commit_sha,
+        }
+        if data.get("pull_request_id"):
+            push_data["pull_request_id"] = str(data["pull_request_id"])
+        if data.get("mutation_score") is not None:
+            push_data["mutation_score"] = str(data["mutation_score"])
+        return PushNotification(
+            title=f"Verification failed: {project_name}",
+            body=f"Verification failed at stage '{failed_stage}' ({commit_sha[:12] or 'no-sha'}).",
+            data=push_data,
+        )
+    if msg.event_type == "risk.detected" and (
+        str(data.get("risk_type") or "") == RISK_POSSIBLE_SCOPE_CHANGE
+    ):
+        extended = describe_extended_risk(data)
+        if extended is not None:
+            issue_key = str(data.get("issue_key") or "an issue")
+            return PushNotification(
+                title=f"Possible scope change: {project_name}",
+                body=f"Acceptance criteria of {issue_key} changed ({extended.severity}).",
+                data={
+                    **base_data,
+                    "alert_type": RISK_POSSIBLE_SCOPE_CHANGE,
+                    "issue_key": issue_key,
+                    "severity": extended.severity,
                 },
             )
     return None

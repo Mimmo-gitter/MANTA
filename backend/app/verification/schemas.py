@@ -20,10 +20,32 @@ SANDBOX_USER_UID_GID: str = "65534:65534"
 class TestRunStatus(StrEnum):
     """Canonical lifecycle states for PostgreSQL `test_runs.status`."""
 
+    UNVERIFIED = "UNVERIFIED"
     PENDING = "PENDING"
     RUNNING = "RUNNING"
+    VERIFIED_AGAINST_DEFINED_CHECKS = "VERIFIED_AGAINST_DEFINED_CHECKS"
     PASSED = "PASSED"
     VERIFICATION_FAILED = "VERIFICATION_FAILED"
+
+
+class VerificationVerdict(StrEnum):
+    """Canonical SRS §3.2.10.4 / Architecture §9.5 tri-state verification verdict."""
+
+    UNVERIFIED = "UNVERIFIED"
+    VERIFIED_AGAINST_DEFINED_CHECKS = "VERIFIED_AGAINST_DEFINED_CHECKS"
+    VERIFICATION_FAILED = "VERIFICATION_FAILED"
+
+
+def canonical_verdict_from_status(
+    value: TestRunStatus | VerificationVerdict | str | None,
+) -> VerificationVerdict:
+    """Map an internal TestRunStatus or verdict string to the canonical tri-state verdict."""
+    norm = str(value.value if isinstance(value, StrEnum) else (value or "")).strip().upper()
+    if norm in ("PASSED", "VERIFIED", "VERIFIED_AGAINST_DEFINED_CHECKS"):
+        return VerificationVerdict.VERIFIED_AGAINST_DEFINED_CHECKS
+    if norm in ("VERIFICATION_FAILED", "FAILED", "ERROR"):
+        return VerificationVerdict.VERIFICATION_FAILED
+    return VerificationVerdict.UNVERIFIED
 
 
 class SandboxFailureCode(StrEnum):
@@ -37,6 +59,12 @@ class SandboxFailureCode(StrEnum):
     SANDBOX_CONFINEMENT_ERROR = "SANDBOX_CONFINEMENT_ERROR"
     SANDBOX_RUNTIME_UNAVAILABLE = "SANDBOX_RUNTIME_UNAVAILABLE"
     SANDBOX_RUNTIME_ERROR = "SANDBOX_RUNTIME_ERROR"
+    STAGE0_SAST_FAILED = "STAGE0_SAST_FAILED"
+    STAGE0_TYPE_CHECK_FAILED = "STAGE0_TYPE_CHECK_FAILED"
+    STAGE0_CVE_FAILED = "STAGE0_CVE_FAILED"
+    STAGE0_GATE_FAILED = "STAGE0_GATE_FAILED"
+    MUTATION_SCORE_BELOW_BASELINE = "MUTATION_SCORE_BELOW_BASELINE"
+    MUTATION_BASELINE_FAILED = "MUTATION_BASELINE_FAILED"
 
 
 class SandboxRuntimeMode(StrEnum):
@@ -145,3 +173,127 @@ class SandboxExecutionResult(BaseModel):
     stdout: str = ""
     stderr: str = ""
     confinement: dict[str, Any] = Field(default_factory=dict)
+
+
+class Stage0EvidenceMatrix(BaseModel):
+    """Stage-0 static checks summary inside Architecture §9.5 evidence report."""
+
+    status: str
+    passed: bool
+    duration_ms: int = Field(default=0, ge=0)
+    failure_code: Optional[str] = None
+    gates: dict[str, str] = Field(default_factory=dict)
+    finding_counts: dict[str, int] = Field(default_factory=dict)
+
+
+class TierEvidenceSummary(BaseModel):
+    """Per-tier execution metrics inside Architecture §9.5 evidence report."""
+
+    tier: str
+    status: str
+    selected_tests: list[str] = Field(default_factory=list)
+    executed: int = Field(default=0, ge=0)
+    passed: int = Field(default=0, ge=0)
+    failed: int = Field(default=0, ge=0)
+    skipped: int = Field(default=0, ge=0)
+    flaky_quarantined: list[str] = Field(default_factory=list)
+    duration_ms: int = Field(default=0, ge=0)
+
+
+class MutationEvidenceSummary(BaseModel):
+    """Tier-4 AST mutation testing summary inside Architecture §9.5 evidence report."""
+
+    status: str
+    passed: bool
+    mutation_score: float = Field(default=0.0, ge=0.0, le=1.0)
+    baseline_mutation_score: float = Field(default=0.85, ge=0.0, le=1.0)
+    total_mutants: int = Field(default=0, ge=0)
+    killed_mutants: int = Field(default=0, ge=0)
+    survived_mutants: int = Field(default=0, ge=0)
+    timed_out_mutants: int = Field(default=0, ge=0)
+    duration_ms: int = Field(default=0, ge=0)
+
+
+class VerificationEvidenceReport(BaseModel):
+    """Structured Architecture §9.5 verification evidence matrix stored on `test_runs.evidence_report`."""
+
+    schema_version: Literal["1.0"] = "1.0"
+    run_id: uuid.UUID
+    tenant_id: uuid.UUID
+    repository_id: uuid.UUID
+    project_id: Optional[uuid.UUID] = None
+    pull_request_id: Optional[uuid.UUID] = None
+    suggestion_id: Optional[uuid.UUID] = None
+    commit_sha: Optional[str] = None
+    verdict: VerificationVerdict
+    failed_stage: Optional[str] = None
+    failure_code: Optional[str] = None
+    summary: str = ""
+    stage0: Optional[Stage0EvidenceMatrix] = None
+    tiers: dict[str, TierEvidenceSummary] = Field(default_factory=dict)
+    tier_4_mutation: Optional[MutationEvidenceSummary] = None
+    total_duration_ms: int = Field(default=0, ge=0)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class TestResultItem(BaseModel):
+    """Single row serialized from `test_results`."""
+
+    id: uuid.UUID
+    test_name: str
+    status: str
+    duration_ms: Optional[int] = None
+    failure_message: Optional[str] = None
+    created_at: datetime
+
+
+class VerificationRunSummary(BaseModel):
+    """Summary DTO returned by `GET /api/v1/verification/runs`."""
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    repository_id: uuid.UUID
+    project_id: Optional[uuid.UUID] = None
+    suggestion_id: Optional[uuid.UUID] = None
+    kind: str
+    run_index: int
+    status: str
+    verdict: VerificationVerdict
+    commit_sha: Optional[str] = None
+    duration_ms: Optional[int] = None
+    sandbox_runtime: Optional[str] = None
+    sandbox_image_digest: Optional[str] = None
+    exit_code: Optional[int] = None
+    failure_code: Optional[str] = None
+    completed_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class VerificationRunListResponse(BaseModel):
+    """Paginated response returned by `GET /api/v1/verification/runs`."""
+
+    items: list[VerificationRunSummary]
+    total: int
+
+
+class VerificationRunDetailResponse(VerificationRunSummary):
+    """Detailed verification run including Architecture §9.5 evidence report and `test_results`."""
+
+    failure_details: Optional[dict[str, Any]] = None
+    evidence_report: Optional[VerificationEvidenceReport] = None
+    results: list[TestResultItem] = Field(default_factory=list)
+
+
+class TriggerVerificationRequest(BaseModel):
+    """Request payload for `POST /api/v1/verification/suggestions/{suggestion_id}/verify`."""
+
+    workspace_path: Optional[str] = None
+    image: Optional[str] = None
+    commit_sha: Optional[str] = Field(default=None, max_length=40)
+    baseline_mutation_score: float = Field(default=0.85, ge=0.0, le=1.0)
+    timeout_seconds: float = Field(
+        default=DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+        gt=0.0,
+        le=MAX_SANDBOX_TIMEOUT_SECONDS,
+    )
+    skip_mutation: bool = False

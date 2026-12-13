@@ -1001,8 +1001,8 @@ async def test_prometheus_metrics_exposition_and_provider_validation() -> None:
     4. Non-positive increment amounts raise ValueError.
     """
     assert DROPPED_STALE_EVENT_TOTAL is not None
-    assert set(SUPPORTED_STALE_EVENT_PROVIDERS) == {"github", "jira", "slack"}
-    for provider in ("github", "jira", "slack"):
+    assert set(SUPPORTED_STALE_EVENT_PROVIDERS) == {"github", "jira", "slack", "discord"}
+    for provider in ("github", "jira", "slack", "discord"):
         assert get_dropped_stale_event_count(provider) >= 0.0
 
     # Validation guards

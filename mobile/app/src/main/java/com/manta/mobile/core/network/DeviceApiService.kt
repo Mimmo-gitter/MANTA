@@ -19,9 +19,9 @@ data class RegisterMobileDeviceRequest(
 )
 
 interface DeviceApiService {
-    @POST("mobile/devices")
+    @POST("mobile/devices/")
     suspend fun registerDevice(@Body request: RegisterMobileDeviceRequest): Response<Unit>
 
-    @DELETE("mobile/devices/{token}")
+    @DELETE("mobile/devices/{token}/")
     suspend fun unregisterDevice(@Path("token") token: String): Response<Unit>
 }

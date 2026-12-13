@@ -8,6 +8,9 @@
 **Authoritative References:**
 - **M.A.N.T.A. SRS v1.0** (§3.2.10 Automated Refactoring Verification, §3.5.4 Ephemeral Execution Sandbox Security)
 - **Target Implementation & Config Artifacts:**
+  - [`sandbox/Dockerfile`](../sandbox/Dockerfile) & [`sandbox/requirements-sandbox.txt`](../sandbox/requirements-sandbox.txt)
+  - [`sandbox/scripts/build_and_pin.sh`](../sandbox/scripts/build_and_pin.sh) & [`sandbox/scripts/verify_host_sandbox_runtime.sh`](../sandbox/scripts/verify_host_sandbox_runtime.sh)
+  - [`docs/sandbox-runtime-host-setup.md`](./sandbox-runtime-host-setup.md)
   - [`sandbox/seccomp/manta-sandbox-seccomp.json`](../sandbox/seccomp/manta-sandbox-seccomp.json)
   - [`backend/app/verification/schemas.py`](../backend/app/verification/schemas.py)
   - [`backend/app/verification/policy.py`](../backend/app/verification/policy.py)

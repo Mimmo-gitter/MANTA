@@ -480,3 +480,22 @@ class ProjectResponse(BaseModel):
         if not self.authoritative_deployment_signal:
             self.authoritative_deployment_signal = self.authoritative_cd_signal
         return self
+
+
+class ProjectMemberAssignRequest(BaseModel):
+    user_id: uuid.UUID
+    allocated_fte: float = Field(default=1.0, ge=0.1, le=1.0)
+
+
+class ProjectMemberResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    project_id: uuid.UUID
+    user_id: uuid.UUID
+    project_role: str
+    allocated_fte: float
+    assigned_at: datetime
+    email: Optional[str] = None
+    full_name: Optional[str] = None

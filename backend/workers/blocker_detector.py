@@ -88,6 +88,9 @@ class BlockerSweepResult:
     stale_pr_risks_created: int = 0
     incident_spikes_detected: int = 0
     incident_spike_risks_created: int = 0
+    review_cycle_risks_created: int = 0
+    wip_congestion_risks_created: int = 0
+    communication_risks_created: int = 0
     outbox_events_staged: int = 0
     duplicates_suppressed: int = 0
     prs_reset: int = 0
@@ -97,7 +100,13 @@ class BlockerSweepResult:
 
     @property
     def total_risks_created(self) -> int:
-        return self.stale_pr_risks_created + self.incident_spike_risks_created
+        return (
+            self.stale_pr_risks_created
+            + self.incident_spike_risks_created
+            + self.review_cycle_risks_created
+            + self.wip_congestion_risks_created
+            + self.communication_risks_created
+        )
 
     def record_tenant_result(self, res: TenantBlockerSweepResult) -> None:
         self.tenants_swept += 1
@@ -110,6 +119,9 @@ class BlockerSweepResult:
         self.stale_pr_risks_created += res.stale_pr.risks_created
         self.incident_spikes_detected += res.incident_spike.spikes_detected
         self.incident_spike_risks_created += res.incident_spike.risks_created
+        self.review_cycle_risks_created += res.review_cycles.risks_created
+        self.wip_congestion_risks_created += res.wip_congestion.risks_created
+        self.communication_risks_created += res.communication.risks_created
         self.outbox_events_staged += res.total_outbox_events_staged
         self.duplicates_suppressed += res.total_duplicates_suppressed
         self.prs_reset += res.stale_pr.prs_reset
@@ -127,6 +139,9 @@ class BlockerSweepResult:
             "stale_pr_risks_created": self.stale_pr_risks_created,
             "incident_spikes_detected": self.incident_spikes_detected,
             "incident_spike_risks_created": self.incident_spike_risks_created,
+            "review_cycle_risks_created": self.review_cycle_risks_created,
+            "wip_congestion_risks_created": self.wip_congestion_risks_created,
+            "communication_risks_created": self.communication_risks_created,
             "total_risks_created": self.total_risks_created,
             "outbox_events_staged": self.outbox_events_staged,
             "duplicates_suppressed": self.duplicates_suppressed,

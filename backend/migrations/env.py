@@ -24,10 +24,20 @@ target_metadata = Base.metadata
 
 
 def include_object(object, name, type_, reflected, compare_to):
-    """Exclude dynamic per-tenant child partitions and their indexes from autogenerate checks."""
-    if type_ == "table" and reflected and name and name.startswith("anonymized_adrs_t_"):
+    """Exclude dynamic per-tenant and global child ADR partitions/indexes from autogenerate checks."""
+    if (
+        type_ == "table"
+        and reflected
+        and name
+        and (name.startswith("anonymized_adrs_t_") or name == "anonymized_adrs_global")
+    ):
         return False
-    if type_ == "index" and reflected and name and name.startswith("idx_adr_t_"):
+    if (
+        type_ == "index"
+        and reflected
+        and name
+        and (name.startswith("idx_adr_t_") or name.startswith("idx_adr_global_"))
+    ):
         return False
     return True
 

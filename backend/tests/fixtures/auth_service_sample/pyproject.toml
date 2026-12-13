@@ -1,0 +1,9 @@
+[project]
+name = "auth-service-sample"
+version = "0.1.0"
+description = "Sample Python authentication service testbed fixture (TASK-410-0 / SCRUM-630)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

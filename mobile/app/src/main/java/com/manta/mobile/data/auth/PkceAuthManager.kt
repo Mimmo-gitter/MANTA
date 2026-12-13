@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import com.manta.mobile.BuildConfig
 import com.manta.mobile.core.auth.PkceUtils
+import com.manta.mobile.core.network.RetrofitClientFactory
 import com.manta.mobile.features.auth.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
-import okhttp3.OkHttpClient
 import okhttp3.Request
 
 sealed interface PkceFlowState {
@@ -30,6 +30,11 @@ sealed interface PkceFlowState {
 
 data class RefreshedTokens(val accessToken: String, val refreshToken: String?, val idToken: String?)
 
+data class TokenEndpointResult(
+    val tokens: RefreshedTokens? = null,
+    val errorDescription: String? = null
+)
+
 object PkceAuthManager {
 
     private const val TAG = "PkceAuthManager"
@@ -38,8 +43,7 @@ object PkceAuthManager {
     private const val SCOPE = "openid profile email offline_access"
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val httpClient by lazy { OkHttpClient() }
-
+    private val httpClient by lazy { RetrofitClientFactory.createOkHttpClient() }
     private var currentCodeVerifier: String? = null
 
     private val _flowState = MutableStateFlow<PkceFlowState>(PkceFlowState.Idle)
@@ -101,9 +105,12 @@ object PkceAuthManager {
                     .add("code_verifier", verifier)
                     .build()
 
-                val tokens = executeTokenEndpointRequest(formBody)
+                val result = executeTokenEndpointRequest(formBody)
+                val tokens = result.tokens
                 if (tokens == null) {
-                    _flowState.value = PkceFlowState.Error("Token exchange failed")
+                    _flowState.value = PkceFlowState.Error(
+                        result.errorDescription ?: "Token exchange failed."
+                    )
                     return@withContext false
                 }
 
@@ -124,6 +131,53 @@ object PkceAuthManager {
             }
         }
 
+    suspend fun loginWithCredentials(
+        username: String,
+        password: String,
+        authRepository: AuthRepository
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (username.isBlank() || password.isBlank()) {
+            _flowState.value = PkceFlowState.Error("Email and password are required.")
+            return@withContext false
+        }
+
+        _flowState.value = PkceFlowState.ExchangingCode
+
+        try {
+            val normalizedUsername = username.trim().lowercase()
+            val formBody = FormBody.Builder()
+                .add("grant_type", "password")
+                .add("client_id", CLIENT_ID)
+                .add("username", normalizedUsername)
+                .add("password", password)
+                .add("scope", SCOPE)
+                .build()
+
+            val result = executeTokenEndpointRequest(formBody)
+            val tokens = result.tokens
+            if (tokens == null) {
+                _flowState.value = PkceFlowState.Error(
+                    result.errorDescription ?: "Invalid credentials or authentication failed."
+                )
+                return@withContext false
+            }
+
+            authRepository.saveTokens(
+                accessToken = tokens.accessToken,
+                refreshToken = tokens.refreshToken,
+                idToken = tokens.idToken
+            )
+
+            _flowState.value = PkceFlowState.Success
+            return@withContext true
+        } catch (e: Exception) {
+            Log.e(TAG, "Exception during credential sign-in: ${e.message}", e)
+            _flowState.value =
+                PkceFlowState.Error("Network error: ${e.localizedMessage ?: "Unknown error"}")
+            return@withContext false
+        }
+    }
+
     fun refreshTokens(refreshToken: String): RefreshedTokens? {
         val formBody = FormBody.Builder()
             .add("grant_type", "refresh_token")
@@ -131,10 +185,10 @@ object PkceAuthManager {
             .add("refresh_token", refreshToken)
             .build()
 
-        return executeTokenEndpointRequest(formBody)
+        return executeTokenEndpointRequest(formBody).tokens
     }
 
-    private fun executeTokenEndpointRequest(formBody: FormBody): RefreshedTokens? {
+    private fun executeTokenEndpointRequest(formBody: FormBody): TokenEndpointResult {
         val tokenUrl = "${BuildConfig.KEYCLOAK_URL}/realms/manta/protocol/openid-connect/token"
         val request = Request.Builder()
             .url(tokenUrl)
@@ -149,20 +203,36 @@ object PkceAuthManager {
                         TAG,
                         "Token endpoint error (${response.code}): $responseBody"
                     )
-                    return null
+                    val errorDesc = runCatching {
+                        val jsonObject = json.parseToJsonElement(responseBody ?: "").jsonObject
+                        jsonObject["error_description"]?.jsonPrimitive?.content
+                            ?: jsonObject["error"]?.jsonPrimitive?.content
+                    }.getOrNull()
+                    return TokenEndpointResult(
+                        tokens = null,
+                        errorDescription = errorDesc ?: "Authentication failed (${response.code})."
+                    )
                 }
 
                 val jsonObject = json.parseToJsonElement(responseBody).jsonObject
                 val newAccessToken = jsonObject["access_token"]?.jsonPrimitive?.content
-                    ?: return null
+                    ?: return TokenEndpointResult(
+                        tokens = null,
+                        errorDescription = "Missing access_token in response"
+                    )
                 val newRefreshToken = jsonObject["refresh_token"]?.jsonPrimitive?.content
                 val newIdToken = jsonObject["id_token"]?.jsonPrimitive?.content
 
-                RefreshedTokens(newAccessToken, newRefreshToken, newIdToken)
+                TokenEndpointResult(
+                    tokens = RefreshedTokens(newAccessToken, newRefreshToken, newIdToken)
+                )
             }
         } catch (e: Exception) {
             Log.e(TAG, "Exception executing token request: ${e.message}", e)
-            null
+            TokenEndpointResult(
+                tokens = null,
+                errorDescription = "Network error: ${e.localizedMessage ?: "Unknown error"}"
+            )
         }
     }
 

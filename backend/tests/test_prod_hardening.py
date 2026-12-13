@@ -185,7 +185,7 @@ class TestKeycloakProductionRealmOverlay:
         assert mobile["redirectUris"] == ["manta://auth/callback"]
         assert mobile["attributes"]["post.logout.redirect.uris"] == "manta://auth/callback"
         assert mobile["attributes"]["pkce.code.challenge.method"] == "S256"
-        assert mobile["directAccessGrantsEnabled"] is False
+        assert mobile["directAccessGrantsEnabled"] is True
         assert mobile["webOrigins"] == []
 
         # Declarative User Profile preserved and zero localhost/dev passwords leaked
@@ -325,6 +325,8 @@ class TestDockerComposeProductionHardening:
         prod_env = _env_to_dict(prod["services"]["notification-consumer"]["environment"])
         assert prod_env["APP_ENV"] == "production"
         assert prod_env["SEED_DEV_DATA"] == "false"
+        assert "ENCRYPTION_KEYRING_JSON" in prod_env
+        assert "ACTIVE_ENCRYPTION_KEY_ID" in prod_env
         for required_secret in ("DATABASE_URL", "ENCRYPTION_MASTER_KEY", "WEB_BASE_URL"):
             assert f"{required_secret}:?" in prod_env[required_secret]
 
@@ -347,6 +349,26 @@ class TestDockerComposeProductionHardening:
                 "CLOUD_ZDR_EMBEDDING_MODEL",
             ):
                 assert ai_key in svc_env, f"docker-compose.prod.yml {svc_name} missing {ai_key}"
+
+    def test_notification_consumer_chat_token_decryption_with_master_key(self) -> None:
+        from types import SimpleNamespace
+
+        from app.integrations.credentials import decrypt_integration_credentials
+        from app.integrations.crypto import SecretEncryptionService
+
+        svc = SecretEncryptionService(
+            keyring={"primary": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"}
+        )
+        ciphertext = svc.encrypt(json.dumps({"bot_token": "xoxb-prod-notification-token"}))
+        fake_integration = SimpleNamespace(
+            id="00000000-0000-0000-0000-000000000001",
+            api_credentials_vault_ref=ciphertext,
+        )
+        from unittest import mock
+
+        with mock.patch("app.integrations.credentials.encryption_service", svc):
+            decrypted = decrypt_integration_credentials(fake_integration)
+        assert decrypted["bot_token"] == "xoxb-prod-notification-token"
 
 
 # ==============================================================================

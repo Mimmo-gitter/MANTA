@@ -10,6 +10,7 @@ from typing import Any, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.notifications.discord_alerts import handle_discord_alert
 from app.notifications.fcm_push import handle_fcm_push
 from app.notifications.slack_alerts import handle_slack_alert
 from app.outbox.consumer import OutboxStreamMessage
@@ -49,7 +50,11 @@ async def dispatch_notifications(
     outcomes: dict[str, str] = {}
     first_error: Optional[Exception] = None
 
-    channels = (("slack", handle_slack_alert), ("fcm", handle_fcm_push))
+    channels = (
+        ("slack", handle_slack_alert),
+        ("fcm", handle_fcm_push),
+        ("discord", handle_discord_alert),
+    )
     for name, handler in channels:
         if await _already_sent(redis, name, msg):
             outcomes[name] = "already_sent"

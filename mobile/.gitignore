@@ -13,4 +13,5 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Firebase Android client config (use app/google-services.json.example as template)
 google-services.json

@@ -16,11 +16,9 @@ export function LoginContent() {
   const reasonParam = searchParams.get("reason");
   const redirectParam = searchParams.get("redirect");
   const isSessionExpired = reasonParam === "session_expired";
-  const isLoggingOut = getIsLoggingOut();
   const isSignedOutInitial =
     statusParam === "signed-out" ||
     signedOutParam === "true" ||
-    isLoggingOut ||
     isSessionExpired;
 
   const [showSignedOut, setShowSignedOut] = useState(isSignedOutInitial);
@@ -42,13 +40,6 @@ export function LoginContent() {
       }
     }
   }, [redirectParam, isSessionExpired]);
-
-  // If user is in logout transition and lands on /login, smoothly route to /signed-out
-  useEffect(() => {
-    if (isLoggingOut && !statusParam && !signedOutParam) {
-      router.replace("/signed-out");
-    }
-  }, [isLoggingOut, statusParam, signedOutParam, router]);
 
   // If already authenticated and not explicitly viewing the signed-out screen, redirect to main screen
   useEffect(() => {
@@ -83,7 +74,10 @@ export function LoginContent() {
           if (typeof window !== "undefined") {
             window.sessionStorage.removeItem("user_signed_out");
             if (isSessionExpired && redirectParam) {
-              window.sessionStorage.setItem("manta_auth_return_to", redirectParam);
+              window.sessionStorage.setItem(
+                "manta_auth_return_to",
+                redirectParam,
+              );
             }
           }
           setShowSignedOut(false);

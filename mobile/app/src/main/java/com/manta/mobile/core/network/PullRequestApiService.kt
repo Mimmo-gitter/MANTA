@@ -1,0 +1,20 @@
+package com.manta.mobile.core.network
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.POST
+import retrofit2.http.Path
+
+interface PullRequestApiService {
+    @POST("pull-requests/{pr_id}/reassign-reviewer/")
+    suspend fun reassignReviewer(
+        @Path("pr_id") prId: String,
+        @Body payload: ReassignReviewerRequest
+    ): Response<ReassignReviewerResponse>
+
+    @POST("pull-requests/{pr_id}/nudge-slack/")
+    suspend fun nudgeSlack(
+        @Path("pr_id") prId: String,
+        @Body payload: NudgeSlackRequest
+    ): Response<NudgeSlackResponse>
+}

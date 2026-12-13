@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     BLOCKER_DETECTOR_INTERVAL_SECONDS: float = 900.0  # 15 minutes
     BLOCKER_INCIDENT_WINDOW_MINUTES: int = 60
     BLOCKER_INCIDENT_SPIKE_THRESHOLD: int = 3
+    BLOCKER_REVIEW_CYCLES_THRESHOLD: int = 3
+    BLOCKER_COMMUNICATION_SLA_MINUTES: int = 120
     BLOCKER_TENANT_DISCOVERY_BATCH_SIZE: int = 500
     BLOCKER_DETECTOR_HEARTBEAT_FILE: str = "/tmp/blocker_detector.heartbeat"
 
@@ -104,15 +106,25 @@ class Settings(BaseSettings):
 
     # AI / LLM Endpoints (US-41 / US-62: Zero Data Retention & Local Inference)
     LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"
-    LOCAL_LLM_MODEL: str = "llama3.1:8b"
+    LOCAL_LLM_MODEL: str = "qwen2.5:0.5b"
     LOCAL_EMBEDDING_MODEL: str = "bge-small-en-v1.5"
+    LOCAL_AI_FALLBACK_MODE: str = "auto"  # "auto" | "deterministic" | "off"
     CLOUD_ZDR_LLM_BASE_URL: str | None = None
     CLOUD_ZDR_API_KEY: str | None = None
     CLOUD_ZDR_LLM_MODEL: str = "gpt-4o-mini"
     CLOUD_ZDR_LLM_FALLBACK_MODEL: str | None = None
     CLOUD_ZDR_EMBEDDING_MODEL: str = "text-embedding-3-small"
     AI_REQUEST_TIMEOUT_SECONDS: float = 30.0
+    SCOPE_VERIFIER_TIMEOUT_SECONDS: float = 8.0
     AI_REINDEX_STATUS_TTL_SECONDS: int = 86400
+
+    # Air-Gapped Local Model Integrity (TASK-419-2 / US-74)
+    AIRGAP_MODE: bool = False
+    LOCAL_MODEL_INTEGRITY_ENFORCED: bool = False
+    LOCAL_MODEL_WEIGHTS_DIR: str | None = None
+    LOCAL_MODEL_MANIFEST_PATH: str | None = None
+    LOCAL_MODEL_MANIFEST_SIGNATURE_PATH: str | None = None
+    LOCAL_MODEL_PUBLIC_KEY_PATH: str | None = None
 
     # Firebase Cloud Messaging (Mobile Push Dispatch)
     FCM_PROJECT_ID: str | None = None
@@ -120,6 +132,19 @@ class Settings(BaseSettings):
 
     # WebSocket Reconnection Replay (TASK-305-1 / US-35)
     WS_REPLAY_BUFFER_SIZE: int = 5000
+
+    # WebSocket / Redis Streams Consumer Group Cleanup (TASK-404-1)
+    WS_GROUP_CLEANUP_ENABLED: bool = True
+    WS_GROUP_CLEANUP_INTERVAL_SECONDS: float = 3600.0
+    WS_GROUP_CLEANUP_IDLE_THRESHOLD_SECONDS: int = 3600
+    WS_GROUP_CLEANUP_STREAM_PATTERNS: str = "manta:events:tenant:*,tenant_stream:*"
+    WS_GROUP_CLEANUP_PROTECTED_GROUPS: str = "notification-consumers,outbox-consumers"
+
+    # Periodic Provider Reconciliation Settings (TASK-403-1 / US-50)
+    RECONCILIATION_ENABLED: bool = True
+    RECONCILIATION_LOOKBACK_DAYS: int = 7
+    RECONCILIATION_MAX_ATTEMPTS: int = 5
+    RECONCILIATION_HEARTBEAT_FILE: str = "/tmp/reconciler.heartbeat"
 
     # Refactoring Sandbox Execution & SCIP Indexing (US-46 & US-48)
     SANDBOX_RUNTIME: str = "runsc"
@@ -134,6 +159,12 @@ class Settings(BaseSettings):
     SANDBOX_TMPFS_SIZE: str = "128m"
     SANDBOX_IMAGE_PULL_POLICY: str = "if-not-present"
     SCIP_STORAGE_DIR: str = "/tmp/manta_scip_indexes"
+    SCIP_CLONE_TIMEOUT_SECONDS: float = 60.0
+    SCIP_GITHUB_BASE_URL: str = "https://github.com"
+    REFACTORING_LOCAL_MAX_CONTEXT_TOKENS: int = 4096
+    REFACTORING_CLOUD_MAX_CONTEXT_TOKENS: int = 16384
+    REFACTORING_MAX_CHUNKS: int = 8
+    REFACTORING_MAX_FILE_COMPLEXITY: int = 120
 
     @property
     def sandbox_allow_docker_fallback(self) -> bool:

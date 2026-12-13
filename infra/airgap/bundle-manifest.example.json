@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "release_id": "manta-v1.0.0-airgap-example",
+  "signing_mode": "key",
+  "images": {
+    "backend": {
+      "image_ref": "ghcr.io/mimmo-gitter/manta-backend@sha256:0000000000000000000000000000000000000000000000000000000000000001",
+      "archive_file": "images/manta-backend.tar",
+      "archive_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "cyclonedx_sbom": "sboms/backend.cdx.json",
+      "cyclonedx_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+      "spdx_sbom": "sboms/backend.spdx.json",
+      "spdx_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+      "payload_file": "signatures/backend.payload.json",
+      "signature_file": "signatures/backend.sig"
+    },
+    "web": {
+      "image_ref": "ghcr.io/mimmo-gitter/manta-web@sha256:0000000000000000000000000000000000000000000000000000000000000004",
+      "archive_file": "images/manta-web.tar",
+      "archive_sha256": "0000000000000000000000000000000000000000000000000000000000000004",
+      "cyclonedx_sbom": "sboms/web.cdx.json",
+      "cyclonedx_sha256": "0000000000000000000000000000000000000000000000000000000000000005",
+      "spdx_sbom": "sboms/web.spdx.json",
+      "spdx_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+      "payload_file": "signatures/web.payload.json",
+      "signature_file": "signatures/web.sig"
+    },
+    "sandbox": {
+      "image_ref": "ghcr.io/mimmo-gitter/manta-sandbox-python@sha256:0000000000000000000000000000000000000000000000000000000000000007",
+      "archive_file": "images/manta-sandbox-python.tar",
+      "archive_sha256": "0000000000000000000000000000000000000000000000000000000000000007",
+      "cyclonedx_sbom": "sboms/sandbox.cdx.json",
+      "cyclonedx_sha256": "0000000000000000000000000000000000000000000000000000000000000008",
+      "spdx_sbom": "sboms/sandbox.spdx.json",
+      "spdx_sha256": "0000000000000000000000000000000000000000000000000000000000000009",
+      "payload_file": "signatures/sandbox.payload.json",
+      "signature_file": "signatures/sandbox.sig"
+    }
+  }
+}

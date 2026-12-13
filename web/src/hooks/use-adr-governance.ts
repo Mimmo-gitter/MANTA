@@ -1,15 +1,12 @@
 "use client";
 
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   approveADR,
   getADRDiff,
   listADRs,
+  publishGlobalADR,
   rejectADR,
   type ADRListParams,
 } from "@/lib/adr-governance-api";
@@ -26,8 +23,7 @@ export const adrGovernanceQueryKeys = {
   list: (params: ADRListParams = {}) =>
     ["adr-governance", "list", params] as const,
 
-  diff: (adrId: string) =>
-    ["adr-governance", "diff", adrId] as const,
+  diff: (adrId: string) => ["adr-governance", "diff", adrId] as const,
 };
 
 export function useADRsQuery(params: ADRListParams = {}, enabled = true) {
@@ -96,6 +92,18 @@ export function useRejectADRMutation() {
 
     onSuccess: async (_response, variables) => {
       await invalidateADRQueries(queryClient, variables.adrId);
+    },
+  });
+}
+
+export function usePublishGlobalADRMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (adrId: string): Promise<ADRDecisionResponse> =>
+      publishGlobalADR(adrId),
+    onSuccess: async (_response, adrId) => {
+      await invalidateADRQueries(queryClient, adrId);
     },
   });
 }

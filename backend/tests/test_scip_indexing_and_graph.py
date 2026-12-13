@@ -40,6 +40,8 @@ from app.refactoring.scip_service import (
 from app.refactoring.symbol_graph import InMemorySymbolGraph, symbol_graph_registry
 from workers.worker import QUEUE_DEFAULT, QUEUE_HIGH, dispatch_worker_job
 
+pytestmark = pytest.mark.usefixtures("bypass_project_abac")
+
 
 class _FakeAsyncRedis:
     def __init__(self) -> None:

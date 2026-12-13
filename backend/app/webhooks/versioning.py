@@ -40,6 +40,8 @@ logger = logging.getLogger("app.webhooks.versioning")
 _TZ_NO_COLON = re.compile(r"([+-]\d{2})(\d{2})$")
 _NUMERIC_EPOCH_RE = re.compile(r"^[+-]?\d+(?:\.\d+)?$")
 _UTC_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+DISCORD_EPOCH_MS = 1_420_070_400_000  # 2015-01-01T00:00:00Z
+_MAX_POSTGRES_BIGINT = (1 << 63) - 1
 
 VersionedTableName = Literal["pull_requests", "issues", "communication_events"]
 
@@ -265,10 +267,55 @@ def extract_slack_event_version(payload: Mapping[str, Any]) -> Optional[int]:
     return _parse_positive_int(payload.get("entity_version"))
 
 
+def _parse_discord_snowflake(value: Any) -> Optional[int]:
+    parsed = _parse_positive_int(value)
+    if parsed is None or parsed > _MAX_POSTGRES_BIGINT:
+        return None
+    return parsed
+
+
+def discord_snowflake_to_datetime(value: Any) -> Optional[datetime]:
+    """Decode a Discord 64-bit Snowflake ID into its UTC creation timestamp."""
+    snowflake = _parse_discord_snowflake(value)
+    if snowflake is None:
+        return None
+    epoch_ms = (snowflake >> 22) + DISCORD_EPOCH_MS
+    try:
+        return datetime.fromtimestamp(epoch_ms / 1000.0, tz=timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def extract_discord_event_version(payload: Mapping[str, Any]) -> Optional[int]:
+    """
+    TASK-424-2 Rule (Discord Interaction / Event):
+    Extracts monotonic 64-bit Discord Snowflake ID from `payload.id`, falling back
+    to `message.id`, `data.id`, or explicit `entity_version`.
+    """
+    if not isinstance(payload, Mapping):
+        return None
+    msg_dict = payload.get("message")
+    msg_map: Mapping[str, Any] = msg_dict if isinstance(msg_dict, Mapping) else {}
+    data_dict = payload.get("data")
+    data_map: Mapping[str, Any] = data_dict if isinstance(data_dict, Mapping) else {}
+
+    for candidate in (
+        payload.get("id"),
+        msg_map.get("id"),
+        data_map.get("id"),
+        payload.get("entity_version"),
+    ):
+        snowflake = _parse_discord_snowflake(candidate)
+        if snowflake is not None:
+            return snowflake
+    return None
+
+
 _PROVIDER_EXTRACTORS: dict[str, Callable[[Mapping[str, Any]], Optional[int]]] = {
     "github": extract_github_pr_version,
     "jira": extract_jira_issue_version,
     "slack": extract_slack_event_version,
+    "discord": extract_discord_event_version,
 }
 
 
@@ -346,13 +393,16 @@ async def execute_versioned_update(
 
 
 __all__ = [
+    "DISCORD_EPOCH_MS",
     "DROPPED_STALE_EVENT_TOTAL",
     "SUPPORTED_STALE_EVENT_PROVIDERS",
     "VersionedMutationResult",
     "VersionedTableName",
     "datetime_to_epoch_ms",
+    "discord_snowflake_to_datetime",
     "dropped_stale_event_total",
     "execute_versioned_update",
+    "extract_discord_event_version",
     "extract_entity_version",
     "extract_github_pr_version",
     "extract_jira_issue_version",

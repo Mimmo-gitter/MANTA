@@ -1,9 +1,9 @@
-"""CD CVE scan gate verification and `.github/workflows/cd.yml` policy validator.
+"""CD CVE scan gate verification and `.github/workflows/deploy.yml` policy validator.
 
 Supports two verification modes:
 1. Trivy JSON report evaluation: blocks image promotion (exit 1) when any
    `CRITICAL` severity vulnerability is present.
-2. CD workflow YAML validation: verifies that `.github/workflows/cd.yml` enforces
+2. CD workflow YAML validation: verifies that `.github/workflows/deploy.yml` enforces
    a blocking `CRITICAL` CVE scan gate prior to VM rollout, configures automatic
    `/health` rollback within <= 5 minutes (300s), and runs post-deploy smoke checks.
 """
@@ -109,6 +109,9 @@ def _normalize_needs(needs_value: Any) -> set[str]:
 def _job_contains_cve_gate(job: dict[str, Any]) -> tuple[bool, list[str]]:
     """Check whether a workflow job enforces a blocking CRITICAL CVE scan."""
     errors: list[str] = []
+    if job.get("continue-on-error") is True:
+        errors.append("CVE scan gate job must not set continue-on-error: true")
+
     steps = job.get("steps") or []
     cve_steps: list[dict[str, Any]] = []
     for step in steps:
@@ -157,7 +160,7 @@ def _job_contains_cve_gate(job: dict[str, Any]) -> tuple[bool, list[str]]:
 
 
 def validate_cd_workflow(workflow: dict[str, Any]) -> list[str]:
-    """Validate `.github/workflows/cd.yml` policy requirements.
+    """Validate `.github/workflows/deploy.yml` policy requirements.
 
     Returns a list of validation error strings (empty when valid).
     """
@@ -218,7 +221,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--workflow",
         type=Path,
-        help="Path to CD workflow YAML (e.g. .github/workflows/cd.yml) to validate.",
+        help="Path to CD workflow YAML (e.g. .github/workflows/deploy.yml) to validate.",
     )
     parser.add_argument(
         "--json",

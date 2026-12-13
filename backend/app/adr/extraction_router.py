@@ -18,6 +18,7 @@ from app.auth.permissions import Permission, require_permission
 from app.auth.schemas import TokenClaims
 from app.db.models.models import Repository
 from app.db.session import get_tenant_db_context
+from app.projects import access as project_access
 
 router = APIRouter(prefix="/api/v1/adrs", tags=["ADR Knowledge Management"])
 require_adr_reviewer = require_permission(Permission.APPROVE_ADR_TENANT_PRIVATE)
@@ -67,16 +68,17 @@ async def trigger_adr_extraction(
     user: TokenClaims = Depends(require_adr_reviewer),
 ) -> ExtractAdrResponse:
     async with get_tenant_db_context(user.tenant_uuid) as db:
-        repo = (
+        repo_project_id = (
             await db.execute(
-                select(Repository.id).where(
+                select(Repository.project_id).where(
                     Repository.id == payload.repository_id,
                     Repository.tenant_id == user.tenant_uuid,
                 )
             )
         ).scalar_one_or_none()
-    if repo is None:
+    if repo_project_id is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Repository not found.")
+    await project_access.assert_project_access(user, repo_project_id)
 
     redis_override = getattr(request.app.state, "adr_redis", None)
     try:

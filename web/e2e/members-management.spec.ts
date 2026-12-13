@@ -62,7 +62,9 @@ test.describe("Members Page & Invitation Flow (SCRUM-248 / US-12)", () => {
     await expect(dialog).toBeVisible();
 
     await page.getByTestId("invite-email-input").fill("anna.smith@company.com");
-    await page.getByTestId("invite-role-select").selectOption("SOLUTION_ARCHITECT");
+    await page
+      .getByTestId("invite-role-select")
+      .selectOption("SOLUTION_ARCHITECT");
     await page.getByTestId("invite-submit-btn").click();
 
     await expect(
@@ -184,6 +186,17 @@ test.describe("Members Page & Invitation Flow (SCRUM-248 / US-12)", () => {
     page,
   }) => {
     await mockAuthenticatedSession(page, { roles: ["TENANT_ADMIN"] });
+    await page.route(
+      (url) => url.pathname === "/api/v1/invitations",
+      async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          await fulfillCorsJson(route, 204);
+          return;
+        }
+
+        await fulfillCorsJson(route, 200, []);
+      },
+    );
 
     let shouldFail = true;
     await page.route(
@@ -208,6 +221,11 @@ test.describe("Members Page & Invitation Flow (SCRUM-248 / US-12)", () => {
 
     shouldFail = false;
     await page.getByTestId("members-retry-btn").click();
-    await expect(page.getByTestId("members-kpi-strip")).toContainText("2 members");
+    await expect(page.getByTestId("members-load-error")).not.toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByTestId("members-kpi-strip")).toContainText(
+      "2 members",
+    );
   });
 });

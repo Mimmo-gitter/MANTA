@@ -1,6 +1,11 @@
-"""TASK-306-1: Tenant Admin CRUD for Slack channel binding and GitHub -> Slack mappings.
+"""TASK-306-1 & TASK-424-1: Slack channel binding and GitHub -> Slack mappings CRUD.
 
-Every route requires MANAGE_WEBHOOK_INTEGRATIONS (TENANT_ADMIN only), so Developers get 403.
+Split RBAC:
+- Write endpoints, channel binding, channel/user discovery, and test alerts require
+  MANAGE_WEBHOOK_INTEGRATIONS (TENANT_ADMIN only).
+- Read-only GET /api/v1/slack/mappings allows MANAGE_WEBHOOK_INTEGRATIONS or manager
+  reviewer/sprint permissions (TENANT_ADMIN, SCRUM_MASTER, DELIVERY_DIRECTOR, PROJECT_MANAGER)
+  so Mobile SCRUM-687 managers can resolve mappings while DEVELOPER still receives HTTP 403.
 """
 
 import uuid
@@ -47,11 +52,16 @@ from app.slack_mappings.slack_client import (
 router = APIRouter(prefix="/api/v1/slack", tags=["Slack Mappings"])
 
 require_tenant_admin = require_permission(Permission.MANAGE_WEBHOOK_INTEGRATIONS)
+require_mapping_reader = require_permission(
+    Permission.MANAGE_WEBHOOK_INTEGRATIONS,
+    Permission.REASSIGN_PR_REVIEWER_MOBILE,
+    Permission.VIEW_SPRINT_BURNDOWN_WIP,
+)
 
 
 @router.get("/mappings", response_model=list[GithubSlackMappingResponse])
 async def list_github_slack_mappings(
-    user: TokenClaims = Depends(require_tenant_admin),
+    user: TokenClaims = Depends(require_mapping_reader),
     db: AsyncSession = Depends(get_tenant_db),
 ) -> list[GithubSlackMappingResponse]:
     rows = await list_mappings(db, user.tenant_uuid)

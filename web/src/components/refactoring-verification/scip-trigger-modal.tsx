@@ -142,16 +142,16 @@ export function ScipTriggerModal({
       {item && (
         <div
           ref={panelRef}
-          className="w-full max-w-[520px] rounded-[10px] border border-[#1e2636] bg-[#0f1422] p-6 shadow-2xl"
+          className="w-full max-w-[520px] overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522] shadow-2xl"
         >
-          <header className="flex items-start justify-between gap-3">
+          <header className="flex items-start justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-6 py-4">
             <div>
               <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
                 Manual SCIP Indexing · HTTP 202 Accepted
               </p>
               <h1
                 id={titleId}
-                className="mt-1 text-[17px] font-bold text-[#f8fafc]"
+                className="mt-1 text-[17px] font-semibold text-[#e2e4ef]"
               >
                 Trigger SCIP Re-Index
               </h1>
@@ -163,185 +163,187 @@ export function ScipTriggerModal({
               disabled={isSubmitting}
               aria-label="Close re-index modal"
               data-testid="scip-trigger-close-icon"
-              className="flex size-7 shrink-0 items-center justify-center rounded-[6px] border border-[#252f44] bg-[#161d2f] text-[#94a3b8] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-40"
+              className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[#293651] bg-[#111522] text-[#929bad] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-40"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
           </header>
 
-          {/* Target Repo Summary */}
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-[8px] border border-[#1e2636] bg-[#070a12] px-3.5 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-[13.5px] font-semibold text-[#f8fafc]">
-                {item.full_name}
-              </p>
-              <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#94a3b8]">
-                Indexed SHA {formatShortSha(item.commit_sha)} → HEAD{" "}
-                {formatShortSha(item.latest_commit_sha)} ({projectName})
-              </p>
+          <div className="p-6">
+            {/* Target Repo Summary */}
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#191e2b] px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-[13.5px] font-semibold text-[#e1e6f0]">
+                  {item.full_name}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#929bad]">
+                  Indexed SHA {formatShortSha(item.commit_sha)} → HEAD{" "}
+                  {formatShortSha(item.latest_commit_sha)} ({projectName})
+                </p>
+              </div>
+              <ScipFreshnessBadge freshness={item.freshness} />
             </div>
-            <ScipFreshnessBadge freshness={item.freshness} />
-          </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {/* Optional Commit SHA */}
-            <div>
-              <label
-                htmlFor={shaInputId}
-                className="block font-mono text-[10px] font-bold uppercase tracking-[0.05em] text-[#94a3b8]"
-              >
-                Target Commit SHA (Optional)
-              </label>
-              <input
-                id={shaInputId}
-                type="text"
-                value={commitShaDraft}
-                onChange={(e) => {
-                  setCommitShaDraft(e.target.value);
-                  if (shaError) setShaError(null);
-                }}
-                placeholder="e.g. c92d01a8f40b (defaults to latest commit)"
-                data-testid="scip-trigger-sha-input"
-                aria-invalid={shaError ? true : undefined}
-                className={cn(
-                  "mt-1.5 w-full rounded-[6px] border bg-[#070a12] px-3 py-2 font-mono text-[12px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:ring-1",
-                  shaError
-                    ? "border-[#ef4444]/60 focus:border-[#ef4444] focus:ring-[#ef4444]/40"
-                    : "border-[#252f44] focus:border-[#00e599] focus:ring-[#00e599]/40",
-                )}
-              />
-              {shaError ? (
-                <p
-                  data-testid="scip-trigger-sha-error"
-                  className="mt-1 text-[11px] font-medium text-[#ef4444]"
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              {/* Optional Commit SHA */}
+              <div>
+                <label
+                  htmlFor={shaInputId}
+                  className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
                 >
-                  {shaError}
-                </p>
-              ) : (
-                <p className="mt-1 text-[11px] text-[#64748b]">
-                  Leave empty to automatically resolve the latest commit SHA on{" "}
-                  <code>{item.default_branch}</code>.
-                </p>
+                  Target Commit SHA (Optional)
+                </label>
+                <input
+                  id={shaInputId}
+                  type="text"
+                  value={commitShaDraft}
+                  onChange={(e) => {
+                    setCommitShaDraft(e.target.value);
+                    if (shaError) setShaError(null);
+                  }}
+                  placeholder="e.g. c92d01a8f40b (defaults to latest commit)"
+                  data-testid="scip-trigger-sha-input"
+                  aria-invalid={shaError ? true : undefined}
+                  className={cn(
+                    "mt-1.5 w-full rounded-lg border bg-[#0e121e] px-3 py-2 font-mono text-xs text-[#e1e6f0] placeholder:text-[#69778f] focus:outline-none focus:ring-1",
+                    shaError
+                      ? "border-[#f87171]/60 focus:border-[#f87171] focus:ring-[#f87171]/40"
+                      : "border-[#252d3d] focus:border-[#00e599] focus:ring-[#00e599]/40",
+                  )}
+                />
+                {shaError ? (
+                  <p
+                    data-testid="scip-trigger-sha-error"
+                    className="mt-1 text-[11px] font-medium text-[#f87171]"
+                  >
+                    {shaError}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-[#929bad]">
+                    Leave empty to automatically resolve the latest commit SHA on{" "}
+                    <code>{item.default_branch}</code>.
+                  </p>
+                )}
+              </div>
+
+              {/* ARQ Queue Priority Selector */}
+              <fieldset className="space-y-1.5">
+                <legend className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]">
+                  ARQ Worker Queue Priority
+                </legend>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <label
+                    data-testid="scip-priority-card-default"
+                    className={cn(
+                      "cursor-pointer rounded-lg border p-3 transition-colors",
+                      priority === "default"
+                        ? "border-[#00e599]/55 bg-[#103c32]/70"
+                        : "border-[#252d3d] bg-[#191e2b] hover:border-[#64748b]/50",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="scip-priority"
+                      value="default"
+                      checked={priority === "default"}
+                      onChange={() => setPriority("default")}
+                      data-testid="scip-priority-radio-default"
+                      className="sr-only"
+                    />
+                    <span
+                      className={cn(
+                        "block text-[12.5px] font-semibold",
+                        priority === "default"
+                          ? "text-[#00e599]"
+                          : "text-[#e1e6f0]",
+                      )}
+                    >
+                      default queue
+                    </span>
+                    <span
+                      className={cn(
+                        "mt-0.5 block font-mono text-[10px]",
+                        priority === "default"
+                          ? "text-[#00e599]"
+                          : "text-[#929bad]",
+                      )}
+                    >
+                      arq:queue:default · standard batch
+                    </span>
+                  </label>
+
+                  <label
+                    data-testid="scip-priority-card-high"
+                    className={cn(
+                      "cursor-pointer rounded-lg border p-3 transition-colors",
+                      priority === "high"
+                        ? "border-[#00e599]/55 bg-[#103c32]/70"
+                        : "border-[#252d3d] bg-[#191e2b] hover:border-[#64748b]/50",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="scip-priority"
+                      value="high"
+                      checked={priority === "high"}
+                      onChange={() => setPriority("high")}
+                      data-testid="scip-priority-radio-high"
+                      className="sr-only"
+                    />
+                    <span
+                      className={cn(
+                        "block text-[12.5px] font-bold",
+                        priority === "high" ? "text-[#00e599]" : "text-[#e1e6f0]",
+                      )}
+                    >
+                      high priority
+                    </span>
+                    <span
+                      className={cn(
+                        "mt-0.5 block font-mono text-[10px]",
+                        priority === "high" ? "text-[#00e599]" : "text-[#929bad]",
+                      )}
+                    >
+                      arq:queue:high · immediate indexing
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              {submitError && (
+                <div
+                  role="alert"
+                  data-testid="scip-trigger-submit-error"
+                  className="rounded-lg border border-[#f87171]/45 bg-[#f87171]/10 px-3 py-2 text-[11.5px] font-medium text-[#fecaca]"
+                >
+                  {submitError}
+                </div>
               )}
-            </div>
 
-            {/* ARQ Queue Priority Selector */}
-            <fieldset className="space-y-1.5">
-              <legend className="font-mono text-[10px] font-bold uppercase tracking-[0.05em] text-[#94a3b8]">
-                ARQ Worker Queue Priority
-              </legend>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <label
-                  data-testid="scip-priority-card-default"
-                  className={cn(
-                    "cursor-pointer rounded-[7px] border p-3 transition-colors",
-                    priority === "default"
-                      ? "border-[#00e599]/55 bg-[#00e599]/[0.08]"
-                      : "border-[#252f44] bg-[#0a0e18] hover:border-[#64748b]/50",
-                  )}
+              <footer className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isSubmitting}
+                  data-testid="scip-trigger-cancel-button"
+                  className="rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 py-2 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white disabled:opacity-40"
                 >
-                  <input
-                    type="radio"
-                    name="scip-priority"
-                    value="default"
-                    checked={priority === "default"}
-                    onChange={() => setPriority("default")}
-                    data-testid="scip-priority-radio-default"
-                    className="sr-only"
-                  />
-                  <span
-                    className={cn(
-                      "block text-[12.5px] font-semibold",
-                      priority === "default"
-                        ? "text-[#00e599]"
-                        : "text-[#cbd5e1]",
-                    )}
-                  >
-                    default queue
-                  </span>
-                  <span
-                    className={cn(
-                      "mt-0.5 block font-mono text-[10px]",
-                      priority === "default"
-                        ? "text-[#00e599]"
-                        : "text-[#64748b]",
-                    )}
-                  >
-                    arq:queue:default · standard batch
-                  </span>
-                </label>
-
-                <label
-                  data-testid="scip-priority-card-high"
-                  className={cn(
-                    "cursor-pointer rounded-[7px] border p-3 transition-colors",
-                    priority === "high"
-                      ? "border-[#00e599]/55 bg-[#00e599]/[0.08]"
-                      : "border-[#252f44] bg-[#0a0e18] hover:border-[#64748b]/50",
-                  )}
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  data-testid="scip-trigger-submit-button"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60"
                 >
-                  <input
-                    type="radio"
-                    name="scip-priority"
-                    value="high"
-                    checked={priority === "high"}
-                    onChange={() => setPriority("high")}
-                    data-testid="scip-priority-radio-high"
-                    className="sr-only"
-                  />
-                  <span
-                    className={cn(
-                      "block text-[12.5px] font-bold",
-                      priority === "high" ? "text-[#00e599]" : "text-[#cbd5e1]",
-                    )}
-                  >
-                    high priority
-                  </span>
-                  <span
-                    className={cn(
-                      "mt-0.5 block font-mono text-[10px]",
-                      priority === "high" ? "text-[#00e599]" : "text-[#64748b]",
-                    )}
-                  >
-                    arq:queue:high · immediate indexing
-                  </span>
-                </label>
-              </div>
-            </fieldset>
-
-            {submitError && (
-              <div
-                role="alert"
-                data-testid="scip-trigger-submit-error"
-                className="rounded-[6px] border border-[#ef4444]/45 bg-[#ef4444]/10 px-3 py-2 text-[11.5px] font-medium text-[#fecaca]"
-              >
-                {submitError}
-              </div>
-            )}
-
-            <footer className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                data-testid="scip-trigger-cancel-button"
-                className="rounded-[6px] border border-[#252f44] bg-[#151c2e] px-4 py-2 text-[12px] font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white disabled:opacity-40"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                data-testid="scip-trigger-submit-button"
-                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#00e599] px-4 py-2 text-[12px] font-bold text-[#050a08] transition-colors hover:bg-[#1affad] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60"
-              >
-                {isSubmitting && (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                )}
-                <span>Enqueue SCIP Re-Index</span>
-              </button>
-            </footer>
-          </form>
+                  {isSubmitting && (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>Enqueue SCIP Re-Index</span>
+                </button>
+              </footer>
+            </form>
+          </div>
         </div>
       )}
     </dialog>

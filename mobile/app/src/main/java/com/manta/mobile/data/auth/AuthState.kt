@@ -5,11 +5,11 @@ data class UserSession(
     val email: String,
     val name: String,
     val tenantId: String,
+    val tenantName: String = "",
     val roles: List<String>,
     val accessToken: String,
     val refreshToken: String? = null,
-    val idToken: String? = null,
-    val squadName: String = "Core Infrastructure Squad"
+    val idToken: String? = null
 ) {
     val primaryRole: String
         get() = roles.firstOrNull { role ->
@@ -24,17 +24,20 @@ data class UserSession(
     val displayEmail: String
         get() = email.ifBlank { DEFAULT.email }
 
+    val displayTenant: String
+        get() = tenantName.ifBlank { tenantId.takeIf { it.isNotBlank() } ?: "Default Workspace" }
+
     companion object {
         val DEFAULT = UserSession(
             userId = "preview-user-id",
             email = "alex.vance@manta-labs.io",
             name = "Alex Mercer",
             tenantId = "preview-tenant-id",
+            tenantName = "Manta Labs Workspace",
             roles = listOf("Lead"),
             accessToken = "",
             refreshToken = null,
-            idToken = null,
-            squadName = "Core Infrastructure Squad"
+            idToken = null
         )
     }
 }

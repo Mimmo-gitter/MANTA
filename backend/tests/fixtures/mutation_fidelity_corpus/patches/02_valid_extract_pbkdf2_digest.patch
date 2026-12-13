@@ -1,0 +1,44 @@
+--- a/src/auth_service_sample/auth_service.py
++++ b/src/auth_service_sample/auth_service.py
+@@ -25,17 +25,21 @@
+ PBKDF2_ITERATIONS = 100_000
+ 
+ 
++def _derive_pbkdf2_digest(password: str, salt: bytes, iterations: int) -> bytes:
++    return hashlib.pbkdf2_hmac(
++        "sha256",
++        password.encode("utf-8"),
++        salt,
++        iterations,
++    )
++
++
+ def hash_password(password: str, *, salt: bytes | None = None) -> str:
+     """Hash a plaintext password using PBKDF2-HMAC-SHA256."""
+     if not password:
+         raise ValueError("Password must not be empty")
+     raw_salt = salt if salt is not None else os.urandom(16)
+-    digest = hashlib.pbkdf2_hmac(
+-        "sha256",
+-        password.encode("utf-8"),
+-        raw_salt,
+-        PBKDF2_ITERATIONS,
+-    )
++    digest = _derive_pbkdf2_digest(password, raw_salt, PBKDF2_ITERATIONS)
+     return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${raw_salt.hex()}${digest.hex()}"
+ 
+ 
+@@ -47,12 +51,7 @@
+     iterations = int(parts[1])
+     salt = bytes.fromhex(parts[2])
+     expected_hex = parts[3]
+-    derived = hashlib.pbkdf2_hmac(
+-        "sha256",
+-        password.encode("utf-8"),
+-        salt,
+-        iterations,
+-    )
++    derived = _derive_pbkdf2_digest(password, salt, iterations)
+     return hmac.compare_digest(derived.hex(), expected_hex)
+ 
+ 

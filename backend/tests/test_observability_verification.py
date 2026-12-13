@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+import hashlib
+import hmac
 import json
 import re
 from typing import Any, AsyncIterator
@@ -169,11 +171,21 @@ class TestPrometheusMetricsSeriesVerification:
                 or 0.0
             )
 
-            # 1. Trigger webhook intake -> histogram count, +Inf bucket, and sum update
+            # 1. Trigger signed webhook intake -> histogram count, +Inf bucket, and sum update
+            gh_secret = "obs-test-gh-secret"
+            gh_body = json.dumps({"action": "opened"}).encode("utf-8")
+            gh_sig = hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
             wh_resp = await client.post(
                 "/api/v1/webhooks/github",
-                json={"action": "opened"},
-                headers={"X-GitHub-Event": "pull_request", "X-GitHub-Delivery": "del-302-3"},
+                content=gh_body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Tenant-ID": str(tenant_id),
+                    "X-Webhook-Secret": gh_secret,
+                    "X-Hub-Signature-256": f"sha256={gh_sig}",
+                    "X-GitHub-Event": "pull_request",
+                    "X-GitHub-Delivery": "del-302-3",
+                },
             )
             assert wh_resp.status_code == 202
 
@@ -370,10 +382,16 @@ class TestSingleTraceIdE2EPropagation:
         from app.ws.gateway import WebSocketGatewayManager
 
         with temporary_in_memory_span_exporter() as exporter:
+            gh_secret = "obs-trace-gh-secret"
+            gh_body = json.dumps({"deployment_status": {"state": "failure"}}).encode("utf-8")
+            gh_sig = hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
             headers = {
+                "Content-Type": "application/json",
                 "X-GitHub-Event": "deployment_status",
                 "X-GitHub-Delivery": f"del-{uuid.uuid4().hex[:8]}",
                 "X-Tenant-ID": str(tenant_id),
+                "X-Webhook-Secret": gh_secret,
+                "X-Hub-Signature-256": f"sha256={gh_sig}",
             }
             if use_inbound_traceparent:
                 headers["traceparent"] = inbound_traceparent
@@ -383,7 +401,7 @@ class TestSingleTraceIdE2EPropagation:
             ) as client:
                 resp = await client.post(
                     "/api/v1/webhooks/github",
-                    json={"deployment_status": {"state": "failure"}},
+                    content=gh_body,
                     headers=headers,
                 )
                 assert resp.status_code == 202

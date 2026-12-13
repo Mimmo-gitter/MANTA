@@ -18,6 +18,7 @@ import {
   Unlink2,
   X,
 } from "lucide-react";
+import { GOVERNANCE_TONE_STYLES } from "@/components/ui/governance-theme";
 import { getIntegrations } from "@/lib/integrations-api";
 import { formatRelativeTime } from "@/lib/projects-api";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -181,12 +182,19 @@ export function LinkedRepositoriesTab({
         </div>
       )}
 
-      {/* Status Summary Bar (Figma 3A / 3F) */}
-      <div className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] rounded-[10px] border border-[#1e293b] bg-[#0d121f] px-[16px] py-[11px] font-mono text-[12px]">
-        <span className="font-medium text-[#f8fafc]">
+      {/* Status Summary Bar */}
+      <div
+        className="flex flex-wrap items-center gap-x-[18px] gap-y-[6px] rounded-xl border border-[#1e293b] px-5 py-3 font-mono text-xs"
+        style={{
+          background: showNoGitHubState
+            ? GOVERNANCE_TONE_STYLES.amber.cardBackground
+            : GOVERNANCE_TONE_STYLES.slate.cardBackground,
+        }}
+      >
+        <span className="font-semibold text-[#e2e8f0]">
           Repositories: {project.repositories.length} linked
         </span>
-        <span className="text-[#475569]" aria-hidden="true">
+        <span className="text-[#566176]" aria-hidden="true">
           ·
         </span>
         {isTenantAdmin && integrationsQuery.isError ? (
@@ -201,10 +209,10 @@ export function LinkedRepositoriesTab({
             {selectedIntegration?.external_account_id || "Connected"}
           </span>
         )}
-        <span className="text-[#475569]" aria-hidden="true">
+        <span className="text-[#566176]" aria-hidden="true">
           ·
         </span>
-        <span className="text-[#94a3b8]">
+        <span className="text-[#9ba3b5]">
           {showNoGitHubState
             ? "Setup required"
             : `${project.repositories.filter((r) => r.is_private).length} private · ${project.repositories.filter((r) => !r.is_private).length} public`}
@@ -212,22 +220,23 @@ export function LinkedRepositoriesTab({
       </div>
 
       {/* Main Card */}
-      <div className="rounded-[12px] border border-[#1e293b] bg-[#0d121f]">
+      <div className="overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-[12px] border-b border-[#1e293b] px-[16px] py-[12px]">
-          <div className="flex items-center gap-[8px]">
-            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.8px] text-[#94a3b8]">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <GitBranch className="h-5 w-5 text-[#39d5e0]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[#e2e8f0]">
               Linked Repositories
             </h2>
-            <span className="rounded-[4px] border border-[#00e599]/30 bg-[#00e599]/10 px-[6px] py-[1px] font-mono text-[11px] font-semibold text-[#00e599]">
+            <span className="rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#00e599]">
               {filteredRepos.length}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-[8px]">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-[10px] top-1/2 size-[13px] -translate-y-1/2 text-[#64748b]"
+                className="pointer-events-none absolute left-2.5 top-1/2 size-[13px] -translate-y-1/2 text-[#929bad]"
                 aria-hidden="true"
               />
               <label htmlFor={searchInputId} className="sr-only">
@@ -242,7 +251,7 @@ export function LinkedRepositoriesTab({
                   setPage(1);
                 }}
                 placeholder="Filter linked repositories..."
-                className="h-[32px] w-[210px] rounded-[6px] border border-[#252b3b] border-solid bg-[#0a0e18] pl-[30px] pr-[10px] text-[12px] text-[#e2e8f0] shadow-none placeholder:text-[#64748b] focus:border-[#00e599] focus:outline-none focus:ring-0"
+                className="h-[32px] w-[210px] rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-[30px] pr-2.5 text-xs text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-0"
                 data-testid="filter-linked-repos-input"
               />
             </div>
@@ -254,7 +263,7 @@ export function LinkedRepositoriesTab({
                   onClick={() => setOrgMenuOpen((prev) => !prev)}
                   aria-expanded={orgMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex h-[32px] items-center gap-2 rounded-[6px] border border-[#252b3b] bg-[#0a0e18] px-[10px] font-mono text-[11px] text-[#cbd5e1] transition-colors hover:border-[#3b455e]"
+                  className="inline-flex h-[32px] items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 font-mono text-[11px] text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50"
                   data-testid="github-org-filter-trigger"
                 >
                   <span>{activeOrgLabel}</span>
@@ -263,9 +272,9 @@ export function LinkedRepositoriesTab({
                 {orgMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-[calc(100%+6px)] z-30 w-[260px] rounded-[10px] border border-[#252b3b] bg-[#131a26] p-[6px] shadow-xl"
+                    className="absolute right-0 top-[calc(100%+6px)] z-30 w-[260px] rounded-xl border border-[#292e3d] bg-[#1d2230] p-1.5 shadow-xl"
                   >
-                    <div className="px-[8px] py-[4px] font-mono text-[10px] uppercase tracking-[0.6px] text-[#64748b]">
+                    <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-[0.6px] text-[#929bad]">
                       GitHub Integration (Org)
                     </div>
                     <button
@@ -276,10 +285,10 @@ export function LinkedRepositoriesTab({
                         setOrgMenuOpen(false);
                         setPage(1);
                       }}
-                      className={`mt-[2px] flex w-full items-center justify-between rounded-[6px] px-[8px] py-[6px] text-left font-mono text-[11px] ${
+                      className={`mt-0.5 flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left font-mono text-[11px] ${
                         !selectedIntegrationId
-                          ? "bg-[#00e599]/10 text-[#00e599]"
-                          : "text-[#cbd5e1] hover:bg-white/[0.04]"
+                          ? "bg-[#103c32] text-[#00e599]"
+                          : "text-[#cbd5e1] hover:bg-white/[0.06]"
                       }`}
                     >
                       <span>All GitHub integrations</span>
@@ -295,26 +304,26 @@ export function LinkedRepositoriesTab({
                           setOrgMenuOpen(false);
                           setPage(1);
                         }}
-                        className={`mt-[2px] flex w-full items-center justify-between rounded-[6px] px-[8px] py-[6px] text-left font-mono text-[11px] ${
+                        className={`mt-0.5 flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left font-mono text-[11px] ${
                           selectedIntegrationId === integration.id
-                            ? "bg-[#00e599]/10 text-[#00e599]"
-                            : "text-[#cbd5e1] hover:bg-white/[0.04]"
+                            ? "bg-[#103c32] text-[#00e599]"
+                            : "text-[#cbd5e1] hover:bg-white/[0.06]"
                         }`}
                       >
                         <span className="truncate">
                           {integration.external_account_id ||
                             `GitHub (${integration.id.slice(0, 8)})`}
                         </span>
-                        <span className="text-[10px] text-[#64748b]">
+                        <span className="text-[10px] text-[#929bad]">
                           {integration.is_active ? "Active" : "Inactive"}
                         </span>
                       </button>
                     ))}
-                    <div className="mt-[6px] border-t border-[#1e293b] pt-[6px]">
+                    <div className="mt-1.5 border-t border-[#292e3d] pt-1.5">
                       <Link
                         href="/integrations"
                         onClick={() => setOrgMenuOpen(false)}
-                        className="flex items-center justify-between rounded-[6px] px-[8px] py-[6px] font-mono text-[11px] text-[#f59e0b] hover:bg-white/[0.04]"
+                        className="flex items-center justify-between rounded-md px-2 py-1.5 font-mono text-[11px] text-[#f4bd58] hover:bg-white/[0.06]"
                       >
                         <span>Manage GitHub Integrations</span>
                         <ArrowRight className="size-[12px]" aria-hidden="true" />
@@ -329,15 +338,15 @@ export function LinkedRepositoriesTab({
 
         {/* Body */}
         {showNoGitHubState ? (
-          <div className="p-[24px]">
-            <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#252b3b] bg-[#0a0e18] px-[24px] py-[44px] text-center">
-              <div className="flex size-[44px] items-center justify-center rounded-full border border-[#00e599]/30 bg-[#00e599]/10 text-[#00e599]">
-                <Link2 className="size-[20px]" aria-hidden="true" />
+          <div className="p-6">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#292e3d] bg-[#0e121e] px-6 py-11 text-center">
+              <div className="flex size-11 items-center justify-center rounded-xl border border-[#103c32] bg-[#103c32] text-[#00e599]">
+                <Link2 className="size-5" aria-hidden="true" />
               </div>
-              <h3 className="mt-[14px] text-[16px] font-semibold text-[#f8fafc]">
+              <h3 className="mt-3.5 text-base font-semibold text-[#e0e4ef]">
                 No GitHub integration connected
               </h3>
-              <p className="mt-[6px] max-w-[460px] text-[13px] leading-[20px] text-[#94a3b8]">
+              <p className="mt-1.5 max-w-[460px] text-xs leading-5 text-[#8998b0]">
                 To link repositories to {project.name}, first connect your GitHub
                 organization in Workspace Integrations.
               </p>
@@ -345,10 +354,10 @@ export function LinkedRepositoriesTab({
                 <Link
                   href="/integrations"
                   data-testid="connect-github-integration-cta"
-                  className="mt-[18px] inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[13px] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab]"
+                  className="mt-4 inline-flex h-[36px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
                 >
                   <span>Connect GitHub Integration</span>
-                  <ArrowRight className="size-[14px]" aria-hidden="true" />
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               ) : (
                 <button
@@ -356,24 +365,24 @@ export function LinkedRepositoriesTab({
                   disabled
                   aria-disabled="true"
                   title="Only Tenant Administrators can manage workspace integrations"
-                  className="mt-[18px] inline-flex h-[36px] cursor-not-allowed items-center gap-1.5 rounded-[8px] bg-[#00e599]/40 px-[16px] text-[13px] font-semibold text-[#07111a] opacity-60"
+                  className="mt-4 inline-flex h-[36px] cursor-not-allowed items-center gap-1.5 rounded-lg bg-[#16d99b]/40 px-4 text-xs font-semibold text-[#071b17] opacity-60"
                 >
                   <span>Connect GitHub Integration</span>
-                  <ArrowRight className="size-[14px]" aria-hidden="true" />
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
           </div>
         ) : project.repositories.length === 0 ? (
-          <div className="p-[24px]">
-            <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#252b3b] bg-[#0a0e18] px-[24px] py-[40px] text-center">
-              <div className="flex size-[42px] items-center justify-center rounded-full border border-[#00e599]/30 bg-[#00e599]/10 text-[#00e599]">
+          <div className="p-6">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#292e3d] bg-[#0e121e] px-6 py-10 text-center">
+              <div className="flex size-11 items-center justify-center rounded-xl border border-[#103c32] bg-[#103c32] text-[#00e599]">
                 <GitBranch className="size-[18px]" aria-hidden="true" />
               </div>
-              <h3 className="mt-[14px] text-[15px] font-semibold text-[#f8fafc]">
+              <h3 className="mt-3.5 text-base font-semibold text-[#e0e4ef]">
                 No repositories linked to {project.name} yet
               </h3>
-              <p className="mt-[6px] max-w-[440px] text-[12px] leading-[19px] text-[#94a3b8]">
+              <p className="mt-1.5 max-w-[440px] text-xs leading-5 text-[#8998b0]">
                 Link GitHub repositories to enable pull request cycle time, commit
                 attribution, and deployment event ingestion.
               </p>
@@ -388,20 +397,20 @@ export function LinkedRepositoriesTab({
                     : undefined
                 }
                 data-testid="empty-link-repositories-button"
-                className="mt-[16px] inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[12px] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab] disabled:cursor-not-allowed disabled:opacity-45"
+                className="mt-4 inline-flex h-[36px] items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Plus className="size-[14px]" aria-hidden="true" />
+                <Plus className="size-3.5" aria-hidden="true" />
                 <span>Link Repositories</span>
               </button>
             </div>
           </div>
         ) : filteredRepos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-[20px] py-[38px] text-center">
+          <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
             <AlertCircle
-              className="size-[20px] text-[#64748b]"
+              className="size-5 text-[#929bad]"
               aria-hidden="true"
             />
-            <p className="mt-[8px] text-[13px] font-medium text-[#e2e8f0]">
+            <p className="mt-2 text-[13px] font-medium text-[#e2e8f0]">
               No repositories match &ldquo;{repoSearch}&rdquo;
             </p>
             <button
@@ -410,7 +419,7 @@ export function LinkedRepositoriesTab({
                 setRepoSearch("");
                 setSelectedIntegrationId("");
               }}
-              className="mt-[10px] rounded-[6px] border border-[#252b3b] bg-[#0a0e18] px-[12px] py-[5px] text-[11px] font-medium text-[#cbd5e1] hover:border-[#3b455e]"
+              className="mt-2.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[11px] font-medium text-[#cbd5e1] hover:border-[#3b455e]"
             >
               Reset filters
             </button>
@@ -423,22 +432,22 @@ export function LinkedRepositoriesTab({
                   Linked GitHub repositories for {project.name}
                 </caption>
                 <thead>
-                  <tr className="border-b border-[#1e293b] font-mono text-[10px] font-semibold uppercase tracking-[0.7px] text-[#64748b]">
-                    <th scope="col" className="px-[16px] py-[10px]">
+                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                    <th scope="col" className="px-5 py-3.5">
                       Repository (GitHub)
                     </th>
-                    <th scope="col" className="px-[16px] py-[10px]">
+                    <th scope="col" className="px-4 py-3.5">
                       Default Branch &amp; Visibility
                     </th>
-                    <th scope="col" className="px-[16px] py-[10px]">
+                    <th scope="col" className="px-4 py-3.5">
                       Added
                     </th>
-                    <th scope="col" className="px-[16px] py-[10px] text-right">
+                    <th scope="col" className="px-5 py-3.5 text-right">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1e293b]/80">
+                <tbody className="divide-y divide-[#252d3d]/70">
                   {paginatedRepos.map((repo, idx) => {
                     const isJustLinked = recentlyLinkedNames.has(
                       repo.full_name.toLowerCase(),
@@ -448,37 +457,37 @@ export function LinkedRepositoriesTab({
                       key={repo.id}
                       data-testid={`linked-repo-row-${repo.full_name}`}
                       className={cn(
-                        "transition-colors hover:bg-white/[0.02]",
-                        isJustLinked && "bg-[#00e599]/[0.05]",
+                        "bg-[#191e2b]/65 transition-colors hover:bg-[#202636]",
+                        isJustLinked && "bg-[#103c32]/30",
                       )}
                     >
-                      <td className="px-[16px] py-[12px]">
-                        <div className="flex items-center gap-[12px]">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
                           <div
                             className={cn(
-                              "flex size-[32px] shrink-0 items-center justify-center rounded-[8px] border font-mono text-[11px] font-semibold",
+                              "flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold",
                               isJustLinked
-                                ? "border-[#00e599]/45 bg-[#00e599]/15 text-[#00e599]"
-                                : "border-[#1e3a5f] bg-[#10203a] text-[#60a5fa]",
+                                ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
+                                : "border-[#16444c] bg-[#12313a] text-[#40dce5]",
                             )}
                           >
                             {getRepoInitials(repo.full_name)}
                           </div>
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-[6px]">
-                              <span className="truncate font-mono text-[13px] font-medium text-[#f8fafc]">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate font-mono text-[13px] font-medium text-[#e1e6f0]">
                                 {repo.full_name}
                               </span>
                               {isJustLinked && (
                                 <span
                                   data-testid={`just-linked-badge-${repo.full_name}`}
-                                  className="rounded-[4px] border border-[#00e599]/40 bg-[#00e599]/15 px-[6px] py-[1px] font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]"
+                                  className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]"
                                 >
                                   Just Linked · just now
                                 </span>
                               )}
                               {safePage === 1 && idx === 0 && !isJustLinked && (
-                                <span className="rounded-[4px] border border-[#334155] bg-[#0f131d] px-[6px] py-[1px] font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#cbd5e1]">
+                                <span className="rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#cbd5e1]">
                                   Primary
                                 </span>
                               )}
@@ -487,7 +496,7 @@ export function LinkedRepositoriesTab({
                               href={`https://github.com/${repo.full_name}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#64748b] hover:text-[#94a3b8]"
+                              className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#929bad] hover:text-[#36d5df]"
                             >
                               <span>github.com/{repo.full_name}</span>
                               <ExternalLink
@@ -499,35 +508,35 @@ export function LinkedRepositoriesTab({
                         </div>
                       </td>
 
-                      <td className="px-[16px] py-[12px]">
-                        <div className="flex flex-wrap items-center gap-[6px]">
-                          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1e3a5f] bg-[#0a1628] px-[8px] py-[3px] font-mono text-[11px] text-[#93c5fd]">
-                            <GitBranch className="size-[11px] text-[#60a5fa]" aria-hidden="true" />
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2 py-1 font-mono text-[10.5px] text-[#40dce5]">
+                            <GitBranch className="size-[11px]" aria-hidden="true" />
                             <span>{repo.default_branch}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-[5px] border border-[#252b3b] bg-[#0a0e18] px-[7px] py-[3px] font-mono text-[10px] text-[#94a3b8]">
+                          <span className="inline-flex items-center gap-1 rounded border border-[#293651] bg-[#182033] px-2 py-1 font-mono text-[10px] text-[#9aa8bf]">
                             {repo.is_private && (
-                              <Lock className="size-[10px] text-[#94a3b8]" aria-hidden="true" />
+                              <Lock className="size-[10px]" aria-hidden="true" />
                             )}
                             <span>{repo.is_private ? "Private" : "Public"}</span>
                           </span>
                         </div>
                       </td>
 
-                      <td className="px-[16px] py-[12px]">
-                        <span className="font-mono text-[11px] text-[#94a3b8]">
+                      <td className="px-4 py-3.5">
+                        <span className="font-mono text-[11px] text-[#929bad]">
                           {isJustLinked ? "just now" : formatRelativeTime(repo.created_at)}
                         </span>
                       </td>
 
-                      <td className="px-[16px] py-[12px]">
-                        <div className="flex items-center justify-end gap-[6px]">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => copyRepoName(repo.full_name)}
                             aria-label={`Copy GitHub URL for ${repo.full_name}`}
                             title="Copy repository URL"
-                            className="inline-flex h-[28px] items-center justify-center rounded-[6px] border border-[#252b3b] bg-[#0a0e18] px-[8px] text-[#94a3b8] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc]"
+                            className="inline-flex h-[30px] items-center justify-center rounded-md border border-[#292e3d] bg-[#1d2230] px-2 text-[#929bad] transition-colors hover:border-[#3b455e] hover:text-white"
                           >
                             <Copy className="size-[12px]" aria-hidden="true" />
                           </button>
@@ -542,7 +551,7 @@ export function LinkedRepositoriesTab({
                                 : `Unlink ${repo.full_name}`
                             }
                             data-testid={`unlink-repo-button-${repo.full_name}`}
-                            className="inline-flex h-[28px] items-center gap-1 rounded-[6px] border border-[#252b3b] bg-[#0a0e18] px-[10px] text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#ef4444]/50 hover:text-[#fca5a5] disabled:cursor-not-allowed disabled:opacity-45"
+                            className="inline-flex h-[30px] items-center gap-1 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#f87171]/50 hover:text-[#fca5a5] disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             <Unlink2 className="size-[12px]" aria-hidden="true" />
                             <span>Unlink</span>
@@ -557,7 +566,7 @@ export function LinkedRepositoriesTab({
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1e293b] px-[16px] py-[10px] text-[11px] text-[#64748b]">
+            <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 text-[11px] text-[#929bad]">
               <span>
                 Showing {(safePage - 1) * PAGE_SIZE + 1}-
                 {Math.min(safePage * PAGE_SIZE, filteredRepos.length)} of{" "}
@@ -565,23 +574,23 @@ export function LinkedRepositoriesTab({
               </span>
 
               {totalPages > 1 && (
-                <div className="flex items-center gap-[4px]">
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={safePage <= 1}
-                    className="h-[26px] rounded-[5px] border border-[#252b3b] bg-[#0a0e18] px-[8px] font-mono text-[11px] text-[#94a3b8] hover:border-[#3b455e] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="h-[26px] rounded-md border border-[#292e3d] bg-[#191e2b] px-2 font-mono text-[11px] text-[#cbd5e1] hover:border-[#3b455e] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Prev
                   </button>
-                  <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-[5px] border border-[#00e599]/40 bg-[#00e599]/10 px-[6px] font-mono text-[11px] text-[#00e599]">
+                  <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-md border border-[#00e599]/40 bg-[#103c32] px-1.5 font-mono text-[11px] text-[#00e599]">
                     {safePage}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={safePage >= totalPages}
-                    className="h-[26px] rounded-[5px] border border-[#252b3b] bg-[#0a0e18] px-[8px] font-mono text-[11px] text-[#94a3b8] hover:border-[#3b455e] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="h-[26px] rounded-md border border-[#292e3d] bg-[#191e2b] px-2 font-mono text-[11px] text-[#cbd5e1] hover:border-[#3b455e] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Next
                   </button>

@@ -17,7 +17,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.auth.schemas import TokenClaims
-from app.db.models.models import Incident, Integration, Project, ProjectLink, Repository, User
+from app.auth.permissions import resolve_caller_roles
+from app.projects.access import has_tenant_wide_access
+from app.db.models.models import (
+    Incident,
+    Integration,
+    Project,
+    ProjectLink,
+    ProjectMember,
+    Repository,
+    User,
+)
 from app.db.session import get_tenant_db_context
 from app.integrations.crypto import encryption_service
 from app.integrations.service import generate_webhook_secret
@@ -30,6 +40,10 @@ from app.projects.schemas import (
     ProjectUpdateRequest,
     RepositoryLinkRequest,
     RepositoryResponse,
+)
+from app.projects.schemas import (
+    ProjectMemberAssignRequest,
+    ProjectMemberResponse,
 )
 
 logger = logging.getLogger("app.projects.service")
@@ -132,11 +146,19 @@ async def create_project(
         return ProjectResponse.model_validate(refreshed)
 
 
-async def list_projects(tenant_id: uuid.UUID) -> list[ProjectResponse]:
+async def list_projects(
+    tenant_id: uuid.UUID,
+    user: TokenClaims,
+) -> list[ProjectResponse]:
     """
-    Lists all non-deleted projects for the given tenant,
-    with their associated repositories eagerly loaded.
+    Lists active projects visible to the authenticated user.
+
+    Tenant admins and portfolio roles see all tenant projects.
+    Other roles see only projects they are assigned to.
     """
+    roles = await resolve_caller_roles(user)
+    has_global_access = has_tenant_wide_access(roles)
+
     async with get_tenant_db_context(tenant_id) as session:
         stmt = (
             select(Project)
@@ -145,11 +167,38 @@ async def list_projects(tenant_id: uuid.UUID) -> list[ProjectResponse]:
                 Project.tenant_id == tenant_id,
                 Project.deleted_at.is_(None),
             )
-            .order_by(Project.created_at.desc())
         )
-        res = await session.execute(stmt)
-        projects = res.scalars().all()
-        return [ProjectResponse.model_validate(p) for p in projects]
+
+        if not has_global_access:
+            identity_conditions = [User.google_sub == user.sub]
+
+            if user.email:
+                identity_conditions.append(User.email == user.email)
+
+            stmt = (
+                stmt.join(
+                    ProjectMember,
+                    ProjectMember.project_id == Project.id,
+                )
+                .join(
+                    User,
+                    User.id == ProjectMember.user_id,
+                )
+                .where(
+                    ProjectMember.tenant_id == tenant_id,
+                    User.tenant_id == tenant_id,
+                    User.is_active.is_(True),
+                    User.deleted_at.is_(None),
+                    or_(*identity_conditions),
+                )
+            )
+
+        stmt = stmt.order_by(Project.created_at.desc())
+
+        result = await session.execute(stmt)
+        projects = result.scalars().unique().all()
+
+        return [ProjectResponse.model_validate(project) for project in projects]
 
 
 async def get_project(tenant_id: uuid.UUID, project_id: uuid.UUID) -> ProjectResponse:
@@ -537,3 +586,130 @@ async def list_project_incidents(
             .limit(100)
         )
         return [ProjectIncidentResponse.model_validate(i) for i in inc_res.scalars().all()]
+
+
+async def assign_project_member(
+    tenant_id: uuid.UUID,
+    project_id: uuid.UUID,
+    data: ProjectMemberAssignRequest,
+) -> ProjectMemberResponse:
+    async with get_tenant_db_context(tenant_id) as session:
+        project_result = await session.execute(
+            select(Project).where(
+                Project.id == project_id,
+                Project.tenant_id == tenant_id,
+                Project.deleted_at.is_(None),
+            )
+        )
+        project = project_result.scalars().first()
+
+        if not project:
+            raise HTTPException(
+                status_code=404,
+                detail="Project not found",
+            )
+
+        user_result = await session.execute(
+            select(User).where(
+                User.id == data.user_id,
+                User.tenant_id == tenant_id,
+                User.is_active.is_(True),
+                User.deleted_at.is_(None),
+            )
+        )
+        target_user = user_result.scalars().first()
+
+        if not target_user:
+            raise HTTPException(
+                status_code=404,
+                detail="Active user not found",
+            )
+
+        if target_user.role != "DEVELOPER":
+            raise HTTPException(
+                status_code=400,
+                detail="Only Developers can be assigned through this endpoint",
+            )
+
+        existing_result = await session.execute(
+            select(ProjectMember).where(
+                ProjectMember.project_id == project_id,
+                ProjectMember.user_id == data.user_id,
+            )
+        )
+        existing = existing_result.scalars().first()
+
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail="Developer is already assigned to this project",
+            )
+
+        member = ProjectMember(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            project_id=project_id,
+            user_id=data.user_id,
+            project_role="DEVELOPER",
+            allocated_fte=data.allocated_fte,
+            assigned_at=datetime.now(timezone.utc),
+        )
+
+        session.add(member)
+        await session.flush()
+
+        return ProjectMemberResponse(
+            id=member.id,
+            tenant_id=member.tenant_id,
+            project_id=member.project_id,
+            user_id=member.user_id,
+            project_role=member.project_role,
+            allocated_fte=float(member.allocated_fte),
+            assigned_at=member.assigned_at,
+            email=target_user.email,
+            full_name=target_user.full_name,
+        )
+
+
+async def list_project_members(
+    tenant_id: uuid.UUID,
+    project_id: uuid.UUID,
+) -> list[ProjectMemberResponse]:
+    async with get_tenant_db_context(tenant_id) as session:
+        project_result = await session.execute(
+            select(Project.id).where(
+                Project.id == project_id,
+                Project.tenant_id == tenant_id,
+                Project.deleted_at.is_(None),
+            )
+        )
+
+        if not project_result.first():
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        result = await session.execute(
+            select(ProjectMember, User.email, User.full_name)
+            .join(User, User.id == ProjectMember.user_id)
+            .where(
+                ProjectMember.tenant_id == tenant_id,
+                ProjectMember.project_id == project_id,
+                User.is_active.is_(True),
+                User.deleted_at.is_(None),
+            )
+            .order_by(User.email)
+        )
+
+        return [
+            ProjectMemberResponse(
+                id=member.id,
+                tenant_id=member.tenant_id,
+                project_id=member.project_id,
+                user_id=member.user_id,
+                project_role=member.project_role,
+                allocated_fte=float(member.allocated_fte),
+                assigned_at=member.assigned_at,
+                email=email,
+                full_name=full_name,
+            )
+            for member, email, full_name in result.all()
+        ]

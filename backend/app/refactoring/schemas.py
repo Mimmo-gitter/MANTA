@@ -89,6 +89,8 @@ class AnalyzeRefactoringRequest(BaseModel):
     pull_request_id: Optional[uuid.UUID] = None
     target_symbol: Optional[str] = Field(default=None, max_length=512)
     repo_path: Optional[str] = None
+    ai_mode: Optional[str] = Field(default=None, max_length=32)
+    max_context_tokens: Optional[int] = Field(default=None, ge=256, le=200_000)
 
     @field_validator("head_sha", mode="before")
     @classmethod
@@ -153,6 +155,27 @@ class RepositoryAnalysisResultItem(BaseModel):
     created_at: datetime
 
 
+class RefactoringSuggestionItem(BaseModel):
+    id: uuid.UUID
+    tenant_id: uuid.UUID
+    analysis_id: Optional[uuid.UUID] = None
+    project_id: uuid.UUID
+    repository_id: uuid.UUID
+    pull_request_id: Optional[uuid.UUID] = None
+    reviewed_by: Optional[uuid.UUID] = None
+    status: str
+    proposed_diff: str
+    generated_unit_tests: Optional[str] = None
+    tech_debt_score: Optional[float] = None
+    commit_sha: Optional[str] = None
+    created_at: datetime
+
+
+class RefactoringSuggestionListResponse(BaseModel):
+    suggestions: list[RefactoringSuggestionItem] = Field(default_factory=list)
+    total: int = 0
+
+
 class RefactoringAnalysisResponse(BaseModel):
     analysis_id: uuid.UUID
     project_id: uuid.UUID
@@ -170,5 +193,9 @@ class RefactoringAnalysisResponse(BaseModel):
     target_symbol: Optional[str] = None
     callers_count: Optional[int] = None
     callees_count: Optional[int] = None
+    ai_processing_mode: Optional[str] = None
+    chunks_processed: int = 0
+    rejected_files: list[str] = Field(default_factory=list)
+    suggestions: list[RefactoringSuggestionItem] = Field(default_factory=list)
     analyses: list[RepositoryAnalysisResultItem] = Field(default_factory=list)
     created_at: datetime

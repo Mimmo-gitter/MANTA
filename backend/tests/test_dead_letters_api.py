@@ -153,12 +153,13 @@ async def test_dlq_endpoints_require_authentication():
         "SOLUTION_ARCHITECT",
         "DELIVERY_DIRECTOR",
         "TOP_MANAGEMENT",
+        "QA_ENGINEER",
     ],
 )
 async def test_dlq_endpoints_forbidden_for_non_admins(auth_context, role: str):
     """
-    Non-admin roles (specifically DEVELOPER) receive HTTP 403 Forbidden.
-    Enforces require_permission(Permission.MANAGE_WEBHOOK_INTEGRATIONS).
+    Unauthorized roles (specifically DEVELOPER and QA_ENGINEER) receive HTTP 403 Forbidden.
+    Enforces require_permission(Permission.DEAD_LETTER_VIEW / DEAD_LETTER_REDRIVE).
     """
     token = mint_jwt(auth_context, tenant_id=TENANT_A, roles=[role])
     headers = {"Authorization": f"Bearer {token}"}
@@ -177,15 +178,20 @@ async def test_dlq_endpoints_forbidden_for_non_admins(auth_context, role: str):
 
 
 def test_dlq_routes_declare_manage_webhook_integrations_permission():
-    """Verifies route reflection confirms MANAGE_WEBHOOK_INTEGRATIONS is declared."""
+    """Verifies route reflection confirms DEAD_LETTER_VIEW / DEAD_LETTER_REDRIVE are declared."""
     from app.dead_letters.router import router
 
+    declared_all = set()
     for route in router.routes:
-        perms = get_route_declared_permissions(route)
-        assert (
-            Permission.MANAGE_WEBHOOK_INTEGRATIONS in perms
-            or Permission.MANAGE_WEBHOOK_INTEGRATIONS.value in perms
-        ), f"Route {route.path} missing MANAGE_WEBHOOK_INTEGRATIONS permission"
+        declared_all.update(get_route_declared_permissions(route))
+    assert (
+        Permission.DEAD_LETTER_VIEW in declared_all
+        or Permission.DEAD_LETTER_VIEW.value in declared_all
+    )
+    assert (
+        Permission.DEAD_LETTER_REDRIVE in declared_all
+        or Permission.DEAD_LETTER_REDRIVE.value in declared_all
+    )
 
 
 # ==============================================================================

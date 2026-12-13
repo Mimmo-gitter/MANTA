@@ -74,6 +74,20 @@
         "clientRole": false
       },
       {
+        "id": "role-qa-engineer",
+        "name": "QA_ENGINEER",
+        "description": "QA Engineer with verification evidence, CI test execution, and quality signal access",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "id": "role-devops-engineer",
+        "name": "DEVOPS_ENGINEER",
+        "description": "DevOps Engineer with dead-letter queue operations, deployment signals, and infrastructure observability",
+        "composite": false,
+        "clientRole": false
+      },
+      {
         "id": "role-offline-access",
         "name": "offline_access",
         "description": "${role_offline-access}",

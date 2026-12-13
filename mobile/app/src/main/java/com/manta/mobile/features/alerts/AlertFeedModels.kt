@@ -1,5 +1,6 @@
 package com.manta.mobile.features.alerts
 
+import com.manta.mobile.ui.cards.ActionSeverity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,11 +19,58 @@ data class AlertItem(
     val eventType: String,
     val title: String,
     val summary: String,
-    val severity: String,
+    val severity: ActionSeverity,
     val projectId: String?,
     val tenantId: String,
-    val occurredAt: String
-)
+    val occurredAt: String,
+    val eventId: String = id,
+    val description: String = summary,
+    val serviceTag: String = "production",
+    val badgeText: String = eventType,
+    val sourcePlatform: String = "System",
+    val timeAgo: String = occurredAt,
+    val authorHandle: String = "@system",
+    val pingPongCycles: Int = 0,
+    val reviewerHandle: String = "@lead",
+    val riskType: String? = null
+) {
+    val isPullRequest: Boolean
+        get() = riskType.equals("STALE_PR", ignoreCase = true) ||
+            eventType.startsWith("pull_request", ignoreCase = true) ||
+            eventType.contains("pr", ignoreCase = true) ||
+            badgeText.contains("Stale", ignoreCase = true) ||
+            badgeText.contains("PR", ignoreCase = true) ||
+            title.contains("PR", ignoreCase = true) ||
+            title.contains("Pull Request", ignoreCase = true) ||
+            summary.contains("PR", ignoreCase = true) ||
+            summary.contains("Pull Request", ignoreCase = true)
+
+    constructor(
+        id: String,
+        seq: String,
+        eventType: String,
+        title: String,
+        summary: String,
+        severity: String,
+        projectId: String?,
+        tenantId: String,
+        occurredAt: String
+    ) : this(
+        id = id,
+        seq = seq,
+        eventType = eventType,
+        title = title,
+        summary = summary,
+        severity = when (severity.uppercase()) {
+            "CRITICAL", "HIGH", "SEV-1", "DANGER" -> ActionSeverity.Danger
+            "MEDIUM", "SEV-2", "ALERT" -> ActionSeverity.Alert
+            else -> ActionSeverity.Info
+        },
+        projectId = projectId,
+        tenantId = tenantId,
+        occurredAt = occurredAt
+    )
+}
 
 data class AlertFeedUiState(
     val alerts: List<AlertItem> = emptyList(),

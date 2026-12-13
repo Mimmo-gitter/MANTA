@@ -21,6 +21,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConnectedWebhookCredentials } from "@/components/integrations/connect-dialog-shell";
+import {
+  DiscordConnectDialog,
+  DiscordMark,
+} from "@/components/integrations/discord-connect-dialog";
 import { GitHubConnectDialog } from "@/components/integrations/github-connect-dialog";
 import { JiraConnectDialog } from "@/components/integrations/jira-connect-dialog";
 import { SlackConnectDialog } from "@/components/integrations/slack-connect-dialog";
@@ -35,7 +39,7 @@ import type { Integration as ApiIntegration } from "@/types/integration";
 /* Types & data                                                               */
 /* -------------------------------------------------------------------------- */
 
-type ProviderId = "github" | "jira" | "slack";
+type ProviderId = "github" | "jira" | "slack" | "discord";
 type IntegrationStatus = "connected" | "needs_reconnect";
 type StatusFilter = "all" | IntegrationStatus;
 type LoadState = "loading" | "ready" | "error";
@@ -73,6 +77,11 @@ const PROVIDERS: Provider[] = [
     name: "Slack",
     description: "Connect team communication signals.",
   },
+  {
+    id: "discord",
+    name: "Discord",
+    description: "Send project alerts, nudges, and /blocker interactions.",
+  },
 ];
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
@@ -104,7 +113,16 @@ async function fetchIntegrations(): Promise<Integration[]> {
         description: "Team communication and notifications",
         initials: "SL",
       },
-    }[item.provider];
+      discord: {
+        name: "Discord",
+        description: "Guild channel alerts, nudges, and /blocker interactions",
+        initials: "DC",
+      },
+    }[item.provider] ?? {
+      name: item.provider.toUpperCase(),
+      description: "Connected workspace integration",
+      initials: item.provider.slice(0, 2).toUpperCase(),
+    };
 
     return {
       id: item.id,
@@ -151,6 +169,9 @@ function ProviderLogo({
         />
       </svg>
     );
+  }
+  if (provider === "discord") {
+    return <DiscordMark className={className} />;
   }
   return (
     <svg
@@ -795,6 +816,8 @@ function ConnectDialog({
                   "focus-within:border-[#00C2CB]/60 hover:border-[#00C2CB]/60",
                 provider.id === "slack" &&
                   "focus-within:border-[#FCD34D]/60 hover:border-[#FCD34D]/60",
+                provider.id === "discord" &&
+                  "focus-within:border-[#5865F2]/60 hover:border-[#5865F2]/60",
               )}
             >
               <div
@@ -856,7 +879,10 @@ function ConfigureIntegrationDialog({
       ? "GitHub"
       : integration.provider === "jira"
         ? "Jira"
-        : "Slack";
+        : integration.provider === "discord"
+          ? "Discord"
+          : "Slack";
+  const isDiscord = integration.provider === "discord";
 
   return (
     <div
@@ -916,6 +942,15 @@ function ConfigureIntegrationDialog({
           <ConnectedWebhookCredentials
             webhookUrl={integration.webhookUrl}
             webhookSecretMasked={integration.webhookSecretMasked}
+            urlLabel={isDiscord ? "Interactions Endpoint URL" : undefined}
+            urlDescription={
+              isDiscord
+                ? "Paste into Discord Developer Portal -> Your App -> General Information -> Interactions Endpoint URL to enable /blocker slash commands. Optional for outbound-only alerts."
+                : undefined
+            }
+            secretLabel={
+              isDiscord ? "Application Public Key (Ed25519)" : undefined
+            }
           />
         </div>
 
@@ -986,6 +1021,7 @@ export default function IntegrationsPage() {
   const [githubOpen, setGithubOpen] = useState(false);
   const [jiraOpen, setJiraOpen] = useState(false);
   const [slackOpen, setSlackOpen] = useState(false);
+  const [discordOpen, setDiscordOpen] = useState(false);
   const [selectedIntegration, setSelectedIntegration] =
     useState<Integration | null>(null);
 
@@ -1055,6 +1091,9 @@ export default function IntegrationsPage() {
       case "slack":
         setSlackOpen(true);
         return;
+      case "discord":
+        setDiscordOpen(true);
+        return;
     }
   };
 
@@ -1115,6 +1154,8 @@ export default function IntegrationsPage() {
         setJiraOpen(true);
       } else if (integration.provider === "slack") {
         setSlackOpen(true);
+      } else if (integration.provider === "discord") {
+        setDiscordOpen(true);
       }
     } finally {
       setReconnectingId(null);
@@ -1189,6 +1230,11 @@ export default function IntegrationsPage() {
       <SlackConnectDialog
         open={slackOpen}
         onClose={() => setSlackOpen(false)}
+        onConnected={() => void load()}
+      />
+      <DiscordConnectDialog
+        open={discordOpen}
+        onClose={() => setDiscordOpen(false)}
         onConnected={() => void load()}
       />
       <ConfigureIntegrationDialog

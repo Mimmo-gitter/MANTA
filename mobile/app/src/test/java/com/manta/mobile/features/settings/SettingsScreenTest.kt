@@ -35,7 +35,7 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText(UserSession.DEFAULT.displayName).assertIsDisplayed()
         composeTestRule.onNodeWithText(UserSession.DEFAULT.primaryRole).assertIsDisplayed()
         composeTestRule.onNodeWithText(UserSession.DEFAULT.displayEmail).assertIsDisplayed()
-        composeTestRule.onNodeWithText(UserSession.DEFAULT.squadName).assertIsDisplayed()
+        composeTestRule.onNodeWithText(UserSession.DEFAULT.displayTenant).assertIsDisplayed()
         composeTestRule.onNodeWithText("Hardware Token Authenticated").assertIsDisplayed()
         composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed()
     }

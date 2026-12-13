@@ -81,6 +81,20 @@ async def assert_project_access(user: TokenClaims, project_id: uuid.UUID) -> Non
         return
 
     logger.info("ABAC denied: sub '%s' is not a member of project %s", user.sub, project_id)
+    try:
+        from app.audit.service import persist_denied_access_audit
+
+        await persist_denied_access_audit(
+            tenant_id=user.tenant_uuid,
+            actor_sub=user.sub,
+            actor_email=user.email,
+            required_permissions={"PROJECT_MEMBER"},
+            caller_roles=roles,
+            method="ABAC",
+            path=f"/projects/{project_id}",
+        )
+    except Exception:
+        pass
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_DETAIL)
 
 

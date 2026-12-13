@@ -1,11 +1,11 @@
 package com.manta.mobile.features.auth
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +41,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import com.manta.mobile.BuildConfig
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.Danger
 import com.manta.mobile.core.theme.ui.DarkSurface
@@ -65,11 +68,13 @@ import com.manta.mobile.data.auth.PkceFlowState
 import com.manta.mobile.ui.Logo
 import com.manta.mobile.ui.ProtectedBadge
 import com.manta.mobile.ui.buttons.PrimaryButton
+import kotlinx.coroutines.launch
 
 @Preview
 @Composable
-fun SignInScreen(onBiometricUnlockClick: () -> Unit = {}) {
+fun SignInScreen(authRepository: AuthRepository? = null, onBiometricUnlockClick: () -> Unit = {}) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val flowState by PkceAuthManager.flowState.collectAsState()
 
     var email by remember { mutableStateOf("") }
@@ -173,7 +178,12 @@ fun SignInScreen(onBiometricUnlockClick: () -> Unit = {}) {
                     text = "Forgot password?",
                     style = MaterialTheme.typography.bodySmall,
                     color = SecondaryLight,
-                    modifier = Modifier.clickable { }
+                    modifier = Modifier.clickable {
+                        val resetUrl =
+                            "${BuildConfig.KEYCLOAK_URL}/realms/manta/login-actions/reset-credentials?client_id=manta-mobile"
+                        val intent = Intent(Intent.ACTION_VIEW, resetUrl.toUri())
+                        context.startActivity(intent)
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -258,7 +268,15 @@ fun SignInScreen(onBiometricUnlockClick: () -> Unit = {}) {
             }
             PrimaryButton(
                 text = "Sign In with Credentials",
-                onClick = { },
+                enabled = !isLoading,
+                isLoading = isLoading,
+                onClick = {
+                    if (authRepository != null) {
+                        coroutineScope.launch {
+                            PkceAuthManager.loginWithCredentials(email, password, authRepository)
+                        }
+                    }
+                },
                 icon = Icons.AutoMirrored.Filled.ArrowForward
             )
 
@@ -332,25 +350,7 @@ fun SignInScreen(onBiometricUnlockClick: () -> Unit = {}) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.Center,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "Don't have an account? ",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = GrayText
-                )
-                Text(
-                    text = "Register your squad",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = SecondaryLight,
-                    modifier = Modifier.clickable { }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             ProtectedBadge()
 
             Spacer(modifier = Modifier.height(32.dp))

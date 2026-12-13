@@ -108,6 +108,15 @@ def extract_delivery_id(
         if ts_hdr:
             return f"slack-{ts_hdr}-r{retry_hdr}"
 
+    # 3a. Discord Extraction (TASK-424-2)
+    # Discord HTTP Interactions always carry a globally unique Interaction Snowflake in `id`
+    elif prov == "discord":
+        interaction_id = parsed_payload.get("id")
+        if interaction_id is not None and not isinstance(interaction_id, bool):
+            cleaned_id = str(interaction_id).strip()
+            if cleaned_id:
+                return cleaned_id
+
     # 3b. ArgoCD Extraction
     elif prov == "argocd":
         argo_hdr = (

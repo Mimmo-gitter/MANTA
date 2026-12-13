@@ -4,8 +4,14 @@ import crypto from "crypto";
 function base64UrlEncode(objOrBuf: object | Buffer | string): string {
   const buf = Buffer.isBuffer(objOrBuf)
     ? objOrBuf
-    : Buffer.from(typeof objOrBuf === "string" ? objOrBuf : JSON.stringify(objOrBuf));
-  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    : Buffer.from(
+        typeof objOrBuf === "string" ? objOrBuf : JSON.stringify(objOrBuf),
+      );
+  return buf
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 interface TestKeyContext {
@@ -35,7 +41,7 @@ function mintIdToken(
     preferred_username?: string;
     email?: string;
     tenant_id: string;
-  }
+  },
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const header = {
@@ -77,7 +83,7 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
   }
 
   async function setupAuthenticatedUser(
-    page: import("@playwright/test").Page
+    page: import("@playwright/test").Page,
   ): Promise<UserSessionContext> {
     const authRequests: URL[] = [];
     const logoutRequests: URL[] = [];
@@ -167,12 +173,16 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
     // Perform sign-in via callback
     await page.goto("/login");
     await page.getByTestId("company-sso-button").click();
-    await expect.poll(() => authRequests.length, { timeout: 10000 }).toBeGreaterThan(0);
+    await expect
+      .poll(() => authRequests.length, { timeout: 10000 })
+      .toBeGreaterThan(0);
 
     const initialAuth = authRequests[0];
     const capturedState = initialAuth.searchParams.get("state");
 
-    await page.goto(`/auth/callback?code=valid_auth_code&state=${capturedState}`);
+    await page.goto(
+      `/auth/callback?code=valid_auth_code&state=${capturedState}`,
+    );
     await expect(page).toHaveURL("/", { timeout: 15000 });
 
     const profileName = page.getByTestId("user-profile-name");
@@ -219,8 +229,12 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
     await expect.poll(() => logoutRequests.length, { timeout: 5000 }).toBe(1);
     const logoutUrl = logoutRequests[0];
 
-    expect(logoutUrl.pathname).toContain("/realms/manta/protocol/openid-connect/logout");
-    expect(logoutUrl.searchParams.get("post_logout_redirect_uri")).toContain("/signed-out");
+    expect(logoutUrl.pathname).toContain(
+      "/realms/manta/protocol/openid-connect/logout",
+    );
+    expect(logoutUrl.searchParams.get("post_logout_redirect_uri")).toContain(
+      "/signed-out",
+    );
     const idTokenHint = logoutUrl.searchParams.get("id_token_hint");
     expect(idTokenHint).toBeTruthy();
 
@@ -234,7 +248,8 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
       const keys: string[] = [];
       for (let i = 0; i < window.localStorage.length; i++) {
         const k = window.localStorage.key(i);
-        if (k && (k.startsWith("oidc.") || k.startsWith("manta."))) keys.push(k);
+        if (k && (k.startsWith("oidc.") || k.startsWith("manta.")))
+          keys.push(k);
       }
       return keys;
     });
@@ -263,7 +278,8 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
     const oidcUser = await page.evaluate(() => {
       for (let i = 0; i < window.localStorage.length; i++) {
         const k = window.localStorage.key(i);
-        if (k && k.startsWith("oidc.user:")) return window.localStorage.getItem(k);
+        if (k && k.startsWith("oidc.user:"))
+          return window.localStorage.getItem(k);
       }
       return null;
     });
@@ -291,7 +307,8 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
 
     // Record initial auth request details
     const initialAuthRequest = authRequests[0];
-    const initialChallenge = initialAuthRequest.searchParams.get("code_challenge");
+    const initialChallenge =
+      initialAuthRequest.searchParams.get("code_challenge");
     const initialState = initialAuthRequest.searchParams.get("state");
     const initialNonce = initialAuthRequest.searchParams.get("nonce");
 
@@ -303,15 +320,23 @@ test.describe("OIDC Sign-Out & Session Termination (SCRUM-275)", () => {
 
     // Click SSO button again to initiate re-authentication after page is interactive
     const ssoBtn = page.getByTestId("company-sso-button");
+
     await expect(ssoBtn).toBeVisible();
     await expect(ssoBtn).toBeEnabled();
+
+    // Wait until React hydration is complete
+    await expect(ssoBtn).toHaveAttribute("data-hydrated", "true", {
+      timeout: 10000,
+    });
+
     await ssoBtn.click();
 
-    // Verify second fresh OIDC authorization request is dispatched
     await expect.poll(() => authRequests.length, { timeout: 10000 }).toBe(2);
     const freshAuthUrl = authRequests[1];
 
-    expect(freshAuthUrl.pathname).toContain("/realms/manta/protocol/openid-connect/auth");
+    expect(freshAuthUrl.pathname).toContain(
+      "/realms/manta/protocol/openid-connect/auth",
+    );
     expect(freshAuthUrl.searchParams.get("code_challenge_method")).toBe("S256");
 
     const freshChallenge = freshAuthUrl.searchParams.get("code_challenge");

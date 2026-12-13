@@ -18,11 +18,17 @@ import {
   useADRDiffQuery,
   useApproveADRMutation,
   useRejectADRMutation,
+  usePublishGlobalADRMutation,
 } from "@/hooks/use-adr-governance";
 import { usePermissions } from "@/hooks/use-permissions";
 import { ADRApproveModal } from "@/components/adr-governance/adr-approve-modal";
 import { ADRRejectModal } from "@/components/adr-governance/adr-reject-modal";
-import type { ADRDiffLine, ADRQueueItem } from "@/types/adr-governance";
+import type {
+  ADRDiffLine,
+  ADRQueueItem,
+  ADRDecisionResponse,
+} from "@/types/adr-governance";
+import { ADRGlobalPublishModal } from "@/components/adr-governance/adr-global-publish-modal";
 
 import { ADRApprovalSuccessModal } from "@/components/adr-governance/adr-approval-success-modal";
 import { ADRRejectionSuccessModal } from "@/components/adr-governance/adr-rejection-success-modal";
@@ -374,6 +380,7 @@ export default function ADRDiffPage() {
   const { can } = usePermissions();
   const canSearch = can("SEARCH_ADR");
   const canApprove = can("APPROVE_ADR_TENANT_PRIVATE");
+  const canPublishGlobal = can("PUBLISH_GLOBAL_ADR");
 
   const { data: adrData, isLoading: isAdrLoading } = useADRsQuery(
     { limit: 200 },
@@ -387,6 +394,7 @@ export default function ADRDiffPage() {
 
   const approveMutation = useApproveADRMutation();
   const rejectMutation = useRejectADRMutation();
+  const publishGlobalMutation = usePublishGlobalADRMutation();
 
   const [activeChange, setActiveChange] = useState<number | null>(0);
   const [activeSection, setActiveSection] = useState(0);
@@ -397,6 +405,7 @@ export default function ADRDiffPage() {
   const [approvalSuccessOpen, setApprovalSuccessOpen] = useState(false);
   const [rejectionSuccessOpen, setRejectionSuccessOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [globalPublishOpen, setGlobalPublishOpen] = useState(false);
 
   const item: ADRQueueItem | undefined = adrData?.items.find(
     (adr) => adr.id === adrId,
@@ -418,6 +427,14 @@ export default function ADRDiffPage() {
 
   const canPerformReview = canApprove && item?.status === "pending_review";
   const isSubmitting = approveMutation.isPending || rejectMutation.isPending;
+
+  const isPublishing = publishGlobalMutation.isPending;
+
+  const canPerformGlobalPublish =
+    canPublishGlobal &&
+    item?.status === "approved" &&
+    item.sanitization_verified === true &&
+    item.visibility !== "GLOBAL";
 
   function scrollToChange(changeIndex: number) {
     const location = changeLocations[changeIndex];
@@ -520,6 +537,26 @@ export default function ADRDiffPage() {
         error instanceof Error ? error.message : "Failed to reject ADR.",
       );
       setRejectOpen(false);
+    }
+  }
+
+  async function handlePublishGlobal(): Promise<ADRDecisionResponse> {
+    if (!item) {
+      throw new Error("ADR not found.");
+    }
+
+    setActionError(null);
+
+    try {
+      return await publishGlobalMutation.mutateAsync(item.id);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Failed to publish ADR globally. Please try again.";
+
+      setActionError(message);
+      throw error;
     }
   }
 
@@ -754,6 +791,7 @@ export default function ADRDiffPage() {
               >
                 <XCircle className="h-4 w-4" /> Reject ADR
               </button>
+
               <button
                 type="button"
                 onClick={() => setApproveOpen(true)}
@@ -763,9 +801,33 @@ export default function ADRDiffPage() {
                 <CheckCircle2 className="h-4 w-4" /> Approve ADR
               </button>
             </>
+          ) : canPerformGlobalPublish ? (
+            <button
+              type="button"
+              onClick={() => setGlobalPublishOpen(true)}
+              disabled={isPublishing}
+              className="flex items-center gap-2 bg-[#00d99a] px-4 py-2.5 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#20efb0] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-4 w-4" />
+                  Publish as GLOBAL
+                </>
+              )}
+            </button>
+          ) : item.visibility === "GLOBAL" ? (
+            <span className="flex items-center gap-2 text-xs font-semibold text-[#00e599]">
+              <CheckCircle2 className="h-4 w-4" />
+              Published Globally
+            </span>
           ) : (
             <span className="text-[10px] text-[#8993a7]">
-              Review actions are unavailable for this ADR.
+              No actions available for this ADR.
             </span>
           )}
         </footer>
@@ -802,6 +864,22 @@ export default function ADRDiffPage() {
         adrId={item.id}
         onReturn={() => router.push("/adr-governance")}
       />
+
+      {canPerformGlobalPublish && (
+        <ADRGlobalPublishModal
+          open={globalPublishOpen}
+          item={item}
+          isPublishing={isPublishing}
+          sanitizationLogs={diff.sanitization_logs ?? null}
+          canPublishGlobal={canPublishGlobal}
+          onClose={() => setGlobalPublishOpen(false)}
+          onDone={() => {
+            setGlobalPublishOpen(false);
+            router.push("/adr-governance");
+          }}
+          onConfirm={handlePublishGlobal}
+        />
+      )}
     </div>
   );
 }

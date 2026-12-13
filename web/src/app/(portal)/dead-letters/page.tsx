@@ -20,6 +20,10 @@ import {
   FilterDropdown,
   type FilterDropdownOption,
 } from "@/components/ui/filter-dropdown";
+import {
+  GovernanceKpiCard,
+  GovernancePageHeader,
+} from "@/components/ui/governance-theme";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   useDeadLettersQuery,
@@ -107,31 +111,35 @@ function DeadLettersHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <nav aria-label="Breadcrumb">
-        <ol className="flex items-center gap-1.5 font-mono text-[11px] leading-[16px] text-[#7c839b]">
-          <li>Administration</li>
-          <li aria-hidden="true" className="text-[#475569]">
-            /
-          </li>
-          <li aria-current="page" className="text-[#00e599]">
-            Dead Letters
-          </li>
-        </ol>
-      </nav>
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-bold tracking-[-0.02em] leading-[28px] text-[#e2e8f0]">
-            Dead Letters
-          </h1>
-          <p className="mt-1 text-[12px] leading-[17px] text-[#7c839b]">
-            Inspect quarantined webhook events and re-drive failed deliveries.
-          </p>
-        </div>
-        {action}
-      </div>
-    </div>
+    <GovernancePageHeader
+      breadcrumbs={[
+        { label: "Administration" },
+        { label: "Dead Letters" },
+      ]}
+      title="Dead Letters"
+      help={{
+        summary:
+          "Inspect quarantined webhook deliveries that failed retries and replay them safely.",
+        points: [
+          {
+            label: "Quarantine Queue",
+            detail:
+              "Failed GitHub, Jira, Slack, or ArgoCD webhooks land here after retry exhaustion.",
+          },
+          {
+            label: "Inspect Payload",
+            detail:
+              "Click any row or the eye icon to inspect the stack trace and raw JSON payload.",
+          },
+          {
+            label: "One-Click Re-drive",
+            detail:
+              "Replay individual events back into the ingestion queue once the issue is resolved.",
+          },
+        ],
+      }}
+      action={action}
+    />
   );
 }
 
@@ -140,7 +148,7 @@ function DeadLettersForbiddenState({ roleLabel }: { roleLabel: string }) {
     <section
       data-testid="dead-letters-forbidden-state"
       aria-labelledby="dlq-forbidden-heading"
-      className="flex min-h-[490px] flex-col items-center justify-center rounded-[10px] border border-[#1e2436] bg-[#111521] px-6 py-16 text-center"
+      className="flex min-h-[490px] flex-col items-center justify-center rounded-xl border border-[#292e3d] bg-[#111522] px-6 py-16 text-center"
     >
       <div className="flex size-[42px] items-center justify-center rounded-[10px] border border-[#7f1d1d]/70 bg-[#2a1216] text-[#ef4444]">
         <Lock className="size-[18px]" aria-hidden="true" />
@@ -157,14 +165,14 @@ function DeadLettersForbiddenState({ roleLabel }: { roleLabel: string }) {
         Administrator access required
       </h2>
 
-      <p className="mt-2 max-w-[440px] text-[12px] leading-[18px] text-[#7c839b]">
+      <p className="mt-2 max-w-[440px] text-[12px] leading-[18px] text-[#929bad]">
         You don&apos;t have permission to view quarantined webhook payloads or
         trigger dead-letter event re-drives. Request integration permissions
         from your workspace Tenant Administrator.
       </p>
 
-      <div className="mt-5 inline-flex items-center gap-1.5 rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-3.5 py-1.5 font-mono text-[11px]">
-        <span className="text-[#7c839b]">Current workspace role:</span>
+      <div className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#0e121e] px-3.5 py-1.5 font-mono text-[11px]">
+        <span className="text-[#929bad]">Current workspace role:</span>
         <span className="font-semibold text-[#e2e8f0]">{roleLabel}</span>
       </div>
 
@@ -172,7 +180,7 @@ function DeadLettersForbiddenState({ roleLabel }: { roleLabel: string }) {
         <Link
           href="/"
           data-testid="dead-letters-back-to-overview"
-          className="inline-flex h-[34px] items-center justify-center rounded-[8px] bg-[#00e599] px-4 text-[12px] font-semibold text-[#0a0e18] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#16d99b] px-4 text-sm font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
         >
           Back to Overview
         </Link>
@@ -203,74 +211,70 @@ function DeadLettersSummaryStrip({
     return (
       <div
         data-testid="dead-letters-summary-strip"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#1e2436] bg-[#111521] px-4 py-2.5"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <div className="flex items-center gap-3">
-          <span className="h-[11px] w-[112px] animate-pulse rounded bg-[#1a2234]" />
-          <span className="h-[11px] w-[90px] animate-pulse rounded bg-[#1a2234]" />
-          <span className="h-[11px] w-[142px] animate-pulse rounded bg-[#1a2234]" />
-        </div>
-        <span className="font-mono text-[11px] text-[#64748b]">
-          Syncing queue...
-        </span>
+        {[0, 1, 2, 3].map((slot) => (
+          <div
+            key={slot}
+            className="flex min-h-[112px] flex-col justify-between rounded-lg border border-[#1e293b] bg-[#111522] p-4"
+          >
+            <span className="h-3 w-24 animate-pulse rounded bg-[#1d2230]" />
+            <span className="h-7 w-28 animate-pulse rounded bg-[#1d2230]" />
+            <span className="font-mono text-[11px] text-[#929bad]">
+              {slot === 3 ? "Syncing queue..." : "Loading telemetry..."}
+            </span>
+          </div>
+        ))}
       </div>
     );
   }
 
+  const providersSummary = activeRedriveShortId
+    ? `Re-driving ${activeRedriveShortId}...`
+    : unresolvedCount === 0 || unresolvedProviderBreakdown.length === 0
+      ? "All webhook deliveries healthy"
+      : unresolvedProviderBreakdown
+          .map(({ provider, count }) => `${formatProviderLabel(provider)} (${count})`)
+          .join(" · ");
+
   return (
     <div
       data-testid="dead-letters-summary-strip"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#1e2436] bg-[#111521] px-4 py-2.5"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
-      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-        <span
-          data-testid="dlq-unread-count"
-          className={cn(
-            "font-semibold",
-            unresolvedCount > 0 ? "text-[#f59e0b]" : "text-[#00e599]",
-          )}
-        >
-          {unresolvedCount} unread quarantined
-        </span>
-
-        <span aria-hidden="true" className="text-[#475569]">
-          ·
-        </span>
-
-        <span
-          data-testid="dlq-redriven-today"
-          className={cn(
-            "font-semibold",
-            unresolvedCount > 0 ? "text-[#00e599]" : "text-[#cbd5e1]",
-          )}
-        >
-          {redrivenTodayCount} re-driven today
-        </span>
-
-        <span aria-hidden="true" className="text-[#475569]">
-          ·
-        </span>
-
-        {activeRedriveShortId ? (
-          <span className="font-medium text-[#22d3ee]">
-            Re-driving {activeRedriveShortId}...
-          </span>
-        ) : unresolvedCount === 0 || unresolvedProviderBreakdown.length === 0 ? (
-          <span className="font-sans text-[#94a3b8]">
-            All webhook deliveries healthy
-          </span>
-        ) : (
-          <span className="text-[#94a3b8]">
-            {unresolvedProviderBreakdown
-              .map(({ provider, count }) => `${formatProviderLabel(provider)} (${count})`)
-              .join(" · ")}
-          </span>
-        )}
-      </div>
-
-      <span className="font-mono text-[11px] text-[#64748b]">
-        {lastCheckedText}
-      </span>
+      <GovernanceKpiCard
+        tone={unresolvedCount > 0 ? "amber" : "mint"}
+        label="Quarantined Queue"
+        badge={unresolvedCount > 0 ? "ACTION REQ" : "CLEAR"}
+        value={unresolvedCount}
+        unit="unread quarantined"
+        valueWrapperTestId="dlq-unread-count"
+        valueColor={unresolvedCount > 0 ? "#f59e0b" : "#00e599"}
+      />
+      <GovernanceKpiCard
+        tone="mint"
+        label="Recovery Velocity"
+        badge="RE-DRIVEN"
+        value={redrivenTodayCount}
+        unit="re-driven today"
+        valueWrapperTestId="dlq-redriven-today"
+        valueColor={unresolvedCount > 0 ? "#00e599" : "#e2e8f0"}
+      />
+      <GovernanceKpiCard
+        tone={activeRedriveShortId ? "amber" : unresolvedCount > 0 ? "red" : "slate"}
+        label="Affected Providers"
+        badge={activeRedriveShortId ? "IN FLIGHT" : unresolvedCount > 0 ? "ISOLATED" : "HEALTHY"}
+        value={providersSummary}
+        compactValue
+        valueColor={activeRedriveShortId ? "#22d3ee" : undefined}
+      />
+      <GovernanceKpiCard
+        tone="slate"
+        label="Queue Telemetry"
+        badge="POLLING"
+        value={lastCheckedText}
+        compactValue
+      />
     </div>
   );
 }
@@ -280,7 +284,7 @@ function DeadLettersTableSkeleton() {
     <div data-testid="dead-letters-loading-skeleton" className="w-full overflow-x-auto">
       <table className="w-full min-w-[780px] border-collapse">
         <thead>
-          <tr className="border-b border-[#1e2436] bg-[#101420] text-left font-mono text-[10px] font-semibold tracking-[0.06em] text-[#64748b] uppercase">
+          <tr className="border-b border-[#292e3d] bg-[#0e121e] text-left font-mono text-[9px] font-semibold tracking-[0.14em] text-[#929bad] uppercase">
             <th className="px-4 py-2.5">Provider</th>
             <th className="px-4 py-2.5">Error Class</th>
             <th className="px-4 py-2.5">Attempts</th>
@@ -324,7 +328,7 @@ function DeadLettersTableSkeleton() {
         </tbody>
       </table>
 
-      <div className="flex items-center justify-between border-t border-[#1e2436] px-4 py-3">
+      <div className="flex items-center justify-between border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
         <span className="h-[11px] w-[200px] animate-pulse rounded bg-[#1a2234]" />
         <span className="h-[24px] w-[112px] animate-pulse rounded bg-[#1a2234]" />
       </div>
@@ -361,7 +365,7 @@ function DeadLettersEmptyState({
         type="button"
         onClick={onRefresh}
         disabled={isRefreshing}
-        className="mt-5 inline-flex h-[32px] items-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#161b26] px-3.5 text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#333c52] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60"
+        className="mt-5 inline-flex h-[32px] items-center gap-1.5 rounded-[6px] border border-[#292e3d] bg-[#191e2b] px-3.5 text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#333c52] hover:bg-[#202636] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60"
       >
         <RefreshCw
           className={cn("size-3.5", isRefreshing && "animate-spin")}
@@ -784,7 +788,7 @@ export default function DeadLettersPage() {
 
   if (isForbidden) {
     return (
-      <div className="flex min-h-full flex-col gap-4 px-4 py-5 sm:px-6">
+      <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
         <DeadLettersHeader />
         <DeadLettersForbiddenState
           roleLabel={getPrimaryRoleLabel(backendUser?.roles)}
@@ -794,7 +798,7 @@ export default function DeadLettersPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-4 px-4 py-5 sm:px-6">
+    <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
       <DeadLettersToast
         toast={toast}
         onInspect={() => {
@@ -813,10 +817,10 @@ export default function DeadLettersPage() {
             onClick={handleRefresh}
             disabled={isLoading || isRefreshing || Boolean(activeRedriveId)}
             className={cn(
-              "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[7px] border px-3 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:cursor-not-allowed",
+              "inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:cursor-not-allowed cursor-pointer",
               isLoading || isRefreshing
                 ? "border-[#00e599]/40 bg-[#0d1620] text-[#00e599]"
-                : "border-[#252b3b] bg-[#161b26] text-[#cbd5e1] hover:border-[#333c52] hover:text-[#e2e8f0] disabled:opacity-50",
+                : "border-[#292e3d] bg-[#191e2b] text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:bg-[#202636] hover:text-[#e2e8f0] disabled:opacity-50",
             )}
           >
             <RefreshCw
@@ -842,23 +846,23 @@ export default function DeadLettersPage() {
 
       <section
         aria-label="Dead Letter Queue"
-        className="rounded-[10px] border border-[#1e2436] bg-[#111521]"
+        className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]"
       >
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1e2436] px-4 py-3">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[#94a3b8] uppercase">
-              DEAD LETTER QUEUE
+            <h2 className="text-base font-semibold text-[#e2e8f0]">
+              Dead Letter Queue
             </h2>
             <span
               data-testid="dlq-queue-badge"
               className={cn(
                 "inline-flex h-[20px] min-w-[22px] items-center justify-center rounded-[5px] border px-1.5 font-mono text-[11px] font-semibold",
                 isLoading
-                  ? "border-[#252b3b] bg-[#161b26] text-[#7c839b]"
+                  ? "border-[#292e3d] bg-[#0e121e] text-[#929bad]"
                   : unresolvedCount > 0
                     ? "border-[#00e599]/30 bg-[#00e599]/10 text-[#00e599]"
-                    : "border-[#252b3b] bg-[#161b26] text-[#94a3b8]",
+                    : "border-[#292e3d] bg-[#0e121e] text-[#929bad]",
               )}
             >
               {isLoading ? "-" : unresolvedCount}
@@ -882,7 +886,7 @@ export default function DeadLettersPage() {
                 placeholder="Filter by delivery ID or error..."
                 aria-label="Filter dead-letter events by delivery ID or error"
                 data-testid="dead-letters-search-input"
-                className="h-[32px] w-full rounded-[6px] border border-solid border-[#252b3b] bg-[#0a0e18] pl-8 pr-3 text-[12px] text-[#e2e8f0] placeholder:text-[#64748b] shadow-none focus:border-[#00e599]/60 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-[32px] w-full rounded-[6px] border border-solid border-[#252d3d] bg-[#0e121e] pl-8 pr-3 text-[12px] text-[#e2e8f0] placeholder:text-[#64748b] shadow-none focus:border-[#00e599]/60 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
 
@@ -961,7 +965,7 @@ export default function DeadLettersPage() {
             <button
               type="button"
               onClick={() => void query.refetch()}
-              className="mt-4 inline-flex h-[32px] items-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#161b26] px-3.5 text-[12px] font-medium text-[#e2e8f0] hover:border-[#333c52]"
+              className="mt-4 inline-flex h-[32px] items-center gap-1.5 rounded-[6px] border border-[#292e3d] bg-[#191e2b] px-3.5 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#333c52] hover:bg-[#202636]"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Retry
@@ -993,7 +997,7 @@ export default function DeadLettersPage() {
                   setStatusFilter("all");
                   setCurrentPage(1);
                 }}
-                className="mt-4 inline-flex h-[32px] items-center rounded-[6px] border border-[#252b3b] bg-[#161b26] px-3.5 text-[12px] font-medium text-[#cbd5e1] hover:border-[#333c52] hover:text-[#e2e8f0]"
+                className="mt-4 inline-flex h-[32px] items-center rounded-[6px] border border-[#292e3d] bg-[#191e2b] px-3.5 text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#333c52] hover:bg-[#202636] hover:text-[#e2e8f0]"
               >
                 Reset filters
               </button>
@@ -1007,7 +1011,7 @@ export default function DeadLettersPage() {
                 className="w-full min-w-[780px] border-collapse"
               >
                 <thead>
-                  <tr className="border-b border-[#1e2436] bg-[#101420] text-left font-mono text-[10px] font-semibold tracking-[0.06em] text-[#64748b] uppercase">
+                  <tr className="border-b border-[#292e3d] bg-[#0e121e] text-left font-mono text-[9px] font-semibold tracking-[0.14em] text-[#929bad] uppercase">
                     <th className="px-4 py-2.5">Provider</th>
                     <th className="px-4 py-2.5">Error Class</th>
                     <th className="px-4 py-2.5">Attempts</th>
@@ -1055,7 +1059,7 @@ export default function DeadLettersPage() {
                             ? "border-y border-[#0891b2]/50 bg-[#09202a]/45"
                             : hasFailedRetry
                               ? "border-y border-[#7f1d1d]/60 bg-[#241016]/55"
-                              : "border-b border-[#1b2131] hover:bg-[#151b29]/70",
+                              : "border-b border-[#292e3d]/70 bg-[#191e2b] hover:bg-[#202636]",
                         )}
                       >
                         <td className="px-4 py-3.5 align-middle">
@@ -1093,7 +1097,7 @@ export default function DeadLettersPage() {
                             className={cn(
                               "inline-block whitespace-nowrap rounded-[6px] border px-2.5 py-1 font-mono text-[11px] font-medium leading-[15px]",
                               item.is_resolved
-                                ? "border-[#252b3b] bg-[#151a27] text-[#64748b]"
+                                ? "border-[#292e3d] bg-[#0e121e] text-[#929bad]"
                                 : meta.errorTone === "warning"
                                   ? "border-[#92400e]/60 bg-[#2a1f0b]/60 text-[#f59e0b]"
                                   : "border-[#7f1d1d]/60 bg-[#2a1216]/60 text-[#f87171]",
@@ -1165,7 +1169,7 @@ export default function DeadLettersPage() {
                               onClick={() => handleInspect(item)}
                               aria-label={`Inspect ${meta.deliveryShortId}`}
                               title="Inspect stack trace and payload"
-                              className="inline-flex size-[28px] items-center justify-center rounded-[6px] border border-[#252b3b] bg-[#161b26] text-[#94a3b8] transition-colors hover:border-[#333c52] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                              className="inline-flex size-[28px] items-center justify-center rounded-[6px] border border-[#292e3d] bg-[#0e121e] text-[#929bad] transition-colors hover:border-[#333c52] hover:bg-[#202636] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                             >
                               <Eye className="size-3.5" aria-hidden="true" />
                             </button>
@@ -1184,7 +1188,7 @@ export default function DeadLettersPage() {
                                 isRedriving
                                   ? "border-[#0891b2]/60 bg-[#082f3b] text-[#22d3ee]"
                                   : item.is_resolved
-                                    ? "cursor-default border-[#252b3b] bg-[#151a27] text-[#64748b]"
+                                    ? "cursor-default border-[#292e3d] bg-[#0e121e] text-[#929bad]"
                                     : hasFailedRetry
                                       ? "border-[#ef4444]/60 bg-[#2a1216] text-[#fca5a5] hover:bg-[#3a161c] disabled:opacity-50"
                                       : "border-[#00e599]/40 bg-[#06241d] text-[#00e599] hover:border-[#00e599]/70 hover:bg-[#093329] disabled:opacity-50",
@@ -1231,7 +1235,7 @@ export default function DeadLettersPage() {
             </div>
 
             {/* Footer & Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1e2436] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
               {activeRedriveMeta ? (
                 <p
                   data-testid="dlq-footer-status"
@@ -1246,8 +1250,7 @@ export default function DeadLettersPage() {
                   className="text-[11px] text-[#64748b]"
                 >
                   Showing {rangeStart}–{rangeEnd} of {filteredItems.length}{" "}
-                  events · Failed webhook deliveries enter quarantine after
-                  retry exhaustion
+                  events
                 </p>
               )}
 
@@ -1257,7 +1260,7 @@ export default function DeadLettersPage() {
                   data-testid="pagination-prev"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-[24px] items-center rounded-[5px] border border-[#252b3b] bg-[#161b26] px-2 text-[11px] font-medium text-[#94a3b8] transition-colors hover:border-[#333c52] hover:text-[#e2e8f0] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-[24px] items-center rounded-[5px] border border-[#292e3d] bg-[#191e2b] px-2 text-[11px] font-medium text-[#929bad] transition-colors hover:border-[#333c52] hover:bg-[#202636] hover:text-[#e2e8f0] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Prev
                 </button>
@@ -1273,8 +1276,8 @@ export default function DeadLettersPage() {
                       className={cn(
                         "inline-flex h-[24px] min-w-[24px] items-center justify-center rounded-[5px] border px-1.5 font-mono text-[11px] font-semibold transition-colors",
                         safePage === pageNum
-                          ? "border-[#00e599]/50 bg-[#06241d] text-[#00e599]"
-                          : "border-[#252b3b] bg-[#161b26] text-[#94a3b8] hover:border-[#333c52] hover:text-[#e2e8f0]",
+                          ? "border-[#00e599]/40 bg-[#00e599]/14 text-[#00e599]"
+                          : "border-[#292e3d] bg-[#191e2b] text-[#929bad] hover:border-[#333c52] hover:bg-[#202636] hover:text-[#e2e8f0]",
                       )}
                     >
                       {pageNum}
@@ -1289,7 +1292,7 @@ export default function DeadLettersPage() {
                   onClick={() =>
                     setCurrentPage((p) => Math.min(totalPages, p + 1))
                   }
-                  className="inline-flex h-[24px] items-center rounded-[5px] border border-[#252b3b] bg-[#161b26] px-2 text-[11px] font-medium text-[#94a3b8] transition-colors hover:border-[#333c52] hover:text-[#e2e8f0] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-[24px] items-center rounded-[5px] border border-[#292e3d] bg-[#191e2b] px-2 text-[11px] font-medium text-[#929bad] transition-colors hover:border-[#333c52] hover:bg-[#202636] hover:text-[#e2e8f0] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Next
                 </button>

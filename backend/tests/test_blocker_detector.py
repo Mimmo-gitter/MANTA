@@ -513,6 +513,12 @@ class _InMemoryAsyncSession:
             ]
             return _FakeResult(scalars_list=matches)
 
+        # 11. TASK-401-6 early-risk detectors: no WIP limits / issues / chat threads in this store
+        if "from wip_limits" in sql_lower or "from communication_events" in sql_lower:
+            return _FakeResult(scalars_list=[])
+        if "from issues" in sql_lower:
+            return _FakeResult(rows=[])
+
         raise NotImplementedError(f"Unexpected SQL in _InMemoryAsyncSession: {sql_str}")
 
 

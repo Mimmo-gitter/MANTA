@@ -920,6 +920,7 @@ const SYNC_TEXT: Record<DoraSyncStatus, { text: string; dot: string }> = {
 interface DeploymentSignalCardProps {
   state: DoraSignalState;
   canConfigure: boolean;
+  projectSlug: string;
   nowMs: number;
   onRetry: () => void;
 }
@@ -930,6 +931,7 @@ const SHELL =
 export function DeploymentSignalCard({
   state,
   canConfigure,
+  projectSlug,
   nowMs,
   onRetry,
 }: DeploymentSignalCardProps) {
@@ -1064,7 +1066,7 @@ export function DeploymentSignalCard({
         )}
         {canConfigure ? (
           <Link
-            href="/projects"
+            href={`/projects/${encodeURIComponent(projectSlug)}/settings?tab=deployment-signal`}
             data-testid="dora-configure-signals"
             className="inline-flex h-[32px] shrink-0 items-center whitespace-nowrap rounded-[6px] bg-[#00e599] px-3 text-[11px] font-semibold text-[#0f131d] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
           >
@@ -1128,21 +1130,6 @@ export function DoraStatePanel({
         {children}
       </div>
     </section>
-  );
-}
-
-export function MockDataBanner({ scenario }: { scenario: string }) {
-  return (
-    <div
-      data-testid="dora-mock-banner"
-      role="status"
-      className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[rgba(251,191,36,0.4)] bg-[rgba(251,191,36,0.08)] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.05em] text-[#fbbf24]"
-    >
-      <span>Mock data, not real telemetry</span>
-      <span className="font-normal normal-case text-[#a4a8b8]">
-        Scenario: {scenario} (development only)
-      </span>
-    </div>
   );
 }
 

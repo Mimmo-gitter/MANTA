@@ -48,6 +48,8 @@ from .models import (
     AuditLog,
     Invitation,
     MobileDevice,
+    GithubSlackMapping,
+    GithubDiscordMapping,
 )
 
 __all__ = [
@@ -100,4 +102,6 @@ __all__ = [
     "ContributorPseudonymSalt",
     "AuditLog",
     "MobileDevice",
+    "GithubSlackMapping",
+    "GithubDiscordMapping",
 ]

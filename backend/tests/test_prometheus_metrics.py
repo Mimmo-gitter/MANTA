@@ -270,6 +270,7 @@ class TestMetricLabelSanitizers:
         assert normalize_webhook_provider("GitHub") == "github"
         assert normalize_webhook_provider("  JIRA ") == "jira"
         assert normalize_webhook_provider("slack") == "slack"
+        assert normalize_webhook_provider("discord") == "discord"
         assert normalize_webhook_provider("argocd") == "argocd"
         assert normalize_webhook_provider("generic") == "generic"
         assert normalize_webhook_provider("health") == "health"
@@ -400,12 +401,28 @@ class TestWebhookAckLatencyMetrics:
         before_argo_401 = _hist_count("argocd", "401")
         before_jira_503 = _hist_count("jira", "503")
 
+        tenant_id = uuid.uuid4()
+        gh_secret = "prom-test-gh-secret"
+        gh_body = json.dumps({"action": "opened"}).encode("utf-8")
+        gh_sig = hmac.new(gh_secret.encode("utf-8"), gh_body, hashlib.sha256).hexdigest()
+
+        jira_secret = "prom-test-jira-secret"
+        jira_body = json.dumps({"webhookEvent": "test"}).encode("utf-8")
+        jira_sig = hmac.new(jira_secret.encode("utf-8"), jira_body, hashlib.sha256).hexdigest()
+
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            # 1. Valid GitHub webhook -> 202
+            # 1. Valid signed GitHub webhook -> 202
             r_ok = await client.post(
                 "/api/v1/webhooks/github",
-                json={"action": "opened"},
-                headers={"X-GitHub-Event": "pull_request", "X-GitHub-Delivery": "del-302-1"},
+                content=gh_body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Tenant-ID": str(tenant_id),
+                    "X-Webhook-Secret": gh_secret,
+                    "X-Hub-Signature-256": f"sha256={gh_sig}",
+                    "X-GitHub-Event": "pull_request",
+                    "X-GitHub-Delivery": "del-302-1",
+                },
             )
             assert r_ok.status_code == 202
 
@@ -417,14 +434,23 @@ class TestWebhookAckLatencyMetrics:
             r_unauth = await client.post("/api/v1/webhooks/argocd", json={"app": "api"})
             assert r_unauth.status_code == 401
 
-            # 4. Simulated DB outage on Jira webhook -> 503 (labeled jira)
+            # 4. Simulated DB outage on signed Jira webhook -> 503 (labeled jira)
             @asynccontextmanager
             async def _failing_tenant_ctx(_tid: uuid.UUID) -> AsyncIterator[object]:
                 raise ConnectionError("db unreachable")
                 yield  # pragma: no cover
 
             monkeypatch.setattr(webhooks_router_mod, "get_tenant_db_context", _failing_tenant_ctx)
-            r_outage = await client.post("/api/v1/webhooks/jira", json={"webhookEvent": "test"})
+            r_outage = await client.post(
+                "/api/v1/webhooks/jira",
+                content=jira_body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Tenant-ID": str(tenant_id),
+                    "X-Webhook-Secret": jira_secret,
+                    "X-Hub-Signature-256": f"sha256={jira_sig}",
+                },
+            )
             assert r_outage.status_code == 503
 
             # 5. Scrape /metrics and verify live histogram updates

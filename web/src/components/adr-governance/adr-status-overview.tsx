@@ -5,6 +5,7 @@ import type { ADRStatusCounts } from "@/types/adr-governance";
 interface ADRStatusOverviewProps {
   counts: ADRStatusCounts;
   onViewQuarantined: () => void;
+  onViewApproved: () => void;
 }
 
 const statusCards = [
@@ -50,6 +51,7 @@ const statusCards = [
 export function ADRStatusOverview({
   counts,
   onViewQuarantined,
+  onViewApproved,
 }: ADRStatusOverviewProps) {
   return (
     <section
@@ -109,6 +111,17 @@ export function ADRStatusOverview({
                   type="button"
                   onClick={onViewQuarantined}
                   className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#fca5a5] px-3 py-1.5 text-[11px] font-semibold text-[#35191d] transition-colors hover:bg-[#fecaca] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] focus-visible:ring-offset-2 focus-visible:ring-offset-[#211d27]"
+                >
+                  Details
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
+
+              {card.key === "approved" && count > 0 && (
+                <button
+                  type="button"
+                  onClick={onViewApproved}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#00e599] px-3 py-1.5 text-[11px] font-semibold text-[#10251f] transition-colors hover:bg-[#5fffc1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#191f29]"
                 >
                   Details
                   <ArrowRight className="h-3 w-3" />

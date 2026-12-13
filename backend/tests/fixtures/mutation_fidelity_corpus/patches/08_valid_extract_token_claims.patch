@@ -1,0 +1,47 @@
+--- a/src/auth_service_sample/token_service.py
++++ b/src/auth_service_sample/token_service.py
+@@ -39,6 +39,23 @@
+     return base64.urlsafe_b64decode(data + padding)
+ 
+ 
++def _build_token_claims(
++    *,
++    token_id: str,
++    user_id: str,
++    role: str,
++    issued_at: datetime,
++    expires_at: datetime,
++) -> dict[str, object]:
++    return {
++        "jti": token_id,
++        "sub": user_id,
++        "role": role,
++        "iat": int(issued_at.timestamp()),
++        "exp": int(expires_at.timestamp()),
++    }
++
++
+ def issue_access_token(
+     *,
+     user_id: str,
+@@ -56,13 +73,13 @@
+     issued_at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+     expires_at = issued_at + timedelta(seconds=ttl_seconds)
+     token_id = str(uuid.uuid4())
+-    payload = {
+-        "jti": token_id,
+-        "sub": user_id,
+-        "role": role,
+-        "iat": int(issued_at.timestamp()),
+-        "exp": int(expires_at.timestamp()),
+-    }
++    payload = _build_token_claims(
++        token_id=token_id,
++        user_id=user_id,
++        role=role,
++        issued_at=issued_at,
++        expires_at=expires_at,
++    )
+     encoded_payload = _b64url_encode(
+         json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+     )

@@ -16,10 +16,15 @@ try:
 except ImportError:  # pragma: no cover - optional fallback in minimal test envs
     Counter = None  # type: ignore[assignment,misc]
 
-StaleEventProvider = Literal["github", "jira", "slack"]
+StaleEventProvider = Literal["github", "jira", "slack", "discord"]
 
-SUPPORTED_STALE_EVENT_PROVIDERS: frozenset[str] = frozenset({"github", "jira", "slack"})
-_ORDERED_STALE_EVENT_PROVIDERS: tuple[StaleEventProvider, ...] = ("github", "jira", "slack")
+SUPPORTED_STALE_EVENT_PROVIDERS: frozenset[str] = frozenset({"github", "jira", "slack", "discord"})
+_ORDERED_STALE_EVENT_PROVIDERS: tuple[StaleEventProvider, ...] = (
+    "github",
+    "jira",
+    "slack",
+    "discord",
+)
 
 TABLE_TO_STALE_EVENT_PROVIDER: dict[str, StaleEventProvider] = {
     "pull_requests": "github",
@@ -47,7 +52,7 @@ dropped_stale_event_total = DROPPED_STALE_EVENT_TOTAL
 
 
 def normalize_stale_event_provider(provider: str) -> StaleEventProvider:
-    """Validate and canonicalize a provider label against {'github', 'jira', 'slack'}."""
+    """Validate and canonicalize a provider label against {'github', 'jira', 'slack', 'discord'}."""
     clean = (provider or "").strip().lower()
     if clean not in SUPPORTED_STALE_EVENT_PROVIDERS:
         raise ValueError(
