@@ -22,7 +22,17 @@ from app.integrations.schemas import (
     IntegrationConnectResponse,
     IntegrationSummaryResponse,
     JiraConnectRequest,
+    JiraProjectMappingCreate,
+    JiraProjectMappingResponse,
+    JiraProjectOption,
     SlackConnectRequest,
+)
+from app.integrations.jira_projects import (
+    JiraProjectMappingError,
+    create_jira_project_mapping,
+    delete_jira_project_mapping,
+    discover_jira_projects,
+    list_jira_project_mappings,
 )
 from app.integrations.service import (
     delete_tenant_integration,
@@ -47,6 +57,50 @@ router = APIRouter(prefix="/api/v1/integrations", tags=["Integrations"])
 
 # SCRUM-306 / SCRUM-322: Enforce MANAGE_WEBHOOK_INTEGRATIONS matrix permission (TENANT_ADMIN only)
 require_tenant_admin = require_permission(Permission.MANAGE_WEBHOOK_INTEGRATIONS)
+
+
+@router.get("/jira/projects", response_model=list[JiraProjectOption])
+async def jira_projects(
+    integration_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> list[JiraProjectOption]:
+    try:
+        return await discover_jira_projects(user.tenant_uuid, integration_id)
+    except JiraProjectMappingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.get("/jira/mappings", response_model=list[JiraProjectMappingResponse])
+async def jira_mappings(
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> list[JiraProjectMappingResponse]:
+    return await list_jira_project_mappings(user.tenant_uuid)
+
+
+@router.post("/jira/mappings", response_model=JiraProjectMappingResponse, status_code=201)
+async def create_jira_mapping(
+    payload: JiraProjectMappingCreate,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> JiraProjectMappingResponse:
+    try:
+        return await create_jira_project_mapping(
+            user.tenant_uuid,
+            integration_id=payload.integration_id,
+            project_id=payload.project_id,
+            jira_project_key=payload.jira_project_key,
+        )
+    except JiraProjectMappingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.delete("/jira/mappings/{mapping_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_jira_mapping(
+    mapping_id: uuid.UUID,
+    user: TokenClaims = Depends(require_tenant_admin),
+) -> Response:
+    if not await delete_jira_project_mapping(user.tenant_uuid, mapping_id):
+        raise HTTPException(status_code=404, detail="Jira project mapping not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

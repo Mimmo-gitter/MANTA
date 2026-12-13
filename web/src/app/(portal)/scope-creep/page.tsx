@@ -4,11 +4,22 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 
-import { ScopeAlertDrawer, type DrawerView } from "@/components/scope-creep/scope-alert-drawer";
-import { ScopeAlertsPanel, type ScopePanelState } from "@/components/scope-creep/scope-alerts-panel";
+import {
+  ScopeAlertDrawer,
+  type DrawerView,
+  type ScopeReviewDecision,
+} from "@/components/scope-creep/scope-alert-drawer";
+import {
+  ScopeAlertsPanel,
+  type ScopePanelState,
+} from "@/components/scope-creep/scope-alerts-panel";
 import { ScopeFilterBar } from "@/components/scope-creep/scope-filter-bar";
-import { ScopeKpiCards, ScopeKpiCardsError, ScopeKpiCardsSkeleton } from "@/components/scope-creep/scope-kpi-cards";
-import { ScopePageHeader, Stage2ViewTabs } from "@/components/scope-creep/scope-page-header";
+import {
+  ScopeKpiCards,
+  ScopeKpiCardsError,
+  ScopeKpiCardsSkeleton,
+} from "@/components/scope-creep/scope-kpi-cards";
+import { ScopePageHeader } from "@/components/scope-creep/scope-page-header";
 import { ScopeReviewModal } from "@/components/scope-creep/scope-review-modal";
 import {
   useReviewScopeAlert,
@@ -18,11 +29,19 @@ import {
   useScopeCreepAccess,
   useScopeCreepStream,
 } from "@/hooks/use-scope-creep";
-import { DEFAULT_SCOPE_FILTERS, describeReviewError, describeScopeError } from "@/lib/scope-creep-api";
-import type { ScopeAlertFilters, ScopeAlertListItem } from "@/types/scope-creep";
+import {
+  DEFAULT_SCOPE_FILTERS,
+  describeReviewError,
+  describeScopeError,
+} from "@/lib/scope-creep-api";
+import type {
+  ScopeAlertFilters,
+  ScopeAlertListItem,
+} from "@/types/scope-creep";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function NoAccess() {
   return (
@@ -31,9 +50,12 @@ function NoAccess() {
       className="flex min-h-[320px] flex-col items-center justify-center gap-[8px] rounded-[12px] border border-[#262f3b] bg-[#171e26] px-[24px] text-center"
     >
       <Lock className="size-[22px] text-[#8b949e]" aria-hidden="true" />
-      <h2 className="text-[18px] font-semibold text-[#e6edf3]">Access restricted</h2>
+      <h2 className="text-[18px] font-semibold text-[#e6edf3]">
+        Access restricted
+      </h2>
       <p className="max-w-[420px] text-[13px] text-[#8b949e]">
-        Scope creep alerts are available to Project Managers, Delivery Directors and Tenant Admins.
+        Scope creep alerts are available to Project Managers, Delivery Directors
+        and Tenant Admins.
       </p>
     </div>
   );
@@ -45,28 +67,52 @@ function ScopeCreepContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [filters, setFilters] = useState<ScopeAlertFilters>(DEFAULT_SCOPE_FILTERS);
+  const [filters, setFilters] = useState<ScopeAlertFilters>(
+    DEFAULT_SCOPE_FILTERS,
+  );
   const [searchInput, setSearchInput] = useState("");
   const [view, setView] = useState<DrawerView>("details");
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewDecision, setReviewDecision] = useState<ScopeReviewDecision>("CONFIRMED");
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   const changeParam = searchParams.get("change");
-  const selectedId = changeParam && UUID_RE.test(changeParam) ? changeParam : null;
+  const selectedId =
+    changeParam && UUID_RE.test(changeParam) ? changeParam : null;
 
   const list = useScopeAlerts(filters, hasAccess);
-  const detail = useScopeAlert(selectedId);
-  const history = useScopeAlertHistory(selectedId, view === "history");
+  const projectParam = searchParams.get("project");
+  const selectedProjectId =
+    filters.projectId !== "ALL"
+      ? filters.projectId
+      : projectParam && UUID_RE.test(projectParam)
+        ? projectParam
+        : null;
+
+  const detail = useScopeAlert(selectedProjectId, selectedId);
+  const history = useScopeAlertHistory(
+    selectedProjectId,
+    selectedId,
+    view === "history",
+  );
   const review = useReviewScopeAlert();
 
   const { refetch: refetchList } = list;
-  const stream = useScopeCreepStream(list.data, hasAccess && Boolean(list.data), refetchList);
+  const stream = useScopeCreepStream(
+    list.data,
+    hasAccess && Boolean(list.data),
+    refetchList,
+  );
   const isLive = stream.status === "connected" && !stream.isResyncing;
 
   // Debounced server-side search.
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      setFilters((prev) => (prev.search === searchInput ? prev : { ...prev, search: searchInput, page: 1 }));
+      setFilters((prev) =>
+        prev.search === searchInput
+          ? prev
+          : { ...prev, search: searchInput, page: 1 },
+      );
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(handle);
   }, [searchInput]);
@@ -77,16 +123,30 @@ function ScopeCreepContent() {
 
   const clearTableFilters = useCallback(() => {
     setSearchInput("");
-    setFilters((prev) => ({ ...prev, search: "", severity: "ALL", reviewStatus: "ALL", stage2Status: "ALL", page: 1 }));
+    setFilters((prev) => ({
+      ...prev,
+      search: "",
+      severity: "ALL",
+      reviewStatus: "ALL",
+      stage2Status: "ALL",
+      page: 1,
+    }));
   }, []);
 
   const setSelected = useCallback(
-    (id: string | null) => {
+    (id: string | null, projectId?: string) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (id) params.set("change", id);
-      else params.delete("change");
+      if (id) {
+        params.set("change", id);
+        if (projectId) params.set("project", projectId);
+      } else {
+        params.delete("change");
+        params.delete("project");
+      }
       const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      router.replace(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      });
     },
     [pathname, router, searchParams],
   );
@@ -95,7 +155,7 @@ function ScopeCreepContent() {
     (item: ScopeAlertListItem) => {
       setView("details");
       setReviewError(null);
-      setSelected(item.id);
+      setSelected(item.id, item.project_id);
     },
     [setSelected],
   );
@@ -107,13 +167,28 @@ function ScopeCreepContent() {
   }, [setSelected]);
 
   const confirmReview = useCallback(() => {
-    if (!selectedId || review.isPending) return;
+    if (!selectedId || !selectedProjectId || review.isPending) return;
+
     setReviewError(null);
-    review.mutate(selectedId, {
-      onSuccess: () => setReviewOpen(false),
-      onError: (error) => setReviewError(describeReviewError(error)),
-    });
-  }, [review, selectedId]);
+
+    review.mutate(
+      {
+        projectId: selectedProjectId,
+        riskId: selectedId,
+        decision: reviewDecision,
+      },
+      {
+        onSuccess: () => {
+          setReviewOpen(false);
+          void detail.refetch();
+          void refetchList();
+        },
+        onError: (error) => {
+          setReviewError(describeReviewError(error));
+        },
+      },
+    );
+  }, [selectedId, selectedProjectId, review, detail, refetchList, reviewDecision]);
 
   const refreshAll = useCallback(() => {
     void refetchList();
@@ -124,7 +199,12 @@ function ScopeCreepContent() {
     if (list.data) return { kind: "ready", data: list.data };
     if (list.isError) {
       const info = describeScopeError(list.error);
-      return { kind: "error", statusLabel: info.statusLabel, code: info.code, isRetrying: list.isFetching };
+      return {
+        kind: "error",
+        statusLabel: info.statusLabel,
+        code: info.code,
+        isRetrying: list.isFetching,
+      };
     }
     return { kind: "loading" };
   }, [list.data, list.error, list.isError, list.isFetching]);
@@ -140,31 +220,30 @@ function ScopeCreepContent() {
 
   const isInitialLoading = panelState.kind === "loading";
   const data = list.data;
-  const detailError = detail.isError ? describeScopeError(detail.error).code : null;
-  const historyError = history.isError ? describeScopeError(history.error).code : null;
+  const detailError = detail.isError
+    ? describeScopeError(detail.error).code
+    : null;
+  const historyError = history.isError
+    ? describeScopeError(history.error).code
+    : null;
 
   return (
-    <div data-testid="scope-creep-page" className="flex w-full min-w-0 flex-col gap-[24px] px-[20px] pb-[24px] pt-[17px] lg:px-[24px]">
+    <div
+      data-testid="scope-creep-page"
+      className="flex w-full min-w-0 flex-col gap-[24px] px-[20px] pb-[24px] pt-[17px] lg:px-[24px]"
+    >
       <ScopePageHeader />
 
-      <div className="-mt-[6px] flex flex-col gap-[16px]">
-        <Stage2ViewTabs
-          value={filters.stage2Status}
-          counts={data?.summary.stage2_counts}
-          onChange={(stage2Status) => updateFilters({ stage2Status, page: 1 })}
-          disabled={isInitialLoading}
-        />
-        <ScopeFilterBar
-          filters={filters}
-          projects={data?.facets.projects ?? []}
-          sprints={data?.facets.sprints ?? []}
-          onChange={updateFilters}
-          onRefresh={refreshAll}
-          isLoading={isInitialLoading}
-          isRefreshing={list.isFetching && !isInitialLoading}
-          disabled={isInitialLoading}
-        />
-      </div>
+      <ScopeFilterBar
+        filters={filters}
+        projects={data?.facets.projects ?? []}
+        sprints={data?.facets.sprints ?? []}
+        onChange={updateFilters}
+        onRefresh={refreshAll}
+        isLoading={isInitialLoading}
+        isRefreshing={list.isFetching && !isInitialLoading}
+        disabled={isInitialLoading}
+      />
 
       {panelState.kind === "ready" ? (
         <ScopeKpiCards summary={panelState.data.summary} isLive={isLive} />
@@ -200,7 +279,8 @@ function ScopeCreepContent() {
         historyLoading={history.isPending}
         historyError={historyError}
         onRetryHistory={() => void history.refetch()}
-        onRequestReview={() => {
+        onRequestReview={(decision) => {
+          setReviewDecision(decision);
           setReviewError(null);
           setReviewOpen(true);
         }}
@@ -208,7 +288,12 @@ function ScopeCreepContent() {
       />
 
       <ScopeReviewModal
-        alert={reviewOpen && detail.data && detail.data.review_status !== "REVIEWED" ? detail.data : null}
+        decision={reviewDecision}
+        alert={
+          reviewOpen && detail.data && detail.data.review_status !== "REVIEWED"
+            ? detail.data
+            : null
+        }
         isSubmitting={review.isPending}
         errorMessage={reviewError}
         onCancel={() => {

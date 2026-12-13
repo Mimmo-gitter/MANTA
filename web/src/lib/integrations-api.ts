@@ -33,6 +33,51 @@ export function connectJira(data: JiraConnectRequest): Promise<Integration> {
   });
 }
 
+export interface JiraProjectOption {
+  id: string;
+  key: string;
+  name: string;
+}
+
+export interface JiraProjectMapping {
+  id: string;
+  integration_id: string;
+  integration_active: boolean;
+  jira_project_key: string;
+  project_id: string;
+  project_name: string;
+  project_slug: string;
+  created_at: string;
+}
+
+export function getJiraProjects(integrationId: string): Promise<JiraProjectOption[]> {
+  return apiRequest<JiraProjectOption[]>(
+    `${INTEGRATIONS_ENDPOINT}/jira/projects?integration_id=${encodeURIComponent(integrationId)}`,
+  );
+}
+
+export function getJiraProjectMappings(): Promise<JiraProjectMapping[]> {
+  return apiRequest<JiraProjectMapping[]>(`${INTEGRATIONS_ENDPOINT}/jira/mappings`);
+}
+
+export function createJiraProjectMapping(payload: {
+  integration_id: string;
+  project_id: string;
+  jira_project_key: string;
+}): Promise<JiraProjectMapping> {
+  return apiRequest<JiraProjectMapping>(`${INTEGRATIONS_ENDPOINT}/jira/mappings`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteJiraProjectMapping(mappingId: string): Promise<void> {
+  return apiRequest<void>(
+    `${INTEGRATIONS_ENDPOINT}/jira/mappings/${encodeURIComponent(mappingId)}`,
+    { method: "DELETE" },
+  );
+}
+
 export function connectSlack(data: SlackConnectRequest): Promise<Integration> {
   return apiRequest<Integration>(`${INTEGRATIONS_ENDPOINT}/slack/connect`, {
     method: "POST",

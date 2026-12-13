@@ -11,6 +11,7 @@ import {
 import {
   AlertTriangle,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Filter,
   Info,
@@ -27,6 +28,7 @@ import {
 } from "@/components/integrations/discord-connect-dialog";
 import { GitHubConnectDialog } from "@/components/integrations/github-connect-dialog";
 import { JiraConnectDialog } from "@/components/integrations/jira-connect-dialog";
+import { JiraProjectMappingPanel } from "@/components/integrations/jira-project-mapping-panel";
 import { SlackConnectDialog } from "@/components/integrations/slack-connect-dialog";
 import {
   getIntegrations,
@@ -443,37 +445,39 @@ function IntegrationRow({
   const needsReconnect = integration.status === "needs_reconnect";
 
   return (
-    <li className="flex flex-col gap-3 border-t border-[#1f2433] px-4 py-3.5 first:border-t-0 sm:flex-row sm:items-center sm:gap-4">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div
-          aria-hidden="true"
-          className="flex size-[32px] shrink-0 items-center justify-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] font-mono text-[10px] font-semibold text-[#00e599]"
-        >
-          {integration.initials}
-        </div>
-        <div className="min-w-0">
-          <h3 className="truncate text-[13px] font-medium leading-[18px] text-[#e2e8f0]">
-            {integration.name}
-          </h3>
-          <p
-            className={cn(
-              "truncate text-[11px] leading-[16px]",
-              needsReconnect ? "text-[#fbbf24]/80" : "text-[#7c839b]",
-            )}
-          >
-            {integration.description}
-          </p>
-        </div>
+    <li className="group flex flex-wrap items-center gap-3 rounded-xl border border-[#30384a] bg-[#111722]/60 px-4 py-3 transition-colors hover:border-[#46516a] hover:bg-[#1a2230]">
+      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#30384a] bg-[#202838]">
+        <ProviderLogo provider={integration.provider} className="size-5" />
       </div>
 
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
-        <span
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-sm font-semibold text-[#e2e8f0]">
+          {integration.name}
+        </h3>
+        <p
           className={cn(
-            "text-[11px] font-medium",
-            needsReconnect ? "text-[#fbbf24]" : "text-[#00e599]",
+            "mt-1 truncate text-xs",
+            needsReconnect ? "text-amber-400/80" : "text-[#8b93a7]",
           )}
         >
-          {needsReconnect ? "Needs Reconnect" : "Connected"}
+          {integration.description}
+        </p>
+      </div>
+
+      <div className="ml-auto flex shrink-0 items-center gap-3">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 text-xs font-medium",
+            needsReconnect ? "text-amber-400" : "text-emerald-400",
+          )}
+        >
+          <span
+            className={cn(
+              "size-1.5 rounded-full",
+              needsReconnect ? "bg-amber-400" : "bg-emerald-400",
+            )}
+          />
+          {needsReconnect ? "Needs reconnect" : "Connected"}
         </span>
 
         {needsReconnect ? (
@@ -481,9 +485,8 @@ function IntegrationRow({
             type="button"
             disabled={reconnecting}
             onClick={() => onReconnect(integration)}
-            title="Reconnect and re-validate credentials"
             aria-label={`Reconnect ${integration.name}`}
-            className="inline-flex h-[28px] min-w-[84px] items-center justify-center rounded-[6px] border border-[#fbbf24]/50 bg-[#fbbf24]/15 px-3 text-[11px] font-medium text-[#fbbf24] transition-colors hover:border-[#fbbf24] hover:bg-[#fbbf24] hover:text-[#0f131d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24] disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex h-9 min-w-[100px] items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-400/20 disabled:opacity-50"
           >
             {reconnecting ? "Reconnecting..." : "Reconnect"}
           </button>
@@ -492,7 +495,7 @@ function IntegrationRow({
             type="button"
             onClick={() => onConfigure(integration)}
             aria-label={`Configure ${integration.name}`}
-            className="inline-flex h-[28px] min-w-[84px] items-center justify-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599] hover:bg-[#00e599] hover:text-[#0f131d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+            className="inline-flex h-9 min-w-[100px] items-center justify-center rounded-lg border border-[#30384a] px-3 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#00d995]/60 hover:bg-[#00d995]/10 hover:text-[#00d995]"
           >
             Configure
           </button>
@@ -521,18 +524,43 @@ function ConnectedToolsPanel({
   onReconnect: (i: Integration) => void;
   reconnectingId: string | null;
 }) {
+  const PAGE_SIZE = 4;
+  const [page, setPage] = useState(0);
+
+  const totalPages = Math.ceil(items.length / PAGE_SIZE);
+  const startIndex = page * PAGE_SIZE;
+  const visibleItems = items.slice(startIndex, startIndex + PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(0);
+  }, [filter, items.length]);
+
+  useEffect(() => {
+    if (page >= totalPages && totalPages > 0) {
+      setPage(totalPages - 1);
+    }
+  }, [page, totalPages]);
+
   return (
     <section
       aria-labelledby="connected-tools-heading"
-      className="rounded-[10px] border border-[#1f2433] bg-[#131824]"
+      className="overflow-hidden rounded-xl border border-[#252b3b] bg-[#161b26]"
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <h2
-          id="connected-tools-heading"
-          className="font-mono text-[11px] font-semibold uppercase tracking-[0.8px] text-[#e2e8f0]"
-        >
-          Connected tools ({allCount})
-        </h2>
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252b3b] px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2
+            id="connected-tools-heading"
+            className="text-base font-semibold text-[#e2e8f0]"
+          >
+            Connected integrations
+          </h2>
+
+          <span className="rounded-full border border-[#30384a] bg-[#111722] px-2.5 py-1 text-xs text-[#a3aabd]">
+            {allCount} {allCount === 1 ? "integration" : "integrations"}
+          </span>
+        </div>
+
         <StatusFilterMenu
           value={filter}
           onChange={onFilterChange}
@@ -540,26 +568,79 @@ function ConnectedToolsPanel({
         />
       </div>
 
+      {/* Integration list */}
       {items.length > 0 ? (
-        <ul className="border-t border-[#1f2433]">
-          {items.map((integration) => (
-            <IntegrationRow
-              key={integration.id}
-              integration={integration}
-              onConfigure={onConfigure}
-              onReconnect={onReconnect}
-              reconnecting={reconnectingId === integration.id}
-            />
-          ))}
-        </ul>
+        <div className="p-3 sm:p-4">
+          <ul className="space-y-2">
+            {visibleItems.map((integration) => (
+              <IntegrationRow
+                key={integration.id}
+                integration={integration}
+                onConfigure={onConfigure}
+                onReconnect={onReconnect}
+                reconnecting={reconnectingId === integration.id}
+              />
+            ))}
+          </ul>
+
+          {/* Pagination */}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#252b3b] pt-3">
+              <p className="text-xs text-[#8b93a7]">
+                Showing{" "}
+                <span className="font-medium text-[#cbd5e1]">
+                  {startIndex + 1}–
+                  {Math.min(startIndex + PAGE_SIZE, items.length)}
+                </span>{" "}
+                of {items.length} integrations
+              </p>
+
+              <div className="flex items-center gap-2">
+                <span className="mr-2 text-xs tabular-nums text-[#8b93a7]">
+                  {page + 1} / {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  disabled={page === 0}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#30384a] px-3 text-sm font-medium text-[#cbd5e1] transition-colors hover:border-[#46516a] hover:bg-[#202838] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronLeft className="size-4" />
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPage((current) => Math.min(totalPages - 1, current + 1))
+                  }
+                  disabled={page >= totalPages - 1}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#30384a] px-3 text-sm font-medium text-[#cbd5e1] transition-colors hover:border-[#46516a] hover:bg-[#202838] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  Next
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 border-t border-[#1f2433] px-4 py-10 text-center">
-          <p className="text-[12px] text-[#7c839b]">
-            No integrations match this filter.
+        <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+          <Filter className="size-5 text-[#64748b]" />
+          <p className="text-sm font-medium text-[#cbd5e1]">
+            No integrations found
           </p>
-          <SecondaryButton onClick={() => onFilterChange("all")}>
-            Show all statuses
-          </SecondaryButton>
+          <p className="text-xs text-[#8b93a7]">
+            No integrations match the selected status filter.
+          </p>
+          {filter !== "all" && (
+            <SecondaryButton onClick={() => onFilterChange("all")}>
+              Show all integrations
+            </SecondaryButton>
+          )}
         </div>
       )}
     </section>
@@ -1209,6 +1290,7 @@ export default function IntegrationsPage() {
             onReconnect={handleReconnect}
             reconnectingId={reconnectingId}
           />
+          <JiraProjectMappingPanel integrations={integrations} />
         </>
       )}
 

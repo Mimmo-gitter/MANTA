@@ -42,6 +42,7 @@ const OUTLINE_BUTTON =
   "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] border px-[13px] text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-45";
 
 export type DrawerView = "details" | "history";
+export type ScopeReviewDecision = "CONFIRMED" | "DISMISSED";
 
 interface ScopeAlertDrawerProps {
   open: boolean;
@@ -56,7 +57,7 @@ interface ScopeAlertDrawerProps {
   historyLoading: boolean;
   historyError: string | null;
   onRetryHistory: () => void;
-  onRequestReview: () => void;
+  onRequestReview: (decision: ScopeReviewDecision) => void;
   reviewError: string | null;
 }
 
@@ -685,12 +686,22 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
                 <button
                   type="button"
                   data-testid="scope-mark-reviewed"
-                  onClick={onRequestReview}
+                  onClick={() => onRequestReview("CONFIRMED")}
                   disabled={!detail || !detail.can_review}
                   className="inline-flex h-[34px] items-center gap-[8px] rounded-[8px] bg-[#00e599] px-[16px] text-[13.5px] font-semibold text-[#04130d] transition-colors hover:bg-[#2bf0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171e26] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <CircleCheck className="size-[16px]" aria-hidden="true" />
                   Mark as Reviewed
+                </button>
+              )}
+              {!reviewed && detail?.can_review && (
+                <button
+                  type="button"
+                  data-testid="scope-dismiss-alert"
+                  onClick={() => onRequestReview("DISMISSED")}
+                  className={cn(OUTLINE_BUTTON, "border-[rgba(255,77,77,0.45)] text-[#ff8585] hover:border-[#ff4d4d] hover:text-[#ffb3b3]")}
+                >
+                  Dismiss Alert
                 </button>
               )}
               <div className="flex flex-wrap items-center gap-[10px]">

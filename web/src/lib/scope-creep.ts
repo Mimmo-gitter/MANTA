@@ -3,6 +3,7 @@
  */
 import type {
   DiffSegment,
+  ScopeAlertListItem,
   ScopeAlertFilters,
   ScopeAlertListResponse,
   ScopeFacetSprint,
@@ -74,6 +75,18 @@ export const STAGE2_VIEW_TABS: readonly {
   { value: "MALFORMED_AC", label: "Malformed AC" },
   { value: "EMPTY", label: "Empty" },
 ] as const;
+
+/** Use the live project sprint feed when it disagrees with a cached alert row. */
+export function reconcileAlertSprintStates(
+  alerts: ScopeAlertListItem[],
+  sprints: ScopeFacetSprint[],
+): ScopeAlertListItem[] {
+  const states = new Map(sprints.map((sprint) => [sprint.id, sprint.state.toLowerCase()]));
+  return alerts.map((alert) => {
+    const state = alert.sprint_id ? states.get(alert.sprint_id) : undefined;
+    return state ? { ...alert, sprint_state: state } : alert;
+  });
+}
 
 export function llmLabel(aiMode: string | null | undefined): string {
   return aiMode === "local_only" ? "Local LLM" : "ZDR LLM";

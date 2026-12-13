@@ -13,6 +13,7 @@ import {
   kpiBadges,
   llmLabel,
   pageLabel,
+  reconcileAlertSprintStates,
   shortHash,
   sprintTriggerText,
   verdictHeadline,
@@ -126,6 +127,43 @@ describe("scope creep presentation", () => {
     assert.equal(sprintTriggerText("active", []), "Active sprints");
     assert.equal(sprintTriggerText("all", sprints), "All sprints");
     assert.equal(sprintTriggerText("s1", sprints), "Sprint 42 (Active)");
+  });
+
+  it("uses the latest sprint state when filtering alert rows", () => {
+    const alert = {
+      id: "change-1",
+      issue_id: "issue-1",
+      issue_key: "SAM1-7",
+      issue_title: "Create Wallet Integration",
+      project_id: "project-1",
+      project_name: "Billing System Dev",
+      sprint_id: "sprint-2",
+      sprint_name: "SAM1 Sprint 2",
+      sprint_state: "future",
+      changed_at: "2026-12-13T20:07:17Z",
+      detected_at: "2026-12-13T20:07:17Z",
+      change_types: ["numeric"],
+      primary_change_type: "numeric",
+      change_type_label: "Numerical boundary changed",
+      verdict: "NO_SCOPE_CHANGE" as const,
+      severity: "NONE" as const,
+      severity_source: "LEXICAL" as const,
+      semantic_severity: "NONE" as const,
+      stage2_status: "FAILED" as const,
+      stage2_reason_code: null,
+      review_status: "NOT_REQUIRED" as const,
+      reviewed_at: null,
+      reviewer_name: null,
+      reviewer_handle: null,
+      from_version: 1,
+      to_version: 2,
+    };
+
+    const [reconciled] = reconcileAlertSprintStates([alert], [
+      { id: "sprint-2", name: "SAM1 Sprint 2", state: "active", project_id: "project-1", start_date: null },
+    ]);
+    assert.equal(alert.sprint_state, "future");
+    assert.equal(reconciled.sprint_state, "active");
   });
 
   it("highlights removed/added AC words inside the reason", () => {

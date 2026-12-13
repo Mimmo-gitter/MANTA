@@ -6,10 +6,12 @@ import { CircleCheck, Loader2, X } from "lucide-react";
 import { ReviewBadge } from "@/components/scope-creep/scope-badges";
 import { SEVERITY_PRIORITY, severityTitle } from "@/lib/scope-creep";
 import { cn } from "@/lib/utils";
+import type { ScopeReviewDecision } from "@/components/scope-creep/scope-alert-drawer";
 import type { ScopeAlertDetail } from "@/types/scope-creep";
 
 interface ScopeReviewModalProps {
   alert: ScopeAlertDetail | null;
+  decision: ScopeReviewDecision;
   isSubmitting: boolean;
   errorMessage: string | null;
   onCancel: () => void;
@@ -34,6 +36,7 @@ function Row({
 /** Confirmation dialog: rendering it never changes state; only "Confirm Review" does. */
 export function ScopeReviewModal({
   alert,
+  decision,
   isSubmitting,
   errorMessage,
   onCancel,
@@ -78,7 +81,7 @@ export function ScopeReviewModal({
             <CircleCheck className="size-[15px]" />
           </span>
           <h2 id={titleId} className="text-[17px] font-semibold text-[#e6edf3]">
-            Mark Issue as Reviewed?
+            {decision === "CONFIRMED" ? "Mark Issue as Reviewed?" : "Dismiss Scope Creep Alert?"}
           </h2>
         </div>
         <button
@@ -94,9 +97,9 @@ export function ScopeReviewModal({
 
       <div className="flex flex-col gap-[16px] px-[24px] py-[20px]">
         <p className="text-[14px] leading-[23px] text-[#c9d1d9]">
-          You are about to mark this scope creep alert as reviewed. This
-          confirms that the detected acceptance criteria changes have been
-          examined.
+          {decision === "CONFIRMED"
+            ? "You are about to mark this scope creep alert as reviewed. This confirms that the detected acceptance criteria changes have been examined."
+            : "You are about to dismiss this scope creep alert. It will be resolved and removed from the pending review list; its change history will remain available."}
         </p>
         <dl className="m-0 rounded-[12px] border border-[#2a3441] bg-[#171e26] px-[16px] py-[10px]">
           <Row label="Issue">
@@ -154,14 +157,14 @@ export function ScopeReviewModal({
           onClick={onConfirm}
           disabled={isSubmitting}
           data-testid="scope-confirm-review"
-          className="inline-flex h-[34px] items-center gap-[8px] rounded-[8px] bg-[#00e599] px-[16px] text-[13.5px] font-semibold text-[#04130d] hover:bg-[#2bf0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2630] disabled:cursor-wait disabled:opacity-75"
+          className={cn("inline-flex h-[34px] items-center gap-[8px] rounded-[8px] px-[16px] text-[13.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2630] disabled:cursor-wait disabled:opacity-75", decision === "CONFIRMED" ? "bg-[#00e599] text-[#04130d] hover:bg-[#2bf0b0] focus-visible:ring-[#00e599]" : "bg-[#ff4d4d] text-white hover:bg-[#ff6b6b] focus-visible:ring-[#ff4d4d]")}
         >
           {isSubmitting ? (
             <Loader2 className="size-[15px] animate-spin" aria-hidden="true" />
           ) : (
             <CircleCheck className="size-[15px]" aria-hidden="true" />
           )}
-          {isSubmitting ? "Confirming..." : "Confirm Review"}
+          {isSubmitting ? "Saving..." : decision === "CONFIRMED" ? "Confirm Review" : "Confirm Dismissal"}
         </button>
       </footer>
     </dialog>
