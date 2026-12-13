@@ -2,8 +2,8 @@ package com.manta.mobile.data.push
 
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessaging
-import com.manta.mobile.core.network.DeviceApiService
-import com.manta.mobile.core.network.RegisterMobileDeviceRequest
+import com.manta.mobile.core.network.api.services.DeviceApiService
+import com.manta.mobile.core.network.api.services.RegisterMobileDeviceRequest
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.features.auth.AuthRepository
 import kotlinx.coroutines.Dispatchers

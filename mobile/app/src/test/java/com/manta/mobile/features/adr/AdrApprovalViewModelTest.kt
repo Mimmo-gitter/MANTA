@@ -6,7 +6,7 @@ import com.manta.mobile.core.network.ADRDiffResponseDto
 import com.manta.mobile.core.network.ADRListResponseDto
 import com.manta.mobile.core.network.ADRQueueItemDto
 import com.manta.mobile.core.network.ADRStatusCountsDto
-import com.manta.mobile.core.network.AdrApiService
+import com.manta.mobile.core.network.api.services.AdrApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

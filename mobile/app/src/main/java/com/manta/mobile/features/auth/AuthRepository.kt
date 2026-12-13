@@ -2,10 +2,10 @@ package com.manta.mobile.features.auth
 
 import android.util.Log
 import com.manta.mobile.BuildConfig
-import com.manta.mobile.core.network.AuthApiService
-import com.manta.mobile.core.network.DeviceApiService
 import com.manta.mobile.core.network.RetrofitClientFactory
-import com.manta.mobile.core.network.UserProfileResponse
+import com.manta.mobile.core.network.api.services.AuthApiService
+import com.manta.mobile.core.network.api.services.DeviceApiService
+import com.manta.mobile.core.network.api.services.UserProfileResponse
 import com.manta.mobile.core.security.EncryptedStorage
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.data.auth.BiometricUnlockSubState

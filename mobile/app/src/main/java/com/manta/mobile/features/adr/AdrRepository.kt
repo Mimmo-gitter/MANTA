@@ -6,7 +6,7 @@ import com.manta.mobile.core.network.ADRDecisionResponseDto
 import com.manta.mobile.core.network.ADRDiffResponseDto
 import com.manta.mobile.core.network.ADRListResponseDto
 import com.manta.mobile.core.network.ADRRejectRequestDto
-import com.manta.mobile.core.network.AdrApiService
+import com.manta.mobile.core.network.api.services.AdrApiService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

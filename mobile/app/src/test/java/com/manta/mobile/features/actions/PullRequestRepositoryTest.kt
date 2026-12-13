@@ -3,10 +3,10 @@ package com.manta.mobile.features.actions
 import com.manta.mobile.core.network.GithubSlackMappingDto
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
-import com.manta.mobile.core.network.SlackMappingsApiService
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals

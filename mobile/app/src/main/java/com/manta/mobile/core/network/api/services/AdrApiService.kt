@@ -1,5 +1,10 @@
-package com.manta.mobile.core.network
+package com.manta.mobile.core.network.api.services
 
+import com.manta.mobile.core.network.ADRApproveRequestDto
+import com.manta.mobile.core.network.ADRDecisionResponseDto
+import com.manta.mobile.core.network.ADRDiffResponseDto
+import com.manta.mobile.core.network.ADRListResponseDto
+import com.manta.mobile.core.network.ADRRejectRequestDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET

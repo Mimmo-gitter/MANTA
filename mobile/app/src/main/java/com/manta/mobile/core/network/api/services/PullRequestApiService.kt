@@ -1,5 +1,9 @@
-package com.manta.mobile.core.network
+package com.manta.mobile.core.network.api.services
 
+import com.manta.mobile.core.network.NudgeSlackRequest
+import com.manta.mobile.core.network.NudgeSlackResponse
+import com.manta.mobile.core.network.ReassignReviewerRequest
+import com.manta.mobile.core.network.ReassignReviewerResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
