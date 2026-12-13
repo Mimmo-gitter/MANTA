@@ -358,12 +358,12 @@ jobs:
             fi
 
             echo "Host Docker Runtimes: $(docker info --format '{{json .Runtimes}}' 2>/dev/null || echo 'unknown')"
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
             if [ -n "${SANDBOX_IMAGE_DIGEST:-}" ]; then
               docker pull "$SANDBOX_IMAGE_DIGEST" || true
               echo "Verified pinned sandbox image digest available for rollout: $SANDBOX_IMAGE_DIGEST"
             fi
-
-            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
             COMPOSE=(
               docker compose
