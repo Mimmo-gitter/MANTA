@@ -31,7 +31,7 @@ from app.notifications.discord_alerts import build_embed
 from app.notifications.fcm_push import build_push_from_message
 from app.notifications.slack_alerts import build_alert_from_message
 from app.outbox.consumer import OutboxStreamMessage
-from app.requirements.lexical_diff import compute_lexical_diff
+from app.scope_creep.lexical_diff import compute_lexical_diff
 from app.scope_creep import verifier
 from app.scope_creep.service import (
     assess_requirement_change,
@@ -400,7 +400,7 @@ async def _seed_change(tid: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]
             )
         await session.flush()
         lexical = _lexical()
-        from app.requirements.lexical_diff import record_to_columns
+        from app.scope_creep.lexical_diff import record_to_columns
 
         session.add(
             RequirementChange(

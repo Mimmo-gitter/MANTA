@@ -24,7 +24,7 @@ from app.ai.client_factory import (
     create_ai_client,
     enforce_ai_client_policy,
 )
-from app.requirements.lexical_diff import LexicalDiffResult
+from app.scope_creep.lexical_diff import LexicalDiffResult
 
 logger = logging.getLogger("app.scope_creep.verifier")
 

@@ -32,7 +32,7 @@ from app.db.models.models import (
     Tenant,
 )
 from app.db.session import get_tenant_db_context
-from app.requirements.lexical_diff import LexicalDiffResult
+from app.scope_creep.lexical_diff import LexicalDiffResult
 from app.scope_creep.verifier import (
     DEFAULT_TIMEOUT_SECONDS,
     ScopeVerdict,
