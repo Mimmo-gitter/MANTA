@@ -66,7 +66,6 @@ class PullRequestRepository(
         .substringBefore("(")
         .removePrefix("@")
         .trim()
-        .replace('_', '-')
 
     suspend fun reassignReviewer(
         prId: String,
