@@ -179,7 +179,10 @@ class OneTapMitigationComposeTest {
                 ActionsScreen(
                     authRepository = authRepository,
                     actionsViewModel = actionsViewModel,
-                    alertsViewModel = alertsViewModel
+                    alertsViewModel = alertsViewModel,
+                    onBiometricAuthorized = {
+                        actionsViewModel.executePendingActionOnBiometricSuccess()
+                    }
                 )
             }
         }
@@ -260,7 +263,10 @@ class OneTapMitigationComposeTest {
                 ActionsScreen(
                     authRepository = authRepository,
                     actionsViewModel = actionsViewModel,
-                    alertsViewModel = alertsViewModel
+                    alertsViewModel = alertsViewModel,
+                    onBiometricAuthorized = {
+                        actionsViewModel.executePendingActionOnBiometricSuccess()
+                    }
                 )
             }
         }
