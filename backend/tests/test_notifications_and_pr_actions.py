@@ -429,6 +429,7 @@ def test_both_pr_routes_require_reassign_permission():
     paths = {route.path: route for route in pr_router.routes}
     assert "/api/v1/pull-requests/{pr_id}/reassign-reviewer" in paths
     assert "/api/v1/pull-requests/{pr_id}/nudge-slack" in paths
+    assert "/api/v1/pull-requests/{pr_id}/nudge-discord" in paths
     for route in paths.values():
         required = []
         for dep in route.dependant.dependencies:

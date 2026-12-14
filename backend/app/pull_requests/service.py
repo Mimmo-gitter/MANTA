@@ -1,4 +1,4 @@
-"""TASK-312-1: GitHub reviewer reassignment and Slack nudge for pull requests."""
+"""TASK-312-1 / TASK-425-1: GitHub reviewer reassignment, Slack nudge & Discord nudge for PRs."""
 
 from datetime import datetime, timezone
 import logging
@@ -9,7 +9,16 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.models import PullRequest, Repository
+from app.db.models.models import Project, PullRequest, Repository
+from app.discord_mappings.discord_client import (
+    DiscordApiUpstreamError,
+    DiscordDmFallbackUnavailableError,
+    send_discord_user_nudge,
+)
+from app.discord_mappings.service import (
+    find_mapping_by_login as find_discord_mapping_by_login,
+    load_discord_guild_credentials,
+)
 from app.integrations.credentials import load_provider_credentials
 from app.notifications.slack_alerts import (
     SlackPermanentError,
@@ -45,6 +54,10 @@ class GithubApiError(Exception):
 
 
 class SlackApiError(Exception):
+    pass
+
+
+class DiscordApiError(Exception):
     pass
 
 
@@ -176,3 +189,81 @@ async def nudge_reviewer_in_slack(
     except (SlackPermanentError, SlackTransientError) as exc:
         raise SlackApiError(str(exc)) from exc
     return pr, mapping.slack_user_id
+
+
+async def nudge_reviewer_in_discord(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    pr_id: uuid.UUID,
+    reviewer_login: str,
+    message: Optional[str] = None,
+    http_client: Optional[httpx.AsyncClient] = None,
+) -> tuple[PullRequest, str, str, str, str]:
+    """Send a Discord Bot DM to the reviewer, falling back to `<@user_id>` channel mention on 50007.
+
+    Fails with `UnmappedGithubHandleError` BEFORE any Discord API call when the handle is unmapped.
+    Returns `(pr, discord_user_id, delivery_mode, channel_id, message_id)`.
+    """
+    pr, repo = await get_pull_request_context(db, tenant_id, pr_id)
+
+    mapping = await find_discord_mapping_by_login(db, tenant_id, reviewer_login)
+    if mapping is None:
+        raise UnmappedGithubHandleError(reviewer_login)
+
+    bot_token: Optional[str] = None
+    creds = await load_discord_guild_credentials(db, tenant_id=tenant_id)
+    if creds is not None:
+        bot_token = creds[0]
+    else:
+        bot_token = await load_provider_credentials(
+            db,
+            tenant_id=tenant_id,
+            provider="discord",
+            key="bot_token",
+            project_id=pr.project_id,
+        )
+    if not bot_token:
+        raise MissingIntegrationError(
+            "No active Discord integration with a bot token for this tenant."
+        )
+
+    project = (
+        await db.execute(
+            select(Project).where(Project.id == pr.project_id, Project.tenant_id == tenant_id)
+        )
+    ).scalar_one_or_none()
+    fallback_channel_id = (
+        getattr(project, "discord_channel_id", None) if project is not None else None
+    )
+    project_name = getattr(project, "name", "Project") if project is not None else "Project"
+
+    pr_link = github_pr_url(repo, pr)
+    text = message or "Friendly nudge: this pull request is waiting for your review."
+    content = f"{text}\nPR #{pr.external_pr_number}: {pr.title} ({pr_link})"
+    embed = {
+        "title": f"PR #{pr.external_pr_number}: {pr.title}"[:256],
+        "description": text[:4096],
+        "url": pr_link,
+        "color": 0x5865F2,
+        "fields": [
+            {"name": "Project", "value": str(project_name)[:256], "inline": True},
+            {"name": "Repository", "value": str(repo.full_name)[:256], "inline": True},
+        ],
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "footer": {"text": "M.A.N.T.A. Reviewer Nudge"},
+    }
+    try:
+        delivery_mode, channel_id, message_id = await send_discord_user_nudge(
+            bot_token=bot_token,
+            discord_user_id=mapping.discord_user_id,
+            content=content,
+            fallback_channel_id=fallback_channel_id,
+            embed=embed,
+            client=http_client,
+        )
+    except DiscordDmFallbackUnavailableError as exc:
+        raise MissingIntegrationError(exc.message) from exc
+    except DiscordApiUpstreamError as exc:
+        raise DiscordApiError(exc.message) from exc
+    return pr, mapping.discord_user_id, delivery_mode, channel_id, message_id
