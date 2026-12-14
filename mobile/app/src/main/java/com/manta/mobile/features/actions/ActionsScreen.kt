@@ -98,8 +98,7 @@ fun ActionsScreen(
     biometricPromptManager: BiometricPromptManager? = null,
     actionsViewModel: ActionsViewModel? = null,
     alertsViewModel: AlertsViewModel? = null,
-    adrApprovalViewModel: AdrApprovalViewModel? = null,
-    onBiometricAuthorized: (() -> Unit)? = null
+    adrApprovalViewModel: AdrApprovalViewModel? = null
 ) {
     val context = LocalContext.current
     var selectedFilterId by remember { mutableStateOf("all_prs") }
@@ -264,9 +263,7 @@ fun ActionsScreen(
     )
 
     val triggerBiometricOrExecute = {
-        if (onBiometricAuthorized != null) {
-            onBiometricAuthorized()
-        } else if (biometricPromptManager != null) {
+        if (biometricPromptManager != null) {
             val status = biometricPromptManager.canAuthenticate()
             if (status is BiometricPromptManager.BiometricStatus.Ready) {
                 biometricPromptManager.showBiometricPrompt(
