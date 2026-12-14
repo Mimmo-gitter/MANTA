@@ -148,7 +148,7 @@ def normalize_severity(severity: str) -> str:
 
 def lexical_fallback_verdict(lexical: LexicalDiffResult, *, why: str) -> ScopeVerdict:
     """Stage-1 verdict used when the LLM is unavailable."""
-    if not lexical.scope_expansion:
+    if not lexical.has_constraint_changes:
         return ScopeVerdict(
             False, SEVERITY_HIGH, f"Stage-1 lexical ({why}): no expansion", "lexical_fallback"
         )
