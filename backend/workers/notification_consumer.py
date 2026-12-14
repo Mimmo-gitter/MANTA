@@ -1,4 +1,4 @@
-"""TASK-309-1 / TASK-310-1: long-running consumer that sends Slack and FCM notifications.
+"""TASK-309-1 / TASK-310-1 / TASK-425-1: consumer sending Slack, FCM, and Discord alerts.
 
 Run: `python -m workers.notification_consumer`
 
