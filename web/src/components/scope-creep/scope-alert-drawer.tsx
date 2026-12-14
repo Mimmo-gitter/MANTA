@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowLeft,
   CircleAlert,
@@ -17,7 +17,12 @@ import {
   X,
 } from "lucide-react";
 
-import { MonoTag, ReviewBadge, SeverityBadge, type BadgeTone } from "@/components/scope-creep/scope-badges";
+import {
+  MonoTag,
+  ReviewBadge,
+  SeverityBadge,
+  type BadgeTone,
+} from "@/components/scope-creep/scope-badges";
 import {
   describeStage2,
   formatUtcTime,
@@ -37,9 +42,21 @@ import type {
   ScopeHistoryEvent,
 } from "@/types/scope-creep";
 
-const SECTION = "rounded-[12px] border border-[#262f3b] bg-[#171e26]";
+/*
+ * Palette — calm, low-contrast dark theme.
+ *   surface   #14181d   (drawer)
+ *   section   #181d23   (cards)
+ *   inset     #111519   (code / text wells)
+ *   line      #232a32   (borders)   line-soft #1e242b
+ *   text      #e6e9ed / body #c3c9d0 / dim #8a939d / muted #5f6873
+ *   green     #3ecf8e   red #f07178   amber #e5b567   blue #7aa2f7
+ */
+
+const SECTION = "rounded-[12px] border border-[#232a32] bg-[#181d23]";
 const OUTLINE_BUTTON =
-  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] border px-[13px] text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] border px-[13px] text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60 disabled:cursor-not-allowed disabled:opacity-40";
+const GHOST_BUTTON =
+  "border-[#232a32] bg-transparent text-[#c3c9d0] hover:border-[#2e3641] hover:bg-white/[0.03] hover:text-[#e6e9ed]";
 
 export type DrawerView = "details" | "history";
 export type ScopeReviewDecision = "CONFIRMED" | "DISMISSED";
@@ -63,15 +80,29 @@ interface ScopeAlertDrawerProps {
 
 // --------------------------------------------------------------------------- small parts
 
-function Meta({ label, children, mono = false, tone }: { label: string; children: React.ReactNode; mono?: boolean; tone?: "muted" | "green" }) {
+function Meta({
+  label,
+  children,
+  mono = false,
+  tone,
+}: {
+  label: string;
+  children: React.ReactNode;
+  mono?: boolean;
+  tone?: "muted" | "green";
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-[3px]">
-      <dt className="text-[12.5px] leading-[17px] text-[#8b949e]">{label}</dt>
+      <dt className="text-[12.5px] leading-[17px] text-[#5f6873]">{label}</dt>
       <dd
         className={cn(
           "m-0 truncate leading-[18px]",
           mono ? "font-mono text-[11.5px]" : "text-[12.5px]",
-          tone === "muted" ? "text-[#8b949e]" : tone === "green" ? "text-[#00e599]" : "text-[#e6edf3]",
+          tone === "muted"
+            ? "text-[#8a939d]"
+            : tone === "green"
+              ? "text-[#3ecf8e]"
+              : "text-[#e6e9ed]",
         )}
       >
         {children}
@@ -80,7 +111,13 @@ function Meta({ label, children, mono = false, tone }: { label: string; children
   );
 }
 
-function Segments({ segments, side }: { segments: DiffSegment[]; side: "original" | "modified" | "inline" }) {
+function Segments({
+  segments,
+  side,
+}: {
+  segments: DiffSegment[];
+  side: "original" | "modified" | "inline";
+}) {
   return (
     <>
       {segments.map((segment, index) => {
@@ -92,7 +129,11 @@ function Segments({ segments, side }: { segments: DiffSegment[]; side: "original
           );
         }
         const removed = segment.op === "removed";
-        if ((side === "original" && !removed) || (side === "modified" && removed)) return null;
+        if (
+          (side === "original" && !removed) ||
+          (side === "modified" && removed)
+        )
+          return null;
         return (
           <mark
             key={index}
@@ -101,16 +142,16 @@ function Segments({ segments, side }: { segments: DiffSegment[]; side: "original
               "rounded-[3px] px-[4px] py-[1px] font-mono",
               side === "inline" ? "border-0" : "border",
               removed
-                ? "border-[rgba(255,77,77,0.65)] bg-[rgba(255,77,77,0.12)] text-[#ff6b6b]"
-                : "border-[rgba(0,229,153,0.6)] bg-[rgba(0,229,153,0.12)] text-[#00e599]",
+                ? "border-[rgba(240,113,120,0.22)] bg-[rgba(240,113,120,0.10)] text-[#f4a3a8]"
+                : "border-[rgba(62,207,142,0.22)] bg-[rgba(62,207,142,0.10)] text-[#7fe0b3]",
             )}
           >
-            <span aria-hidden="true" className="font-mono">
+            <span aria-hidden="true" className="font-mono opacity-50">
               {removed ? "[- " : "[+ "}
             </span>
             <span className="sr-only">{removed ? "removed: " : "added: "}</span>
             {segment.text}
-            <span aria-hidden="true" className="font-mono">
+            <span aria-hidden="true" className="font-mono opacity-50">
               ]
             </span>
           </mark>
@@ -120,13 +161,181 @@ function Segments({ segments, side }: { segments: DiffSegment[]; side: "original
   );
 }
 
-const CALLOUT: Record<Stage2Tone, { box: string; title: string; icon: React.ComponentType<{ className?: string }> }> = {
-  info: { box: "border-[rgba(56,189,248,0.55)] bg-[rgba(56,189,248,0.06)]", title: "text-[#38bdf8]", icon: Info },
-  warning: { box: "border-[rgba(245,158,11,0.6)] bg-[rgba(245,158,11,0.07)]", title: "text-[#fcd34d]", icon: TriangleAlert },
-  danger: { box: "border-[rgba(255,77,77,0.6)] bg-[rgba(255,77,77,0.08)]", title: "text-[#ff6b6b]", icon: CircleAlert },
-  neutral: { box: "border-[#2a3441] bg-[#1d2630]", title: "text-[#e6edf3]", icon: FileText },
-  progress: { box: "border-[rgba(56,189,248,0.4)] bg-[rgba(56,189,248,0.05)]", title: "text-[#38bdf8]", icon: Loader2 },
-  success: { box: "border-[#2a3441] bg-[#1d2630]", title: "text-[#00e599]", icon: CircleCheck },
+type DiffMode = "split" | "unified";
+
+function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
+  const [mode, setMode] = useState<DiffMode>("split");
+
+  const renderSegments = (
+    segments: DiffSegment[],
+    side: "original" | "modified" | "inline",
+  ) => <Segments segments={segments} side={side} />;
+
+  const modes = [
+    { value: "split" as const, label: "Side by side" },
+    { value: "unified" as const, label: "Unified" },
+  ];
+
+  return (
+    <section
+      aria-labelledby="scope-diff-title"
+      className="flex flex-col gap-[12px]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-[10px]">
+        <h3
+          id="scope-diff-title"
+          className="text-[11.5px] font-medium uppercase tracking-[0.4px] text-[#5f6873]"
+        >
+          Acceptance Criteria Diff
+        </h3>
+
+        <div
+          role="group"
+          aria-label="Diff display mode"
+          className="inline-flex rounded-[8px] border border-[#232a32] bg-[#111519] p-[3px]"
+        >
+          {modes.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={mode === item.value}
+              onClick={() => setMode(item.value)}
+              className={cn(
+                "rounded-[6px] px-[10px] py-[6px] text-[11.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60",
+                mode === item.value
+                  ? "bg-[#222932] text-[#e6e9ed] shadow-[0_1px_2px_rgba(0,0,0,0.25)]"
+                  : "text-[#5f6873] hover:text-[#c3c9d0]",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-[12px] text-[11px] text-[#5f6873]">
+        <span className="inline-flex items-center gap-[5px]">
+          <span className="size-[7px] rounded-full bg-[#3ecf8e]/80" />
+          Added
+        </span>
+        <span className="inline-flex items-center gap-[5px]">
+          <span className="size-[7px] rounded-full bg-[#f07178]/80" />
+          Removed
+        </span>
+        <span className="inline-flex items-center gap-[5px]">
+          <span className="size-[7px] rounded-full bg-[#4a525c]" />
+          Unchanged
+        </span>
+      </div>
+
+      {mode === "split" ? (
+        <div className="grid grid-cols-1 gap-[12px] lg:grid-cols-2">
+          {(["original", "modified"] as const).map((side) => {
+            const data = detail[side];
+            const original = side === "original";
+
+            return (
+              <article
+                key={side}
+                data-testid={`scope-diff-${side}`}
+                className="flex min-w-0 flex-col overflow-hidden rounded-[12px] border border-[#232a32] bg-[#181d23]"
+              >
+                <header className="flex items-center justify-between gap-[8px] border-b border-[#1e242b] px-[14px] py-[11px]">
+                  <h4 className="text-[12px] font-medium text-[#c3c9d0]">
+                    {original ? "Original" : "Modified"} criteria
+                    {data.version !== null && (
+                      <span className="text-[#5f6873]">{` · v${data.version}`}</span>
+                    )}
+                  </h4>
+                  <span
+                    className={cn(
+                      "rounded-[5px] px-[8px] py-[3px] font-mono text-[11px]",
+                      original
+                        ? "bg-[rgba(240,113,120,0.08)] text-[#f07178]"
+                        : "bg-[rgba(62,207,142,0.08)] text-[#3ecf8e]",
+                    )}
+                  >
+                    {original ? "−" : "+"}
+                    {data.changed_tokens}
+                  </span>
+                </header>
+
+                <div className="max-h-[380px] min-h-[100px] overflow-auto bg-[#111519] p-[14px]">
+                  <p className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[22px] text-[#aab2bb]">
+                    {data.text ? (
+                      renderSegments(data.segments, side)
+                    ) : (
+                      <span className="text-[#4a525c]">No content</span>
+                    )}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          data-testid="scope-diff-unified"
+          className="max-h-[460px] overflow-auto rounded-[12px] border border-[#232a32] bg-[#111519]"
+        >
+          <div className="sticky top-0 z-[1] flex items-center justify-between border-b border-[#1e242b] bg-[#181d23]/95 px-[14px] py-[10px] backdrop-blur-sm">
+            <span className="font-mono text-[11.5px] font-medium text-[#c3c9d0]">
+              v{detail.original.version ?? "?"} → v{detail.modified.version}
+            </span>
+            <span className="text-[11px] text-[#5f6873]">
+              Unified comparison
+            </span>
+          </div>
+
+          <p className="whitespace-pre-wrap break-words px-[14px] py-[14px] font-mono text-[12px] leading-[23px] text-[#aab2bb]">
+            {detail.original.segments.length > 0
+              ? renderSegments(detail.original.segments, "inline")
+              : detail.original.text}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const CALLOUT: Record<
+  Stage2Tone,
+  {
+    box: string;
+    title: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  info: {
+    box: "border-[rgba(122,162,247,0.22)] bg-[rgba(122,162,247,0.06)]",
+    title: "text-[#7aa2f7]",
+    icon: Info,
+  },
+  warning: {
+    box: "border-[rgba(229,181,103,0.24)] bg-[rgba(229,181,103,0.06)]",
+    title: "text-[#e5b567]",
+    icon: TriangleAlert,
+  },
+  danger: {
+    box: "border-[rgba(240,113,120,0.24)] bg-[rgba(240,113,120,0.06)]",
+    title: "text-[#f07178]",
+    icon: CircleAlert,
+  },
+  neutral: {
+    box: "border-[#232a32] bg-[#111519]",
+    title: "text-[#e6e9ed]",
+    icon: FileText,
+  },
+  progress: {
+    box: "border-[rgba(122,162,247,0.18)] bg-[rgba(122,162,247,0.04)]",
+    title: "text-[#7aa2f7]",
+    icon: Loader2,
+  },
+  success: {
+    box: "border-[rgba(62,207,142,0.2)] bg-[rgba(62,207,142,0.05)]",
+    title: "text-[#3ecf8e]",
+    icon: CircleCheck,
+  },
 };
 
 const BADGE_TONE: Record<Stage2Tone, BadgeTone> = {
@@ -140,10 +349,20 @@ const BADGE_TONE: Record<Stage2Tone, BadgeTone> = {
 
 function Stage1Card({ detail }: { detail: ScopeAlertDetail }) {
   return (
-    <section data-testid="scope-stage1" className={cn(SECTION, "p-[16px]")} aria-labelledby="stage1-title">
-      <div className="flex items-center justify-between gap-[12px] border-b border-[#262f3b] pb-[12px]">
-        <h3 id="stage1-title" className="text-[15px] font-semibold leading-[21px] text-[#e6edf3]">
-          Stage 1 — Deterministic Lexical Analysis
+    <section
+      data-testid="scope-stage1"
+      className={cn(SECTION, "p-[14px]")}
+      aria-labelledby="stage1-title"
+    >
+      <div className="flex items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[12px]">
+        <h3
+          id="stage1-title"
+          className="text-[15px] font-semibold leading-[21px] text-[#e6e9ed]"
+        >
+          Stage 1 <span className="font-normal text-[#5f6873]">—</span>{" "}
+          <span className="font-medium text-[#c3c9d0]">
+            Deterministic Lexical Analysis
+          </span>
         </h3>
         <MonoTag tone="green">{detail.stage1.status}</MonoTag>
       </div>
@@ -156,15 +375,21 @@ function Stage1Card({ detail }: { detail: ScopeAlertDetail }) {
               data-testid={`scope-stage1-${check.key}`}
               data-changed={check.changed}
               className={cn(
-                "flex min-h-[34px] items-center justify-between gap-[10px] rounded-[8px] border px-[10px] py-[5px]",
-                check.changed ? "border-[rgba(245,158,11,0.65)]" : "border-[#2a3441]",
+                "flex min-h-[34px] items-center justify-between gap-[10px] rounded-[8px] border px-[10px] py-[5px] transition-colors",
+                check.changed
+                  ? "border-[rgba(229,181,103,0.28)] bg-[rgba(229,181,103,0.05)]"
+                  : "border-[#1e242b] bg-[#111519]",
               )}
             >
-              <dt className="text-[12px] text-[#8b949e]">{check.label}</dt>
+              <dt className="text-[12px] text-[#8a939d]">{check.label}</dt>
               <dd
                 className={cn(
                   "m-0 text-right font-mono text-[11px]",
-                  check.changed ? "text-[#fcd34d]" : neutral || check.key === "volume" ? "text-[#e6edf3]" : "text-[#00e599]",
+                  check.changed
+                    ? "text-[#e5b567]"
+                    : neutral || check.key === "volume"
+                      ? "text-[#c3c9d0]"
+                      : "text-[#3ecf8e]/90",
                 )}
               >
                 {check.detail}
@@ -178,39 +403,73 @@ function Stage1Card({ detail }: { detail: ScopeAlertDetail }) {
 }
 
 function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
-  const presentation = describeStage2(detail.stage2.status, detail.stage2.reason_code);
+  const presentation = describeStage2(
+    detail.stage2.status,
+    detail.stage2.reason_code,
+  );
   const reviewed = detail.review_status === "REVIEWED";
   const reviewer = detail.review.reviewer_handle ?? detail.review.reviewer_name;
   const completed = detail.stage2.status === "COMPLETED";
   const callout = CALLOUT[presentation.tone];
-  const CalloutIcon = detail.stage2.status === "TIMED_OUT" ? Clock : callout.icon;
+  const CalloutIcon =
+    detail.stage2.status === "TIMED_OUT" ? Clock : callout.icon;
 
   return (
-    <section data-testid="scope-stage2" data-status={detail.stage2.status} className={cn(SECTION, "p-[16px]")} aria-labelledby="stage2-title">
-      <div className="flex items-center justify-between gap-[12px] border-b border-[#262f3b] pb-[12px]">
-        <h3 id="stage2-title" className="text-[15px] font-semibold leading-[21px] text-[#e6edf3]">
-          Stage 2 — Semantic Evaluation ({llmLabel(detail.stage2.ai_mode)})
+    <section
+      data-testid="scope-stage2"
+      data-status={detail.stage2.status}
+      className={cn(SECTION, "p-[14px]")}
+      aria-labelledby="stage2-title"
+    >
+      <div className="flex items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[14px]">
+        <h3
+          id="stage2-title"
+          className="text-[15px] font-semibold leading-[21px] text-[#e6e9ed]"
+        >
+          Stage 2 <span className="font-normal text-[#5f6873]">—</span>{" "}
+          <span className="font-medium text-[#c3c9d0]">
+            Semantic Evaluation
+          </span>{" "}
+          <span className="font-normal text-[#5f6873]">
+            ({llmLabel(detail.stage2.ai_mode)})
+          </span>
         </h3>
-        <MonoTag tone={BADGE_TONE[presentation.tone]} testId="scope-stage2-badge">
+        <MonoTag
+          tone={BADGE_TONE[presentation.tone]}
+          testId="scope-stage2-badge"
+        >
           {presentation.badge}
         </MonoTag>
       </div>
 
       {completed ? (
         <>
-          <p className="mt-[14px] flex flex-wrap items-baseline gap-x-[18px] gap-y-[4px] text-[12px] text-[#8b949e]">
+          <p className="mt-[14px] flex flex-wrap items-baseline gap-x-[18px] gap-y-[4px] text-[12px] text-[#5f6873]">
             <span>
               Scope expansion:{" "}
-              <span className={cn("font-mono font-semibold", detail.stage2.scope_expanded ? "text-[#fcd34d]" : "text-[#00e599]")}>
-                {detail.stage2.scope_expanded ? "Yes (POSSIBLE_SCOPE_CHANGE)" : "No (NO_SCOPE_CHANGE)"}
+              <span
+                className={cn(
+                  "font-mono font-medium",
+                  detail.stage2.scope_expanded
+                    ? "text-[#e5b567]"
+                    : "text-[#3ecf8e]",
+                )}
+              >
+                {detail.stage2.scope_expanded
+                  ? "Yes (POSSIBLE_SCOPE_CHANGE)"
+                  : "No (NO_SCOPE_CHANGE)"}
               </span>
             </span>
             <span>
               Severity:{" "}
               <span
                 className={cn(
-                  "font-mono font-semibold",
-                  detail.stage2.semantic_severity === "P1" ? "text-[#ff4d4d]" : detail.stage2.semantic_severity === "P2" ? "text-[#fcd34d]" : "text-[#8b949e]",
+                  "font-mono font-medium",
+                  detail.stage2.semantic_severity === "P1"
+                    ? "text-[#f07178]"
+                    : detail.stage2.semantic_severity === "P2"
+                      ? "text-[#e5b567]"
+                      : "text-[#8a939d]",
                 )}
               >
                 {detail.stage2.semantic_severity ?? "NONE"}
@@ -218,12 +477,27 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
             </span>
           </p>
           {detail.stage2.reason && (
-            <p data-testid="scope-stage2-reason" className="mt-[10px] rounded-[8px] border border-[#2a3441] bg-[#1d2630] px-[12px] py-[10px] text-[12px] leading-[18px] text-[#c9d1d9]">
-              {highlightReason(detail.stage2.reason, detail.original.segments, detail.modified.segments).map((part, index) =>
+            <p
+              data-testid="scope-stage2-reason"
+              className="mt-[10px] rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[10px] text-[12px] leading-[18px] text-[#aab2bb]"
+            >
+              {highlightReason(
+                detail.stage2.reason,
+                detail.original.segments,
+                detail.modified.segments,
+              ).map((part, index) =>
                 part.tone === "plain" ? (
                   <span key={index}>{part.text}</span>
                 ) : (
-                  <span key={index} className={cn("font-mono", part.tone === "removed" ? "text-[#ff4d4d]" : "text-[#00e599]")}>
+                  <span
+                    key={index}
+                    className={cn(
+                      "font-mono",
+                      part.tone === "removed"
+                        ? "text-[#f07178]"
+                        : "text-[#3ecf8e]",
+                    )}
+                  >
                     {part.text}
                   </span>
                 ),
@@ -231,44 +505,72 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
             </p>
           )}
           <div className="mt-[12px] flex flex-wrap items-center justify-between gap-[8px]">
-            <span className="inline-flex items-center gap-[6px] text-[12.5px] font-medium text-[#00e599]">
-              {reviewed ? <Bot /> : <CircleCheck className="size-[14px]" aria-hidden="true" />}
-              Automated {llmLabel(detail.stage2.ai_mode)} assessment{reviewed ? " (preserved)" : ""}
+            <span className="inline-flex items-center gap-[6px] text-[12.5px] font-medium text-[#8a939d]">
+              {reviewed ? (
+                <Bot />
+              ) : (
+                <CircleCheck
+                  className="size-[14px] text-[#3ecf8e]"
+                  aria-hidden="true"
+                />
+              )}
+              Automated {llmLabel(detail.stage2.ai_mode)} assessment
+              {reviewed ? (
+                <span className="text-[#5f6873]"> (preserved)</span>
+              ) : (
+                ""
+              )}
             </span>
             {reviewed ? (
-              <span className="inline-flex items-center gap-[6px] font-mono text-[11.5px] text-[#00e599]">
+              <span className="inline-flex items-center gap-[6px] font-mono text-[11.5px] text-[#3ecf8e]">
                 <ShieldCheck className="size-[13px]" aria-hidden="true" />
                 Human decision: REVIEWED by {reviewer ?? "reviewer"}
               </span>
             ) : (
-              <span className="font-mono text-[11.5px] text-[#8b949e]">
-                {detail.review_status === "PENDING_REVIEW" ? "Awaiting human review" : "No human action required"}
+              <span className="font-mono text-[11.5px] text-[#5f6873]">
+                {detail.review_status === "PENDING_REVIEW"
+                  ? "Awaiting human review"
+                  : "No human action required"}
               </span>
             )}
           </div>
         </>
       ) : (
         <>
-          <div role="status" className={cn("mt-[14px] flex gap-[12px] rounded-[8px] border px-[14px] py-[12px]", callout.box)}>
-            <CalloutIcon className={cn("mt-[2px] size-[15px] shrink-0", callout.title, presentation.tone === "progress" && "animate-spin")} aria-hidden="true" />
+          <div
+            role="status"
+            className={cn(
+              "mt-[14px] flex gap-[12px] rounded-[8px] border px-[14px] py-[12px]",
+              callout.box,
+            )}
+          >
+            <CalloutIcon
+              className={cn(
+                "mt-[2px] size-[15px] shrink-0",
+                callout.title,
+                presentation.tone === "progress" && "animate-spin",
+              )}
+              aria-hidden="true"
+            />
             <div className="flex flex-col gap-[4px]">
-              <p className={cn("text-[12px] font-semibold leading-[17px]", callout.title)}>{presentation.title}</p>
               <p
                 className={cn(
-                  "text-[12.5px] leading-[18px]",
-                  presentation.tone === "warning"
-                    ? "text-[#fcd34d]/85"
-                    : presentation.tone === "danger"
-                      ? "text-[#ff6b6b]/85"
-                      : "text-[#c9d1d9]",
+                  "text-[12px] font-semibold leading-[17px]",
+                  callout.title,
                 )}
               >
+                {presentation.title}
+              </p>
+              <p className="text-[12.5px] leading-[18px] text-[#aab2bb]">
                 {presentation.body}
               </p>
             </div>
           </div>
           {detail.stage2.status === "MALFORMED_AC" && (
-            <p className="mt-[12px] font-mono text-[11.5px] text-[#8b949e]">Valid source text preserved in diff above • No semantic result produced</p>
+            <p className="mt-[12px] font-mono text-[11.5px] text-[#5f6873]">
+              Valid source text preserved in diff above • No semantic result
+              produced
+            </p>
           )}
         </>
       )}
@@ -278,37 +580,85 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
 
 function Bot() {
   return (
-    <svg viewBox="0 0 16 16" className="size-[14px]" fill="none" aria-hidden="true">
-      <rect x="2.5" y="5" width="11" height="8" rx="2" stroke="currentColor" strokeWidth="1.3" />
-      <path d="M8 2.5V5M6 9h.01M10 9h.01M1 9v1.5M15 9v1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <svg
+      viewBox="0 0 16 16"
+      className="size-[14px] text-[#3ecf8e]"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="2.5"
+        y="5"
+        width="11"
+        height="8"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M8 2.5V5M6 9h.01M10 9h.01M1 9v1.5M15 9v1.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
-function DetailsBody({ detail, reviewError }: { detail: ScopeAlertDetail; reviewError: string | null }) {
+function DetailsBody({
+  detail,
+  reviewError,
+}: {
+  detail: ScopeAlertDetail;
+  reviewError: string | null;
+}) {
   const reviewed = detail.review_status === "REVIEWED";
-  const reviewer = detail.review.reviewer_handle ?? detail.review.reviewer_name ?? "reviewer";
+  const reviewer =
+    detail.review.reviewer_handle ?? detail.review.reviewer_name ?? "reviewer";
   const priority = SEVERITY_PRIORITY[detail.severity];
   const bannerTone =
-    detail.verdict === "POSSIBLE_SCOPE_CHANGE" ? "warning" : detail.verdict === "NO_SCOPE_CHANGE" ? "success" : "neutral";
+    detail.verdict === "POSSIBLE_SCOPE_CHANGE"
+      ? "warning"
+      : detail.verdict === "NO_SCOPE_CHANGE"
+        ? "success"
+        : "neutral";
 
   return (
-    <div className="flex flex-col gap-[20px]">
+    <div className="flex flex-col gap-[14px]">
       {reviewed && (
-        <div data-testid="scope-review-success" role="status" className="flex items-start gap-[12px] rounded-[12px] border border-[rgba(0,229,153,0.55)] bg-[rgba(0,229,153,0.07)] px-[16px] py-[14px]">
-          <CircleCheck className="mt-[2px] size-[16px] shrink-0 text-[#00e599]" aria-hidden="true" />
+        <div
+          data-testid="scope-review-success"
+          role="status"
+          className="flex items-start gap-[12px] rounded-[12px] border border-[rgba(62,207,142,0.22)] bg-[rgba(62,207,142,0.05)] px-[16px] py-[14px]"
+        >
+          <CircleCheck
+            className="mt-[2px] size-[16px] shrink-0 text-[#3ecf8e]"
+            aria-hidden="true"
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-            <p className="text-[14px] font-semibold text-[#00e599]">Issue successfully marked as reviewed.</p>
-            <p className="text-[12.5px] text-[#8b949e]">
-              Reviewer: <span className="font-mono text-[#e6edf3]">{reviewer}</span> • Reviewed at{" "}
-              <span className="font-mono text-[#e6edf3]">{formatUtcTimestamp(detail.review.reviewed_at)}</span>
+            <p className="text-[14px] font-semibold text-[#e6e9ed]">
+              Issue successfully marked as reviewed.
+            </p>
+            <p className="text-[12.5px] text-[#8a939d]">
+              Reviewer:{" "}
+              <span className="font-mono text-[#c3c9d0]">{reviewer}</span>
+              <span className="text-[#4a525c]"> • </span>
+              Reviewed at{" "}
+              <span className="font-mono text-[#c3c9d0]">
+                {formatUtcTimestamp(detail.review.reviewed_at)}
+              </span>
             </p>
           </div>
           <MonoTag tone="green">Human verified</MonoTag>
         </div>
       )}
 
-      <dl className={cn(SECTION, "m-0 grid grid-cols-2 gap-x-[16px] gap-y-[12px] px-[14px] py-[14px] sm:grid-cols-3")}>
+      <dl
+        className={cn(
+          SECTION,
+          "m-0 grid grid-cols-2 gap-x-[20px] gap-y-[10px] px-[16px] py-[14px] sm:grid-cols-3",
+        )}
+      >
         <Meta label="Project">{detail.project_name}</Meta>
         <Meta label="Sprint" mono>
           {detail.sprint_name ?? "—"}
@@ -316,13 +666,11 @@ function DetailsBody({ detail, reviewError }: { detail: ScopeAlertDetail; review
         <Meta label="Modified" mono>
           {formatUtcTimestamp(detail.changed_at)}
         </Meta>
-        <Meta label="Actor" mono>
-          <span className="font-mono" title={detail.actor.pseudonymous ? "Pseudonymized contributor" : undefined}>
-            {detail.actor.display ?? "—"}
-          </span>
-        </Meta>
+
         <Meta label="Versions" mono>
-          {detail.from_version !== null ? `v${detail.from_version} → v${detail.to_version}` : `v${detail.to_version}`}
+          {detail.from_version !== null
+            ? `v${detail.from_version} → v${detail.to_version}`
+            : `v${detail.to_version}`}
         </Meta>
         {reviewed ? (
           <Meta label="Reviewer" mono tone="green">
@@ -330,7 +678,10 @@ function DetailsBody({ detail, reviewError }: { detail: ScopeAlertDetail; review
           </Meta>
         ) : (
           <Meta label="Hash" mono tone="muted">
-            <span className="font-mono" title={detail.content_hash ?? undefined}>
+            <span
+              className="font-mono"
+              title={detail.content_hash ?? undefined}
+            >
               {shortHash(detail.content_hash)}
             </span>
           </Meta>
@@ -340,82 +691,79 @@ function DetailsBody({ detail, reviewError }: { detail: ScopeAlertDetail; review
       <div
         data-testid="scope-verdict-banner"
         className={cn(
-          "flex items-start gap-[12px] rounded-[12px] border px-[16px] py-[12px]",
-          bannerTone === "warning" && "border-[rgba(245,158,11,0.55)] bg-[rgba(245,158,11,0.07)]",
-          bannerTone === "success" && "border-[rgba(0,229,153,0.45)] bg-[rgba(0,229,153,0.06)]",
-          bannerTone === "neutral" && "border-[#2a3441] bg-[#171e26]",
+          "flex items-start gap-[12px] rounded-[12px] border px-[16px] py-[14px]",
+          bannerTone === "warning" &&
+            "border-[rgba(229,181,103,0.24)] bg-[rgba(229,181,103,0.05)]",
+          bannerTone === "success" &&
+            "border-[rgba(62,207,142,0.2)] bg-[rgba(62,207,142,0.05)]",
+          bannerTone === "neutral" && "border-[#232a32] bg-[#181d23]",
         )}
       >
         {bannerTone === "warning" ? (
-          <TriangleAlert className="mt-[2px] size-[16px] shrink-0 text-[#fcd34d]" aria-hidden="true" />
+          <TriangleAlert
+            className="mt-[2px] size-[16px] shrink-0 text-[#e5b567]"
+            aria-hidden="true"
+          />
         ) : bannerTone === "success" ? (
-          <CircleCheck className="mt-[2px] size-[16px] shrink-0 text-[#00e599]" aria-hidden="true" />
+          <CircleCheck
+            className="mt-[2px] size-[16px] shrink-0 text-[#3ecf8e]"
+            aria-hidden="true"
+          />
         ) : (
-          <Info className="mt-[2px] size-[16px] shrink-0 text-[#8b949e]" aria-hidden="true" />
+          <Info
+            className="mt-[2px] size-[16px] shrink-0 text-[#5f6873]"
+            aria-hidden="true"
+          />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <div className="flex items-start justify-between gap-[12px]">
             <p
               className={cn(
                 "text-[13.5px] font-semibold leading-[19px]",
-                bannerTone === "warning" ? "text-[#fcd34d]" : bannerTone === "success" ? "text-[#00e599]" : "text-[#e6edf3]",
+                bannerTone === "warning"
+                  ? "text-[#e5b567]"
+                  : bannerTone === "success"
+                    ? "text-[#3ecf8e]"
+                    : "text-[#e6e9ed]",
               )}
             >
               {verdictHeadline(detail.verdict, reviewed)}
             </p>
             {detail.severity !== "NONE" && (
-              <MonoTag tone={detail.severity === "CRITICAL" ? "red" : "yellow"} className="normal-case">
+              <MonoTag
+                tone={detail.severity === "CRITICAL" ? "red" : "yellow"}
+                className="normal-case"
+              >
                 {detail.severity} ({priority})
               </MonoTag>
             )}
           </div>
-          <p className="text-[12px] leading-[18px] text-[#c9d1d9]">
+          <p className="text-[12px] leading-[18px] text-[#aab2bb]">
             {detail.stage1.summary}
             <br />
-            {reviewed
-              ? `Human review confirmed on ${formatUtcTimestamp(detail.review.reviewed_at)}.`
-              : detail.verdict === "POSSIBLE_SCOPE_CHANGE"
-                ? "Confirm whether this changes the agreed sprint scope."
-                : detail.verdict === "NO_SCOPE_CHANGE"
-                  ? "Semantic verification found no scope expansion; a human review is optional."
-                  : "The change happened outside an active sprint and is not treated as scope creep."}
+            <span className="text-[#8a939d]">
+              {reviewed
+                ? `Human review confirmed on ${formatUtcTimestamp(detail.review.reviewed_at)}.`
+                : detail.verdict === "POSSIBLE_SCOPE_CHANGE"
+                  ? "Confirm whether this changes the agreed sprint scope."
+                  : detail.verdict === "NO_SCOPE_CHANGE"
+                    ? "Semantic verification found no scope expansion; a human review is optional."
+                    : "The change happened outside an active sprint and is not treated as scope creep."}
+            </span>
           </p>
         </div>
       </div>
 
-      <section aria-labelledby="scope-diff-title" className="flex flex-col gap-[12px]">
-        <h3 id="scope-diff-title" className="text-[11.5px] font-medium uppercase tracking-[0.4px] text-[#8b949e]">
-          Acceptance Criteria Diff
-        </h3>
-        <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
-          {(["original", "modified"] as const).map((side) => {
-            const data = detail[side];
-            const removed = side === "original";
-            return (
-              <div key={side} data-testid={`scope-diff-${side}`} className={cn(SECTION, "flex flex-col gap-[12px] p-[14px]")}>
-                <div className="flex items-center justify-between gap-[8px]">
-                  <h4 className="text-[12.5px] text-[#c9d1d9]">
-                    {removed ? "Original" : "Modified"} Acceptance Criteria{data.version !== null ? ` (v${data.version})` : ""}
-                  </h4>
-                  <MonoTag tone={removed ? "red" : "green"}>
-                    {removed ? "-" : "+"}
-                    {data.changed_tokens}
-                  </MonoTag>
-                </div>
-                <p className="min-h-[60px] whitespace-pre-wrap break-words rounded-[8px] border border-[#262f3b] bg-[#141b23] p-[12px] font-mono text-[11px] leading-[18px] text-[#e6edf3]">
-                  {data.text ? <Segments segments={data.segments} side={side} /> : <span className="text-[#6e7681]">(empty)</span>}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <DiffViewer detail={detail} />
 
       <Stage1Card detail={detail} />
       <Stage2Card detail={detail} />
 
       {reviewError && (
-        <p role="alert" className="rounded-[8px] border border-[rgba(255,77,77,0.55)] bg-[rgba(255,77,77,0.08)] px-[12px] py-[10px] text-[13px] text-[#ff6b6b]">
+        <p
+          role="alert"
+          className="rounded-[8px] border border-[rgba(240,113,120,0.24)] bg-[rgba(240,113,120,0.06)] px-[12px] py-[10px] text-[13px] text-[#f07178]"
+        >
           {reviewError}
         </p>
       )}
@@ -424,11 +772,12 @@ function DetailsBody({ detail, reviewError }: { detail: ScopeAlertDetail; review
 }
 
 const DOT: Record<ScopeHistoryEvent["kind"], string> = {
-  original: "border-[#e6edf3] bg-[#171e26]",
-  modified: "border-[#f59e0b] bg-[#171e26]",
-  stage1: "border-[#38bdf8] bg-[#171e26]",
-  stage2: "border-[#00e599] bg-[#171e26]",
-  review: "border-[#00e599] bg-[#00e599]",
+  original: "border-[#8a939d] bg-[#14181d]",
+  modified: "border-[#e5b567] bg-[#14181d]",
+  stage1: "border-[#7aa2f7] bg-[#14181d]",
+  stage2: "border-[#3ecf8e] bg-[#14181d]",
+  review:
+    "border-[#3ecf8e] bg-[#3ecf8e] shadow-[0_0_0_3px_rgba(62,207,142,0.15)]",
 };
 
 function versionTitle(title: string) {
@@ -436,83 +785,171 @@ function versionTitle(title: string) {
   if (!match) return title;
   return (
     <>
-      {match[1]}(<span className="text-[#38bdf8]">{match[2]}</span>)
+      {match[1]}
+      <span className="text-[#5f6873]">(</span>
+      <span className="font-mono text-[#7aa2f7]">{match[2]}</span>
+      <span className="text-[#5f6873]">)</span>
     </>
   );
 }
 
 /** "Changed modal verb: must → may" -> highlight the verbs like the design. */
 function describeEvent(description: string) {
+  const labels: Record<string, string> = {
+    requirement_added: "New requirement added",
+    requirement_removed: "Requirement removed",
+    volume_expansion: "Scope expanded",
+    polarity: "Requirement condition changed",
+    modal_shift: "Requirement strength changed",
+    numeric: "Numeric value changed",
+  };
+
+  const label = labels[description];
+
+  if (label) return label;
+
   const prefix = "Changed modal verb: ";
-  if (!description.startsWith(prefix)) return description;
-  return (
-    <>
-      {prefix}
-      <span className="font-mono text-[#fcd34d]">{description.slice(prefix.length)}</span>
-    </>
-  );
+
+  if (description.startsWith(prefix)) {
+    return (
+      <>
+        {prefix}
+        <span className="font-mono text-[#e5b567]">
+          {description.slice(prefix.length)}
+        </span>
+      </>
+    );
+  }
+
+  return description.replace(/_/g, " ");
 }
 
 function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
-  const range = history.from_version !== null ? `V${history.from_version} → V${history.to_version}` : `V${history.to_version}`;
+  const range =
+    history.from_version !== null
+      ? `V${history.from_version} → V${history.to_version}`
+      : `V${history.to_version}`;
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="flex items-center justify-between gap-[8px]">
-        <h3 className="text-[12px] font-medium uppercase tracking-[0.4px] text-[#8b949e]">Chronological Events ({range})</h3>
-        <span className="font-mono text-[11.5px] text-[#8b949e]">{history.events.length} events recorded</span>
+        <h3 className="text-[12px] font-medium uppercase tracking-[0.4px] text-[#5f6873]">
+          Chronological Events{" "}
+          <span className="font-mono normal-case text-[#8a939d]">
+            ({range})
+          </span>
+        </h3>
+        <span className="font-mono text-[11.5px] text-[#5f6873]">
+          {history.events.length} events recorded
+        </span>
       </div>
-      <ol data-testid="scope-history" className="relative m-0 flex list-none flex-col gap-[16px] p-0 pl-[34px]">
-        <span aria-hidden="true" className="absolute bottom-[8px] left-[9px] top-[8px] w-px bg-[#2a3441]" />
+      <ol
+        data-testid="scope-history"
+        className="relative m-0 flex list-none flex-col gap-[16px] p-0 pl-[34px]"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute bottom-[8px] left-[9px] top-[8px] w-px bg-gradient-to-b from-[#2a323b] via-[#232a32] to-transparent"
+        />
         {history.events.map((event, index) => (
-          <li key={`${event.kind}-${index}`} data-kind={event.kind} className="relative">
-            <span aria-hidden="true" className={cn("absolute -left-[31px] top-[4px] size-[12px] rounded-full border-2", DOT[event.kind])} />
+          <li
+            key={`${event.kind}-${index}`}
+            data-kind={event.kind}
+            className="relative"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "absolute -left-[31px] top-[4px] size-[12px] rounded-full border-2",
+                DOT[event.kind],
+              )}
+            />
             <article
               className={cn(
                 "flex flex-col gap-[8px] rounded-[12px] border p-[14px]",
-                event.kind === "modified" && "border-[rgba(245,158,11,0.6)] bg-[#171e26]",
-                event.kind === "review" && "border-[rgba(0,229,153,0.5)] bg-[rgba(0,229,153,0.06)]",
-                event.kind !== "modified" && event.kind !== "review" && "border-[#262f3b] bg-[#171e26]",
+                event.kind === "modified" &&
+                  "border-[rgba(229,181,103,0.24)] bg-[#181d23]",
+                event.kind === "review" &&
+                  "border-[rgba(62,207,142,0.2)] bg-[rgba(62,207,142,0.04)]",
+                event.kind !== "modified" &&
+                  event.kind !== "review" &&
+                  "border-[#232a32] bg-[#181d23]",
               )}
             >
               <header className="flex flex-wrap items-baseline justify-between gap-[8px]">
-                <h4 className="text-[14px] font-semibold text-[#e6edf3]">{versionTitle(event.title)}</h4>
-                <time className="font-mono text-[11.5px] text-[#8b949e]" dateTime={event.occurred_at ?? undefined}>
+                <h4 className="text-[14px] font-semibold text-[#e6e9ed]">
+                  {versionTitle(event.title)}
+                </h4>
+                <time
+                  className="font-mono text-[11.5px] text-[#5f6873]"
+                  dateTime={event.occurred_at ?? undefined}
+                >
                   {formatUtcTimestamp(event.occurred_at)}
                 </time>
               </header>
-              {(event.kind === "original" || event.kind === "modified") && (
-                <p className="text-[12.5px] text-[#8b949e]">
-                  Actor: <span className="font-mono text-[#e6edf3]">{event.actor ?? "—"}</span>
-                  {event.description ? <> • {describeEvent(event.description)}</> : null}
-                </p>
-              )}
-              {(event.kind === "stage1" || event.kind === "stage2" || event.kind === "review") && (
+              {(event.kind === "original" || event.kind === "modified") &&
+                event.description && (
+                  <p className="text-[12.5px] text-[#8a939d]">
+                    {describeEvent(event.description)}
+                  </p>
+                )}
+              {(event.kind === "stage1" ||
+                event.kind === "stage2" ||
+                event.kind === "review") && (
                 <div className="flex flex-wrap items-center gap-[8px]">
                   {event.status && (
-                    <MonoTag tone={event.status === "COMPLETED" || event.status === "REVIEWED" ? "green" : event.status === "FAILED" ? "red" : "yellow"}>
+                    <MonoTag
+                      tone={
+                        event.status === "COMPLETED" ||
+                        event.status === "REVIEWED"
+                          ? "green"
+                          : event.status === "FAILED"
+                            ? "red"
+                            : "yellow"
+                      }
+                    >
                       {event.status}
                     </MonoTag>
                   )}
                   {event.kind === "review" && event.actor && (
-                    <span className="font-mono text-[12px] text-[#e6edf3]">Reviewer: {event.actor}</span>
+                    <span className="font-mono text-[12px] text-[#c3c9d0]">
+                      <span className="text-[#5f6873]">Reviewer: </span>
+                      {event.actor}
+                    </span>
                   )}
                   {event.tags.map((tag) => (
-                    <span key={tag} className={cn("font-mono text-[11.5px]", /^Severity: P1/.test(tag) ? "text-[#ff4d4d]" : /POSSIBLE|Modal|Negation|Numerical|Removed/.test(tag) ? "text-[#fcd34d]" : "text-[#8b949e]")}>
+                    <span
+                      key={tag}
+                      className={cn(
+                        "font-mono text-[11.5px]",
+                        /^Severity: P1/.test(tag)
+                          ? "text-[#f07178]"
+                          : /POSSIBLE|Modal|Negation|Numerical|Removed/.test(
+                                tag,
+                              )
+                            ? "text-[#e5b567]"
+                            : "text-[#5f6873]",
+                      )}
+                    >
                       {tag}
                     </span>
                   ))}
                 </div>
               )}
-              {(event.kind === "stage2" || event.kind === "review") && event.description && (
-                <p className="text-[13px] leading-[18px] text-[#c9d1d9]">{event.description}</p>
-              )}
+              {(event.kind === "stage2" || event.kind === "review") &&
+                event.description && (
+                  <p className="text-[13px] leading-[18px] text-[#aab2bb]">
+                    {event.description}
+                  </p>
+                )}
               {event.kind === "original" && event.text !== null && (
-                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#262f3b] bg-[#141b23] px-[12px] py-[9px] font-mono text-[12px] leading-[18px] text-[#e6edf3]">
-                  {event.text || "(empty)"}
+                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[9px] font-mono text-[12px] leading-[18px] text-[#aab2bb]">
+                  {event.text || (
+                    <span className="text-[#4a525c]">(empty)</span>
+                  )}
                 </p>
               )}
               {event.kind === "modified" && event.segments.length > 0 && (
-                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#262f3b] bg-[#141b23] px-[12px] py-[9px] font-mono text-[12px] leading-[20px] text-[#e6edf3]">
+                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[9px] font-mono text-[12px] leading-[20px] text-[#aab2bb]">
                   <Segments segments={event.segments} side="inline" />
                 </p>
               )}
@@ -526,20 +963,43 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
 
 function LoadingBody() {
   return (
-    <div role="status" className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-[13px] text-[#8b949e]">
-      <Loader2 className="size-[20px] animate-spin text-[#38bdf8]" aria-hidden="true" />
+    <div
+      role="status"
+      className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-[13px] text-[#5f6873]"
+    >
+      <Loader2
+        className="size-[20px] animate-spin text-[#7aa2f7]/80"
+        aria-hidden="true"
+      />
       Loading analysis...
     </div>
   );
 }
 
-function ErrorBody({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorBody({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
   return (
-    <div role="alert" className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-center">
-      <CircleAlert className="size-[22px] text-[#ff4d4d]" aria-hidden="true" />
-      <p className="text-[14px] font-semibold text-[#e6edf3]">Unable to load this alert</p>
-      <p className="max-w-[420px] font-mono text-[12px] text-[#ff6b6b]">{message}</p>
-      <button type="button" onClick={onRetry} className={cn(OUTLINE_BUTTON, "border-[#323a46] text-[#c9d1d9] hover:border-[#4a5563]")}>
+    <div
+      role="alert"
+      className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-center"
+    >
+      <CircleAlert className="size-[22px] text-[#f07178]" aria-hidden="true" />
+      <p className="text-[14px] font-semibold text-[#e6e9ed]">
+        Unable to load this alert
+      </p>
+      <p className="max-w-[420px] font-mono text-[12px] text-[#f07178]/80">
+        {message}
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className={cn(OUTLINE_BUTTON, GHOST_BUTTON)}
+      >
         <RefreshCw className="size-[14px]" aria-hidden="true" />
         Retry
       </button>
@@ -550,7 +1010,22 @@ function ErrorBody({ message, onRetry }: { message: string; onRetry: () => void 
 // --------------------------------------------------------------------------- drawer
 
 export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
-  const { open, view, onViewChange, onClose, detail, isLoading, error, onRetry, history, historyLoading, historyError, onRetryHistory, onRequestReview, reviewError } = props;
+  const {
+    open,
+    view,
+    onViewChange,
+    onClose,
+    detail,
+    isLoading,
+    error,
+    onRetry,
+    history,
+    historyLoading,
+    historyError,
+    onRetryHistory,
+    onRequestReview,
+    reviewError,
+  } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -567,7 +1042,11 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
     const handleBackdrop = (event: MouseEvent) => {
       if (event.target !== dialog) return;
       const rect = dialog.getBoundingClientRect();
-      const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
       if (!inside) onClose();
     };
     dialog.addEventListener("click", handleBackdrop);
@@ -577,7 +1056,10 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
   if (!open) return null;
 
   const reviewed = detail?.review_status === "REVIEWED";
-  const reviewer = detail?.review.reviewer_handle ?? detail?.review.reviewer_name ?? "reviewer";
+  const reviewer =
+    detail?.review.reviewer_handle ??
+    detail?.review.reviewer_name ??
+    "reviewer";
   const isHistory = view === "history";
 
   let body: React.ReactNode;
@@ -590,7 +1072,13 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
       <HistoryBody history={history} />
     ) : null;
   } else {
-    body = isLoading ? <LoadingBody /> : error ? <ErrorBody message={error} onRetry={onRetry} /> : detail ? <DetailsBody detail={detail} reviewError={reviewError} /> : null;
+    body = isLoading ? (
+      <LoadingBody />
+    ) : error ? (
+      <ErrorBody message={error} onRetry={onRetry} />
+    ) : detail ? (
+      <DetailsBody detail={detail} reviewError={reviewError} />
+    ) : null;
   }
 
   const jiraButton = detail?.jira_url ? (
@@ -599,7 +1087,10 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
       target="_blank"
       rel="noopener noreferrer"
       data-testid="scope-open-jira"
-      className={cn(OUTLINE_BUTTON, "border-[rgba(56,189,248,0.6)] bg-[rgba(56,189,248,0.06)] text-[#38bdf8] hover:bg-[rgba(56,189,248,0.12)]")}
+      className={cn(
+        OUTLINE_BUTTON,
+        "border-[#232a32] bg-transparent text-[#7aa2f7] hover:border-[rgba(122,162,247,0.35)] hover:bg-[rgba(122,162,247,0.06)]",
+      )}
     >
       <ExternalLink className="size-[14px]" aria-hidden="true" />
       Open in Jira
@@ -610,7 +1101,10 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
       disabled
       data-testid="scope-open-jira"
       title="No Jira site URL is configured for this project's integration."
-      className={cn(OUTLINE_BUTTON, "border-[rgba(56,189,248,0.35)] text-[#38bdf8]")}
+      className={cn(
+        OUTLINE_BUTTON,
+        "border-[#232a32] bg-transparent text-[#7aa2f7]",
+      )}
     >
       <ExternalLink className="size-[14px]" aria-hidden="true" />
       Open in Jira
@@ -626,27 +1120,51 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-y-0 left-auto right-0 m-0 flex h-[100dvh] max-h-none w-full max-w-[640px] flex-col overflow-hidden border-y-0 border-l border-r-0 border-solid border-[#262f3b] bg-[#1d2630] p-0 text-[#e6edf3] shadow-[-16px_0_40px_rgba(3,5,10,0.6)] backdrop:bg-[rgba(8,11,16,0.72)] focus:outline-none"
+      className="fixed inset-y-0 left-auto right-0 m-0 flex h-[100dvh] max-h-none w-full max-w-[720px] flex-col overflow-hidden border-y-0 border-l border-r-0 border-solid border-[#232a32] bg-[#14181d] p-0 text-[#e6e9ed] antialiased shadow-[-24px_0_60px_rgba(0,0,0,0.35)] backdrop:bg-[rgba(6,8,11,0.6)] backdrop:backdrop-blur-[3px] focus:outline-none"
     >
-      <header className="flex shrink-0 items-start justify-between gap-[16px] border-b border-[#262f3b] px-[24px] pb-[16px] pt-[18px]">
+      <header className="flex shrink-0 items-start justify-between gap-[16px] border-b border-[#1e242b] px-[20px] pb-[14px] pt-[16px]">
         <div className="flex min-w-0 flex-col gap-[8px]">
           <div className="flex flex-wrap items-center gap-[8px]">
-            <span className="font-mono text-[12.5px] font-medium text-[#38bdf8]">{detail?.issue_key ?? history?.issue_key ?? "…"}</span>
+            <span className="font-mono text-[12.5px] font-medium text-[#7aa2f7]">
+              {detail?.issue_key ?? history?.issue_key ?? "…"}
+            </span>
             {isHistory ? (
-              <MonoTag tone="neutral" outlined className="border-[#3a4450] text-[#8b949e]">
+              <MonoTag
+                tone="neutral"
+                outlined
+                className="border-[#2a323b] text-[#8a939d]"
+              >
                 Audit Timeline
               </MonoTag>
             ) : (
               detail && (
                 <>
-                  <SeverityBadge severity={detail.severity} className="rounded-[4px]" />
-                  <ReviewBadge status={detail.review_status} className={cn("rounded-[4px]", reviewed && "uppercase")} />
+                  <SeverityBadge
+                    severity={detail.severity}
+                    className="rounded-[4px]"
+                  />
+                  <ReviewBadge
+                    status={detail.review_status}
+                    className={cn("rounded-[4px]", reviewed && "uppercase")}
+                  />
                 </>
               )
             )}
           </div>
-          <h2 id={titleId} className="text-[18px] font-semibold leading-[24px] text-[#e6edf3]">
-            {isHistory ? `Change History — ${detail?.issue_title ?? history?.issue_title ?? ""}` : (detail?.issue_title ?? "Scope creep alert")}
+          <h2
+            id={titleId}
+            className="text-[18px] font-semibold leading-[24px] tracking-[-0.01em] text-[#e6e9ed]"
+          >
+            {isHistory ? (
+              <>
+                <span className="font-medium text-[#8a939d]">
+                  Change History —{" "}
+                </span>
+                {detail?.issue_title ?? history?.issue_title ?? ""}
+              </>
+            ) : (
+              (detail?.issue_title ?? "Scope creep alert")
+            )}
           </h2>
         </div>
         <button
@@ -654,41 +1172,65 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
           onClick={onClose}
           aria-label="Close panel"
           data-testid="scope-drawer-close"
-          className="flex size-[34px] shrink-0 items-center justify-center rounded-[8px] border border-[#323a46] bg-[#171e26] text-[#c9d1d9] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+          className="flex size-[34px] shrink-0 items-center justify-center rounded-[8px] border border-transparent bg-transparent text-[#8a939d] transition-colors duration-150 hover:border-[#232a32] hover:bg-white/[0.04] hover:text-[#e6e9ed] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60"
         >
           <X className="size-[16px]" aria-hidden="true" />
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-[24px] py-[24px]">{body}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-[20px] py-[18px] [scrollbar-color:#2a323b_transparent] [scrollbar-width:thin]">
+        {body}
+      </div>
 
-      <footer className="flex shrink-0 flex-col gap-[10px] border-t border-[#262f3b] bg-[#171e26] px-[24px] py-[16px]">
+      <footer className="flex shrink-0 flex-col gap-[10px] border-t border-[#1e242b] bg-[#14181d] px-[20px] py-[12px]">
         {isHistory ? (
           <div className="flex items-center justify-between gap-[10px]">
-            <button type="button" onClick={() => onViewChange("details")} className={cn(OUTLINE_BUTTON, "border-[#323a46] text-[#c9d1d9] hover:border-[#4a5563]")} data-testid="scope-back-to-details">
+            <button
+              type="button"
+              onClick={() => onViewChange("details")}
+              className={cn(OUTLINE_BUTTON, GHOST_BUTTON)}
+              data-testid="scope-back-to-details"
+            >
               <ArrowLeft className="size-[14px]" aria-hidden="true" />
               Back to Issue Details
             </button>
-            <button type="button" onClick={onClose} className={cn(OUTLINE_BUTTON, "border-[#323a46] text-[#e6edf3] hover:border-[#4a5563]")}>
+            <button
+              type="button"
+              onClick={onClose}
+              className={cn(OUTLINE_BUTTON, GHOST_BUTTON)}
+            >
               Close
             </button>
           </div>
         ) : (
           <>
             {reviewed && detail && (
-              <p className="inline-flex items-center gap-[6px] text-[12.5px] text-[#00e599]">
-                <CircleCheck className="size-[14px]" aria-hidden="true" />
-                Reviewed by <span className="font-mono">{reviewer}</span> • <span className="font-mono">{formatUtcTimestamp(detail.review.reviewed_at)}</span>
+              <p className="inline-flex items-center gap-[6px] text-[12.5px] text-[#8a939d]">
+                <CircleCheck
+                  className="size-[14px] text-[#3ecf8e]"
+                  aria-hidden="true"
+                />
+                Reviewed by{" "}
+                <span className="font-mono text-[#c3c9d0]">{reviewer}</span>
+                <span className="text-[#4a525c]">•</span>{" "}
+                <span className="font-mono text-[#c3c9d0]">
+                  {formatUtcTimestamp(detail.review.reviewed_at)}
+                </span>
               </p>
             )}
-            <div className={cn("flex flex-wrap items-center gap-[10px]", reviewed ? "justify-start" : "justify-between")}>
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-[10px]",
+                reviewed ? "justify-start" : "justify-between",
+              )}
+            >
               {!reviewed && (
                 <button
                   type="button"
                   data-testid="scope-mark-reviewed"
                   onClick={() => onRequestReview("CONFIRMED")}
                   disabled={!detail || !detail.can_review}
-                  className="inline-flex h-[34px] items-center gap-[8px] rounded-[8px] bg-[#00e599] px-[16px] text-[13.5px] font-semibold text-[#04130d] transition-colors hover:bg-[#2bf0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171e26] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-[34px] items-center gap-[8px] rounded-[8px] bg-[#3ecf8e] px-[16px] text-[13.5px] font-semibold text-[#0b2419] shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] transition-colors duration-150 hover:bg-[#52d99c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3ecf8e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14181d] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <CircleCheck className="size-[16px]" aria-hidden="true" />
                   Mark as Reviewed
@@ -701,7 +1243,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
                   data-testid="scope-view-history"
                   onClick={() => onViewChange("history")}
                   disabled={!detail}
-                  className={cn(OUTLINE_BUTTON, "border-[#323a46] text-[#8b949e] hover:border-[#4a5563] hover:text-[#e6edf3]")}
+                  className={cn(OUTLINE_BUTTON, GHOST_BUTTON)}
                 >
                   <History className="size-[14px]" aria-hidden="true" />
                   View Change History

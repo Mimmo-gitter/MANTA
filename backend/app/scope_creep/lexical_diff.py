@@ -392,7 +392,7 @@ def compute_lexical_diff(old_text: str | None, new_text: str | None) -> LexicalD
             continue
 
         content = new_sets[j]
-        if len(content) < 3:
+        if len(content) < 2:
             continue
 
         result.changes.append(
@@ -409,7 +409,7 @@ def compute_lexical_diff(old_text: str | None, new_text: str | None) -> LexicalD
             continue
 
         content = old_sets[i]
-        if len(content) < 3:
+        if len(content) < 2:
             continue
 
         result.changes.append(

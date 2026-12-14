@@ -61,9 +61,11 @@ from app.projects.wip_limits import (
 )
 from app.scope_creep.service import (
     ScopeAlertDetailResponse,
+    ScopeAlertHistoryResponse,
     ScopeAlertResponse,
     ScopeAlertReviewRequest,
     get_scope_alert_detail,
+    get_scope_alert_history,
     list_scope_alerts,
     review_scope_alert,
 )
@@ -588,6 +590,23 @@ async def get_scope_creep_alert_detail(
 ) -> ScopeAlertDetailResponse:
     return await get_scope_alert_detail(user.tenant_uuid, project_id, risk_id)
 
+@router.get(
+    "/{project_id}/scope-alerts/{risk_id}/history",
+    response_model=ScopeAlertHistoryResponse,
+    tags=["Scope Creep"],
+    summary="Scope creep alert history",
+    description="Chronological history of acceptance criteria changes and review events.",
+)
+async def get_scope_creep_alert_history(
+    project_id: uuid.UUID,
+    risk_id: uuid.UUID,
+    user: TokenClaims = Depends(require_scope_alert_access),
+) -> ScopeAlertHistoryResponse:
+    return await get_scope_alert_history(
+        user.tenant_uuid,
+        project_id,
+        risk_id,
+    )
 
 @router.post(
     "/{project_id}/scope-alerts/{risk_id}/review",

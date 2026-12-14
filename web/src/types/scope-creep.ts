@@ -101,7 +101,13 @@ export interface AcceptanceCriteriaSide {
 }
 
 export interface Stage1Check {
-  key: "polarity" | "modal" | "numeric" | "volume";
+  key:
+    | "polarity"
+    | "modal"
+    | "numeric"
+    | "volume"
+    | "requirement_added"
+    | "requirement_removed";
   label: string;
   changed: boolean;
   detail: string;
@@ -109,7 +115,6 @@ export interface Stage1Check {
 
 export interface ScopeAlertDetail extends ScopeAlertListItem {
   content_hash: string | null;
-  actor: { display: string | null; pseudonymous: boolean };
   original: AcceptanceCriteriaSide;
   modified: AcceptanceCriteriaSide;
   stage1: {
