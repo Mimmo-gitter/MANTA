@@ -13,22 +13,51 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.manta.mobile.core.network.GithubSlackMappingDto
+import com.manta.mobile.core.network.NudgeSlackRequest
+import com.manta.mobile.core.network.NudgeSlackResponse
+import com.manta.mobile.core.network.ReassignReviewerRequest
+import com.manta.mobile.core.network.ReassignReviewerResponse
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import com.manta.mobile.core.theme.ui.MobileTheme
 import com.manta.mobile.data.auth.BiometricUnlockSubState
 import com.manta.mobile.features.auth.BiometricUnlockScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import retrofit2.Response
 
 @RunWith(RobolectricTestRunner::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 @Config(sdk = [34])
 class OneTapMitigationComposeTest {
 
+    private val testDispatcher = UnconfinedTestDispatcher()
+
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun actionsScreen_rendersContainerAndTitle() {
@@ -93,6 +122,103 @@ class OneTapMitigationComposeTest {
         composeTestRule.onNodeWithText(
             "GitHub handle 'octocat' has no Slack mapping. No Slack message was sent."
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun realActionsScreen_nudgeDispatch_surfacesUnmappedHandleErrorFromViewModel() {
+        val errorJson = """
+            {
+              "detail": {
+                "code": "GITHUB_HANDLE_UNMAPPED",
+                "github_login": "unmapped_user",
+                "message": "GitHub handle 'unmapped_user' has no Slack mapping."
+              }
+            }
+        """.trimIndent()
+
+        val prApi = object : PullRequestApiService {
+            override suspend fun reassignReviewer(
+                prId: String,
+                payload: ReassignReviewerRequest
+            ): Response<ReassignReviewerResponse> = Response.success(
+                ReassignReviewerResponse(prId, payload.newReviewerGithubLogin, null)
+            )
+
+            override suspend fun nudgeSlack(
+                prId: String,
+                payload: NudgeSlackRequest
+            ): Response<NudgeSlackResponse> = Response.error(
+                422,
+                errorJson.toResponseBody()
+            )
+        }
+
+        val slackApi = object : SlackMappingsApiService {
+            override suspend fun listSlackMappings(): Response<List<GithubSlackMappingDto>> =
+                Response.success(emptyList())
+        }
+
+        val repository = PullRequestRepository(prApi, slackApi, testDispatcher)
+        val viewModel = ActionsViewModel(repository)
+
+        viewModel.setPendingAction(
+            type = ActionType.Nudge,
+            prId = "pr-unmapped-401",
+            targetReviewer = "@unmapped_user"
+        )
+        viewModel.executePendingActionOnBiometricSuccess()
+
+        val state = viewModel.executionState.value
+        assertTrue(state is ActionExecutionState.Error)
+        val errorState = state as ActionExecutionState.Error
+        assertTrue(errorState.message.contains("no Slack mapping"))
+    }
+
+    @Test
+    fun realActionsScreen_nudgeDispatch_succeedsAndRemovesResolvedPr() {
+        val prApi = object : PullRequestApiService {
+            override suspend fun reassignReviewer(
+                prId: String,
+                payload: ReassignReviewerRequest
+            ): Response<ReassignReviewerResponse> = Response.success(
+                ReassignReviewerResponse(prId, payload.newReviewerGithubLogin, null)
+            )
+
+            override suspend fun nudgeSlack(
+                prId: String,
+                payload: NudgeSlackRequest
+            ): Response<NudgeSlackResponse> = Response.success(
+                NudgeSlackResponse(
+                    pullRequestId = prId,
+                    reviewerGithubLogin = payload.reviewerGithubLogin,
+                    slackUserId = "U12345",
+                    delivered = true
+                )
+            )
+        }
+
+        val slackApi = object : SlackMappingsApiService {
+            override suspend fun listSlackMappings(): Response<List<GithubSlackMappingDto>> =
+                Response.success(
+                    listOf(GithubSlackMappingDto("id-1", "thijn_lead", "U12345"))
+                )
+        }
+
+        val repository = PullRequestRepository(prApi, slackApi, testDispatcher)
+        val viewModel = ActionsViewModel(repository)
+
+        viewModel.setPendingAction(
+            type = ActionType.Nudge,
+            prId = "pr-success-402",
+            targetReviewer = "@thijn_lead"
+        )
+        viewModel.executePendingActionOnBiometricSuccess()
+
+        val state = viewModel.executionState.value
+        assertTrue(state is ActionExecutionState.Success)
+        val successState = state as ActionExecutionState.Success
+        assertTrue(successState.message.contains("Slack Nudge delivered"))
+        assertTrue(viewModel.removedPrIds.value.contains("pr-success-402"))
     }
 }
 
