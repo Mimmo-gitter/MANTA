@@ -527,8 +527,21 @@ fun ActionsScreen(
                     }
                 }
                 is AdrUiState.Success -> {
+                    val adrItems = state.items
+                    var currentAdrPage by remember(selectedFilterId) { mutableIntStateOf(1) }
+                    val adrPageSize = 6
+                    val totalAdrPages =
+                        (adrItems.size + adrPageSize - 1).coerceAtLeast(1) / adrPageSize
+                    val startAdrIndex = (currentAdrPage - 1) * adrPageSize
+                    val endAdrIndex = (startAdrIndex + adrPageSize).coerceAtMost(adrItems.size)
+                    val pagedAdrs = if (adrItems.isNotEmpty() && startAdrIndex < adrItems.size) {
+                        adrItems.subList(startAdrIndex, endAdrIndex)
+                    } else {
+                        emptyList()
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        state.items.forEach { adr ->
+                        pagedAdrs.forEach { adr ->
                             AdrCardItem(
                                 adr = adr,
                                 onInspectDiffClick = {
@@ -536,6 +549,18 @@ fun ActionsScreen(
                                     resolvedAdrViewModel?.loadDiff(adr.id)
                                     activeSheetMode = "adr_diff"
                                 }
+                            )
+                        }
+
+                        if (totalAdrPages > 1) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val rangeText =
+                                "Showing ${startAdrIndex + 1}-$endAdrIndex of ${adrItems.size} ADRs"
+                            PaginationFooter(
+                                currentPage = currentAdrPage,
+                                totalPages = totalAdrPages,
+                                showingRangeText = rangeText,
+                                onPageSelected = { currentAdrPage = it }
                             )
                         }
                     }
@@ -549,85 +574,91 @@ fun ActionsScreen(
         it.id == selectedAdrId
     }
 
-    if (activeSheetMode == "nudge") {
-        NudgeBiometricSheet(
-            prId = selectedPr?.id ?: selectedPrId,
-            prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
-            authorHandle = selectedPr?.authorHandle ?: "@alex_k",
-            reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead (Idle)",
-            onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = { targetReviewer ->
-                resolvedViewModel?.setPendingAction(
-                    type = ActionType.Nudge,
-                    prId = selectedPrId,
-                    targetReviewer = targetReviewer
-                )
-                triggerBiometricOrExecute()
-            }
-        )
-    } else if (activeSheetMode == "reassign") {
-        ReassignBiometricSheet(
-            prId = selectedPr?.id ?: selectedPrId,
-            prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
-            authorHandle = selectedPr?.authorHandle ?: "@alex_k",
-            reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead",
-            reviewers = reviewersList,
-            onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = { targetReviewer ->
-                resolvedViewModel?.setPendingAction(
-                    type = ActionType.Reassign,
-                    prId = selectedPrId,
-                    targetReviewer = targetReviewer,
-                    previousReviewer = selectedPr?.reviewerHandle
-                )
-                triggerBiometricOrExecute()
-            }
-        )
-    } else if (activeSheetMode == "adr_diff") {
-        AdrDiffSheet(
-            onDismissRequest = {
-                activeSheetMode = null
-                resolvedAdrViewModel?.clearDiffState()
-            },
-            diffState = adrDiffState,
-            onApproveClick = { diff ->
-                selectedAdrId = diff.id
-                activeSheetMode = "adr_approve"
-            },
-            onRejectClick = { diff ->
-                selectedAdrId = diff.id
-                activeSheetMode = "adr_reject"
-            }
-        )
-    } else if (activeSheetMode == "adr_approve") {
-        AdrBiometricSheet(
-            actionType = AdrActionType.Approve,
-            adrTitle = selectedAdrItem?.title ?: "Architectural Decision Record",
-            adrId = selectedAdrId,
-            onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = { rationale ->
-                resolvedAdrViewModel?.setPendingAction(
-                    type = AdrActionType.Approve,
-                    adrId = selectedAdrId,
-                    rationale = rationale
-                )
-                triggerBiometricOrExecute()
-            }
-        )
-    } else if (activeSheetMode == "adr_reject") {
-        AdrBiometricSheet(
-            actionType = AdrActionType.Reject,
-            adrTitle = selectedAdrItem?.title ?: "Architectural Decision Record",
-            adrId = selectedAdrId,
-            onDismissRequest = { activeSheetMode = null },
-            onAuthorizeClick = { rationale ->
-                resolvedAdrViewModel?.setPendingAction(
-                    type = AdrActionType.Reject,
-                    adrId = selectedAdrId,
-                    rationale = rationale
-                )
-                triggerBiometricOrExecute()
-            }
-        )
+    when (activeSheetMode) {
+        "nudge" -> {
+            NudgeBiometricSheet(
+                prId = selectedPr?.id ?: selectedPrId,
+                prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
+                authorHandle = selectedPr?.authorHandle ?: "@alex_k",
+                reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead (Idle)",
+                onDismissRequest = { activeSheetMode = null },
+                onAuthorizeClick = { targetReviewer ->
+                    resolvedViewModel?.setPendingAction(
+                        type = ActionType.Nudge,
+                        prId = selectedPrId,
+                        targetReviewer = targetReviewer
+                    )
+                    triggerBiometricOrExecute()
+                }
+            )
+        }
+        "reassign" -> {
+            ReassignBiometricSheet(
+                prId = selectedPr?.id ?: selectedPrId,
+                prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
+                authorHandle = selectedPr?.authorHandle ?: "@alex_k",
+                reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead",
+                reviewers = reviewersList,
+                onDismissRequest = { activeSheetMode = null },
+                onAuthorizeClick = { targetReviewer ->
+                    resolvedViewModel?.setPendingAction(
+                        type = ActionType.Reassign,
+                        prId = selectedPrId,
+                        targetReviewer = targetReviewer,
+                        previousReviewer = selectedPr?.reviewerHandle
+                    )
+                    triggerBiometricOrExecute()
+                }
+            )
+        }
+        "adr_diff" -> {
+            AdrDiffSheet(
+                onDismissRequest = {
+                    activeSheetMode = null
+                    resolvedAdrViewModel?.clearDiffState()
+                },
+                diffState = adrDiffState,
+                onApproveClick = { diff ->
+                    selectedAdrId = diff.id
+                    activeSheetMode = "adr_approve"
+                },
+                onRejectClick = { diff ->
+                    selectedAdrId = diff.id
+                    activeSheetMode = "adr_reject"
+                }
+            )
+        }
+        "adr_approve" -> {
+            AdrBiometricSheet(
+                actionType = AdrActionType.Approve,
+                adrTitle = selectedAdrItem?.title ?: "Architectural Decision Record",
+                adrId = selectedAdrId,
+                onDismissRequest = { activeSheetMode = null },
+                onAuthorizeClick = { rationale ->
+                    resolvedAdrViewModel?.setPendingAction(
+                        type = AdrActionType.Approve,
+                        adrId = selectedAdrId,
+                        rationale = rationale
+                    )
+                    triggerBiometricOrExecute()
+                }
+            )
+        }
+        "adr_reject" -> {
+            AdrBiometricSheet(
+                actionType = AdrActionType.Reject,
+                adrTitle = selectedAdrItem?.title ?: "Architectural Decision Record",
+                adrId = selectedAdrId,
+                onDismissRequest = { activeSheetMode = null },
+                onAuthorizeClick = { rationale ->
+                    resolvedAdrViewModel?.setPendingAction(
+                        type = AdrActionType.Reject,
+                        adrId = selectedAdrId,
+                        rationale = rationale
+                    )
+                    triggerBiometricOrExecute()
+                }
+            )
+        }
     }
 }
