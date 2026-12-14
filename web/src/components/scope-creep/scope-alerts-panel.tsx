@@ -36,13 +36,13 @@ import type {
 
 // Projects page palette
 const PANEL =
-  "w-full overflow-hidden rounded-[12px] border border-[#272B38] bg-[#1B1E28]";
+  "w-full overflow-hidden rounded-[12px] border border-[#272B38] bg-[#151C28]";
 
 const OUTLINE_BUTTON =
   "inline-flex h-[30px] items-center justify-center gap-[6px] rounded-[7px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-not-allowed disabled:opacity-45";
 
 const PRIMARY_BUTTON =
-  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] bg-[#00D69B] px-[18px] text-[13.5px] font-semibold text-[#06251D] transition-colors hover:bg-[#19E3AA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D69B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#131522] disabled:cursor-wait disabled:opacity-70";
+  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] bg-[#00D69B] px-[18px] text-[13.5px] font-semibold text-[#06251D] transition-colors hover:bg-[#19E3AA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D69B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#151C28] disabled:cursor-wait disabled:opacity-70";
 
 const COLUMNS = [
   { key: "key", label: "Issue Key", width: "8%" },
@@ -98,7 +98,7 @@ function ColGroup() {
 function HeaderRow() {
   return (
     <thead>
-      <tr className="border-y border-[#272B38] bg-[#1B1E28]">
+      <tr className="border-y border-[#272B38] bg-[#151C28]">
         {COLUMNS.map((c) => (
           <th
             key={c.key}
@@ -221,7 +221,10 @@ function Bar({ className }: { className: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("block animate-pulse rounded-full bg-[#303647]", className)}
+      className={cn(
+        "block animate-pulse rounded-full bg-[#303647]",
+        className,
+      )}
     />
   );
 }
@@ -364,7 +367,7 @@ export function ScopeAlertsPanel({
     );
 
     footer = (
-      <div className="flex h-[48px] items-center justify-between border-t border-[#272B38] bg-[#1B1E28] px-[16px]">
+      <div className="flex h-[48px] items-center justify-between border-t border-[#272B38] bg-[#151C28] px-[16px]">
         <Bar className="h-[14px] w-[144px]" />
         <div className="flex gap-[8px]">
           <Bar className="h-[24px] w-[48px] rounded-[6px]" />
@@ -497,7 +500,7 @@ export function ScopeAlertsPanel({
       : `Showing ${shown} of ${data.total} revisions`;
 
     footer = (
-      <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-[8px] border-t border-[#272B38] bg-[#1B1E28] px-[16px] py-[8px]">
+      <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-[8px] border-t border-[#272B38] bg-[#151C28] px-[16px] py-[8px]">
         <p
           data-testid="scope-showing"
           className="font-mono text-[12px] text-[#8B93A7]"
@@ -547,7 +550,7 @@ export function ScopeAlertsPanel({
         isError ? "border-[rgba(255,77,77,0.55)]" : "border-[#272B38]",
       )}
     >
-      <div className="flex min-h-[58px] flex-wrap items-center gap-[12px] bg-[#1B1E28] px-[16px] py-[12px]">
+      <div className="flex min-h-[58px] flex-wrap items-center gap-[12px] bg-[#151C28] px-[16px] py-[12px]">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[10px]">
           {isError ? (
             <CircleAlert

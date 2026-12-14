@@ -94,13 +94,15 @@ export function ScopeFilterBar({
   const sprintOptions: FilterDropdownOption[] = [
     { value: "active", label: "Active sprints" },
     { value: "all", label: "All sprints" },
-    ...visibleSprints.map((s) => ({
-      value: s.id,
-      label:
-        s.state === "active"
-          ? `${s.name} (Active)`
-          : `${s.name} · ${s.state}`,
-    })),
+    ...(filters.projectId !== "ALL"
+      ? visibleSprints.map((s) => ({
+          value: s.id,
+          label:
+            s.state === "active"
+              ? `${s.name} (Active)`
+              : `${s.name} · ${s.state}`,
+        }))
+      : []),
   ];
 
   const projectName =
@@ -124,7 +126,7 @@ export function ScopeFilterBar({
   return (
     <div
       data-testid="scope-filter-bar"
-      className="flex w-full flex-wrap items-center gap-[10px] rounded-[12px] border border-[#272B38] bg-[#1B1E28] p-[12px]"
+      className="flex w-full flex-wrap items-center gap-[10px] rounded-[12px] border border-[#272B38] bg-[#151C28] p-[12px]"
     >
       <FilterDropdown
         value={filters.projectId}
@@ -209,10 +211,7 @@ export function ScopeFilterBar({
             data-testid="scope-loading-indicator"
             className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#303647] bg-[#111522] px-[12px] font-mono text-[12px] text-[#39C5D5]"
           >
-            <Loader2
-              className="size-[14px] animate-spin"
-              aria-hidden="true"
-            />
+            <Loader2 className="size-[14px] animate-spin" aria-hidden="true" />
             Loading data...
           </span>
         ) : (
@@ -224,10 +223,7 @@ export function ScopeFilterBar({
             className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-wait disabled:opacity-70"
           >
             <RefreshCw
-              className={cn(
-                "size-[13px]",
-                isRefreshing && "animate-spin",
-              )}
+              className={cn("size-[13px]", isRefreshing && "animate-spin")}
               aria-hidden="true"
             />
             Refresh

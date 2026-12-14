@@ -1,11 +1,10 @@
 
 import { KpiTag, type BadgeTone } from "@/components/scope-creep/scope-badges";
-import { kpiBadges } from "@/lib/scope-creep";
 import { cn } from "@/lib/utils";
 import type { ScopeAlertSummary } from "@/types/scope-creep";
 
 const CARD =
-  "flex min-h-[150px] flex-col rounded-[12px] border border-[#272B38] bg-[#1B1E28] px-[16px] pb-[16px] pt-[18px]";
+  "flex min-h-[150px] flex-col rounded-[12px] border border-[#272B38] bg-[#151C28] px-[16px] pb-[16px] pt-[18px]";
 
 interface CardSpec {
   key: string;
