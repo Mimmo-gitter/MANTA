@@ -178,7 +178,9 @@ def _verified_by(reason: Optional[str]) -> str:
     return "llm"
 
 
-async def _version_numbers(session: Any, changes: list[RequirementChange]) -> dict[uuid.UUID, tuple[Optional[int], int]]:
+async def _version_numbers(
+    session: Any, changes: list[RequirementChange]
+) -> dict[uuid.UUID, tuple[Optional[int], int]]:
     version_ids = {
         version_id
         for change in changes
@@ -188,13 +190,17 @@ async def _version_numbers(session: Any, changes: list[RequirementChange]) -> di
     if not version_ids:
         return {}
     versions = (
-        await session.execute(
-            select(AcceptanceCriteriaVersion).where(
-                AcceptanceCriteriaVersion.tenant_id == changes[0].tenant_id,
-                AcceptanceCriteriaVersion.id.in_(version_ids),
+        (
+            await session.execute(
+                select(AcceptanceCriteriaVersion).where(
+                    AcceptanceCriteriaVersion.tenant_id == changes[0].tenant_id,
+                    AcceptanceCriteriaVersion.id.in_(version_ids),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     by_id = {version.id: version.version for version in versions}
     return {
         change.id: (by_id.get(change.from_version_id), by_id.get(change.to_version_id, 1))
@@ -241,8 +247,12 @@ def _to_response(
         from_version=from_version,
         to_version=to_version or 1,
         constraint_changes=list(change.constraint_changes or []),
-        volume_change_ratio=float(change.volume_change_ratio) if change.volume_change_ratio is not None else None,
-        diff_elapsed_ms=float(change.diff_elapsed_ms) if change.diff_elapsed_ms is not None else None,
+        volume_change_ratio=float(change.volume_change_ratio)
+        if change.volume_change_ratio is not None
+        else None,
+        diff_elapsed_ms=float(change.diff_elapsed_ms)
+        if change.diff_elapsed_ms is not None
+        else None,
         content_hash=content_hash,
         ai_mode=ai_mode,
         has_risk=risk is not None,
@@ -263,7 +273,15 @@ async def list_scope_alerts(
 ) -> list[ScopeAlertResponse]:
     async with get_tenant_db_context(tenant_id) as session:
         stmt = (
-            select(RequirementChange, Risk, Issue.external_key, Issue.title, Project.name, Sprint, Issue.project_id)
+            select(
+                RequirementChange,
+                Risk,
+                Issue.external_key,
+                Issue.title,
+                Project.name,
+                Sprint,
+                Issue.project_id,
+            )
             .outerjoin(
                 Risk,
                 and_(Risk.id == RequirementChange.risk_id, Risk.tenant_id == tenant_id),
@@ -323,7 +341,15 @@ async def review_scope_alert(
     async with get_tenant_db_context(tenant_id) as session:
         row = (
             await session.execute(
-                select(RequirementChange, Risk, Issue.external_key, Issue.title, Project.name, Sprint, Issue.project_id)
+                select(
+                    RequirementChange,
+                    Risk,
+                    Issue.external_key,
+                    Issue.title,
+                    Project.name,
+                    Sprint,
+                    Issue.project_id,
+                )
                 .outerjoin(
                     Risk,
                     and_(Risk.id == RequirementChange.risk_id, Risk.tenant_id == tenant_id),
@@ -345,7 +371,9 @@ async def review_scope_alert(
                 status_code=status.HTTP_404_NOT_FOUND, detail=f"Scope alert '{risk_id}' not found."
             )
         change, risk, issue_key, issue_title, project_name, sprint, actual_project_id = row
-        if (risk and risk.status == RiskStatus.RESOLVED.value) or (risk is None and change.reviewed_at is not None):
+        if (risk and risk.status == RiskStatus.RESOLVED.value) or (
+            risk is None and change.reviewed_at is not None
+        ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail="Scope alert is already resolved."
             )
@@ -450,7 +478,15 @@ async def get_scope_alert_detail(
     async with get_tenant_db_context(tenant_id) as session:
         row = (
             await session.execute(
-                select(RequirementChange, Risk, Issue.external_key, Issue.title, Project.name, Sprint, Issue.project_id)
+                select(
+                    RequirementChange,
+                    Risk,
+                    Issue.external_key,
+                    Issue.title,
+                    Project.name,
+                    Sprint,
+                    Issue.project_id,
+                )
                 .outerjoin(
                     Risk,
                     and_(Risk.id == RequirementChange.risk_id, Risk.tenant_id == tenant_id),
@@ -499,7 +535,9 @@ async def get_scope_alert_detail(
         tenant = await session.get(Tenant, tenant_id)
         reviewer = await session.get(User, change.reviewed_by) if change.reviewed_by else None
         reviewer_name = reviewer.full_name if reviewer and reviewer.tenant_id == tenant_id else None
-        reviewer_handle = reviewer.github_handle if reviewer and reviewer.tenant_id == tenant_id else None
+        reviewer_handle = (
+            reviewer.github_handle if reviewer and reviewer.tenant_id == tenant_id else None
+        )
         jira_url = None
 
         jira_project_key = issue_key.split("-", 1)[0] if "-" in issue_key else None
@@ -586,15 +624,23 @@ async def get_scope_alert_history(
         if change is None:
             raise HTTPException(status_code=404, detail=f"Scope alert '{risk_id}' not found.")
         versions = (
-            await session.execute(
-                select(AcceptanceCriteriaVersion).where(
-                    AcceptanceCriteriaVersion.tenant_id == tenant_id,
-                    AcceptanceCriteriaVersion.id.in_(
-                        [value for value in (change.from_version_id, change.to_version_id) if value]
-                    ),
+            (
+                await session.execute(
+                    select(AcceptanceCriteriaVersion).where(
+                        AcceptanceCriteriaVersion.tenant_id == tenant_id,
+                        AcceptanceCriteriaVersion.id.in_(
+                            [
+                                value
+                                for value in (change.from_version_id, change.to_version_id)
+                                if value
+                            ]
+                        ),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         by_id = {version.id: version for version in versions}
 
     original = by_id.get(change.from_version_id)
@@ -614,7 +660,14 @@ async def get_scope_alert_history(
             description=detail.change_types[0] if detail.change_types else None,
             text=detail.rev_b_text,
             segments=[
-                {"op": "added" if item.op == "insert" else "removed" if item.op == "delete" else "equal", "text": item.text}
+                {
+                    "op": "added"
+                    if item.op == "insert"
+                    else "removed"
+                    if item.op == "delete"
+                    else "equal",
+                    "text": item.text,
+                }
                 for item in detail.segments
             ],
         ),
@@ -653,11 +706,16 @@ async def get_scope_alert_history(
                 kind="review",
                 title="Human Review Event",
                 occurred_at=detail.reviewed_at,
-                actor=detail.reviewer_handle or detail.reviewer_name or (str(detail.reviewed_by) if detail.reviewed_by else None),
-                status="REVIEWED" if detail.status in {RiskStatus.ACKNOWLEDGED.value, "NO_RISK"} else "DISMISSED",
+                actor=detail.reviewer_handle
+                or detail.reviewer_name
+                or (str(detail.reviewed_by) if detail.reviewed_by else None),
+                status="REVIEWED"
+                if detail.status in {RiskStatus.ACKNOWLEDGED.value, "NO_RISK"}
+                else "DISMISSED",
                 description="Reviewer examined the acceptance criteria diff and verification findings.",
             )
         )
+
     def sort_key(event: ScopeHistoryEvent) -> datetime:
         value = event.occurred_at or datetime.min.replace(tzinfo=timezone.utc)
         return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value

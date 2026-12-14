@@ -590,6 +590,7 @@ async def get_scope_creep_alert_detail(
 ) -> ScopeAlertDetailResponse:
     return await get_scope_alert_detail(user.tenant_uuid, project_id, risk_id)
 
+
 @router.get(
     "/{project_id}/scope-alerts/{risk_id}/history",
     response_model=ScopeAlertHistoryResponse,
@@ -607,6 +608,7 @@ async def get_scope_creep_alert_history(
         project_id,
         risk_id,
     )
+
 
 @router.post(
     "/{project_id}/scope-alerts/{risk_id}/review",

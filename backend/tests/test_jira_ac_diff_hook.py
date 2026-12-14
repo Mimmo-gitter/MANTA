@@ -163,6 +163,7 @@ async def test_cosmetic_rewording_records_no_requirement_change():
 
     assert [o for o in db.added if isinstance(o, RequirementChange)] == []
 
+
 @pytest.mark.asyncio
 async def test_ac_edit_records_new_requirement_below_volume_threshold():
     old_text = (
@@ -182,20 +183,15 @@ async def test_ac_edit_records_new_requirement_below_volume_threshold():
         ac_text=old_text + " The system must support OAuth 2.0 authentication.",
     )
 
-    versions = [
-        obj for obj in db.added
-        if isinstance(obj, AcceptanceCriteriaVersion)
-    ]
-    changes = [
-        obj for obj in db.added
-        if isinstance(obj, RequirementChange)
-    ]
+    versions = [obj for obj in db.added if isinstance(obj, AcceptanceCriteriaVersion)]
+    changes = [obj for obj in db.added if isinstance(obj, RequirementChange)]
 
     assert len(versions) == 1
     assert len(changes) == 1
     assert "requirement_added" in changes[0].change_types
     assert changes[0].from_version_id == latest.id
     assert changes[0].to_version_id == versions[0].id
+
 
 @pytest.mark.asyncio
 async def test_first_ac_version_records_no_requirement_change():
