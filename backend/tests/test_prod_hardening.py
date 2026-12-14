@@ -339,6 +339,17 @@ class TestDockerComposeProductionHardening:
         deploy_text = DEPLOY_WORKFLOW_PATH.read_text(encoding="utf-8")
         assert "manta_notification_consumer" in deploy_text
 
+        for svc_name in ("app", "worker"):
+            svc_env = _env_to_dict(prod["services"][svc_name]["environment"])
+            for ai_key in (
+                "CLOUD_ZDR_LLM_BASE_URL",
+                "CLOUD_ZDR_API_KEY",
+                "CLOUD_ZDR_LLM_MODEL",
+                "CLOUD_ZDR_LLM_FALLBACK_MODEL",
+                "CLOUD_ZDR_EMBEDDING_MODEL",
+            ):
+                assert ai_key in svc_env, f"docker-compose.prod.yml {svc_name} missing {ai_key}"
+
     def test_notification_consumer_chat_token_decryption_with_master_key(self) -> None:
         from types import SimpleNamespace
 
@@ -358,6 +369,15 @@ class TestDockerComposeProductionHardening:
         with mock.patch("app.integrations.credentials.encryption_service", svc):
             decrypted = decrypt_integration_credentials(fake_integration)
         assert decrypted["bot_token"] == "xoxb-prod-notification-token"
+
+    def test_scip_storage_volume_shared_between_app_and_worker(self) -> None:
+        dev = _load_compose_yaml(DEV_COMPOSE_PATH)
+        prod = _load_compose_yaml(PROD_COMPOSE_PATH)
+
+        assert "scipdata" in dev["volumes"]
+        assert "scipdata:/tmp/manta_scip_indexes" in dev["services"]["app"]["volumes"]
+        assert "scipdata:/tmp/manta_scip_indexes" in dev["services"]["worker"]["volumes"]
+        assert "scipdata:/tmp/manta_scip_indexes" in prod["services"]["app"]["volumes"]
 
 
 # ==============================================================================
