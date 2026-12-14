@@ -89,7 +89,7 @@ class AlertStreamManager(
     private val projectIds: List<String>,
     private val accessTokenProvider: () -> String,
     private val apiBaseUrl: String,
-    private val connector: AlertWebSocketConnector,
+    private val connector: AlertWebSocketConnector = OkHttpAlertWebSocketConnector(),
     private val dashboardStateFetcher: DashboardStateFetcher,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) {

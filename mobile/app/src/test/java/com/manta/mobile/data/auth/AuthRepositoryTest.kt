@@ -5,7 +5,8 @@ import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.aead.AeadConfig
-import com.manta.mobile.core.network.DeviceApiService
+import com.manta.mobile.core.network.api.services.DeviceApiService
+import com.manta.mobile.core.network.api.services.RegisterMobileDeviceRequest
 import com.manta.mobile.core.security.EncryptedStorage
 import com.manta.mobile.features.auth.AuthRepository
 import kotlinx.coroutines.test.runTest
@@ -156,7 +157,7 @@ class AuthRepositoryTest {
     fun signOut_whenFcmUnregistrationFails_abortsAndRetainsLocalTokens() = runTest {
         val failingDeviceApi = object : DeviceApiService {
             override suspend fun registerDevice(
-                request: com.manta.mobile.core.network.RegisterMobileDeviceRequest
+                request: RegisterMobileDeviceRequest
             ): Response<Unit> = Response.success(Unit)
 
             override suspend fun unregisterDevice(token: String): Response<Unit> =

@@ -1,5 +1,6 @@
-package com.manta.mobile.core.network
+package com.manta.mobile.core.network.api.services
 
+import android.os.Build
 import com.manta.mobile.BuildConfig
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -14,7 +15,7 @@ data class RegisterMobileDeviceRequest(
     @SerialName("fcm_token") val fcmToken: String,
     val platform: String = "android",
     @SerialName("device_name") val deviceName: String? =
-        "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+        "${Build.MANUFACTURER} ${Build.MODEL}",
     @SerialName("app_version") val appVersion: String? = BuildConfig.VERSION_NAME
 )
 

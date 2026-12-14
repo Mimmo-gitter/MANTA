@@ -1,5 +1,6 @@
-package com.manta.mobile.core.network
+package com.manta.mobile.core.network.api.services
 
+import com.manta.mobile.core.network.DashboardStateResponse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.Response
