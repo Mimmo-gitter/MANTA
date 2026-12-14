@@ -82,7 +82,7 @@ export function SeverityBadge({
         data-testid="scope-severity-badge"
         data-severity={severity}
         className={cn(
-          "inline-flex h-[20px] items-center rounded-full border border-[#2a3441] bg-[#171e26] px-[8px] text-[12px] font-semibold uppercase leading-none text-[#c9d1d9]",
+          "inline-flex h-[20px] items-center rounded-full border border-[#2a3441] bg-[#181a25] px-[8px] text-[12px] font-semibold uppercase leading-none text-[#c9d1d9]",
           className,
         )}
       >

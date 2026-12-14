@@ -1,10 +1,11 @@
+
 import { KpiTag, type BadgeTone } from "@/components/scope-creep/scope-badges";
 import { kpiBadges } from "@/lib/scope-creep";
 import { cn } from "@/lib/utils";
 import type { ScopeAlertSummary } from "@/types/scope-creep";
 
 const CARD =
-  "flex min-h-[150px] flex-col rounded-[12px] border border-[#2b3541] bg-[#1d2630] px-[16px] pb-[16px] pt-[18px]";
+  "flex min-h-[150px] flex-col rounded-[12px] border border-[#272B38] bg-[#1B1E28] px-[16px] pb-[16px] pt-[18px]";
 
 interface CardSpec {
   key: string;
@@ -24,7 +25,7 @@ function KpiCard({ spec }: { spec: CardSpec }) {
       className={CARD}
     >
       <div className="flex min-h-[20px] items-start justify-between gap-3">
-        <h2 className="max-w-[155px] text-[11px] font-medium uppercase leading-[16px] tracking-[0.45px] text-[#929ca9]">
+        <h2 className="max-w-[155px] text-[11px] font-medium uppercase leading-[16px] tracking-[0.45px] text-[#8B93A7]">
           {spec.label}
         </h2>
 
@@ -44,10 +45,10 @@ function KpiCard({ spec }: { spec: CardSpec }) {
           {spec.value}
         </span>
 
-        <span className="text-[12px] text-[#929ca9]">{spec.unit}</span>
+        <span className="text-[12px] text-[#8B93A7]">{spec.unit}</span>
       </p>
 
-      <p className="mt-auto pt-[10px] text-[12px] leading-[17px] text-[#929ca9]">
+      <p className="mt-auto pt-[10px] text-[12px] leading-[17px] text-[#8B93A7]">
         {spec.description}
       </p>
     </section>
@@ -68,7 +69,7 @@ export function ScopeKpiCards({
       value: summary.total_changes,
       unit: "revisions",
       description: "AC edits detected since sprint start",
-      valueClass: "text-[#e6edf3]",
+      valueClass: "text-[#E5E7EB]",
       tag: { label: isLive ? "LIVE" : "SAMPLE", tone: "cyan", mono: true },
     },
     {
@@ -80,7 +81,7 @@ export function ScopeKpiCards({
       valueClass:
         summary.potential_scope_changes > 0
           ? "text-[#fcd34d]"
-          : "text-[#e6edf3]",
+          : "text-[#E5E7EB]",
       tag: { label: "POSSIBLE", tone: "yellow" },
     },
     {
@@ -90,7 +91,9 @@ export function ScopeKpiCards({
       unit: "alerts",
       description: "Safety or modal constraints weakened",
       valueClass:
-        summary.critical_changes > 0 ? "text-[#ff4d4d]" : "text-[#e6edf3]",
+        summary.critical_changes > 0
+          ? "text-[#ff4d4d]"
+          : "text-[#E5E7EB]",
       tag: { label: "P1 RISK", tone: "red" },
     },
     {
@@ -99,7 +102,7 @@ export function ScopeKpiCards({
       value: summary.awaiting_review,
       unit: "unresolved",
       description: "Awaiting human review decision",
-      valueClass: "text-[#e6edf3]",
+      valueClass: "text-[#E5E7EB]",
       tag: { label: "PENDING", tone: "yellow" },
     },
   ];
@@ -136,7 +139,7 @@ export function ScopeKpiCardsError() {
           className={cn(CARD, "min-h-[150px]")}
         >
           <div className="flex items-start justify-between gap-3">
-            <h2 className="max-w-[155px] text-[11px] font-medium uppercase leading-[16px] tracking-[0.45px] text-[#929ca9]">
+            <h2 className="max-w-[155px] text-[11px] font-medium uppercase leading-[16px] tracking-[0.45px] text-[#8B93A7]">
               {label}
             </h2>
 
@@ -149,7 +152,7 @@ export function ScopeKpiCardsError() {
             —
           </p>
 
-          <p className="mt-auto pt-[10px] text-[12px] leading-[17px] text-[#929ca9]">
+          <p className="mt-auto pt-[10px] text-[12px] leading-[17px] text-[#8B93A7]">
             Data retrieval failed
           </p>
         </section>
@@ -163,7 +166,7 @@ function Bar({ className }: { className: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse rounded-[6px] bg-[#2b3541]",
+        "block animate-pulse rounded-[6px] bg-[#303647]",
         className,
       )}
     />

@@ -30,6 +30,7 @@ from app.db.models.models import (
     Integration,
     Issue,
     Project,
+    ProjectLink,
     RequirementChange,
     Risk,
     Sprint,
@@ -449,7 +450,7 @@ async def get_scope_alert_detail(
     async with get_tenant_db_context(tenant_id) as session:
         row = (
             await session.execute(
-                select(RequirementChange, Risk, Issue.external_key, Issue.title, Project.name, Sprint, Issue.project_id, Issue.integration_id)
+                select(RequirementChange, Risk, Issue.external_key, Issue.title, Project.name, Sprint, Issue.project_id)
                 .outerjoin(
                     Risk,
                     and_(Risk.id == RequirementChange.risk_id, Risk.tenant_id == tenant_id),
@@ -470,7 +471,7 @@ async def get_scope_alert_detail(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail=f"Scope alert '{risk_id}' not found."
             )
-        change, risk, issue_key, issue_title, project_name, sprint, actual_project_id, integration_id = row
+        change, risk, issue_key, issue_title, project_name, sprint, actual_project_id = row
         versions = {
             v.id: v
             for v in (
@@ -500,15 +501,40 @@ async def get_scope_alert_detail(
         reviewer_name = reviewer.full_name if reviewer and reviewer.tenant_id == tenant_id else None
         reviewer_handle = reviewer.github_handle if reviewer and reviewer.tenant_id == tenant_id else None
         jira_url = None
-        if integration_id is not None:
-            integration = await session.get(Integration, integration_id)
-            if integration and integration.tenant_id == tenant_id and integration.provider.lower() == "jira" and integration.is_active:
+
+        jira_project_key = issue_key.split("-", 1)[0] if "-" in issue_key else None
+
+        if jira_project_key:
+            mapping = (
+                await session.execute(
+                    select(ProjectLink, Integration)
+                    .join(
+                        Integration,
+                        Integration.id == ProjectLink.integration_id,
+                    )
+                    .where(
+                        ProjectLink.tenant_id == tenant_id,
+                        ProjectLink.project_id == actual_project_id,
+                        ProjectLink.link_type == "jira_project",
+                        ProjectLink.external_id == jira_project_key,
+                        Integration.tenant_id == tenant_id,
+                        Integration.provider == "jira",
+                        Integration.is_active.is_(True),
+                    )
+                )
+            ).first()
+
+            if mapping:
+                _, integration = mapping
+
                 from app.integrations.credentials import decrypt_integration_credentials
 
                 jira_base = decrypt_integration_credentials(integration).get("base_url")
+
                 if isinstance(jira_base, str):
                     normalized_base = jira_base.strip().rstrip("/")
                     parsed = urlsplit(normalized_base)
+
                     if (
                         parsed.scheme in {"http", "https"}
                         and parsed.netloc

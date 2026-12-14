@@ -89,7 +89,7 @@ export function ScopeReviewModal({
           onClick={onCancel}
           disabled={isSubmitting}
           aria-label="Close dialog"
-          className="flex size-[32px] items-center justify-center rounded-[8px] border border-[#323a46] bg-[#171e26] text-[#c9d1d9] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+          className="flex size-[32px] items-center justify-center rounded-[8px] border border-[#323a46] bg-[#181a25] text-[#c9d1d9] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
         >
           <X className="size-[15px]" aria-hidden="true" />
         </button>
@@ -101,7 +101,7 @@ export function ScopeReviewModal({
             ? "You are about to mark this scope creep alert as reviewed. This confirms that the detected acceptance criteria changes have been examined."
             : "You are about to dismiss this scope creep alert. It will be resolved and removed from the pending review list; its change history will remain available."}
         </p>
-        <dl className="m-0 rounded-[12px] border border-[#2a3441] bg-[#171e26] px-[16px] py-[10px]">
+        <dl className="m-0 rounded-[12px] border border-[#2a3441] bg-[#181a25] px-[16px] py-[10px]">
           <Row label="Issue">
             <span className="font-mono text-[12px] text-[#38bdf8]">
               {alert.issue_key}
@@ -148,7 +148,7 @@ export function ScopeReviewModal({
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="inline-flex h-[34px] items-center rounded-[8px] border border-[#323a46] bg-[#171e26] px-[16px] text-[13.5px] font-medium text-[#c9d1d9] hover:border-[#4a5563] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+          className="inline-flex h-[34px] items-center rounded-[8px] border border-[#323a46] bg-[#181a25] px-[16px] text-[13.5px] font-medium text-[#c9d1d9] hover:border-[#4a5563] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
         >
           Cancel
         </button>

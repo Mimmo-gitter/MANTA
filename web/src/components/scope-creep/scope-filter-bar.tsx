@@ -1,9 +1,17 @@
+
 "use client";
 
 import { Loader2, RefreshCw } from "lucide-react";
 
-import { FilterDropdown, type FilterDropdownOption } from "@/components/ui/filter-dropdown";
-import { REVIEW_STATUS_LABELS, severityTitle, sprintTriggerText } from "@/lib/scope-creep";
+import {
+  FilterDropdown,
+  type FilterDropdownOption,
+} from "@/components/ui/filter-dropdown";
+import {
+  REVIEW_STATUS_LABELS,
+  severityTitle,
+  sprintTriggerText,
+} from "@/lib/scope-creep";
 import { cn } from "@/lib/utils";
 import type {
   ScopeAlertFilters,
@@ -15,7 +23,7 @@ import type {
 } from "@/types/scope-creep";
 
 const CHIP =
-  "h-[32px] rounded-[8px] border-[#323a46] bg-[#1d2630] px-[12px] text-[12.5px] font-normal text-[#e6edf3] hover:border-[#4a5563]";
+  "h-[32px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-normal text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB]";
 
 const PERIOD_OPTIONS: FilterDropdownOption<ScopePeriod>[] = [
   { value: "7d", label: "Last 7 days" },
@@ -33,9 +41,20 @@ const SEVERITY_OPTIONS: FilterDropdownOption<ScopeSeverity | "ALL">[] = [
 
 const STATUS_OPTIONS: FilterDropdownOption<ScopeReviewStatus | "ALL">[] = [
   { value: "ALL", label: "All" },
-  { value: "PENDING_REVIEW", label: REVIEW_STATUS_LABELS.PENDING_REVIEW, dotClassName: "bg-[#fcd34d]" },
-  { value: "REVIEWED", label: REVIEW_STATUS_LABELS.REVIEWED, dotClassName: "bg-[#00e599]" },
-  { value: "NOT_REQUIRED", label: REVIEW_STATUS_LABELS.NOT_REQUIRED },
+  {
+    value: "PENDING_REVIEW",
+    label: REVIEW_STATUS_LABELS.PENDING_REVIEW,
+    dotClassName: "bg-[#fcd34d]",
+  },
+  {
+    value: "REVIEWED",
+    label: REVIEW_STATUS_LABELS.REVIEWED,
+    dotClassName: "bg-[#00D69B]",
+  },
+  {
+    value: "NOT_REQUIRED",
+    label: REVIEW_STATUS_LABELS.NOT_REQUIRED,
+  },
 ];
 
 interface ScopeFilterBarProps {
@@ -59,38 +78,59 @@ export function ScopeFilterBar({
   isRefreshing,
   disabled,
 }: ScopeFilterBarProps) {
-  const allProjects = projects.length > 0 ? `All Projects (${projects.length})` : "All Projects";
+  const allProjects =
+    projects.length > 0 ? `All Projects (${projects.length})` : "All Projects";
+
   const projectOptions: FilterDropdownOption[] = [
     { value: "ALL", label: allProjects, triggerText: allProjects },
     ...projects.map((p) => ({ value: p.id, label: p.name })),
   ];
+
   const visibleSprints =
-    filters.projectId === "ALL" ? sprints : sprints.filter((s) => s.project_id === filters.projectId);
+    filters.projectId === "ALL"
+      ? sprints
+      : sprints.filter((s) => s.project_id === filters.projectId);
+
   const sprintOptions: FilterDropdownOption[] = [
     { value: "active", label: "Active sprints" },
     { value: "all", label: "All sprints" },
     ...visibleSprints.map((s) => ({
       value: s.id,
-      label: s.state === "active" ? `${s.name} (Active)` : `${s.name} · ${s.state}`,
+      label:
+        s.state === "active"
+          ? `${s.name} (Active)`
+          : `${s.name} · ${s.state}`,
     })),
   ];
+
   const projectName =
     filters.projectId === "ALL"
       ? allProjects
-      : (projects.find((p) => p.id === filters.projectId)?.name ?? "Selected project");
-  const periodLabel = PERIOD_OPTIONS.find((o) => o.value === filters.period)?.label ?? "Last 7 days";
-  const severityLabel = filters.severity === "ALL" ? "All" : severityTitle(filters.severity);
+      : (projects.find((p) => p.id === filters.projectId)?.name ??
+        "Selected project");
+
+  const periodLabel =
+    PERIOD_OPTIONS.find((o) => o.value === filters.period)?.label ??
+    "Last 7 days";
+
+  const severityLabel =
+    filters.severity === "ALL" ? "All" : severityTitle(filters.severity);
+
   const statusLabel =
-    filters.reviewStatus === "ALL" ? "All" : REVIEW_STATUS_LABELS[filters.reviewStatus];
+    filters.reviewStatus === "ALL"
+      ? "All"
+      : REVIEW_STATUS_LABELS[filters.reviewStatus];
 
   return (
     <div
       data-testid="scope-filter-bar"
-      className="flex w-full flex-wrap items-center gap-[10px] rounded-[12px] border border-[#2a3441] bg-[#171e26] p-[12px]"
+      className="flex w-full flex-wrap items-center gap-[10px] rounded-[12px] border border-[#272B38] bg-[#1B1E28] p-[12px]"
     >
       <FilterDropdown
         value={filters.projectId}
-        onChange={(projectId) => onChange({ projectId, sprint: "active", page: 1 })}
+        onChange={(projectId) =>
+          onChange({ projectId, sprint: "active", page: 1 })
+        }
         options={projectOptions}
         headerLabel="Project"
         triggerLabel={`Project: ${projectName}`}
@@ -102,6 +142,7 @@ export function ScopeFilterBar({
         triggerClassName={CHIP}
         isActive={filters.projectId !== "ALL"}
       />
+
       <FilterDropdown
         value={filters.sprint}
         onChange={(sprint) => onChange({ sprint, page: 1 })}
@@ -116,6 +157,7 @@ export function ScopeFilterBar({
         triggerClassName={CHIP}
         isActive={filters.sprint !== "active"}
       />
+
       <FilterDropdown
         value={filters.period}
         onChange={(period) => onChange({ period, page: 1 })}
@@ -130,6 +172,7 @@ export function ScopeFilterBar({
         triggerClassName={CHIP}
         isActive={filters.period !== "7d"}
       />
+
       <FilterDropdown
         value={filters.severity}
         onChange={(severity) => onChange({ severity, page: 1 })}
@@ -144,6 +187,7 @@ export function ScopeFilterBar({
         triggerClassName={CHIP}
         isActive={filters.severity !== "ALL"}
       />
+
       <FilterDropdown
         value={filters.reviewStatus}
         onChange={(reviewStatus) => onChange({ reviewStatus, page: 1 })}
@@ -163,9 +207,12 @@ export function ScopeFilterBar({
           <span
             role="status"
             data-testid="scope-loading-indicator"
-            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[rgba(56,189,248,0.45)] bg-[rgba(56,189,248,0.06)] px-[12px] font-mono text-[12px] text-[#38bdf8]"
+            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#303647] bg-[#111522] px-[12px] font-mono text-[12px] text-[#39C5D5]"
           >
-            <Loader2 className="size-[14px] animate-spin" aria-hidden="true" />
+            <Loader2
+              className="size-[14px] animate-spin"
+              aria-hidden="true"
+            />
             Loading data...
           </span>
         ) : (
@@ -174,10 +221,13 @@ export function ScopeFilterBar({
             data-testid="scope-refresh"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#323a46] px-[12px] text-[12.5px] font-semibold text-[#8b949e] transition-colors hover:border-[#4a5563] hover:text-[#e6edf3] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-wait disabled:opacity-70"
+            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-wait disabled:opacity-70"
           >
             <RefreshCw
-              className={cn("size-[13px]", isRefreshing && "animate-spin")}
+              className={cn(
+                "size-[13px]",
+                isRefreshing && "animate-spin",
+              )}
               aria-hidden="true"
             />
             Refresh
