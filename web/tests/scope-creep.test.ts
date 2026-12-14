@@ -65,27 +65,51 @@ describe("scope creep API helpers", () => {
   });
 
   it("formats HTTP errors like the design's error box", () => {
-    const error = new ApiHttpError(503, "x", "ScopeDiffService timed out after 5000ms", "req_9f4e2a1c");
+    const error = new ApiHttpError(
+      503,
+      "x",
+      "ScopeDiffService timed out after 5000ms",
+      "req_9f4e2a1c",
+    );
     assert.deepEqual(describeScopeError(error), {
       statusLabel: "HTTP 503",
       code: "ERR_UPSTREAM_503: ScopeDiffService timed out after 5000ms (request_id: req_9f4e2a1c)",
       forbidden: false,
     });
-    assert.equal(describeScopeError(new ApiHttpError(403, "Forbidden", "Forbidden")).forbidden, true);
-    assert.equal(describeScopeError(new TypeError("Failed to fetch")).code, "ERR_NETWORK: Failed to fetch");
+    assert.equal(
+      describeScopeError(new ApiHttpError(403, "Forbidden", "Forbidden"))
+        .forbidden,
+      true,
+    );
+    assert.equal(
+      describeScopeError(new TypeError("Failed to fetch")).code,
+      "ERR_NETWORK: Failed to fetch",
+    );
   });
 
   it("explains review failures", () => {
     assert.match(describeReviewError(new ApiHttpError(403, "x")), /permission/);
-    assert.match(describeReviewError(new ApiHttpError(404, "x")), /no longer exists/);
-    assert.equal(describeReviewError(new ApiHttpError(409, "x", "conflict")), "conflict");
+    assert.match(
+      describeReviewError(new ApiHttpError(404, "x")),
+      /no longer exists/,
+    );
+
+    assert.equal(
+      describeReviewError(
+        new ApiHttpError(409, "x", "Scope alert is already resolved."),
+      ),
+      "This alert has already been resolved.",
+    );
   });
 });
 
 describe("scope creep presentation", () => {
   it("formats timestamps in UTC", () => {
     assert.equal(formatTableTimestamp("2026-12-09T11:42:00Z"), "12-09 11:42");
-    assert.equal(formatUtcTimestamp("2026-12-09T11:42:00+02:00"), "2026-12-09 09:42 UTC");
+    assert.equal(
+      formatUtcTimestamp("2026-12-09T11:42:00+02:00"),
+      "2026-12-09 09:42 UTC",
+    );
     assert.equal(formatUtcTime("2026-12-09T14:28:59Z"), "14:28");
     assert.equal(formatTableTimestamp(null), "—");
     assert.equal(formatUtcTimestamp("not a date"), "—");
@@ -97,15 +121,34 @@ describe("scope creep presentation", () => {
   });
 
   it("describes every Stage 2 status without claiming safety for unverified ones", () => {
-    const statuses: Stage2Status[] = ["COMPLETED", "NOT_TRIGGERED", "TIMED_OUT", "FAILED", "MALFORMED_AC", "EMPTY", "PENDING", "IN_PROGRESS"];
+    const statuses: Stage2Status[] = [
+      "COMPLETED",
+      "NOT_TRIGGERED",
+      "TIMED_OUT",
+      "FAILED",
+      "MALFORMED_AC",
+      "EMPTY",
+      "PENDING",
+      "IN_PROGRESS",
+    ];
     for (const status of statuses) {
       const presentation = describeStage2(status, null);
       assert.ok(presentation.badge.length > 0, status);
-      if (status !== "COMPLETED") assert.ok(presentation.title && presentation.body, status);
+      if (status !== "COMPLETED")
+        assert.ok(presentation.title && presentation.body, status);
     }
-    assert.equal(describeStage2("TIMED_OUT", "PROVIDER_TIMEOUT").badge, "TIMED OUT");
-    assert.match(describeStage2("FAILED", "ZDR_POLICY_BLOCKED").body ?? "", /Zero Data Retention/);
-    assert.match(describeStage2("NOT_TRIGGERED", "OUTSIDE_ACTIVE_SPRINT").body ?? "", /active sprint/);
+    assert.equal(
+      describeStage2("TIMED_OUT", "PROVIDER_TIMEOUT").badge,
+      "TIMED OUT",
+    );
+    assert.match(
+      describeStage2("FAILED", "ZDR_POLICY_BLOCKED").body ?? "",
+      /Zero Data Retention/,
+    );
+    assert.match(
+      describeStage2("NOT_TRIGGERED", "OUTSIDE_ACTIVE_SPRINT").body ?? "",
+      /active sprint/,
+    );
   });
 
   it("derives KPI badges from counts", () => {
@@ -115,14 +158,30 @@ describe("scope creep presentation", () => {
       critical: { label: "P1 RISK", tone: "red" },
       awaiting: { label: "PENDING", tone: "yellow" },
     });
-    const empty = kpiBadges({ ...SUMMARY, potential_scope_changes: 0, critical_changes: 0, awaiting_review: 0 }, false);
+    const empty = kpiBadges(
+      {
+        ...SUMMARY,
+        potential_scope_changes: 0,
+        critical_changes: 0,
+        awaiting_review: 0,
+      },
+      false,
+    );
     assert.deepEqual(empty.total, { label: "LOADED", tone: "neutral" });
     assert.deepEqual(empty.potential, { label: "NONE", tone: "neutral" });
     assert.deepEqual(empty.awaiting, { label: "CLEAR", tone: "green" });
   });
 
   it("labels sprints like the filter chip", () => {
-    const sprints = [{ id: "s1", name: "Sprint 42", state: "active", project_id: "p", start_date: null }];
+    const sprints = [
+      {
+        id: "s1",
+        name: "Sprint 42",
+        state: "active",
+        project_id: "p",
+        start_date: null,
+      },
+    ];
     assert.equal(sprintTriggerText("active", sprints), "Sprint 42 (Active)");
     assert.equal(sprintTriggerText("active", []), "Active sprints");
     assert.equal(sprintTriggerText("all", sprints), "All sprints");
@@ -159,9 +218,18 @@ describe("scope creep presentation", () => {
       to_version: 2,
     };
 
-    const [reconciled] = reconcileAlertSprintStates([alert], [
-      { id: "sprint-2", name: "SAM1 Sprint 2", state: "active", project_id: "project-1", start_date: null },
-    ]);
+    const [reconciled] = reconcileAlertSprintStates(
+      [alert],
+      [
+        {
+          id: "sprint-2",
+          name: "SAM1 Sprint 2",
+          state: "active",
+          project_id: "project-1",
+          start_date: null,
+        },
+      ],
+    );
     assert.equal(alert.sprint_state, "future");
     assert.equal(reconciled.sprint_state, "active");
   });
@@ -174,15 +242,27 @@ describe("scope creep presentation", () => {
     );
     assert.deepEqual(
       parts.filter((p) => p.tone !== "plain").map((p) => [p.text, p.tone]),
-      [["must", "removed"], ["may", "added"]],
+      [
+        ["must", "removed"],
+        ["may", "added"],
+      ],
     );
-    assert.equal(parts.map((p) => p.text).join(""), "Replacing mandatory must with permissive may removes enforcement.");
+    assert.equal(
+      parts.map((p) => p.text).join(""),
+      "Replacing mandatory must with permissive may removes enforcement.",
+    );
   });
 
   it("knows which filters belong to the table", () => {
     assert.equal(hasTableFilters(DEFAULT_SCOPE_FILTERS), false);
-    assert.equal(hasTableFilters({ ...DEFAULT_SCOPE_FILTERS, search: "MANTA" }), true);
-    assert.equal(hasTableFilters({ ...DEFAULT_SCOPE_FILTERS, projectId: "p" }), false);
+    assert.equal(
+      hasTableFilters({ ...DEFAULT_SCOPE_FILTERS, search: "MANTA" }),
+      true,
+    );
+    assert.equal(
+      hasTableFilters({ ...DEFAULT_SCOPE_FILTERS, projectId: "p" }),
+      false,
+    );
   });
 
   it("recognizes scope creep stream events and pages", () => {
@@ -194,8 +274,14 @@ describe("scope creep presentation", () => {
   });
 
   it("uses the right headline and LLM label", () => {
-    assert.equal(verdictHeadline("POSSIBLE_SCOPE_CHANGE", false), "POSSIBLE_SCOPE_CHANGE — Human Review Required");
-    assert.equal(verdictHeadline("POSSIBLE_SCOPE_CHANGE", true), "POSSIBLE_SCOPE_CHANGE — Examined by Human Reviewer");
+    assert.equal(
+      verdictHeadline("POSSIBLE_SCOPE_CHANGE", false),
+      "POSSIBLE_SCOPE_CHANGE — Human Review Required",
+    );
+    assert.equal(
+      verdictHeadline("POSSIBLE_SCOPE_CHANGE", true),
+      "POSSIBLE_SCOPE_CHANGE — Examined by Human Reviewer",
+    );
     assert.equal(llmLabel("cloud_zdr"), "ZDR LLM");
     assert.equal(llmLabel("local_only"), "Local LLM");
   });
