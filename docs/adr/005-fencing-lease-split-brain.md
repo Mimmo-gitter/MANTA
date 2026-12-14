@@ -8,15 +8,15 @@
 **Status:** Approved / Design Baseline Established  
 **Architecture Reference:** AI-Augmented Engineering Intelligence Platform Blueprint v3.0, §2.2, §6.4, §15.2, §15.3  
 **Target Infrastructure Engines:** Valkey 7 (`valkey/valkey:7-alpine`) / Redis 7+ & PostgreSQL 16 (`pgvector/pgvector:pg16`)  
-**Target Implementation Modules:** [`backend/workers/worker.py`](../backend/workers/worker.py), [`backend/app/db/models/models.py`](../backend/app/db/models/models.py)  
+**Target Implementation Modules:** [`backend/workers/worker.py`](../../backend/workers/worker.py), [`backend/app/db/models/models.py`](../../backend/app/db/models/models.py) \
 **Dependencies:**
 - **Is Blocked By:**
-  - `SCRUM-238` (`US-2` `job_leases` table — [`JobLease`](../backend/app/db/models/models.py#L406-L421) in [`02ec69277327_initial_core_schema.py`](../backend/migrations/versions/02ec69277327_initial_core_schema.py#L64-L74))
-  - `SCRUM-404` (`Task 21.1` [Valkey / Redis 7 Reliable FIFO Queue Topology & High-Priority Preemption Specification](./fifo-queue-topology.md))
+  - `SCRUM-238` (`US-2` `job_leases` table — [`JobLease`](../../backend/app/db/models/models.py#L406-L421) in [`02ec69277327_initial_core_schema.py`](../../backend/migrations/versions/02ec69277327_initial_core_schema.py#L64-L74))
+  - `SCRUM-404` (`Task 21.1` [Valkey / Redis 7 Reliable FIFO Queue Topology & High-Priority Preemption Specification](../fifo-queue-topology.md))
 - **Blocks / Enables:**
   - `Task 22.2` (Implement Redis Lua lease acquisition, 10-second heartbeat renewal, and 30-second expiration reclamation)
   - `Task 22.3` (Implement PostgreSQL optimistic fencing assertion `WHERE active_fencing_token <= :worker_claimed_token` and `job_leases` synchronization)
-  - `Task 22.5` (`SCRUM-413` [Split-Brain Test Scenarios Using SIGSTOP (>30s Pause) and Concurrent Worker Lease Takeover](./split-brain-test-scenarios-using-sigstop-and-concurrent-worker-lease-takeover.md))
+  - `Task 22.5` (`SCRUM-413` [Split-Brain Test Scenarios Using SIGSTOP (>30s Pause) and Concurrent Worker Lease Takeover](../split-brain-test-scenarios-using-sigstop-and-concurrent-worker-lease-takeover.md))
   - `Task 22.6` (Write automated `pytest` tests verifying monotonic fencing tokens, lease expiration reclamation, and zombie worker write rejection)
 
 ---
@@ -87,11 +87,11 @@ To eliminate this failure mode mathematically, M.A.N.T.A. combines three interlo
 
 ### 2.2 PostgreSQL `job_leases` Table Contract
 
-Defined in [`backend/app/db/models/models.py`](../backend/app/db/models/models.py#L406-L421) (`JobLease`) and [`02ec69277327_initial_core_schema.py`](../backend/migrations/versions/02ec69277327_initial_core_schema.py#L64-L74):
+Defined in [`backend/app/db/models/models.py`](../../backend/app/db/models/models.py#L406-L421) (`JobLease`) and [`02ec69277327_initial_core_schema.py`](../../backend/migrations/versions/02ec69277327_initial_core_schema.py#L64-L74):
 
 | Column | PostgreSQL Type | Constraints | Architectural Role |
 |---|---|---|---|
-| `job_id` | `VARCHAR(255)` | `PRIMARY KEY`, `NOT NULL` | Unique identifier of the job (matches `MantaJobEnvelope.job_id` from [Task 21.1](./fifo-queue-topology.md#3-canonical-job-payload-schema-serialized-envelope)) |
+| `job_id` | `VARCHAR(255)` | `PRIMARY KEY`, `NOT NULL` | Unique identifier of the job (matches `MantaJobEnvelope.job_id` from [Task 21.1](../fifo-queue-topology.md#3-canonical-job-payload-schema-serialized-envelope)) |
 | `tenant_id` | `UUID` | `FOREIGN KEY (tenants.id) ON DELETE CASCADE`, `NOT NULL`, indexed via `idx_job_leases_tenant_id` | Enforces multi-tenant isolation under `FORCE ROW LEVEL SECURITY` (`tenant_isolation_policy`) |
 | `owner_token` | `BIGINT` | `NOT NULL`, default `1` | Monotonic fencing token issued by `INCR arq:fencing_seq` upon lease acquisition |
 | `claimed_by` | `VARCHAR(128)` | `NOT NULL` | Canonical `{worker_id}` of the current leaseholder (`<hostname>-<pid>-<uuid_hex[:8]>`) |
@@ -102,7 +102,7 @@ Defined in [`backend/app/db/models/models.py`](../backend/app/db/models/models.p
 
 ## 3. Redis Lua Lease Acquisition Contract (30-Second Lease)
 
-When a worker pops a job from `arq:queue:high` or `arq:queue:default` into `arq:in_flight:{worker_id}` (per [Task 21.1 §5.2](./fifo-queue-topology.md#52-the-two-phase-polling-protocol)), it MUST immediately acquire a 30-second lease and monotonic `owner_token` before executing any business logic.
+When a worker pops a job from `arq:queue:high` or `arq:queue:default` into `arq:in_flight:{worker_id}` (per [Task 21.1 §5.2](../fifo-queue-topology.md#52-the-two-phase-polling-protocol)), it MUST immediately acquire a 30-second lease and monotonic `owner_token` before executing any business logic.
 
 ### 3.1 Atomic Redis Lua Acquisition Script (`ACQUIRE_LEASE_LUA`)
 
@@ -271,7 +271,7 @@ When a worker $W_1$ holding `(job_id, token = T_1)` experiences `SIGSTOP > 30s`,
    - Valkey automatically evicts `arq:lease:{job_id}` via its millisecond `PX 30000` timer.
    - In PostgreSQL, `job_leases.lease_until <= now()` becomes `TRUE`.
 2. **In-Flight Reclamation:**
-   - The recovery supervisor (or worker startup sweep from [Task 21.1 §8.2](./fifo-queue-topology.md#82-recovery-handshake-task-213-interface)) detects that `arq:lease:{job_id}` has expired (or `arq:worker:{w1}:heartbeat` has expired) while the job payload remains in `arq:in_flight:{w1}`.
+   - The recovery supervisor (or worker startup sweep from [Task 21.1 §8.2](../fifo-queue-topology.md#82-recovery-handshake-task-213-interface)) detects that `arq:lease:{job_id}` has expired (or `arq:worker:{w1}:heartbeat` has expired) while the job payload remains in `arq:in_flight:{w1}`.
    - The stranded job is atomically returned to the head of its priority queue:
      ```redis
      LMOVE arq:in_flight:{w1} arq:queue:{priority} RIGHT LEFT
@@ -363,7 +363,7 @@ If an existing row already has `active_fencing_token > :worker_claimed_token`, t
 To ensure zero ambiguity for downstream implementation (`Task 22.3`), fencing assertions apply at two levels in the M.A.N.T.A. PostgreSQL schema:
 
 #### Layer 1: Lease Authority Table (`job_leases`)
-In [`JobLease`](../backend/app/db/models/models.py#L406-L421), the column `owner_token BIGINT NOT NULL` stores the active fencing token for each `job_id`. Every worker commit transaction verifies and ratchets `job_leases`:
+In [`JobLease`](../../backend/app/db/models/models.py#L406-L421), the column `owner_token BIGINT NOT NULL` stores the active fencing token for each `job_id`. Every worker commit transaction verifies and ratchets `job_leases`:
 
 ```sql
 UPDATE job_leases
@@ -377,8 +377,8 @@ RETURNING job_id, owner_token;
 ```
 
 #### Layer 2: Domain Entity Tables (`pull_requests`, `issues`, `webhook_events`, etc.)
-In [`backend/app/db/models/models.py`](../backend/app/db/models/models.py):
-- [`PullRequest`](../backend/app/db/models/models.py#L488-L534) (line 525) and [`Issue`](../backend/app/db/models/models.py#L600-L642) (line 635) already define monotonic `BIGINT` version columns (`entity_version: Mapped[int] = mapped_column(BigInteger, default=1, nullable=False)`).
+In [`backend/app/db/models/models.py`](../../backend/app/db/models/models.py):
+- [`PullRequest`](../../backend/app/db/models/models.py#L488-L534) (line 525) and [`Issue`](../../backend/app/db/models/models.py#L600-L642) (line 635) already define monotonic `BIGINT` version columns (`entity_version: Mapped[int] = mapped_column(BigInteger, default=1, nullable=False)`).
 - Downstream `Task 22.3` enforces `WHERE active_fencing_token <= :worker_claimed_token` on domain tables via:
   1. **Direct Domain Column Assertion:** Adding/mapping `active_fencing_token BIGINT NOT NULL DEFAULT 0` on mutable worker target tables (`pull_requests`, `issues`, `webhook_events`, `deployments`) via an Alembic revision (or aliasing `active_fencing_token` in SQL queries/views alongside `entity_version`), executing:
      ```sql
@@ -779,7 +779,7 @@ async def renew_job_lease(
 
 ### 9.2 Verification Scenarios Contract for `Task 22.5` (`SCRUM-413`)
 
-Downstream QA and automated test tickets (`SCRUM-413` / `Task 22.5`, see [`docs/split-brain-test-scenarios-using-sigstop-and-concurrent-worker-lease-takeover.md`](./split-brain-test-scenarios-using-sigstop-and-concurrent-worker-lease-takeover.md)) MUST validate the following scenarios:
+Downstream QA and automated test tickets (`SCRUM-413` / `Task 22.5`, see [`docs/split-brain-test-scenarios-using-sigstop-and-concurrent-worker-lease-takeover.md`](../split-brain-test-scenarios-using-sigstop-and-concurrent-worker-lease-takeover.md)) MUST validate the following scenarios:
 
 | Scenario ID | Scenario Name | Setup & Fault Injection | Expected Outcome |
 |---|---|---|---|

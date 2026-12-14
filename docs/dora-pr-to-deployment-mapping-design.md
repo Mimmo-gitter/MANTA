@@ -8,8 +8,8 @@
 - M.A.N.T.A. Software Requirements Specification (SRS) V1.0 (§3.2.1, §3.2.2)
 - [Production Deployment Ingestion Pipeline](deployment-ingestion-pipeline.md) (Task 25.1)
 - [Lead Time for Changes Test Scenarios](dora-lead-time-for-changes-test-scenarios.md) (Task 26.4 / SCRUM-436)
-- [ORM Models](file:///c:/Users/idusc/Desktop/MANTA/dev/backend/app/db/models/models.py) (`Deployment`, `DeploymentPullRequest`, `PullRequest`, `Commit`, `Project`, `Repository`)
-- [Authoritative Deployment Query](file:///c:/Users/idusc/Desktop/MANTA/dev/backend/app/deployments/service.py#L415-L459) (`build_authoritative_production_deployments_query`)
+- [ORM Models](../backend/app/db/models/models.py) (`Deployment`, `DeploymentPullRequest`, `PullRequest`, `Commit`, `Project`, `Repository`)
+- [Authoritative Deployment Query](../backend/app/deployments/service.py) (`build_authoritative_production_deployments_query`)
 
 ---
 

@@ -8,7 +8,7 @@
 **Status:** Approved / Design Baseline Established  
 **Architecture Reference:** AI-Augmented Engineering Intelligence Platform Blueprint v3.0, §3.3, §4.2, §5.3, §14.4; Software Requirements Specification (SRS) v1.0, §1.2, §3.2.3, §3.2.5  
 **Target Storage Engine:** PostgreSQL 16 with Row-Level Security (`pgvector/pgvector:pg16`)  
-**Target Implementation Modules:** [`backend/app/db/models/models.py`](../backend/app/db/models/models.py), [`backend/app/webhooks/processors/jira.py`](../backend/app/webhooks/processors/jira.py), [`backend/migrations/versions/`](../backend/migrations/versions/)  
+**Target Implementation Modules:** [`backend/app/db/models/models.py`](../backend/app/db/models/models.py), [`backend/app/jira/webhook_handler.py`](../backend/app/jira/webhook_handler.py), [`backend/migrations/versions/`](../backend/migrations/versions/) \
 **Dependencies:**
 - **Is Blocked By:**
   - `SCRUM-238` (`US-2` Core PostgreSQL schema & tenant RLS infrastructure — [`02ec69277327_initial_core_schema.py`](../backend/migrations/versions/02ec69277327_initial_core_schema.py))
