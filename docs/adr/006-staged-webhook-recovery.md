@@ -8,15 +8,15 @@
 **Status:** Approved / Design Baseline Established  
 **Architecture Reference:** AI-Augmented Engineering Intelligence Platform Blueprint v3.0, §2.2, §3.3, §6.4, §15.2; Software Requirements Specification (SRS) v1.0, §1.2, §2.1, §3.2.2  
 **Target Storage Engine:** PostgreSQL 16 with Row-Level Security (`pgvector/pgvector:pg16`) & Valkey 7 (`valkey/valkey:7-alpine`)  
-**Target Implementation Modules:** [`backend/app/webhooks/service.py`](../backend/app/webhooks/service.py), [`backend/workers/recovery_sweeper.py`](../backend/workers/recovery_sweeper.py), [`backend/migrations/versions/`](../backend/migrations/versions/)  
+**Target Implementation Modules:** [`backend/app/webhooks/service.py`](../../backend/app/webhooks/service.py), [`backend/workers/recovery_sweeper.py`](../../backend/workers/recovery_sweeper.py), [`backend/migrations/versions/`](../../backend/migrations/versions/) \
 **Dependencies:**
 - **Is Blocked By:**
-  - `SCRUM-251` (`US-15` Durable event staging — [`02ec69277327_initial_core_schema.py`](../backend/migrations/versions/02ec69277327_initial_core_schema.py#L75-L87))
+  - `SCRUM-251` (`US-15` Durable event staging — [`02ec69277327_initial_core_schema.py`](../../backend/migrations/versions/02ec69277327_initial_core_schema.py#L75-L87))
 - **Blocks / Enables:**
   - `SCRUM-387` (`Task 19.2` Implement `FOR UPDATE SKIP LOCKED` sweeper claim query and atomic worker CAS transition to processing)
   - `SCRUM-388` (`Task 19.3` Implement 5-second background recovery sweeper polling staged events older than 10s and enqueuing via `RPUSH`)
   - `SCRUM-389` (`Task 19.4` Configure recovery sweeper background service and healthcheck in `docker-compose.yml`)
-  - `SCRUM-390` (`Task 19.5` Create failure-injection test scenarios for gateway crash between DB insert and Redis push, see [`backend/tests/scenarios/test_us19_staged_webhook_recovery_scenarios.md`](../backend/tests/scenarios/test_us19_staged_webhook_recovery_scenarios.md) / [`docs/staged-webhook-failure-injection-test-scenarios.md`](staged-webhook-failure-injection-test-scenarios.md))
+  - `SCRUM-390` (`Task 19.5` Create failure-injection test scenarios for gateway crash between DB insert and Redis push, see [`backend/tests/scenarios/test_us19_staged_webhook_recovery_scenarios.md`](../../backend/tests/scenarios/test_us19_staged_webhook_recovery_scenarios.md) / [`docs/staged-webhook-failure-injection-test-scenarios.md`](../staged-webhook-failure-injection-test-scenarios.md))
   - `SCRUM-391` (`Task 19.6` Write automated chaos test verifying staged events recover within 15s without duplicate processing)
 
 ---

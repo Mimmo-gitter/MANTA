@@ -23,7 +23,7 @@ Let $\mathcal{S}_{\text{resolved}}$ be the set of **resolved** production health
 
 $$\mathcal{S}_{\text{resolved}} = \left\{ s \in \text{health\_failure\_sessions} \;\middle|\; s.\text{tenant\_id} = \tau \land s.\text{project\_id} = p \land s.\text{resolved\_at} \neq \text{NULL} \land s.\text{resolved\_at} \ge s.\text{started\_at} \land s.\text{resolved\_at} \in [t_{\text{start}}, t_{\text{end}}] \right\}$$
 
-*(Note: In the current ORM schema [`Incident`](file:///c:/Users/idusc/Desktop/MANTA/dev/backend/app/db/models/models.py#L1018-L1040), `s.started_at` corresponds to $T_{\text{failure\_detected}}$ and `s.resolved_at` corresponds to $T_{\text{restore}}$; any dedicated US-68 table introduced in Task 68.1 must expose the same `started_at` / `resolved_at` contract.)*
+*(Note: In the current ORM schema [`Incident`](../backend/app/db/models/models.py), `s.started_at` corresponds to $T_{\text{failure\_detected}}$ and `s.resolved_at` corresponds to $T_{\text{restore}}$; any dedicated US-68 table introduced in Task 68.1 must expose the same `started_at` / `resolved_at` contract.)*
 
 For each session $s \in \mathcal{S}_{\text{resolved}}$, the restoration interval duration in seconds is:
 

@@ -2,7 +2,7 @@
 
 **Parent User Story:** SCRUM-245 (US-9 Pooler-safe tenant context)  
 **Architecture Reference:** AI-Augmented Engineering Intelligence Platform Blueprint v3.0, §6.4 & §15.1  
-**Configuration File:** [`infra/pgbouncer/pgbouncer.ini`](../infra/pgbouncer/pgbouncer.ini)
+**Configuration File:** [`infra/pgbouncer/pgbouncer.ini`](../../infra/pgbouncer/pgbouncer.ini)
 
 ---
 
