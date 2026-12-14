@@ -25,12 +25,11 @@ import pytest
 
 from app.ai.client_factory import ChatCompletionResult
 from app.auth.schemas import TokenClaims
-from app.blockers.service import RiskStatus, RiskSubjectType, RiskType
+from app.blockers.service import RiskStatus, RiskType
 from app.db.models.models import (
     AcceptanceCriteriaVersion,
     OutboxEvent,
     RequirementChange,
-    Risk,
     Tenant,
 )
 from app.jira import service as jira_service
