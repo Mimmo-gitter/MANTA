@@ -881,6 +881,7 @@ class RequirementChange(Base):
     reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     scope_expansion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     volatility_score: Mapped[Optional[float]] = mapped_column(Numeric(5, 2), default=0.0)
     constraint_changes: Mapped[List[Dict[str, Any]]] = mapped_column(
