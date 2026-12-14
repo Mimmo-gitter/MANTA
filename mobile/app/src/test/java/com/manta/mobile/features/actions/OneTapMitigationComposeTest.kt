@@ -20,10 +20,10 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.manta.mobile.core.network.GithubSlackMappingDto
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
-import com.manta.mobile.core.network.SlackMappingsApiService
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import com.manta.mobile.core.security.EncryptedStorage
 import com.manta.mobile.core.theme.ui.MobileTheme
 import com.manta.mobile.data.auth.BiometricUnlockSubState
