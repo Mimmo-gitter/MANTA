@@ -3360,6 +3360,108 @@
         "title": "JiraConnectRequest",
         "type": "object"
       },
+      "JiraProjectMappingCreate": {
+        "properties": {
+          "integration_id": {
+            "format": "uuid",
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "jira_project_key": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Jira Project Key",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "integration_id",
+          "project_id",
+          "jira_project_key"
+        ],
+        "title": "JiraProjectMappingCreate",
+        "type": "object"
+      },
+      "JiraProjectMappingResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_active": {
+            "title": "Integration Active",
+            "type": "boolean"
+          },
+          "integration_id": {
+            "format": "uuid",
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "jira_project_key": {
+            "title": "Jira Project Key",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "project_slug": {
+            "title": "Project Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "integration_id",
+          "integration_active",
+          "jira_project_key",
+          "project_id",
+          "project_name",
+          "project_slug",
+          "created_at"
+        ],
+        "title": "JiraProjectMappingResponse",
+        "type": "object"
+      },
+      "JiraProjectOption": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name"
+        ],
+        "title": "JiraProjectOption",
+        "type": "object"
+      },
       "MutationEvidenceSummary": {
         "description": "Tier-4 AST mutation testing summary inside Architecture §9.5 evidence report.",
         "properties": {
@@ -5595,6 +5697,17 @@
       },
       "ScopeAlertDetailResponse": {
         "properties": {
+          "ai_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Mode"
+          },
           "change_types": {
             "items": {
               "type": "string"
@@ -5602,16 +5715,90 @@
             "title": "Change Types",
             "type": "array"
           },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
           "constraint_changes": {
             "title": "Constraint Changes"
+          },
+          "content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Hash"
           },
           "detected_at": {
             "format": "date-time",
             "title": "Detected At",
             "type": "string"
           },
+          "diff_elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diff Elapsed Ms"
+          },
+          "from_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Version"
+          },
+          "has_risk": {
+            "default": true,
+            "title": "Has Risk",
+            "type": "boolean"
+          },
+          "issue_id": {
+            "format": "uuid",
+            "title": "Issue Id",
+            "type": "string"
+          },
           "issue_key": {
             "title": "Issue Key",
+            "type": "string"
+          },
+          "issue_title": {
+            "default": "",
+            "title": "Issue Title",
+            "type": "string"
+          },
+          "jira_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jira Url"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "default": "",
+            "title": "Project Name",
             "type": "string"
           },
           "reason": {
@@ -5646,6 +5833,18 @@
             "title": "Rev B Version",
             "type": "integer"
           },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
           "reviewed_by": {
             "anyOf": [
               {
@@ -5658,10 +5857,37 @@
             ],
             "title": "Reviewed By"
           },
+          "reviewer_handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Handle"
+          },
+          "reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Name"
+          },
           "risk_id": {
             "format": "uuid",
             "title": "Risk Id",
             "type": "string"
+          },
+          "scope_expansion": {
+            "default": true,
+            "title": "Scope Expansion",
+            "type": "boolean"
           },
           "segments": {
             "items": {
@@ -5674,9 +5900,48 @@
             "title": "Severity",
             "type": "string"
           },
+          "sprint_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Id"
+          },
+          "sprint_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Name"
+          },
+          "sprint_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint State"
+          },
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "to_version": {
+            "default": 1,
+            "title": "To Version",
+            "type": "integer"
           },
           "verified_by": {
             "title": "Verified By",
@@ -5697,7 +5962,10 @@
         "required": [
           "requirement_change_id",
           "risk_id",
+          "issue_id",
           "issue_key",
+          "project_id",
+          "changed_at",
           "severity",
           "status",
           "reason",
@@ -5713,8 +5981,68 @@
         "title": "ScopeAlertDetailResponse",
         "type": "object"
       },
+      "ScopeAlertHistoryResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeHistoryEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "from_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Version"
+          },
+          "issue_key": {
+            "title": "Issue Key",
+            "type": "string"
+          },
+          "issue_title": {
+            "title": "Issue Title",
+            "type": "string"
+          },
+          "requirement_change_id": {
+            "format": "uuid",
+            "title": "Requirement Change Id",
+            "type": "string"
+          },
+          "to_version": {
+            "title": "To Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requirement_change_id",
+          "issue_key",
+          "issue_title",
+          "from_version",
+          "to_version",
+          "events"
+        ],
+        "title": "ScopeAlertHistoryResponse",
+        "type": "object"
+      },
       "ScopeAlertResponse": {
         "properties": {
+          "ai_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Mode"
+          },
           "change_types": {
             "items": {
               "type": "string"
@@ -5722,13 +6050,95 @@
             "title": "Change Types",
             "type": "array"
           },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "constraint_changes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Constraint Changes",
+            "type": "array"
+          },
+          "content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Hash"
+          },
           "detected_at": {
             "format": "date-time",
             "title": "Detected At",
             "type": "string"
           },
+          "diff_elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diff Elapsed Ms"
+          },
+          "from_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Version"
+          },
+          "has_risk": {
+            "default": true,
+            "title": "Has Risk",
+            "type": "boolean"
+          },
+          "issue_id": {
+            "format": "uuid",
+            "title": "Issue Id",
+            "type": "string"
+          },
           "issue_key": {
             "title": "Issue Key",
+            "type": "string"
+          },
+          "issue_title": {
+            "default": "",
+            "title": "Issue Title",
+            "type": "string"
+          },
+          "jira_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jira Url"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "default": "",
+            "title": "Project Name",
             "type": "string"
           },
           "reason": {
@@ -5747,6 +6157,18 @@
             "title": "Requirement Change Id",
             "type": "string"
           },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
           "reviewed_by": {
             "anyOf": [
               {
@@ -5759,28 +6181,108 @@
             ],
             "title": "Reviewed By"
           },
+          "reviewer_handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Handle"
+          },
+          "reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Name"
+          },
           "risk_id": {
             "format": "uuid",
             "title": "Risk Id",
             "type": "string"
           },
+          "scope_expansion": {
+            "default": true,
+            "title": "Scope Expansion",
+            "type": "boolean"
+          },
           "severity": {
             "title": "Severity",
             "type": "string"
+          },
+          "sprint_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Id"
+          },
+          "sprint_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Name"
+          },
+          "sprint_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint State"
           },
           "status": {
             "title": "Status",
             "type": "string"
           },
+          "to_version": {
+            "default": 1,
+            "title": "To Version",
+            "type": "integer"
+          },
           "verified_by": {
             "title": "Verified By",
             "type": "string"
+          },
+          "volume_change_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Change Ratio"
           }
         },
         "required": [
           "requirement_change_id",
           "risk_id",
+          "issue_id",
           "issue_key",
+          "project_id",
+          "changed_at",
           "severity",
           "status",
           "reason",
@@ -5802,6 +6304,98 @@
           "decision"
         ],
         "title": "ScopeAlertReviewRequest",
+        "type": "object"
+      },
+      "ScopeHistoryEvent": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          },
+          "segments": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "occurred_at"
+        ],
+        "title": "ScopeHistoryEvent",
         "type": "object"
       },
       "SlackChannelItem": {
@@ -9134,6 +9728,153 @@
         ]
       }
     },
+    "/api/v1/integrations/jira/mappings": {
+      "get": {
+        "operationId": "jira_mappings_api_v1_integrations_jira_mappings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JiraProjectMappingResponse"
+                  },
+                  "title": "Response Jira Mappings Api V1 Integrations Jira Mappings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Jira Mappings",
+        "tags": [
+          "Integrations"
+        ]
+      },
+      "post": {
+        "operationId": "create_jira_mapping_api_v1_integrations_jira_mappings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JiraProjectMappingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraProjectMappingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Jira Mapping",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/jira/mappings/{mapping_id}": {
+      "delete": {
+        "operationId": "delete_jira_mapping_api_v1_integrations_jira_mappings__mapping_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mapping_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Mapping Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Jira Mapping",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/jira/projects": {
+      "get": {
+        "operationId": "jira_projects_api_v1_integrations_jira_projects_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Integration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JiraProjectOption"
+                  },
+                  "title": "Response Jira Projects Api V1 Integrations Jira Projects Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Jira Projects",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
     "/api/v1/integrations/slack/connect": {
       "post": {
         "description": "SCRUM-322: Validates Slack Bot token against Slack API auth.test.\nSCRUM-323: Generates unique webhook URL for Slack webhook intake.",
@@ -10837,6 +11578,62 @@
           }
         },
         "summary": "Scope creep alert detail with Rev A vs Rev B diff",
+        "tags": [
+          "Projects",
+          "Sprint & Risk Management",
+          "Scope Creep"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scope-alerts/{risk_id}/history": {
+      "get": {
+        "description": "Chronological history of acceptance criteria changes and review events.",
+        "operationId": "get_scope_creep_alert_history_api_v1_projects__project_id__scope_alerts__risk_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "risk_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Risk Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeAlertHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scope creep alert history",
         "tags": [
           "Projects",
           "Sprint & Risk Management",
