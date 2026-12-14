@@ -36,9 +36,14 @@
     "src/lib/scip-flow-layout.ts",
     "src/types/refactoring-proposals.ts",
     "src/lib/refactoring-proposals-api.ts",
+    "src/types/verification.ts",
+    "src/lib/verification-api.ts",
     "src/types/audit-log.ts",
     "src/lib/audit-log-api.ts",
     "src/app/env.js/route.ts",
+    "src/types/scope-creep.ts",
+    "src/lib/scope-creep.ts",
+    "src/lib/scope-creep-api.ts",
     "tests/**/*.test.ts"
   ]
 }

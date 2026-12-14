@@ -189,3 +189,34 @@ class IntegrationSummaryResponse(BaseModel):
     is_active: bool = True
     created_at: datetime
     updated_at: datetime
+
+
+class JiraProjectOption(BaseModel):
+    id: str
+    key: str
+    name: str
+
+
+class JiraProjectMappingCreate(BaseModel):
+    integration_id: uuid.UUID
+    project_id: uuid.UUID
+    jira_project_key: str = Field(..., min_length=1, max_length=255)
+
+    @field_validator("jira_project_key")
+    @classmethod
+    def clean_project_key(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Jira project key cannot be empty")
+        return value
+
+
+class JiraProjectMappingResponse(BaseModel):
+    id: uuid.UUID
+    integration_id: uuid.UUID
+    integration_active: bool
+    jira_project_key: str
+    project_id: uuid.UUID
+    project_name: str
+    project_slug: str
+    created_at: datetime

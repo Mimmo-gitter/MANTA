@@ -179,16 +179,34 @@ async def _record_ac_version(
     if latest is not None:
         lexical = compute_lexical_diff(latest.raw_criteria_text, ac_text)
         if lexical.has_constraint_changes:
-            db.add(
-                RequirementChange(
-                    tenant_id=tenant_id,
-                    issue_id=issue.id,
-                    from_version_id=latest.id,
-                    to_version_id=new_version.id,
-                    **record_to_columns(lexical),
-                )
+            change_row = RequirementChange(
+                tenant_id=tenant_id,
+                issue_id=issue.id,
+                from_version_id=latest.id,
+                to_version_id=new_version.id,
+                **record_to_columns(lexical),
             )
+            db.add(change_row)
             await db.flush()
+
+            # Stage 2 (TASK-416-1): LLM verifier; falls back to the Stage-1 verdict.
+            # Imported lazily to avoid an import cycle with app.ai -> app.webhooks.
+            from app.scope_creep.service import assess_requirement_change
+
+            try:
+                await assess_requirement_change(
+                    db,
+                    tenant_id=tenant_id,
+                    issue=issue,
+                    change=change_row,
+                    lexical=lexical,
+                    old_text=latest.raw_criteria_text,
+                    new_text=ac_text,
+                )
+            except Exception:  # Stage 2 must never block Jira ingestion
+                logging.getLogger("app.jira.service").warning(
+                    "scope verification failed for issue %s", issue.id, exc_info=True
+                )
 
 
 async def upsert_issue(

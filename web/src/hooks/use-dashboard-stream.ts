@@ -47,6 +47,13 @@ interface UseDashboardStreamOptions {
   enabled?: boolean;
   initialLastSeq?: string;
   onEvent?: (event: DashboardStreamEvent) => void;
+  /**
+   * Custom REPLAY_GAP resynchronization. When provided it replaces the default
+   * dashboard-state refetch (which needs VIEW_PROJECT_DORA): the caller reloads its
+   * own snapshot and returns that snapshot's stream cursor (or null to keep the
+   * current cursor). Used by pages whose data is not part of the dashboard state.
+   */
+  onReplayGap?: () => Promise<string | null | undefined>;
 }
 
 interface UseDashboardStreamResult {
@@ -89,6 +96,7 @@ export function useDashboardStream({
   enabled = true,
   initialLastSeq,
   onEvent,
+  onReplayGap,
 }: UseDashboardStreamOptions): UseDashboardStreamResult {
   const { tenantId, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
@@ -100,6 +108,7 @@ export function useDashboardStream({
 
   const lastSeqRef = useRef<string | null>(initialLastSeq ?? null);
   const onEventRef = useRef(onEvent);
+  const onReplayGapRef = useRef(onReplayGap);
 
   const processedSeqsRef = useRef(new Set<string>());
   const processedTenantIdRef = useRef<string | null>(null);
@@ -110,6 +119,10 @@ export function useDashboardStream({
   useEffect(() => {
     onEventRef.current = onEvent;
   }, [onEvent]);
+
+  useEffect(() => {
+    onReplayGapRef.current = onReplayGap;
+  }, [onReplayGap]);
 
   // Use the initial snapshot cursor only if no cursor has been established yet.
   useEffect(() => {
@@ -193,6 +206,39 @@ export function useDashboardStream({
 
       resyncInProgress = true;
       setIsResyncing(true);
+
+      const customResync = onReplayGapRef.current;
+      if (customResync) {
+        try {
+          const cursor = await customResync();
+          if (disposed) {
+            return;
+          }
+          if (cursor) {
+            // A resync intentionally resets the resume cursor.
+            lastSeqRef.current = cursor;
+            setLastSeq(cursor);
+            if (currentSocket?.readyState === WebSocket.OPEN) {
+              currentSocket.send(
+                JSON.stringify({ type: "resume", last_seq: cursor }),
+              );
+            }
+          }
+        } catch (cause) {
+          if (!disposed) {
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "Failed to synchronize after a replay gap.",
+            );
+            setStatus("error");
+          }
+        } finally {
+          resyncInProgress = false;
+          setIsResyncing(false);
+        }
+        return;
+      }
 
       try {
         const snapshots = await Promise.all(

@@ -881,6 +881,7 @@ class RequirementChange(Base):
     reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     scope_expansion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     volatility_score: Mapped[Optional[float]] = mapped_column(Numeric(5, 2), default=0.0)
     constraint_changes: Mapped[List[Dict[str, Any]]] = mapped_column(
@@ -1485,6 +1486,11 @@ class TestRun(Base):
     __table_args__ = (
         Index("idx_test_runs_tenant_id", "tenant_id"),
         Index("idx_test_runs_tenant_repo_created", "tenant_id", "repository_id", "created_at"),
+        Index("idx_test_runs_tenant_verdict", "tenant_id", "verdict"),
+        CheckConstraint(
+            "verdict IN ('UNVERIFIED', 'VERIFIED_AGAINST_DEFINED_CHECKS', 'VERIFICATION_FAILED')",
+            name="ck_test_runs_verdict",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -1500,6 +1506,11 @@ class TestRun(Base):
     kind: Mapped[str] = mapped_column(String(32), default="unit", nullable=False)
     run_index: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False)
+    verdict: Mapped[str] = mapped_column(
+        String(64), default="UNVERIFIED", server_default="UNVERIFIED", nullable=False
+    )
+    commit_sha: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    evidence_report: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSONB, nullable=True)
     duration_ms: Mapped[Optional[int]] = mapped_column(Integer)
     sandbox_runtime: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     sandbox_image_digest: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

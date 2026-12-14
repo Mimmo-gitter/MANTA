@@ -164,6 +164,111 @@ class AdrApprovalViewModelTest {
 
         assertTrue(approveCalled)
     }
+
+    @Test
+    fun biometricAction_whenRejected_dispatchesRejectApiWithRationaleAndRefreshesQueue() = runTest {
+        var rejectCalled = false
+        var capturedRationale: String? = null
+        val fakeApi = object : FakeAdrApiService() {
+            override suspend fun listAdrs(
+                status: String?,
+                projectId: String?,
+                repositoryId: String?,
+                limit: Int,
+                offset: Int
+            ): Response<ADRListResponseDto> = Response.success(
+                ADRListResponseDto(
+                    items = listOf(ADRQueueItemDto(id = "adr-101")),
+                    total = 1
+                )
+            )
+
+            override suspend fun rejectAdr(
+                adrId: String,
+                payload: com.manta.mobile.core.network.ADRRejectRequestDto
+            ): Response<ADRDecisionResponseDto> {
+                rejectCalled = true
+                capturedRationale = payload.rationale
+                return Response.success(
+                    ADRDecisionResponseDto(id = adrId, status = "rejected")
+                )
+            }
+        }
+        val repository = AdrRepository(fakeApi, testDispatcher)
+        val viewModel = AdrApprovalViewModel(repository)
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.setPendingAction(AdrActionType.Reject, "adr-101", "Contains unredacted secret")
+        viewModel.executePendingActionOnBiometricSuccess()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(rejectCalled)
+        assertEquals("Contains unredacted secret", capturedRationale)
+    }
+
+    @Test
+    fun loadDiff_whenHttp403Forbidden_emitsErrorWith403Message() = runTest {
+        val fakeApi = object : FakeAdrApiService() {
+            override suspend fun getAdrDiff(adrId: String): Response<ADRDiffResponseDto> =
+                Response.error(403, "Forbidden".toResponseBody())
+        }
+        val repository = AdrRepository(fakeApi, testDispatcher)
+        val viewModel = AdrApprovalViewModel(repository)
+
+        viewModel.loadDiff("adr-101")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val diffState = viewModel.diffState.value
+        assertTrue(diffState is AdrDiffUiState.Error)
+        assertTrue((diffState as AdrDiffUiState.Error).message.contains("403"))
+    }
+
+    @Test
+    fun approveAdr_whenHttp403Forbidden_returnsAdrForbiddenException() = runTest {
+        val fakeApi = object : FakeAdrApiService() {
+            override suspend fun approveAdr(
+                adrId: String,
+                payload: com.manta.mobile.core.network.ADRApproveRequestDto
+            ): Response<ADRDecisionResponseDto> = Response.error(403, "Forbidden".toResponseBody())
+        }
+        val repository = AdrRepository(fakeApi, testDispatcher)
+
+        val result = repository.approveAdr("adr-101", "LGTM")
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is AdrForbiddenException)
+    }
+
+    @Test
+    fun biometricNotConfirmed_neverDispatchesApproveOrRejectApi() = runTest {
+        var approveCalled = false
+        var rejectCalled = false
+        val fakeApi = object : FakeAdrApiService() {
+            override suspend fun approveAdr(
+                adrId: String,
+                payload: com.manta.mobile.core.network.ADRApproveRequestDto
+            ): Response<ADRDecisionResponseDto> {
+                approveCalled = true
+                return Response.success(ADRDecisionResponseDto(id = adrId, status = "approved"))
+            }
+
+            override suspend fun rejectAdr(
+                adrId: String,
+                payload: com.manta.mobile.core.network.ADRRejectRequestDto
+            ): Response<ADRDecisionResponseDto> {
+                rejectCalled = true
+                return Response.success(ADRDecisionResponseDto(id = adrId, status = "rejected"))
+            }
+        }
+        val repository = AdrRepository(fakeApi, testDispatcher)
+        val viewModel = AdrApprovalViewModel(repository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.setPendingAction(AdrActionType.Approve, "adr-101", "LGTM")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(!approveCalled && !rejectCalled)
+    }
 }
 
 open class FakeAdrApiService : AdrApiService {

@@ -67,7 +67,7 @@ def _valid_cd_workflow_fixture() -> dict:
                 "steps": [
                     {
                         "name": "Trivy CRITICAL CVE Gate",
-                        "uses": "aquasecurity/trivy-action@0.28.0",
+                        "uses": "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25",
                         "with": {
                             "image-ref": "ghcr.io/mimmo-gitter/manta-backend:${{ github.sha }}",
                             "severity": "CRITICAL",

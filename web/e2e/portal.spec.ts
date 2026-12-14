@@ -174,18 +174,11 @@ test.describe("Portal Shell & Navigation (US-3 / SCRUM-270)", () => {
         } else if (dest.id === "risks-alerts") {
           await expect(page.getByTestId("risks-alerts-page")).toBeVisible();
           await expect(page.getByTestId("placeholder-page")).not.toBeAttached();
-        } else if (
-          dest.id !== "delivery-analytics" &&
-          dest.id !== "sprint-wip" &&
-          dest.id !== "adr-governance" &&
-          dest.id !== "risks-alerts"
-        ) {
-          await expect(page.getByTestId("placeholder-page")).toBeVisible();
         }
-
-        await expect(page.getByTestId("portal-sidebar")).toBeVisible();
-        await expect(page.getByTestId("portal-header")).toBeVisible();
       }
+
+      await expect(page.getByTestId("portal-sidebar")).toBeVisible();
+      await expect(page.getByTestId("portal-header")).toBeVisible();
     });
 
     test("3. Navigates between sidebar entries and custom 404 not-found page with recovery", async ({

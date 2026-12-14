@@ -158,7 +158,7 @@ test.describe("Members Page & Invitation Flow (SCRUM-248 / US-12)", () => {
       page.getByText("Showing 1–7 of 8 workspace members"),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Prev" })).toBeDisabled();
-    const nextBtn = page.getByRole("button", { name: "Next" });
+    const nextBtn = page.getByRole("button", { name: "Next", exact: true });
     await expect(nextBtn).toBeEnabled();
 
     await nextBtn.click();

@@ -24,6 +24,16 @@ from app.tenants.rate_limiter import registration_rate_limiter
 TENANT = uuid.uuid4()
 
 
+@pytest.fixture(autouse=True)
+def _no_real_llm(monkeypatch):
+    from app.scope_creep import verifier
+
+    def _unreachable(*_args, **_kwargs):
+        raise ConnectionError("no LLM in unit tests")
+
+    monkeypatch.setattr(verifier, "create_ai_client", _unreachable)
+
+
 def _is_live_db_available() -> bool:
     try:
 
@@ -71,6 +81,9 @@ class FakeDB:
 
     async def execute(self, _stmt):
         return _Result(self.latest)
+
+    async def get(self, _model, _key):
+        return None
 
     def add(self, obj):
         if getattr(obj, "id", None) is None:
@@ -149,6 +162,35 @@ async def test_cosmetic_rewording_records_no_requirement_change():
     )
 
     assert [o for o in db.added if isinstance(o, RequirementChange)] == []
+
+
+@pytest.mark.asyncio
+async def test_ac_edit_records_new_requirement_below_volume_threshold():
+    old_text = (
+        "The API must require a valid authentication token. "
+        "The service must validate every incoming request. "
+        "The system must log authentication failures. "
+        "The response must include an appropriate status code. "
+        "The application must protect sensitive user information."
+    )
+    latest = make_latest(old_text)
+    db = FakeDB(latest)
+
+    await jira_service._record_ac_version(
+        db,
+        tenant_id=TENANT,
+        issue=make_issue(),
+        ac_text=old_text + " The system must support OAuth 2.0 authentication.",
+    )
+
+    versions = [obj for obj in db.added if isinstance(obj, AcceptanceCriteriaVersion)]
+    changes = [obj for obj in db.added if isinstance(obj, RequirementChange)]
+
+    assert len(versions) == 1
+    assert len(changes) == 1
+    assert "requirement_added" in changes[0].change_types
+    assert changes[0].from_version_id == latest.id
+    assert changes[0].to_version_id == versions[0].id
 
 
 @pytest.mark.asyncio

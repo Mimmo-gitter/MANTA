@@ -6,9 +6,14 @@ from pathlib import Path
 import time
 import uuid
 
+from pydantic import ValidationError
+import pytest
+
 from app.verification import (
     DEFAULT_BASELINE_MUTATION_SCORE,
     DEFAULT_LOCAL_SANDBOX_IMAGE,
+    MAX_FULL_MUTATION_TIMEOUT_SECONDS,
+    MAX_SANDBOX_TIMEOUT_SECONDS,
     DiffTargetedMutationEngine,
     EphemeralSandboxRunner,
     MutantStatus,
@@ -337,3 +342,55 @@ async def test_mutation_engine_enforces_network_none_confinement_via_real_runner
         assert "--read-only" in call
         assert DEFAULT_LOCAL_SANDBOX_IMAGE in call
         assert not any("PYTHONPATH=" in arg for arg in call)
+
+
+async def test_mutation_request_timeout_bounds_by_scope(tmp_path: Path) -> None:
+    ws = _create_sample_project(tmp_path)
+
+    with pytest.raises(ValidationError):
+        MutationVerificationRequest(
+            tenant_id=uuid.uuid4(),
+            repository_id=uuid.uuid4(),
+            workspace_path=str(ws),
+            scope=MutationScope.DIFF_TARGETED,
+            image=DEFAULT_LOCAL_SANDBOX_IMAGE,
+            timeout_seconds=120.1,
+            test_paths=["tests"],
+        )
+
+    with pytest.raises(ValidationError):
+        MutationVerificationRequest(
+            tenant_id=uuid.uuid4(),
+            repository_id=uuid.uuid4(),
+            workspace_path=str(ws),
+            scope=MutationScope.FULL,
+            image=DEFAULT_LOCAL_SANDBOX_IMAGE,
+            timeout_seconds=MAX_FULL_MUTATION_TIMEOUT_SECONDS + 1.0,
+            test_paths=["tests"],
+        )
+
+    recorded_timeouts: list[float] = []
+    delegate_runner = create_local_sandbox_runner()
+    orig_execute = delegate_runner.execute
+
+    async def _spying_execute(sbx_req, *, test_run_id=None):  # type: ignore[no-untyped-def]
+        recorded_timeouts.append(sbx_req.timeout_seconds)
+        return await orig_execute(sbx_req, test_run_id=test_run_id)
+
+    delegate_runner.execute = _spying_execute  # type: ignore[method-assign]
+    engine = DiffTargetedMutationEngine(runner=delegate_runner)
+
+    req = MutationVerificationRequest(
+        tenant_id=uuid.uuid4(),
+        repository_id=uuid.uuid4(),
+        workspace_path=str(ws),
+        scope=MutationScope.FULL,
+        image=DEFAULT_LOCAL_SANDBOX_IMAGE,
+        timeout_seconds=600.0,
+        test_paths=["tests"],
+    )
+    res = await engine.run(req)
+
+    assert res.passed is True
+    assert recorded_timeouts
+    assert all(0.0 < t <= MAX_SANDBOX_TIMEOUT_SECONDS for t in recorded_timeouts)
