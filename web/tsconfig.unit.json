@@ -41,6 +41,9 @@
     "src/types/audit-log.ts",
     "src/lib/audit-log-api.ts",
     "src/app/env.js/route.ts",
+    "src/types/scope-creep.ts",
+    "src/lib/scope-creep.ts",
+    "src/lib/scope-creep-api.ts",
     "tests/**/*.test.ts"
   ]
 }

@@ -157,6 +157,7 @@ services:
     volumes:
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
       - ../infra/keycloak/realm-export.json:/infra/keycloak/realm-export.json:ro
+      - scipdata:/tmp/manta_scip_indexes
     ports:
       - "${APP_PORT:-8000}:8000"
     networks:
@@ -288,6 +289,7 @@ services:
     volumes:
       - ../sandbox/seccomp:/sandbox/seccomp:ro
       - ${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}
+      - scipdata:/tmp/manta_scip_indexes
     networks:
       - manta_net
       - manta_sandbox_ctl
@@ -454,6 +456,7 @@ volumes:
   pgdata:
   valkeydata:
   ollamadata:
+  scipdata:
 
 networks:
   manta_net:

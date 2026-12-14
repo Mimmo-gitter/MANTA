@@ -85,24 +85,11 @@ async def resolve_jira_project_id(
     """Resolve target MANTA project_id for project-bound or tenant-level Jira integrations.
 
     Resolution precedence (strictly tenant-scoped under RLS):
-    1. `Integration.project_id` if explicitly set on the integration row.
-    2. `ProjectLink` matching `external_id` against Jira project key/id or sprint originBoardId
-       (preferring links bound to `integration_id`, then any Jira link type in the tenant).
-    3. Explicit `payload.project_id` UUID referencing an active project in the tenant.
-    4. Active `Project.slug` case-insensitive match against the Jira project key.
+    1. `ProjectLink` matching this integration and the Jira project key/id/board id.
+    2. Legacy tenant-wide Jira links only when the event has no integration identifier.
+    3. Explicitly bound `Integration.project_id` for legacy project-bound integrations.
+    4. Explicit `payload.project_id`, then active project slug/name matching the Jira key.
     """
-    if integration_id is not None:
-        direct_project_id = (
-            await db.execute(
-                select(Integration.project_id).where(
-                    Integration.id == integration_id,
-                    Integration.tenant_id == tenant_id,
-                )
-            )
-        ).scalar_one_or_none()
-        if direct_project_id is not None:
-            return direct_project_id
-
     project_key, candidates = _extract_jira_project_hints(payload)
 
     if candidates:
@@ -115,6 +102,7 @@ async def resolve_jira_project_id(
                     .where(
                         ProjectLink.tenant_id == tenant_id,
                         ProjectLink.integration_id == integration_id,
+                        func.lower(ProjectLink.link_type).in_(_JIRA_PROJECT_LINK_TYPES),
                         func.lower(ProjectLink.external_id).in_(lowered_candidates),
                         Project.tenant_id == tenant_id,
                         Project.deleted_at.is_(None),
@@ -125,22 +113,40 @@ async def resolve_jira_project_id(
             if linked_for_integ is not None:
                 return linked_for_integ
 
-        linked_by_type = (
-            await db.execute(
-                select(ProjectLink.project_id)
-                .join(Project, Project.id == ProjectLink.project_id)
-                .where(
-                    ProjectLink.tenant_id == tenant_id,
-                    func.lower(ProjectLink.link_type).in_(_JIRA_PROJECT_LINK_TYPES),
-                    func.lower(ProjectLink.external_id).in_(lowered_candidates),
-                    Project.tenant_id == tenant_id,
-                    Project.deleted_at.is_(None),
+        # If the integration is known, never route by another Jira workspace's
+        # same project key. The integration-bound lookup above already handles
+        # both new and legacy Jira link types.
+        if integration_id is None:
+            linked_by_type = (
+                await db.execute(
+                    select(ProjectLink.project_id)
+                    .join(Project, Project.id == ProjectLink.project_id)
+                    .where(
+                        ProjectLink.tenant_id == tenant_id,
+                        func.lower(ProjectLink.link_type).in_(_JIRA_PROJECT_LINK_TYPES),
+                        func.lower(ProjectLink.external_id).in_(lowered_candidates),
+                        Project.tenant_id == tenant_id,
+                        Project.deleted_at.is_(None),
+                    )
+                    .limit(1)
                 )
-                .limit(1)
+            ).scalar_one_or_none()
+            if linked_by_type is not None:
+                return linked_by_type
+
+    # Keep legacy integrations that are directly bound to one M.A.N.T.A. project,
+    # but let an explicit Jira-project mapping win when present.
+    if integration_id is not None:
+        direct_project_id = (
+            await db.execute(
+                select(Integration.project_id).where(
+                    Integration.id == integration_id,
+                    Integration.tenant_id == tenant_id,
+                )
             )
         ).scalar_one_or_none()
-        if linked_by_type is not None:
-            return linked_by_type
+        if direct_project_id is not None:
+            return direct_project_id
 
     raw_pid = payload.get("project_id")
     if raw_pid:

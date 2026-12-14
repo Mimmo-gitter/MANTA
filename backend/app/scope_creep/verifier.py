@@ -39,7 +39,7 @@ SEVERITY_CRITICAL = "CRITICAL"
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _MENTION_RE = re.compile(r"[<>@]")
 
-VerdictSource = Literal["llm", "lexical_fallback", "aborted"]
+VerdictSource = Literal["llm", "lexical_fallback", "not_triggered", "aborted"]
 
 
 class LlmScopeVerdict(BaseModel):
@@ -148,7 +148,7 @@ def normalize_severity(severity: str) -> str:
 
 def lexical_fallback_verdict(lexical: LexicalDiffResult, *, why: str) -> ScopeVerdict:
     """Stage-1 verdict used when the LLM is unavailable."""
-    if not lexical.scope_expansion:
+    if not lexical.has_constraint_changes:
         return ScopeVerdict(
             False, SEVERITY_HIGH, f"Stage-1 lexical ({why}): no expansion", "lexical_fallback"
         )
@@ -177,7 +177,21 @@ async def verify_scope_change(
     new_clean = sanitize_text(new_text)
     if old_clean is None or new_clean is None:
         logger.warning("scope verifier aborted: malformed Jira acceptance criteria text")
-        return ScopeVerdict(False, SEVERITY_HIGH, "malformed acceptance criteria text", "aborted")
+        raw_texts = (old_text, new_text)
+        reason = (
+            "empty acceptance criteria text"
+            if any(isinstance(value, str) and not value.strip() for value in raw_texts)
+            else "malformed acceptance criteria text"
+        )
+        return ScopeVerdict(False, SEVERITY_HIGH, reason, "aborted")
+
+    if not lexical.has_constraint_changes:
+        return ScopeVerdict(
+            False,
+            SEVERITY_HIGH,
+            "Stage-2 not triggered: deterministic analysis found no meaningful changes",
+            "not_triggered",
+        )
 
     messages = build_messages(old_clean, new_clean)
     try:
