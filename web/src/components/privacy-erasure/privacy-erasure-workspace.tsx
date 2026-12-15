@@ -56,7 +56,7 @@ const BREADCRUMBS = [
   { label: "Administration" },
   { label: "Privacy & Compliance" },
 ];
-const PAGE_TITLE = "Privacy & GDPR Erasure";
+const PAGE_TITLE = "Privacy & Erasure";
 
 /** Tenant Admin GDPR Article 17 contributor erasure workspace (TASK-417-2). */
 export function PrivacyErasureWorkspace() {
