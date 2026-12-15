@@ -662,9 +662,7 @@ async def execute_full_verification_pipeline(
     resolved_project_id = request.project_id
     resolved_pr_id = request.pull_request_id
     resolved_commit_sha = (
-        request.commit_sha.strip()
-        if request.commit_sha and request.commit_sha.strip()
-        else None
+        request.commit_sha.strip() if request.commit_sha and request.commit_sha.strip() else None
     )
     effective_diff = request.unified_diff
 

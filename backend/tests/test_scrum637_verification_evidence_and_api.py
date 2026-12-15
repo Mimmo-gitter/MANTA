@@ -877,9 +877,7 @@ async def test_bug3_bug5_bug6_pr_head_sha_fallback_stage0_findings_and_422(
                     headers={"Authorization": f"Bearer {admin_tok}"},
                 )
             assert r_422.status_code == 422
-            assert not any(
-                "HTTP_422_UNPROCESSABLE_ENTITY" in str(w.message) for w in caught
-            )
+            assert not any("HTTP_422_UNPROCESSABLE_ENTITY" in str(w.message) for w in caught)
 
             # Bug 3: Trigger without commit_sha -> resolves PullRequest.head_sha automatically
             r_ok = await ac.post(
@@ -916,14 +914,18 @@ async def test_bug3_bug5_bug6_pr_head_sha_fallback_stage0_findings_and_422(
         assert ev_fail.commit_sha == expected_head_sha
         async with get_tenant_db_context(tenant_id) as db:
             rows = (
-                await db.execute(
-                    select(TestResult).where(
-                        TestResult.tenant_id == tenant_id,
-                        TestResult.test_run_id == ev_fail.run_id,
-                        TestResult.test_name == "__stage0_ruff_sast__",
+                (
+                    await db.execute(
+                        select(TestResult).where(
+                            TestResult.tenant_id == tenant_id,
+                            TestResult.test_run_id == ev_fail.run_id,
+                            TestResult.test_name == "__stage0_ruff_sast__",
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             assert len(rows) == 1
             assert rows[0].failure_message is not None
             assert "src/auth.py:2 [S603] Untrusted subprocess call" in rows[0].failure_message
