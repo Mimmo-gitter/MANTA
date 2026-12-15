@@ -29,6 +29,10 @@ from app.observability.tracing import inject_trace_carrier
 from app.outbox.service import record_outbox_event
 from app.projects import access as project_access
 from app.refactoring.symbol_graph import InMemorySymbolGraph
+from app.verification.github_status import (
+    publish_final_status_and_pr,
+    publish_pending_status,
+)
 from app.verification.mutation_engine import (
     DEFAULT_BASELINE_MUTATION_SCORE,
     DiffTargetedMutationEngine,
@@ -674,6 +678,15 @@ async def execute_full_verification_pipeline(
         )
         await db.flush()
 
+    await publish_pending_status(
+        tenant_id=request.tenant_id,
+        repository_id=request.repository_id,
+        project_id=resolved_project_id,
+        commit_sha=request.commit_sha,
+        run_id=run_id,
+        tenant_session_factory=tenant_session_factory,
+    )
+
     # Phase 2: execute Stage 0 -> Tiers 1-3 -> Tier 4 outside DB transaction
     failed_stage: str | None = None
     failure_code_val: str | None = None
@@ -917,6 +930,19 @@ async def execute_full_verification_pipeline(
             )
 
         await db.flush()
+
+    await publish_final_status_and_pr(
+        tenant_id=request.tenant_id,
+        repository_id=request.repository_id,
+        project_id=resolved_project_id,
+        commit_sha=request.commit_sha,
+        run_id=run_id,
+        verdict=verdict,
+        summary=failure_summary,
+        suggestion_id=request.suggestion_id,
+        unified_diff=effective_diff or "",
+        tenant_session_factory=tenant_session_factory,
+    )
 
     return evidence_report
 
