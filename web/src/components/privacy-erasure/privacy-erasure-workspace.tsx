@@ -60,7 +60,7 @@ const PAGE_TITLE = "Privacy & GDPR Erasure";
 
 /** Tenant Admin GDPR Article 17 contributor erasure workspace (TASK-417-2). */
 export function PrivacyErasureWorkspace() {
-  const { tenantId, displayName } = useAuth();
+  const { tenantName } = useAuth();
   const { can, roles } = usePermissions();
   const canViewDirectory = can("MANAGE_TENANT_USERS_AND_ROLES");
   const canErase = can("ANONYMIZE_CONTRIBUTOR");
@@ -115,7 +115,7 @@ export function PrivacyErasureWorkspace() {
     [contributors],
   );
 
-  const tenantLabel = tenantId ?? contributors[0]?.tenant_id ?? "—";
+  const tenantLabel = tenantName?.trim() || "Tenant name unavailable";
   const isInitialLoading = contributorsQuery.isPending && canViewDirectory;
 
   const auditParams = useMemo(
@@ -437,7 +437,7 @@ export function PrivacyErasureWorkspace() {
       <ContributorDetailsDrawer
         open={Boolean(drawerId && drawerContributor)}
         contributor={drawerContributor}
-        tenantName={displayName}
+        tenantName={tenantName}
         attempt={attempt}
         isSubmitting={isSubmitting}
         canErase={canErase}
@@ -463,7 +463,7 @@ export function PrivacyErasureWorkspace() {
             open={initiateOpen}
             activeContributors={activeContributors}
             initialPseudonymId={drawerId}
-            tenantName={displayName}
+            tenantName={tenantName}
             tenantLabel={tenantLabel}
             onCancel={() => setInitiateOpen(false)}
             onContinue={(contributor) => {
@@ -475,7 +475,7 @@ export function PrivacyErasureWorkspace() {
             key={confirmSession}
             open={Boolean(confirmTarget)}
             contributor={confirmTarget}
-            tenantName={displayName}
+            tenantName={tenantName}
             tenantLabel={tenantLabel}
             isSubmitting={isSubmitting}
             onCancel={cancelConfirmation}
