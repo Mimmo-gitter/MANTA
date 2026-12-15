@@ -26,12 +26,18 @@ enum class ActionType {
     Reassign
 }
 
+enum class NudgeProvider {
+    Slack,
+    Discord
+}
+
 data class PendingAction(
     val type: ActionType,
     val prId: String,
     val targetReviewer: String,
     val previousReviewer: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val provider: NudgeProvider = NudgeProvider.Slack
 )
 
 class ActionsViewModel(private val pullRequestRepository: PullRequestRepository) : ViewModel() {
@@ -49,29 +55,55 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
     private val _userMessage = MutableSharedFlow<String>()
     val userMessage: SharedFlow<String> = _userMessage.asSharedFlow()
 
+    private val _selectedProvider = MutableStateFlow(NudgeProvider.Slack)
+    val selectedProvider: StateFlow<NudgeProvider> = _selectedProvider.asStateFlow()
+
     private var pendingAction: PendingAction? = null
 
     init {
         loadReviewers()
     }
 
+    fun setSelectedProvider(provider: NudgeProvider) {
+        _selectedProvider.value = provider
+    }
+
     fun loadReviewers() {
         viewModelScope.launch {
-            val result = pullRequestRepository.fetchSlackMappings()
-            if (result.isSuccess) {
-                val mappings = result.getOrNull() ?: emptyList()
-                if (mappings.isNotEmpty()) {
-                    val mappedList = mappings.map { mapping ->
-                        ReviewerOption(
-                            handle = "@${mapping.githubLogin}",
-                            status = "Slack: ${mapping.slackUserId}"
-                        )
-                    }
-                    _reviewers.value = mappedList
-                    return@launch
-                }
+            val slackResult = pullRequestRepository.fetchSlackMappings()
+            val discordResult = pullRequestRepository.fetchDiscordMappings()
+
+            val slackMappings = slackResult.getOrNull() ?: emptyList()
+            val discordMappings = discordResult.getOrNull() ?: emptyList()
+
+            val allLogins = buildSet {
+                slackMappings.forEach { add(it.githubLogin) }
+                discordMappings.forEach { add(it.githubLogin) }
             }
-            _reviewers.value = emptyList()
+
+            if (allLogins.isNotEmpty()) {
+                val mappedList = allLogins.map { login ->
+                    val hasSlack = slackMappings.any {
+                        it.githubLogin.equals(login, ignoreCase = true)
+                    }
+                    val hasDiscord = discordMappings.any {
+                        it.githubLogin.equals(login, ignoreCase = true)
+                    }
+                    val statusText = when {
+                        hasSlack && hasDiscord -> "Slack & Discord"
+                        hasSlack -> "Slack"
+                        hasDiscord -> "Discord"
+                        else -> "Connected"
+                    }
+                    ReviewerOption(
+                        handle = "@$login",
+                        status = statusText
+                    )
+                }
+                _reviewers.value = mappedList
+            } else {
+                _reviewers.value = emptyList()
+            }
         }
     }
 
@@ -80,10 +112,21 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
         prId: String,
         targetReviewer: String,
         previousReviewer: String? = null,
-        message: String? = null
+        message: String? = null,
+        provider: NudgeProvider = _selectedProvider.value
     ) {
-        Log.d(TAG, "setPendingAction: type=$type, prId=$prId, reviewer=$targetReviewer")
-        pendingAction = PendingAction(type, prId, targetReviewer, previousReviewer, message)
+        Log.d(
+            TAG,
+            "setPendingAction: type=$type, prId=$prId, reviewer=$targetReviewer, provider=$provider"
+        )
+        pendingAction = PendingAction(
+            type = type,
+            prId = prId,
+            targetReviewer = targetReviewer,
+            previousReviewer = previousReviewer,
+            message = message,
+            provider = provider
+        )
     }
 
     fun executePendingActionOnBiometricSuccess() {
@@ -95,35 +138,66 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
         Log.d(
             TAG,
             "Biometric success! Executing action type=${action.type}, " +
-                "prId=${action.prId}, reviewer=${action.targetReviewer}"
+                "prId=${action.prId}, reviewer=${action.targetReviewer}, provider=${action.provider}"
         )
 
         viewModelScope.launch {
             _executionState.value = ActionExecutionState.Submitting
             when (action.type) {
                 ActionType.Nudge -> {
-                    val result = pullRequestRepository.nudgeSlack(
-                        prId = action.prId,
-                        reviewer = action.targetReviewer,
-                        message = action.message
-                    )
-                    if (result.isSuccess) {
-                        val resp = result.getOrNull()
-                        val msg =
-                            "Slack Nudge delivered to @${resp?.reviewerGithubLogin ?: action.targetReviewer}!"
-                        Log.d(TAG, "Nudge success: $msg")
-                        _removedPrIds.update {
-                            it + action.prId + action.prId.removePrefix("#")
+                    if (action.provider == NudgeProvider.Discord) {
+                        val result = pullRequestRepository.nudgeDiscord(
+                            prId = action.prId,
+                            reviewer = action.targetReviewer,
+                            message = action.message
+                        )
+                        if (result.isSuccess) {
+                            val resp = result.getOrNull()
+                            val modeStr = if (resp?.deliveryMode == "channel_mention") {
+                                "Channel Mention"
+                            } else {
+                                "Direct DM"
+                            }
+                            val msg =
+                                "Discord Nudge ($modeStr) delivered to @${resp?.reviewerGithubLogin ?: action.targetReviewer}!"
+                            Log.d(TAG, "Discord Nudge success: $msg")
+                            _removedPrIds.update {
+                                it + action.prId + action.prId.removePrefix("#")
+                            }
+                            MessageRepository.removeAlert(action.prId)
+                            _executionState.value = ActionExecutionState.Success(msg)
+                            _userMessage.emit(msg)
+                        } else {
+                            val err =
+                                result.exceptionOrNull()?.message ?: "Discord Nudge failed."
+                            Log.w(TAG, "Discord Nudge failed: $err")
+                            _executionState.value = ActionExecutionState.Error(err)
+                            _userMessage.emit(err)
                         }
-                        MessageRepository.removeAlert(action.prId)
-                        _executionState.value = ActionExecutionState.Success(msg)
-                        _userMessage.emit(msg)
                     } else {
-                        val err =
-                            result.exceptionOrNull()?.message ?: "Slack Nudge failed."
-                        Log.w(TAG, "Nudge failed: $err")
-                        _executionState.value = ActionExecutionState.Error(err)
-                        _userMessage.emit(err)
+                        val result = pullRequestRepository.nudgeSlack(
+                            prId = action.prId,
+                            reviewer = action.targetReviewer,
+                            message = action.message
+                        )
+                        if (result.isSuccess) {
+                            val resp = result.getOrNull()
+                            val msg =
+                                "Slack Nudge delivered to @${resp?.reviewerGithubLogin ?: action.targetReviewer}!"
+                            Log.d(TAG, "Slack Nudge success: $msg")
+                            _removedPrIds.update {
+                                it + action.prId + action.prId.removePrefix("#")
+                            }
+                            MessageRepository.removeAlert(action.prId)
+                            _executionState.value = ActionExecutionState.Success(msg)
+                            _userMessage.emit(msg)
+                        } else {
+                            val err =
+                                result.exceptionOrNull()?.message ?: "Slack Nudge failed."
+                            Log.w(TAG, "Slack Nudge failed: $err")
+                            _executionState.value = ActionExecutionState.Error(err)
+                            _userMessage.emit(err)
+                        }
                     }
                 }
                 ActionType.Reassign -> {

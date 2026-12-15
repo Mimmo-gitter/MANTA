@@ -287,12 +287,9 @@ object MessageRepository {
         }
     }
 
-    private fun JsonObject?.intVal(key: String): Int? {
-        val element = this?.get(key)
-        return when (element) {
-            is JsonPrimitive -> element.content.toIntOrNull()
-            else -> element?.toString()?.removeSurrounding("\"")?.toIntOrNull()
-        }
+    private fun JsonObject?.intVal(key: String): Int? = when (val element = this?.get(key)) {
+        is JsonPrimitive -> element.content.toIntOrNull()
+        else -> element?.toString()?.removeSurrounding("\"")?.toIntOrNull()
     }
 
     fun saveAlert(

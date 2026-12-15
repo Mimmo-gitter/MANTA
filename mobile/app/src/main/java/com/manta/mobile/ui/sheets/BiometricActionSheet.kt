@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,7 +79,8 @@ fun BiometricActionSheet(
     reviewerHandle: String = "@thijn_lead (Idle)",
     impactText: String = "Target: Direct Slack DM.",
     reviewers: List<ReviewerOption>? = null,
-    buttonText: String = "Authorize & Dispatch Slack Nudge"
+    buttonText: String = "Authorize & Dispatch Slack Nudge",
+    headerExtra: (@Composable () -> Unit)? = null
 ) {
     var selectedReviewer by remember {
         mutableStateOf(reviewers?.firstOrNull()?.handle ?: reviewerHandle)
@@ -111,6 +113,10 @@ fun BiometricActionSheet(
                         tint = GrayText
                     )
                 }
+            }
+            if (headerExtra != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                headerExtra()
             }
             Box(
                 modifier = Modifier
@@ -302,6 +308,7 @@ fun BiometricActionSheet(
             OutlinedButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
+                contentPadding = PaddingValues(0.dp),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, Danger),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)

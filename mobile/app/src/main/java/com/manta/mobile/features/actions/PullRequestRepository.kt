@@ -1,12 +1,16 @@
 package com.manta.mobile.features.actions
 
 import android.util.Log
+import com.manta.mobile.core.network.GithubDiscordMappingDto
 import com.manta.mobile.core.network.GithubSlackMappingDto
+import com.manta.mobile.core.network.NudgeDiscordRequest
+import com.manta.mobile.core.network.NudgeDiscordResponse
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
 import com.manta.mobile.core.network.UnmappedHandleErrorResponse
+import com.manta.mobile.core.network.api.services.DiscordMappingsApiService
 import com.manta.mobile.core.network.api.services.PullRequestApiService
 import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import kotlinx.coroutines.CoroutineDispatcher
@@ -18,7 +22,8 @@ import retrofit2.Response
 class PullRequestRepository(
     private val pullRequestApiService: PullRequestApiService,
     private val slackMappingsApiService: SlackMappingsApiService,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val discordMappingsApiService: DiscordMappingsApiService? = null
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -40,22 +45,36 @@ class PullRequestRepository(
                 } else {
                     val code = response.code()
                     val errorStr = response.errorBody()?.string() ?: ""
-                    if (code == 403) {
-                        Log.w(
-                            TAG,
-                            "GET /api/v1/slack/mappings/ 403 Forbidden: $errorStr " +
-                                "(Requires TENANT_ADMIN / SCRUM_MASTER permissions)."
-                        )
-                    } else {
-                        Log.w(
-                            TAG,
-                            "Failed GET /api/v1/slack/mappings/: HTTP $code, body='$errorStr'"
-                        )
-                    }
+                    Log.w(TAG, "GET /api/v1/slack/mappings/ HTTP $code: $errorStr")
                     Result.success(emptyList())
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error executing GET /api/v1/slack/mappings/: ${e.message}", e)
+                Result.success(emptyList())
+            }
+        }
+
+    suspend fun fetchDiscordMappings(): Result<List<GithubDiscordMappingDto>> =
+        withContext(ioDispatcher) {
+            val api = discordMappingsApiService ?: return@withContext Result.success(emptyList())
+            try {
+                Log.d(TAG, "Executing GET /api/v1/discord/mappings/")
+                val response = api.listDiscordMappings()
+                if (response.isSuccessful && response.body() != null) {
+                    val body = response.body()!!
+                    Log.d(
+                        TAG,
+                        "GET /api/v1/discord/mappings/ succeeded (${body.size} items): $body"
+                    )
+                    Result.success(body)
+                } else {
+                    val code = response.code()
+                    val errorStr = response.errorBody()?.string() ?: ""
+                    Log.w(TAG, "GET /api/v1/discord/mappings/ HTTP $code: $errorStr")
+                    Result.success(emptyList())
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error executing GET /api/v1/discord/mappings/: ${e.message}", e)
                 Result.success(emptyList())
             }
         }
@@ -139,6 +158,39 @@ class PullRequestRepository(
         }
     }
 
+    suspend fun nudgeDiscord(
+        prId: String,
+        reviewer: String,
+        message: String? = null
+    ): Result<NudgeDiscordResponse> = withContext(ioDispatcher) {
+        val targetPrId = cleanPrId(prId)
+        val cleanRev = cleanGithubLogin(reviewer)
+        val request = NudgeDiscordRequest(
+            reviewerGithubLogin = cleanRev,
+            message = message?.takeIf { it.isNotBlank() }
+        )
+
+        Log.d(
+            TAG,
+            "Executing POST /api/v1/pull-requests/$targetPrId/nudge-discord/ payload=$request"
+        )
+
+        try {
+            val response = pullRequestApiService.nudgeDiscord(targetPrId, request)
+            if (response.isSuccessful && response.body() != null) {
+                Log.d(TAG, "nudgeDiscord succeeded (HTTP ${response.code()}): ${response.body()}")
+                Result.success(response.body()!!)
+            } else {
+                val errorMessage = parseErrorMessage(response)
+                Log.w(TAG, "nudgeDiscord failed (HTTP ${response.code()}): $errorMessage")
+                Result.failure(Exception(errorMessage))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Exception during nudgeDiscord: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
     private fun <T> parseErrorMessage(response: Response<T>): String {
         val code = response.code()
         val errorBodyStr = response.errorBody()?.string() ?: ""
@@ -153,20 +205,20 @@ class PullRequestRepository(
                 return detail.message
             }
             if (detail?.githubLogin != null) {
-                return "GitHub handle '${detail.githubLogin}' has no Slack mapping. " +
-                    "Ask a Tenant Admin to add it under Slack mappings."
+                return "GitHub handle '${detail.githubLogin}' has no integration mapping. " +
+                    "Ask a Tenant Admin to add it under Slack/Discord mappings."
             }
         }
 
         return when (code) {
             404 -> "Pull request not found."
             409 -> "Missing integration configuration."
-            502 -> "Downstream API error (GitHub/Slack)."
+            502 -> "Downstream API error (GitHub/Slack/Discord)."
             else -> "Action failed (HTTP $code)."
         }
     }
 
     companion object {
-        private const val TAG = "SlackEndpoints"
+        private const val TAG = "PREndpoints"
     }
 }

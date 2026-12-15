@@ -151,6 +151,14 @@ class OneTapMitigationComposeTest {
                 422,
                 errorJson.toResponseBody()
             )
+
+            override suspend fun nudgeDiscord(
+                prId: String,
+                payload: com.manta.mobile.core.network.NudgeDiscordRequest
+            ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.error(
+                422,
+                errorJson.toResponseBody()
+            )
         }
 
         val slackApi = object : SlackMappingsApiService {
@@ -192,6 +200,21 @@ class OneTapMitigationComposeTest {
                     pullRequestId = prId,
                     reviewerGithubLogin = payload.reviewerGithubLogin,
                     slackUserId = "U12345",
+                    delivered = true
+                )
+            )
+
+            override suspend fun nudgeDiscord(
+                prId: String,
+                payload: com.manta.mobile.core.network.NudgeDiscordRequest
+            ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.success(
+                com.manta.mobile.core.network.NudgeDiscordResponse(
+                    pullRequestId = prId,
+                    reviewerGithubLogin = payload.reviewerGithubLogin,
+                    discordUserId = "D12345",
+                    deliveryMode = "dm",
+                    channelId = "C12345",
+                    messageId = null,
                     delivered = true
                 )
             )

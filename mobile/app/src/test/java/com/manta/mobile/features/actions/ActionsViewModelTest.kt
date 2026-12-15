@@ -53,6 +53,21 @@ class ActionsViewModelTest {
                 delivered = true
             )
         )
+
+        override suspend fun nudgeDiscord(
+            prId: String,
+            payload: com.manta.mobile.core.network.NudgeDiscordRequest
+        ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.success(
+            com.manta.mobile.core.network.NudgeDiscordResponse(
+                pullRequestId = prId,
+                reviewerGithubLogin = payload.reviewerGithubLogin,
+                discordUserId = "D999",
+                deliveryMode = "dm",
+                channelId = "C999",
+                messageId = null,
+                delivered = true
+            )
+        )
     }
 
     private class FakeSlackMappingsApi : SlackMappingsApiService {

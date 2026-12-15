@@ -28,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import com.manta.mobile.core.network.AlertsWebSocketClient
 import com.manta.mobile.core.network.RetrofitClientFactory
 import com.manta.mobile.core.network.api.services.AdrApiService
+import com.manta.mobile.core.network.api.services.DiscordMappingsApiService
 import com.manta.mobile.core.network.api.services.ProjectApiService
 import com.manta.mobile.core.network.api.services.ProjectItemResponse
 import com.manta.mobile.core.network.api.services.PullRequestApiService
@@ -43,6 +44,7 @@ import com.manta.mobile.data.dashboard.DashboardSyncRepository
 import com.manta.mobile.features.actions.ActionType
 import com.manta.mobile.features.actions.ActionsScreen
 import com.manta.mobile.features.actions.ActionsViewModel
+import com.manta.mobile.features.actions.NudgeProvider
 import com.manta.mobile.features.actions.PullRequestRepository
 import com.manta.mobile.features.adr.AdrApprovalViewModel
 import com.manta.mobile.features.adr.AdrRepository
@@ -155,7 +157,14 @@ fun NavShell(
                         .createAuthenticatedService<PullRequestApiService>(repo)
                     val slackApi = RetrofitClientFactory
                         .createAuthenticatedService<SlackMappingsApiService>(repo)
-                    val repository = PullRequestRepository(prApi, slackApi)
+                    val discordApi = RetrofitClientFactory
+                        .createAuthenticatedService<DiscordMappingsApiService>(repo)
+                    val repository = PullRequestRepository(
+                        prApi,
+                        slackApi,
+                        kotlinx.coroutines.Dispatchers.IO,
+                        discordApi
+                    )
                     return ActionsViewModel(repository) as T
                 }
             }
@@ -185,6 +194,11 @@ fun NavShell(
     val removedPrIds by (
         sharedActionsViewModel?.removedPrIds?.collectAsState()
             ?: remember { mutableStateOf(emptySet()) }
+        )
+
+    val selectedProvider by (
+        sharedActionsViewModel?.selectedProvider?.collectAsState()
+            ?: remember { mutableStateOf(NudgeProvider.Slack) }
         )
 
     val notificationCount = remember(liveAlerts, fcmAlerts, removedPrIds) {
@@ -440,12 +454,17 @@ fun NavShell(
                 prTitle = selectedAlert.title,
                 authorHandle = selectedAlert.authorHandle,
                 reviewerHandle = selectedAlert.reviewerHandle,
+                selectedProvider = selectedProvider,
+                onProviderSelected = { provider ->
+                    sharedActionsViewModel?.setSelectedProvider(provider)
+                },
                 onDismissRequest = { activeSheetMode = null },
                 onAuthorizeClick = { targetReviewer ->
                     sharedActionsViewModel?.setPendingAction(
                         type = ActionType.Nudge,
                         prId = selectedAlert.id,
-                        targetReviewer = targetReviewer
+                        targetReviewer = targetReviewer,
+                        provider = selectedProvider
                     )
                     triggerBiometricOrExecute()
                 }

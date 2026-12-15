@@ -1,5 +1,7 @@
 package com.manta.mobile.core.network.api.services
 
+import com.manta.mobile.core.network.NudgeDiscordRequest
+import com.manta.mobile.core.network.NudgeDiscordResponse
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
 import com.manta.mobile.core.network.ReassignReviewerRequest
@@ -21,4 +23,10 @@ interface PullRequestApiService {
         @Path("pr_id") prId: String,
         @Body payload: NudgeSlackRequest
     ): Response<NudgeSlackResponse>
+
+    @POST("pull-requests/{pr_id}/nudge-discord/")
+    suspend fun nudgeDiscord(
+        @Path("pr_id") prId: String,
+        @Body payload: NudgeDiscordRequest
+    ): Response<NudgeDiscordResponse>
 }
