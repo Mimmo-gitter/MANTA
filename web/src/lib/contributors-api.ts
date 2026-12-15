@@ -524,3 +524,24 @@ export function summarizeErasureAuditPayload(
   if (mappings > 0) parts.push(`${plural(mappings, "mapping")} scrubbed`);
   return parts;
 }
+
+export interface ErasurePreviewResponse {
+  pseudonym_id: string;
+  estimated_records: number;
+}
+
+/** GET /api/v1/compliance/erasure-preview/{pseudonym_id} — read-only erasure preview. */
+export async function getErasurePreview(
+  pseudonymId: string,
+): Promise<ErasurePreviewResponse> {
+  const clean = pseudonymId.trim();
+
+  if (!clean) {
+    throw new Error("A contributor pseudonym is required for erasure preview.");
+  }
+
+  return apiRequest<ErasurePreviewResponse>(
+    `/api/v1/compliance/erasure-preview/${encodeURIComponent(clean)}`,
+    { method: "GET" },
+  );
+}

@@ -125,6 +125,16 @@ export function ContributorDetailsDrawer({
     return null;
   }
 
+  const rawName = contributor.raw_name?.trim() || "";
+  const rawHandle = contributor.raw_handle?.trim() || "";
+
+  const displayName = rawName || rawHandle;
+
+  const showHandle =
+    Boolean(rawHandle) &&
+    Boolean(rawName) &&
+    rawHandle.toLowerCase() !== rawName.toLowerCase();
+
   const verifiedStatus = verification.result
     ? getContributorStatus(verification.result)
     : null;
@@ -307,17 +317,25 @@ export function ContributorDetailsDrawer({
             <PanelCard>
               <dl className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
                 <MetaField label="Name">
-                  {formatPiiField(contributor.raw_name, contributor.is_erased)}
+                  {displayName
+                    ? formatPiiField(displayName, contributor.is_erased)
+                    : "Not provided"}
                 </MetaField>
+
                 {contributor.raw_email?.trim() && (
-                  <MetaField label="Email">{contributor.raw_email}</MetaField>
+                  <MetaField label="Email">
+                    {formatPiiField(
+                      contributor.raw_email,
+                      contributor.is_erased,
+                    )}
+                  </MetaField>
                 )}
-                <MetaField label="Handle">
-                  {formatPiiField(
-                    contributor.raw_handle,
-                    contributor.is_erased,
-                  )}
-                </MetaField>
+
+                {showHandle && (
+                  <MetaField label="Handle">
+                    {formatPiiField(rawHandle, contributor.is_erased)}
+                  </MetaField>
+                )}
                 <MetaField label="Provider / External ID">
                   <span>{formatProviderLabel(contributor.provider)}</span>{" "}
                   <span className="break-all font-mono text-[12px] text-[#94a3b8]">

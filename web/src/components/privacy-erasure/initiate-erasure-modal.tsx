@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useId, useMemo, useState } from "react";
 import { ChevronDown, FileX2, X } from "lucide-react";
 import {
@@ -16,6 +17,7 @@ import {
   SECONDARY_BUTTON_CLASS,
   SECTION_LABEL_CLASS,
 } from "./privacy-primitives";
+import { useErasurePreviewQuery } from "@/hooks/use-contributors";
 
 export const ERASURE_CONSEQUENCES = [
   <>
@@ -73,6 +75,10 @@ export function InitiateErasureModal({
     );
   }, [activeContributors, pickedId, initialPseudonymId]);
   const selectedId = selected?.pseudonym_id ?? "";
+  const previewQuery = useErasurePreviewQuery(
+    selectedId || null,
+    open && Boolean(selectedId),
+  );
 
   const handleCancel = () => {
     setPickedId(null);
@@ -161,16 +167,16 @@ export function InitiateErasureModal({
                   Tenant Context
                 </span>
                 <div
-                  className="flex h-10 items-center truncate rounded-lg border border-[#2b3344] bg-[#131824] px-3 font-mono text-[12px] text-[#e2e8f0]"
-                  title={tenantLabel}
+                  className="flex h-10 items-center truncate rounded-lg border border-[#2b3344] bg-[#131824] px-3 text-[13px] text-[#e2e8f0]"
+                  title={tenantName}
                 >
-                  {tenantName} ({tenantLabel})
+                  {tenantName || "Tenant unavailable"}
                 </div>
               </div>
             </div>
 
             {selected && (
-              <div className="flex items-start justify-between gap-3 rounded-lg border border-[#2b3344] bg-[#1e2432] px-4 py-3">
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-[#2b3344] bg-[#1e2432] px-4 py-2.5">
                 <div className="min-w-0">
                   <span className={SECTION_LABEL_CLASS}>
                     Selected Pseudonym
@@ -183,9 +189,20 @@ export function InitiateErasureModal({
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <span className={SECTION_LABEL_CLASS}>Cascade Scope</span>
-                  <p className="mt-1 font-mono text-[12px] text-[#fbbf24]">
-                    Computed server-side
+                  <span className={SECTION_LABEL_CLASS}>Estimated Scope</span>
+
+                  <p
+                    className="mt-1 font-mono text-[12px] text-[#fbbf24]"
+                    aria-live="polite"
+                    data-testid="erasure-estimated-scope"
+                  >
+                    {!selected
+                      ? "—"
+                      : previewQuery.isPending
+                        ? "Calculating…"
+                        : previewQuery.isError
+                          ? "Unavailable"
+                          : `${previewQuery.data.estimated_records} records`}
                   </p>
                 </div>
               </div>
@@ -193,11 +210,11 @@ export function InitiateErasureModal({
           </>
         )}
 
-        <div className="rounded-xl border border-[#38bdf8]/45 bg-[#0f1f2c] px-4 py-3.5">
+        <div className="rounded-xl border border-[#38bdf8]/45 bg-[#0f1f2c] px-4 py-3">
           <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#38bdf8]">
             Security &amp; Compliance Notice
           </p>
-          <ul className="mt-2 space-y-1.5 pl-4 text-[13px] leading-5 text-[#cbd5e1]">
+          <ul className="mt-2 space-y-1 pl-4 text-[12px] leading-[18px] text-[#cbd5e1]">
             {ERASURE_CONSEQUENCES.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
