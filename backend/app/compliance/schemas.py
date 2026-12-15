@@ -57,6 +57,7 @@ class AnonymizeContributorResponse(BaseModel):
     audit_log_id: Optional[uuid.UUID] = None
     detail: str
 
+
 class ErasurePreviewBreakdown(BaseModel):
     contributor: int = 0
     salts: int = 0

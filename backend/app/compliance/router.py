@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/v1/compliance", tags=["Compliance & Privacy"])
 
 require_anonymize_permission = require_permission(Permission.ANONYMIZE_CONTRIBUTOR)
 
+
 @router.get(
     "/erasure-preview/{pseudonym_id}",
     response_model=ErasurePreviewResponse,
@@ -48,6 +49,7 @@ async def get_erasure_preview(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Contributor not found.",
             ) from exc
+
 
 @router.post(
     "/anonymize-contributor",

@@ -715,6 +715,7 @@ async def anonymize_contributor(
         )
     return await _execute_post_commit_work(resp, post_work, redis_client=redis_client)
 
+
 async def preview_erasure_scope(
     db: AsyncSession,
     *,
@@ -738,15 +739,10 @@ async def preview_erasure_scope(
 
     tokens, handles_lower = _collect_match_tokens(contributor, req)
 
-    
     # Contributor salt records
-    salt_filters = [
-        ContributorPseudonymSalt.pseudonym_hash == contributor.pseudonym_id
-    ]
+    salt_filters = [ContributorPseudonymSalt.pseudonym_hash == contributor.pseudonym_id]
     if matched_user_id is not None:
-        salt_filters.append(
-            ContributorPseudonymSalt.user_id == matched_user_id
-        )
+        salt_filters.append(ContributorPseudonymSalt.user_id == matched_user_id)
 
     # Match the exact salt-row selection used by the erasure pipeline.
     salt_base_query = (
@@ -764,96 +760,92 @@ async def preview_erasure_scope(
         # Count rows that the erasure pipeline will actually process.
         # A row is skipped only if it is already erased AND its vault
         # reference contains the deletion sentinel.
-        salts_count = await db.scalar(
-            select(func.count())
-            .select_from(ContributorPseudonymSalt)
-            .where(
-                ContributorPseudonymSalt.tenant_id == tenant_id,
-                or_(*salt_filters),
-                or_(
-                    ContributorPseudonymSalt.is_erased.is_(False),
-                    ContributorPseudonymSalt.salt_vault_ref != DELETED_SENTINEL,
-                ),
+        salts_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(ContributorPseudonymSalt)
+                .where(
+                    ContributorPseudonymSalt.tenant_id == tenant_id,
+                    or_(*salt_filters),
+                    or_(
+                        ContributorPseudonymSalt.is_erased.is_(False),
+                        ContributorPseudonymSalt.salt_vault_ref != DELETED_SENTINEL,
+                    ),
+                )
             )
-        ) or 0
+            or 0
+        )
     else:
         # The erasure pipeline falls back to contributor.salt_secret
         # only when no ContributorPseudonymSalt rows exist.
         salts_count = int(
-            bool(contributor.salt_secret)
-            and contributor.salt_secret != DELETED_SENTINEL
+            bool(contributor.salt_secret) and contributor.salt_secret != DELETED_SENTINEL
         )
-
 
     # Chat identity mappings
     discord_count = 0
     slack_count = 0
 
     if handles_lower:
-        discord_count = await db.scalar(
-            select(func.count())
-            .select_from(GithubDiscordMapping)
-            .where(
-                GithubDiscordMapping.tenant_id == tenant_id,
-                func.lower(GithubDiscordMapping.github_login).in_(handles_lower),
+        discord_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(GithubDiscordMapping)
+                .where(
+                    GithubDiscordMapping.tenant_id == tenant_id,
+                    func.lower(GithubDiscordMapping.github_login).in_(handles_lower),
+                )
             )
-        ) or 0
+            or 0
+        )
 
-        slack_count = await db.scalar(
-            select(func.count())
-            .select_from(GithubSlackMapping)
-            .where(
-                GithubSlackMapping.tenant_id == tenant_id,
-                func.lower(GithubSlackMapping.github_login).in_(handles_lower),
+        slack_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(GithubSlackMapping)
+                .where(
+                    GithubSlackMapping.tenant_id == tenant_id,
+                    func.lower(GithubSlackMapping.github_login).in_(handles_lower),
+                )
             )
-        ) or 0
+            or 0
+        )
 
     # Metric snapshots
     snapshot_predicates = [
-        MetricSnapshot.metric.ilike(f"%{token}%")
-        for token in tokens
-        if len(token) >= 3
+        MetricSnapshot.metric.ilike(f"%{token}%") for token in tokens if len(token) >= 3
     ]
 
     snapshots_count = 0
     if snapshot_predicates:
-        snapshots_count = await db.scalar(
-            select(func.count())
-            .select_from(MetricSnapshot)
-            .where(
-                MetricSnapshot.tenant_id == tenant_id,
-                or_(*snapshot_predicates),
+        snapshots_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(MetricSnapshot)
+                .where(
+                    MetricSnapshot.tenant_id == tenant_id,
+                    or_(*snapshot_predicates),
+                )
             )
-        ) or 0
+            or 0
+        )
 
     # ADRs and their source records.
     # Match the same text-scrubbing logic used by the actual erasure pipeline.
     adr_rows = list(
-        (
-            await db.scalars(
-                select(AnonymizedADR).where(
-                    AnonymizedADR.tenant_id == tenant_id
-                )
-            )
-        ).all()
+        (await db.scalars(select(AnonymizedADR).where(AnonymizedADR.tenant_id == tenant_id))).all()
     )
 
     affected_adr_ids: set[uuid.UUID] = set()
 
     for adr in adr_rows:
         _, title_changed = _scrub_text_tokens(adr.title, tokens)
-        _, summary_changed = _scrub_text_tokens(
-            adr.decision_summary, tokens
-        )
+        _, summary_changed = _scrub_text_tokens(adr.decision_summary, tokens)
         if title_changed or summary_changed:
             affected_adr_ids.add(adr.id)
 
     source_rows = list(
-        (
-            await db.scalars(
-                select(ADRSource).where(ADRSource.tenant_id == tenant_id)
-            )
-        ).all()
+        (await db.scalars(select(ADRSource).where(ADRSource.tenant_id == tenant_id))).all()
     )
 
     affected_sources_count = 0
