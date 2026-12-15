@@ -170,6 +170,11 @@ fun ActionsScreen(
             ?: remember { mutableStateOf(emptyList()) }
         )
 
+    val selectedProvider by (
+        resolvedViewModel?.selectedProvider?.collectAsState()
+            ?: remember { mutableStateOf(NudgeProvider.Slack) }
+        )
+
     val adrUiState by (
         resolvedAdrViewModel?.uiState?.collectAsState()
             ?: remember { mutableStateOf(AdrUiState.Empty) }
@@ -581,12 +586,17 @@ fun ActionsScreen(
                 prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
                 authorHandle = selectedPr?.authorHandle ?: "@alex_k",
                 reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead (Idle)",
+                selectedProvider = selectedProvider,
+                onProviderSelected = { provider ->
+                    resolvedViewModel?.setSelectedProvider(provider)
+                },
                 onDismissRequest = { activeSheetMode = null },
                 onAuthorizeClick = { targetReviewer ->
                     resolvedViewModel?.setPendingAction(
                         type = ActionType.Nudge,
                         prId = selectedPrId,
-                        targetReviewer = targetReviewer
+                        targetReviewer = targetReviewer,
+                        provider = selectedProvider
                     )
                     triggerBiometricOrExecute()
                 }

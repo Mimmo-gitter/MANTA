@@ -35,8 +35,8 @@ fun NudgeBiometricSheet(
 ) {
     val cleanReviewer = reviewerHandle.substringBefore(" ").removePrefix("@")
     val providerPills = listOf(
-        FilterPillItem("slack", "Slack 💬", 0),
-        FilterPillItem("discord", "Discord 🎮", 0)
+        FilterPillItem("slack", "Slack 💬", null),
+        FilterPillItem("discord", "Discord 🎮", null)
     )
 
     val currentSelectedPillId = if (selectedProvider == NudgeProvider.Slack) "slack" else "discord"
