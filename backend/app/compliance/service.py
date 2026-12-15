@@ -29,7 +29,6 @@ from app.ai.client_factory import AI_MODE_LOCAL_ONLY
 from app.ai.reindex_service import enqueue_adr_embed_job
 from app.audit.service import record_audit_event
 from app.auth.schemas import TokenClaims
-from app.compliance.schemas import AnonymizeContributorRequest, AnonymizeContributorResponse
 from app.db.models.models import (
     ADRSource,
     AnonymizedADR,

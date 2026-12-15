@@ -6,9 +6,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.auth.permissions import Permission, require_permission
 from app.auth.schemas import TokenClaims
-from app.compliance.schemas import AnonymizeContributorRequest, AnonymizeContributorResponse
-from app.compliance.service import ContributorNotFoundError, anonymize_contributor
-
 from app.compliance.schemas import (
     AnonymizeContributorRequest,
     AnonymizeContributorResponse,
