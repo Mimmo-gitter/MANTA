@@ -50,6 +50,7 @@ class VerifiedPullRequest:
     number: int
     url: str
     branch: str
+    head_sha: Optional[str] = None
 
 
 def build_target_url(run_id: uuid.UUID) -> str:
@@ -60,6 +61,8 @@ def build_target_url(run_id: uuid.UUID) -> str:
 def state_for_verdict(verdict: VerificationVerdict) -> str:
     if verdict == VerificationVerdict.VERIFIED_AGAINST_DEFINED_CHECKS:
         return STATE_SUCCESS
+    if verdict == VerificationVerdict.UNVERIFIED:
+        return STATE_PENDING
     return STATE_FAILURE
 
 
@@ -391,7 +394,10 @@ async def _create_pr(
     if pr_resp.status_code == 201:
         data = pr_resp.json()
         return VerifiedPullRequest(
-            number=int(data["number"]), url=str(data["html_url"]), branch=branch
+            number=int(data["number"]),
+            url=str(data["html_url"]),
+            branch=branch,
+            head_sha=new_sha,
         )
     if pr_resp.status_code == 422:
         owner = target.full_name.split("/")[0]
@@ -405,7 +411,10 @@ async def _create_pr(
         items = existing.json()
         if items:
             return VerifiedPullRequest(
-                number=int(items[0]["number"]), url=str(items[0]["html_url"]), branch=branch
+                number=int(items[0]["number"]),
+                url=str(items[0]["html_url"]),
+                branch=branch,
+                head_sha=new_sha,
             )
     raise GithubPublishError(f"GitHub create PR returned {pr_resp.status_code}")
 
@@ -511,7 +520,7 @@ async def publish_final_status_and_pr(
                 description=summary,
                 run_id=run_id,
             )
-        return await create_verified_pull_request(
+        pr = await create_verified_pull_request(
             target,
             verdict=verdict,
             suggestion_id=suggestion_id,
@@ -520,6 +529,15 @@ async def publish_final_status_and_pr(
             commit_sha=commit_sha,
             summary=summary,
         )
+        if pr is not None and pr.head_sha and pr.head_sha != commit_sha:
+            await post_commit_status(
+                target,
+                commit_sha=pr.head_sha,
+                state=STATE_SUCCESS,
+                description=summary,
+                run_id=run_id,
+            )
+        return pr
     except Exception as exc:  # noqa: BLE001 - best effort
         logger.warning("Final status hook failed: %s", type(exc).__name__)
         return None
