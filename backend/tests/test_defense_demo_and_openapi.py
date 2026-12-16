@@ -180,7 +180,9 @@ async def test_live_steps_4_to_7_fail_when_no_verification_runs_exist() -> None:
         admin_token="demo-admin-token",
         selected_steps=frozenset({4, 5, 6, 7}),
     )
-    with mock.patch("scripts.defense_demo.httpx.AsyncClient", side_effect=_make_mock_async_client(handler)):
+    with mock.patch(
+        "scripts.defense_demo.httpx.AsyncClient", side_effect=_make_mock_async_client(handler)
+    ):
         report = await run_defense_demo(cfg)
 
     assert report.passed is False
@@ -206,7 +208,10 @@ async def test_live_steps_4_to_7_trigger_and_verify_evidence_report() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append((request.method, request.url.path))
-        if request.method == "POST" and request.url.path == f"/api/v1/verification/suggestions/{suggestion_id}/verify":
+        if (
+            request.method == "POST"
+            and request.url.path == f"/api/v1/verification/suggestions/{suggestion_id}/verify"
+        ):
             return httpx.Response(200, json=sample_run)
         if request.url.path.endswith("/dashboard-state"):
             return httpx.Response(200, json={"last_seq": "1733227200001-2"})
@@ -222,7 +227,9 @@ async def test_live_steps_4_to_7_trigger_and_verify_evidence_report() -> None:
         github_token="ghp_test",
         selected_steps=frozenset({4, 5, 6, 7}),
     )
-    with mock.patch("scripts.defense_demo.httpx.AsyncClient", side_effect=_make_mock_async_client(handler)):
+    with mock.patch(
+        "scripts.defense_demo.httpx.AsyncClient", side_effect=_make_mock_async_client(handler)
+    ):
         report = await run_defense_demo(cfg)
 
     assert report.passed is True
@@ -328,7 +335,9 @@ async def test_live_step_9_verifies_authenticated_replay_and_replay_gap() -> Non
 
     def _ws_factory(emit_gap: bool) -> Any:
         @asynccontextmanager
-        async def _connect(_url: str, *, headers: dict[str, str], open_timeout: float = 10.0) -> Any:
+        async def _connect(
+            _url: str, *, headers: dict[str, str], open_timeout: float = 10.0
+        ) -> Any:
             assert headers.get("Authorization") == "Bearer demo-admin-token"
             yield FakeWebSocket(emit_replay_gap=emit_gap)
 
@@ -440,7 +449,9 @@ async def test_live_step_10_executes_ssh_sigkill_and_verifies_recovery() -> None
     assert step10.details["execution_mode"] == "ssh"
     assert step10.details["post_restart_count"] == 1
     assert any(
-        cmd[0] == "ssh" and "azureuser@135.225.60.233" in cmd and "docker kill -s SIGKILL manta_worker" in cmd[-1]
+        cmd[0] == "ssh"
+        and "azureuser@135.225.60.233" in cmd
+        and "docker kill -s SIGKILL manta_worker" in cmd[-1]
         for cmd in commands_seen
     )
 
@@ -508,9 +519,5 @@ async def test_simulation_step8_emits_no_http_422_deprecation_warning() -> None:
 
     assert report.passed is True
     assert report.steps[0].status == "PASS"
-    matching = [
-        str(w.message)
-        for w in caught
-        if "HTTP_422_UNPROCESSABLE_ENTITY" in str(w.message)
-    ]
+    matching = [str(w.message) for w in caught if "HTTP_422_UNPROCESSABLE_ENTITY" in str(w.message)]
     assert matching == []
