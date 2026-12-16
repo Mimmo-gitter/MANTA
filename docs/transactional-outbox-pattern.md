@@ -8,7 +8,7 @@
 **Status:** Approved / Design Baseline Established  
 **Architecture Reference:** AI-Augmented Engineering Intelligence Platform Blueprint v3.0, §2.2, §3.3, §6.4, §15.2; Software Requirements Specification (SRS) v1.0, §1.2, §2.1, §3.2.3  
 **Target Storage Engine:** PostgreSQL 16 with Row-Level Security (`pgvector/pgvector:pg16`) & Valkey 7 (`valkey/valkey:7-alpine`)  
-**Target Implementation Modules:** [`backend/app/db/models/models.py`](../backend/app/db/models/models.py), [`backend/app/outbox/service.py`](../backend/app/outbox/service.py), [`backend/workers/outbox_relay.py`](../backend/workers/outbox_relay.py)  
+**Target Implementation Modules:** [`backend/app/db/models/models.py`](../backend/app/db/models/models.py), [`backend/app/outbox/service.py`](../backend/app/outbox/service.py), [`backend/app/outbox/relay.py`](../backend/app/outbox/relay.py) \
 **Dependencies:**
 - **Is Blocked By:**
   - `SCRUM-238` (`US-2` Core PostgreSQL schema & tenant RLS infrastructure — [`02ec69277327_initial_core_schema.py`](../backend/migrations/versions/02ec69277327_initial_core_schema.py))

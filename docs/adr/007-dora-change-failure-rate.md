@@ -2,14 +2,14 @@
 
 **Parent User Story:** US-28 — DORA Change Failure Rate  
 **Task:** Task 28.1 (Design / SCRUM-442)  
-**Is Blocked By:** Task 67.1 ([Jira Issues & Deployment Incidents Schema](jira-issues-and-deployment-incidents-schema.md)), Task 25.1 ([Production Deployment Ingestion Pipeline](deployment-ingestion-pipeline.md))  
+**Is Blocked By:** Task 67.1 ([Jira Issues & Deployment Incidents Schema](../jira-issues-and-deployment-incidents-schema.md)), Task 25.1 ([Production Deployment Ingestion Pipeline](../deployment-ingestion-pipeline.md)) \
 **Blocks / Enables:** Task 28.2, Task 28.3, Task 30.1  
 **Authoritative References:**
 - M.A.N.T.A. Software Requirements Specification (SRS) V1.0 (§3.2.1, §3.2.2)
-- [Change Failure Rate Test Scenarios](dora-change-failure-rate-test-scenarios.md) (Task 28.3 / SCRUM-444)
-- [Production Deployment Ingestion Pipeline](deployment-ingestion-pipeline.md) (Task 25.1)
-- [Jira Issues & Deployment Incidents Schema](jira-issues-and-deployment-incidents-schema.md) (Task 67.1)
-- [ORM Models](../backend/app/db/models/models.py) (`Deployment`, `DeploymentIncident`, `Project`)
+- [Change Failure Rate Test Scenarios](../dora-change-failure-rate-test-scenarios.md) (Task 28.3 / SCRUM-444)
+- [Production Deployment Ingestion Pipeline](../deployment-ingestion-pipeline.md) (Task 25.1)
+- [Jira Issues & Deployment Incidents Schema](../jira-issues-and-deployment-incidents-schema.md) (Task 67.1)
+- [ORM Models](../../backend/app/db/models/models.py) (`Deployment`, `DeploymentIncident`, `Project`)
 
 ---
 
@@ -18,7 +18,7 @@
 Specify the Change Failure Rate (CFR) formula using a **strictly distinct set union** over failed deployment outcomes (`FAILED`, `ROLLED_BACK`) and confirmed $\le 24\text{h}$ Jira incidents (`US-67`), ensuring a deployment that both failed/rolled back and triggered a linked Jira incident is counted **exactly once** in the numerator, and returning `null` when zero production deployments exist in the window.
 
 > [!NOTE]
-> **Supersedes Draft Query in [jira-issues-and-deployment-incidents-schema.md](jira-issues-and-deployment-incidents-schema.md#L221-L260):**  
+> **Supersedes Draft Query in [jira-issues-and-deployment-incidents-schema.md](../jira-issues-and-deployment-incidents-schema.md#L221-L260):** \
 > That earlier schema doc illustrated `d.status = 'FAILED'` and `0.0` on empty windows. Per **Task 28.1** acceptance criteria, the authoritative CFR rule includes both `FAILED` and `ROLLED_BACK`, filters by `Project.authoritative_cd_signal` and `d.deployed_at`, and returns **`null`** when $|D_{\text{prod}}| = 0$.
 
 ---

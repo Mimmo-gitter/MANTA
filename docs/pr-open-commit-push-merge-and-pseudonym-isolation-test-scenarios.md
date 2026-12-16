@@ -14,7 +14,7 @@
 
 **Target Storage Engine:** PostgreSQL 16 with Row-Level Security (`pgvector/pgvector:pg16`) & Valkey 7 / Redis 7+ (`valkey/valkey:7-alpine`)  
 **Target Implementation Modules:** [`backend/app/contributors/service.py`](../backend/app/contributors/service.py), [`backend/app/webhooks/`](../backend/app/webhooks/), [`backend/app/db/models/models.py`](../backend/app/db/models/models.py)  
-**Authoritative Automated Test Suites:** [`backend/tests/test_contributors_pseudonym_service.py`](../backend/tests/test_contributors_pseudonym_service.py), [`backend/tests/test_git_pr_commit_tracking.py`](../backend/tests/test_git_pr_commit_tracking.py)  
+**Authoritative Automated Test Suites:** [`backend/tests/test_contributors_pseudonym_service.py`](../backend/tests/test_contributors_pseudonym_service.py), [`backend/tests/test_github_pr_commit_ingestion.py`](../backend/tests/test_github_pr_commit_ingestion.py) \
 **Specification Location in Test Suite:** [`backend/tests/scenarios/test_us20_pr_commit_tracking_and_pseudonym_isolation_scenarios.md`](../backend/tests/scenarios/test_us20_pr_commit_tracking_and_pseudonym_isolation_scenarios.md)  
 **Assignee:** Matvii Yeromenko  
 **Category:** Testing - Design  

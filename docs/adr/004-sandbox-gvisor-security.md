@@ -8,12 +8,12 @@
 **Authoritative References:**
 - **M.A.N.T.A. SRS v1.0** (§3.2.10 Automated Refactoring Verification, §3.5.4 Ephemeral Execution Sandbox Security)
 - **Target Implementation & Config Artifacts:**
-  - [`sandbox/seccomp/manta-sandbox-seccomp.json`](../sandbox/seccomp/manta-sandbox-seccomp.json)
-  - [`backend/app/verification/schemas.py`](../backend/app/verification/schemas.py)
-  - [`backend/app/verification/policy.py`](../backend/app/verification/policy.py)
-  - [`backend/app/verification/runner.py`](../backend/app/verification/runner.py)
-  - [`backend/app/verification/service.py`](../backend/app/verification/service.py)
-  - [`backend/app/db/models/models.py`](../backend/app/db/models/models.py) (`TestRun`, `TestResult`, `RefactoringSuggestion`)
+  - [`sandbox/seccomp/manta-sandbox-seccomp.json`](../../sandbox/seccomp/manta-sandbox-seccomp.json)
+  - [`backend/app/verification/schemas.py`](../../backend/app/verification/schemas.py)
+  - [`backend/app/verification/policy.py`](../../backend/app/verification/policy.py)
+  - [`backend/app/verification/runner.py`](../../backend/app/verification/runner.py)
+  - [`backend/app/verification/service.py`](../../backend/app/verification/service.py)
+  - [`backend/app/db/models/models.py`](../../backend/app/db/models/models.py) (`TestRun`, `TestResult`, `RefactoringSuggestion`)
 
 ---
 
