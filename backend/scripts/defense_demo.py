@@ -856,9 +856,7 @@ def _ws_connect(url: str, *, headers: dict[str, str], open_timeout: float = 10.0
     return websockets.connect(url, **kwargs)
 
 
-def _build_docker_command(
-    cfg: DefenseDemoConfig, docker_args: list[str]
-) -> tuple[str, list[str]]:
+def _build_docker_command(cfg: DefenseDemoConfig, docker_args: list[str]) -> tuple[str, list[str]]:
     """Build a local or remote-SSH `docker` command for Step 10 worker recovery drills."""
     if cfg.ssh_target:
         cmd = [
@@ -1134,9 +1132,7 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
             raise AssertionError(f"evidence_report missing non-empty tiers matrix: {evidence}")
         duration_ms = detail.get("duration_ms")
         if isinstance(duration_ms, (int, float)) and duration_ms >= 120_000:
-            raise AssertionError(
-                f"Verification run duration {duration_ms}ms exceeded <120s SLA"
-            )
+            raise AssertionError(f"Verification run duration {duration_ms}ms exceeded <120s SLA")
         return {
             "details": {
                 "run_id": detail.get("id"),
@@ -1201,9 +1197,7 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
                 or not evidence.get("run_id")
                 or evidence.get("verdict") != "VERIFICATION_FAILED"
             ):
-                raise AssertionError(
-                    f"Invalid §9.5 evidence_report for outbox step: {evidence!r}"
-                )
+                raise AssertionError(f"Invalid §9.5 evidence_report for outbox step: {evidence!r}")
 
             dash_resp = await client.get(
                 f"{api}/api/v1/projects/{cfg.project_id}/dashboard-state",
@@ -1303,10 +1297,16 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
         gap_frame: dict[str, Any] | None = None
 
         def _decode_ws_json(raw: Any) -> dict[str, Any]:
-            text = raw.decode("utf-8", errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+            text = (
+                raw.decode("utf-8", errors="replace")
+                if isinstance(raw, (bytes, bytearray))
+                else str(raw)
+            )
             parsed_msg = json.loads(text)
             if not isinstance(parsed_msg, dict):
-                raise AssertionError(f"Expected JSON object frame over WebSocket, got {parsed_msg!r}")
+                raise AssertionError(
+                    f"Expected JSON object frame over WebSocket, got {parsed_msg!r}"
+                )
             return parsed_msg
 
         def _record_event_seq(frame: dict[str, Any]) -> None:
@@ -1348,7 +1348,9 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
                 raise AssertionError("Did not receive pong response on authenticated WebSocket")
 
             if replayed_tuples != sorted(replayed_tuples):
-                raise AssertionError(f"WebSocket event sequences are not monotonic: {replayed_seqs}")
+                raise AssertionError(
+                    f"WebSocket event sequences are not monotonic: {replayed_seqs}"
+                )
 
             await ws.send(json.dumps({"type": "resume", "last_seq": "1-0"}))
             for _ in range(50):
@@ -1403,9 +1405,7 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
         exec_mode, inspect_cmd = _build_docker_command(
             cfg, ["inspect", "-f", inspect_fmt, cfg.worker_container]
         )
-        _, kill_cmd = _build_docker_command(
-            cfg, ["kill", "-s", "SIGKILL", cfg.worker_container]
-        )
+        _, kill_cmd = _build_docker_command(cfg, ["kill", "-s", "SIGKILL", cfg.worker_container])
 
         pre_proc = await asyncio.to_thread(
             subprocess.run, inspect_cmd, capture_output=True, text=True, check=False
@@ -1737,7 +1737,9 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--developer-token", default=os.getenv("MANTA_DEMO_DEVELOPER_TOKEN"))
     parser.add_argument("--tenant-b-token", default=os.getenv("MANTA_DEMO_TENANT_B_TOKEN"))
     parser.add_argument("--suggestion-id", default=os.getenv("MANTA_DEMO_SUGGESTION_ID"))
-    parser.add_argument("--verification-run-id", default=os.getenv("MANTA_DEMO_VERIFICATION_RUN_ID"))
+    parser.add_argument(
+        "--verification-run-id", default=os.getenv("MANTA_DEMO_VERIFICATION_RUN_ID")
+    )
     parser.add_argument(
         "--verification-workspace-path",
         default=os.getenv("MANTA_DEMO_VERIFICATION_WORKSPACE_PATH"),
