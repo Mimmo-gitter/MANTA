@@ -338,6 +338,15 @@ class _InMemoryTenantSession:
             ]
             return _ExecuteResult(rows)
 
+        if PullRequest in entities and names == ["head_sha"]:
+            pr_ids = preds.equals.get("pull_requests.id", [])
+            rows = [
+                (pr.head_sha,)
+                for pr in self.store.pull_requests.values()
+                if pr.tenant_id == self.tenant_id and (not pr_ids or pr.id in pr_ids)
+            ]
+            return _ExecuteResult(rows)
+
         if Integration in entities:
             providers = preds.equals.get("integrations.provider", [])
             rows = [
@@ -1018,7 +1027,7 @@ async def test_clean_pr_verdict_and_github_commit_status_lifecycle(
     assert report.failed_stage is None
     assert report.failure_code is None
 
-    # Exact lifecycle ordering: DB UNVERIFIED -> GitHub pending -> DB VERIFIED -> GitHub success -> PR
+    # Exact lifecycle ordering: DB UNVERIFIED -> GitHub pending -> DB VERIFIED -> GitHub success -> PR -> PR head success
     stages = [(step, state) for step, state, _ in store.timeline]
     assert stages == [
         ("db_insert", "UNVERIFIED"),
@@ -1026,18 +1035,22 @@ async def test_clean_pr_verdict_and_github_commit_status_lifecycle(
         ("db_update", "VERIFIED_AGAINST_DEFINED_CHECKS"),
         ("github_status", "success"),
         ("github_pr", "created"),
+        ("github_status", "success"),
     ]
 
     status_reqs = [r for r in gh.requests if r["method"] == "POST" and "/statuses/" in r["path"]]
-    assert len(status_reqs) == 2
+    assert len(status_reqs) == 3
     for req in status_reqs:
-        assert req["path"] == f"/repos/acme/core-payments/statuses/{commit_sha}"
         assert req["auth"] == "Bearer ghp_clean_token_123"
         assert req["body"]["context"] == "manta/verification"
         assert len(req["body"]["description"]) <= 140
         assert req["body"]["target_url"] == gs.build_target_url(report.run_id)
+    assert status_reqs[0]["path"] == f"/repos/acme/core-payments/statuses/{commit_sha}"
     assert status_reqs[0]["body"]["state"] == "pending"
+    assert status_reqs[1]["path"] == f"/repos/acme/core-payments/statuses/{commit_sha}"
     assert status_reqs[1]["body"]["state"] == "success"
+    assert status_reqs[2]["path"] == "/repos/acme/core-payments/statuses/new-commit-sha"
+    assert status_reqs[2]["body"]["state"] == "success"
 
     pr_reqs = [r for r in gh.requests if r["method"] == "POST" and r["path"].endswith("/pulls")]
     assert len(pr_reqs) == 1
@@ -1054,6 +1067,53 @@ async def test_clean_pr_verdict_and_github_commit_status_lifecycle(
     assert persisted_run.failure_details is None
     assert store.suggestions[ids["suggestion_id"]].status == "VERIFIED"
     assert store.outbox_events == {}
+
+
+@pytest.mark.asyncio
+async def test_omitted_commit_sha_falls_back_to_pr_head_sha_and_publishes_statuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When commit_sha is omitted, pipeline resolves PullRequest.head_sha and posts statuses."""
+    store = _InMemoryVerificationStore()
+    tenant_id = uuid.uuid4()
+    user_id = uuid.uuid4()
+    pr_head_sha = "7" * 40
+    ids = _seed_tenant_entities(
+        store,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        github_token="ghp_fallback_sha_tok",
+        commit_sha=pr_head_sha,
+    )
+    ws = _create_mini_workspace(tmp_path)
+    base_file = (ws / "src" / "auth.py").read_text(encoding="utf-8")
+    gh = _RecordingGithubTransport(store, base_file_text=base_file)
+    _patch_github_http_client(monkeypatch, gh)
+
+    report = await execute_full_verification_pipeline(
+        FullVerificationRequest(
+            tenant_id=tenant_id,
+            repository_id=ids["repository_id"],
+            suggestion_id=ids["suggestion_id"],
+            commit_sha=None,
+            workspace_path=str(ws),
+            image=PINNED_TEST_IMAGE,
+        ),
+        sandbox_runner=_FakeSandboxRunner(),  # type: ignore[arg-type]
+        stage0_runner=_StubStage0Runner(passed=True),  # type: ignore[arg-type]
+        tiered_orchestrator=_StubTieredOrchestrator(passed=True),  # type: ignore[arg-type]
+        mutation_engine=_StubMutationEngine(passed=True, score=0.95),  # type: ignore[arg-type]
+        tenant_session_factory=store.session_factory(),
+    )
+
+    assert report.commit_sha == pr_head_sha
+    assert store.test_runs[report.run_id].commit_sha == pr_head_sha
+    status_reqs = [r for r in gh.requests if r["method"] == "POST" and "/statuses/" in r["path"]]
+    assert [(r["path"], r["body"]["state"]) for r in status_reqs] == [
+        (f"/repos/acme/core-payments/statuses/{pr_head_sha}", "pending"),
+        (f"/repos/acme/core-payments/statuses/{pr_head_sha}", "success"),
+        ("/repos/acme/core-payments/statuses/new-commit-sha", "success"),
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -1294,7 +1354,9 @@ def _assert_arch_9_5_contract(payload: dict[str, Any], *, expected_verdict: str)
         "survived_mutants",
         "timed_out_mutants",
         "duration_ms",
+        "surviving_mutants",
     } <= set(mut.keys())
+    assert isinstance(mut["surviving_mutants"], list)
 
 
 @pytest.mark.asyncio
