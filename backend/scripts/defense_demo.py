@@ -28,14 +28,17 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import hmac
+import inspect
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import time
 from types import SimpleNamespace
 from typing import Any, Literal, Optional
+from urllib.parse import urlparse
 import uuid
 
 import httpx
@@ -86,6 +89,17 @@ class DefenseDemoConfig:
     admin_token: Optional[str] = None
     developer_token: Optional[str] = None
     tenant_b_token: Optional[str] = None
+    suggestion_id: Optional[str] = None
+    verification_run_id: Optional[str] = None
+    verification_workspace_path: Optional[str] = None
+    verification_commit_sha: Optional[str] = None
+    github_repo: Optional[str] = None
+    github_token: Optional[str] = None
+    ssh_target: Optional[str] = None
+    ssh_key_path: Optional[str] = None
+    ssh_port: int = 22
+    worker_container: str = "manta_worker"
+    worker_recovery_timeout_seconds: float = 30.0
     allow_destructive: bool = False
     selected_steps: Optional[frozenset[int]] = None
 
@@ -806,8 +820,93 @@ async def _run_simulation_step_11(cfg: DefenseDemoConfig) -> tuple[dict[str, Any
     }, None
 
 
+def extract_base_domain(web_url: str) -> str:
+    """Extract the base domain from `web_url`, stripping an optional leading `manta.` prefix."""
+    raw = web_url.strip()
+    parsed = urlparse(raw if "://" in raw else f"https://{raw}")
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        raise ValueError(f"Could not extract hostname from web_url: {web_url!r}")
+    if host.startswith("manta."):
+        host = host[len("manta.") :]
+    return host
+
+
+def _build_ws_base_url(api_url: str) -> str:
+    """Convert an HTTP(S) API base URL into a WS(S) base URL preserving host, port, and path."""
+    raw = api_url.strip().rstrip("/")
+    parsed = urlparse(raw if "://" in raw else f"https://{raw}")
+    scheme = "wss" if parsed.scheme == "https" else "ws"
+    if not parsed.netloc:
+        raise ValueError(f"Could not extract host from api_url: {api_url!r}")
+    base_path = parsed.path.rstrip("/")
+    return f"{scheme}://{parsed.netloc}{base_path}"
+
+
+def _ws_connect(url: str, *, headers: dict[str, str], open_timeout: float = 10.0) -> Any:
+    """Open an async WebSocket connection compatible across `websockets` header kwarg names."""
+    import websockets
+
+    sig = inspect.signature(websockets.connect)
+    kwargs: dict[str, Any] = {"open_timeout": open_timeout}
+    if "additional_headers" in sig.parameters:
+        kwargs["additional_headers"] = headers
+    elif "extra_headers" in sig.parameters:
+        kwargs["extra_headers"] = headers
+    return websockets.connect(url, **kwargs)
+
+
+def _build_docker_command(cfg: DefenseDemoConfig, docker_args: list[str]) -> tuple[str, list[str]]:
+    """Build a local or remote-SSH `docker` command for Step 10 worker recovery drills."""
+    if cfg.ssh_target:
+        cmd = [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=accept-new",
+            "-p",
+            str(cfg.ssh_port),
+        ]
+        if cfg.ssh_key_path:
+            cmd.extend(["-i", cfg.ssh_key_path])
+        cmd.extend([cfg.ssh_target, shlex.join(["docker", *docker_args])])
+        return "ssh", cmd
+    parsed = urlparse(cfg.api_url if "://" in cfg.api_url else f"https://{cfg.api_url}")
+    host = (parsed.hostname or "").strip().lower()
+    if host not in {"localhost", "127.0.0.1", "::1"}:
+        raise AssertionError(
+            "Remote api_url requires --ssh-target (MANTA_DEMO_SSH_TARGET) for Step 10 "
+            "SIGKILL drill; refusing to execute docker kill locally."
+        )
+    return "local", ["docker", *docker_args]
+
+
+def _parse_docker_inspect_line(raw: str) -> dict[str, Any]:
+    """Parse `docker inspect --format` output for container restart & health verification."""
+    parts = raw.strip().split("|")
+    if len(parts) < 4:
+        raise AssertionError(f"Unexpected docker inspect output: {raw!r}")
+    started_at = parts[0].strip()
+    try:
+        restart_count = int(parts[1].strip())
+    except ValueError as exc:
+        raise AssertionError(f"Invalid RestartCount in docker inspect output: {raw!r}") from exc
+    running = parts[2].strip().lower() == "true"
+    status = parts[3].strip().lower()
+    health_status = parts[4].strip().lower() if len(parts) >= 5 else ""
+    return {
+        "started_at": started_at,
+        "restart_count": restart_count,
+        "running": running,
+        "status": status,
+        "health_status": health_status,
+    }
+
+
 async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
     """Execute the 11-step Architecture §16 verification against a live environment."""
+    from app.ws.gateway import parse_stream_seq
     from scripts.verify_prod_e2e import check_https_endpoint, run_live_verification
 
     results: list[StepResult] = []
@@ -855,7 +954,64 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
 
     api = cfg.api_url.rstrip("/")
     admin_headers = {"Authorization": f"Bearer {cfg.admin_token}"} if cfg.admin_token else {}
-    domain = cfg.web_url.replace("https://manta.", "").replace("http://", "").rstrip("/")
+    domain = extract_base_domain(cfg.web_url)
+    live_ctx: dict[str, Any] = {}
+
+    async def _resolve_verification_run(client: httpx.AsyncClient) -> dict[str, Any]:
+        cached = live_ctx.get("verification_run")
+        if isinstance(cached, dict):
+            return cached
+
+        if cfg.verification_run_id:
+            detail_resp = await client.get(
+                f"{api}/api/v1/verification/runs/{cfg.verification_run_id}",
+                headers=admin_headers,
+            )
+            if detail_resp.status_code != 200:
+                raise AssertionError(
+                    f"/verification/runs/{cfg.verification_run_id} returned "
+                    f"{detail_resp.status_code}: {detail_resp.text}"
+                )
+            detail = detail_resp.json()
+            live_ctx["verification_run"] = detail
+            return detail
+
+        list_resp = await client.get(
+            f"{api}/api/v1/verification/runs",
+            params={"project_id": cfg.project_id, "limit": 10},
+            headers=admin_headers,
+        )
+        if list_resp.status_code != 200:
+            raise AssertionError(
+                f"/verification/runs returned {list_resp.status_code}: {list_resp.text}"
+            )
+        items = list_resp.json().get("items") or []
+        if not items:
+            raise AssertionError(
+                "No verification runs found for project; trigger a run via --suggestion-id "
+                "or seed a verification run first."
+            )
+        selected_run = next(
+            (
+                item
+                for item in items
+                if item.get("verdict") == "VERIFICATION_FAILED"
+                or item.get("status") == "VERIFICATION_FAILED"
+            ),
+            items[0],
+        )
+        detail_resp = await client.get(
+            f"{api}/api/v1/verification/runs/{selected_run['id']}",
+            headers=admin_headers,
+        )
+        if detail_resp.status_code != 200:
+            raise AssertionError(
+                f"/verification/runs/{selected_run['id']} returned "
+                f"{detail_resp.status_code}: {detail_resp.text}"
+            )
+        detail = detail_resp.json()
+        live_ctx["verification_run"] = detail
+        return detail
 
     async def live_1() -> dict[str, Any]:
         if cfg.api_url.startswith("https://"):
@@ -881,6 +1037,7 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
             if resp.status_code != 200:
                 raise AssertionError(f"/dashboard-state returned {resp.status_code}: {resp.text}")
             data = resp.json()
+            live_ctx["initial_last_seq"] = data.get("last_seq")
             return {"details": {"last_seq": data.get("last_seq"), "project_id": cfg.project_id}}
 
     async def live_3() -> dict[str, Any]:
@@ -909,19 +1066,197 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
             raise AssertionError(f"Webhook returned {resp.status_code}: {resp.text}")
         return {"details": {"ack_ms": round(ack_ms, 2), "status_code": resp.status_code}}
 
-    async def live_4_to_7(step_key: str) -> dict[str, Any]:
+    async def live_4() -> dict[str, Any]:
+        if not cfg.admin_token:
+            return {"status": "SKIP", "details": {"reason": "MANTA_DEMO_ADMIN_TOKEN not provided"}}
+        if cfg.suggestion_id:
+            payload: dict[str, Any] = {
+                "baseline_mutation_score": 0.85,
+                "timeout_seconds": 120.0,
+            }
+            if cfg.verification_workspace_path:
+                payload["workspace_path"] = cfg.verification_workspace_path
+            if cfg.verification_commit_sha:
+                payload["commit_sha"] = cfg.verification_commit_sha
+            async with httpx.AsyncClient(timeout=130.0) as client:
+                resp = await client.post(
+                    f"{api}/api/v1/verification/suggestions/{cfg.suggestion_id}/verify",
+                    json=payload,
+                    headers=admin_headers,
+                )
+            if resp.status_code not in (200, 201, 202):
+                raise AssertionError(
+                    f"/verification/suggestions/{cfg.suggestion_id}/verify returned "
+                    f"{resp.status_code}: {resp.text}"
+                )
+            data = resp.json()
+            live_ctx["verification_run"] = data
+            return {
+                "details": {
+                    "triggered": True,
+                    "suggestion_id": cfg.suggestion_id,
+                    "run_id": data.get("id"),
+                    "verdict": data.get("verdict"),
+                    "status": data.get("status"),
+                }
+            }
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            detail = await _resolve_verification_run(client)
+        return {
+            "details": {
+                "triggered": False,
+                "inspected_existing_run": True,
+                "run_id": detail.get("id"),
+                "verdict": detail.get("verdict"),
+                "status": detail.get("status"),
+                "commit_sha": detail.get("commit_sha"),
+            }
+        }
+
+    async def live_5() -> dict[str, Any]:
         if not cfg.admin_token:
             return {"status": "SKIP", "details": {"reason": "MANTA_DEMO_ADMIN_TOKEN not provided"}}
         async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.get(
-                f"{api}/api/v1/verification/runs",
-                params={"project_id": cfg.project_id, "limit": 5},
+            detail = await _resolve_verification_run(client)
+        evidence = detail.get("evidence_report")
+        if not isinstance(evidence, dict) or evidence.get("schema_version") != "1.0":
+            raise AssertionError(
+                f"Verification run {detail.get('id')} missing valid §9.5 evidence_report"
+            )
+        stage0 = evidence.get("stage0")
+        if not isinstance(stage0, dict) or "status" not in stage0 or "passed" not in stage0:
+            raise AssertionError(f"evidence_report missing stage0 matrix: {evidence}")
+        tiers = evidence.get("tiers")
+        if not isinstance(tiers, dict) or not tiers:
+            raise AssertionError(f"evidence_report missing non-empty tiers matrix: {evidence}")
+        duration_ms = detail.get("duration_ms")
+        if isinstance(duration_ms, (int, float)) and duration_ms >= 120_000:
+            raise AssertionError(f"Verification run duration {duration_ms}ms exceeded <120s SLA")
+        return {
+            "details": {
+                "run_id": detail.get("id"),
+                "stage0_status": stage0.get("status"),
+                "stage0_passed": stage0.get("passed"),
+                "tiers": list(tiers.keys()),
+                "sandbox_runtime": detail.get("sandbox_runtime"),
+                "duration_ms": duration_ms,
+            }
+        }
+
+    async def live_6() -> dict[str, Any]:
+        if not cfg.admin_token:
+            return {"status": "SKIP", "details": {"reason": "MANTA_DEMO_ADMIN_TOKEN not provided"}}
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            detail = await _resolve_verification_run(client)
+        if detail.get("verdict") != "VERIFICATION_FAILED":
+            raise AssertionError(
+                f"Expected VERIFICATION_FAILED verdict, got {detail.get('verdict')!r}"
+            )
+        evidence = detail.get("evidence_report")
+        if not isinstance(evidence, dict) or evidence.get("verdict") != "VERIFICATION_FAILED":
+            raise AssertionError(
+                f"Expected evidence_report.verdict == VERIFICATION_FAILED, got {evidence!r}"
+            )
+        required_fields = ("schema_version", "run_id", "tenant_id", "verdict", "tier_4_mutation")
+        missing = [f for f in required_fields if f not in evidence or evidence[f] is None]
+        if missing:
+            raise AssertionError(f"evidence_report missing Architecture §9.5 fields: {missing}")
+        tier4 = evidence.get("tier_4_mutation")
+        if not isinstance(tier4, dict) or tier4.get("passed") is not False:
+            raise AssertionError(f"Expected tier_4_mutation.passed is False, got {tier4!r}")
+        survived = tier4.get("survived_mutants", 0)
+        score = tier4.get("mutation_score", 1.0)
+        baseline = tier4.get("baseline_mutation_score", 0.85)
+        if not (survived > 0 or score < baseline):
+            raise AssertionError(
+                f"Expected surviving mutant or score < baseline in tier_4_mutation: {tier4!r}"
+            )
+        return {
+            "details": {
+                "run_id": detail.get("id"),
+                "verdict": detail.get("verdict"),
+                "failed_stage": evidence.get("failed_stage"),
+                "failure_code": detail.get("failure_code") or evidence.get("failure_code"),
+                "tier_4_mutation": tier4,
+            }
+        }
+
+    async def live_7() -> dict[str, Any]:
+        if not cfg.admin_token:
+            return {"status": "SKIP", "details": {"reason": "MANTA_DEMO_ADMIN_TOKEN not provided"}}
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            detail = await _resolve_verification_run(client)
+            if detail.get("verdict") != "VERIFICATION_FAILED":
+                raise AssertionError(
+                    f"Expected VERIFICATION_FAILED verdict, got {detail.get('verdict')!r}"
+                )
+            evidence = detail.get("evidence_report")
+            if (
+                not isinstance(evidence, dict)
+                or not evidence.get("run_id")
+                or evidence.get("verdict") != "VERIFICATION_FAILED"
+            ):
+                raise AssertionError(f"Invalid §9.5 evidence_report for outbox step: {evidence!r}")
+
+            dash_resp = await client.get(
+                f"{api}/api/v1/projects/{cfg.project_id}/dashboard-state",
                 headers=admin_headers,
             )
-            if resp.status_code != 200:
-                raise AssertionError(f"/verification/runs returned {resp.status_code}: {resp.text}")
-            runs = resp.json().get("items") or []
-            return {"details": {"phase": step_key, "recent_run_count": len(runs)}}
+            if dash_resp.status_code != 200:
+                raise AssertionError(
+                    f"/dashboard-state returned {dash_resp.status_code}: {dash_resp.text}"
+                )
+            dashboard_last_seq = dash_resp.json().get("last_seq")
+            if not isinstance(dashboard_last_seq, str) or not dashboard_last_seq.strip():
+                raise AssertionError(
+                    f"Expected non-empty last_seq from /dashboard-state, got {dashboard_last_seq!r}"
+                )
+
+            commit_sha = detail.get("commit_sha")
+            github_commit_status: Any = "skipped_unconfigured"
+            if cfg.github_repo and cfg.github_token and commit_sha:
+                gh_resp = await client.get(
+                    f"https://api.github.com/repos/{cfg.github_repo}/commits/{commit_sha}/statuses",
+                    headers={
+                        "Authorization": f"Bearer {cfg.github_token}",
+                        "Accept": "application/vnd.github+json",
+                    },
+                )
+                if gh_resp.status_code != 200:
+                    raise AssertionError(
+                        f"GitHub commit status API returned {gh_resp.status_code}: {gh_resp.text}"
+                    )
+                statuses = gh_resp.json()
+                matched = next(
+                    (
+                        item
+                        for item in (statuses if isinstance(statuses, list) else [])
+                        if isinstance(item, dict) and item.get("context") == "manta/verification"
+                    ),
+                    None,
+                )
+                if matched is None:
+                    raise AssertionError(
+                        f"GitHub commit {commit_sha} missing 'manta/verification' status"
+                    )
+                github_commit_status = {
+                    "context": matched.get("context"),
+                    "state": matched.get("state"),
+                }
+
+        return {
+            "details": {
+                "run_id": detail.get("id"),
+                "verdict": detail.get("verdict"),
+                "commit_sha": commit_sha,
+                "failed_stage": evidence.get("failed_stage"),
+                "failure_code": detail.get("failure_code") or evidence.get("failure_code"),
+                "dashboard_last_seq": dashboard_last_seq,
+                "initial_last_seq": live_ctx.get("initial_last_seq"),
+                "github_commit_status": github_commit_status,
+            }
+        }
 
     async def live_8() -> dict[str, Any]:
         if not cfg.admin_token:
@@ -937,17 +1272,124 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
             return {"details": {"status_code": resp.status_code, "body": resp.json()}}
 
     async def live_9() -> dict[str, Any]:
-        from scripts.verify_prod_e2e import check_wss_upgrade
+        if not cfg.admin_token:
+            return {"status": "SKIP", "details": {"reason": "MANTA_DEMO_ADMIN_TOKEN not provided"}}
 
-        ws_host = api.replace("https://", "").replace("http://", "")
-        ok, code, line = check_wss_upgrade(
-            ws_host,
-            f"/api/v1/ws/tenants/{cfg.tenant_a_id}/stream",
-            bearer_token=cfg.admin_token,
-        )
-        if not ok:
-            raise AssertionError(f"WSS handshake failed ({code}): {line}")
-        return {"details": {"wss_status": code, "status_line": line}}
+        start_seq = live_ctx.get("initial_last_seq")
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            if not start_seq:
+                init_resp = await client.get(
+                    f"{api}/api/v1/projects/{cfg.project_id}/dashboard-state",
+                    headers=admin_headers,
+                )
+                if init_resp.status_code != 200:
+                    raise AssertionError(
+                        f"/dashboard-state returned {init_resp.status_code}: {init_resp.text}"
+                    )
+                start_seq = init_resp.json().get("last_seq") or "0-0"
+
+        ws_base = _build_ws_base_url(api)
+        ws_url = f"{ws_base}/api/v1/ws/tenants/{cfg.tenant_a_id}/stream?last_seq={start_seq}"
+
+        replayed_seqs: list[str] = []
+        replayed_tuples: list[tuple[int, int]] = []
+        pong_received = False
+        gap_frame: dict[str, Any] | None = None
+
+        def _decode_ws_json(raw: Any) -> dict[str, Any]:
+            text = (
+                raw.decode("utf-8", errors="replace")
+                if isinstance(raw, (bytes, bytearray))
+                else str(raw)
+            )
+            parsed_msg = json.loads(text)
+            if not isinstance(parsed_msg, dict):
+                raise AssertionError(
+                    f"Expected JSON object frame over WebSocket, got {parsed_msg!r}"
+                )
+            return parsed_msg
+
+        def _record_event_seq(frame: dict[str, Any]) -> None:
+            seq_val = str(frame.get("seq") or "")
+            parsed_seq = parse_stream_seq(seq_val)
+            if parsed_seq is None:
+                raise AssertionError(f"Invalid stream seq in WebSocket event frame: {seq_val!r}")
+            replayed_seqs.append(parsed_seq[0])
+            replayed_tuples.append(parsed_seq[1])
+
+        async with _ws_connect(ws_url, headers=admin_headers) as ws:
+            for _ in range(50):
+                try:
+                    raw_msg = await asyncio.wait_for(ws.recv(), timeout=0.5)
+                except asyncio.TimeoutError:
+                    break
+                frame = _decode_ws_json(raw_msg)
+                if frame.get("type") == "event":
+                    _record_event_seq(frame)
+                elif frame.get("type") == "REPLAY_GAP":
+                    raise AssertionError(
+                        f"Unexpected REPLAY_GAP for initial start_seq {start_seq!r}: {frame}"
+                    )
+
+            if replayed_tuples != sorted(replayed_tuples):
+                raise AssertionError(f"Replayed event sequences are not monotonic: {replayed_seqs}")
+
+            await ws.send(json.dumps({"type": "ping"}))
+            for _ in range(50):
+                raw_msg = await asyncio.wait_for(ws.recv(), timeout=5.0)
+                frame = _decode_ws_json(raw_msg)
+                if frame.get("type") == "pong":
+                    pong_received = True
+                    break
+                if frame.get("type") == "event":
+                    _record_event_seq(frame)
+
+            if not pong_received:
+                raise AssertionError("Did not receive pong response on authenticated WebSocket")
+
+            if replayed_tuples != sorted(replayed_tuples):
+                raise AssertionError(
+                    f"WebSocket event sequences are not monotonic: {replayed_seqs}"
+                )
+
+            await ws.send(json.dumps({"type": "resume", "last_seq": "1-0"}))
+            for _ in range(50):
+                raw_msg = await asyncio.wait_for(ws.recv(), timeout=5.0)
+                frame = _decode_ws_json(raw_msg)
+                if frame.get("type") == "REPLAY_GAP":
+                    gap_frame = frame
+                    break
+
+        if gap_frame is None:
+            raise AssertionError("Expected REPLAY_GAP frame after resume with stale cursor '1-0'")
+        if gap_frame.get("code") != "REPLAY_GAP":
+            raise AssertionError(f"Expected REPLAY_GAP code, got {gap_frame!r}")
+        if gap_frame.get("action") != "RESYNC_DASHBOARD_STATE":
+            raise AssertionError(f"Expected RESYNC_DASHBOARD_STATE action, got {gap_frame!r}")
+
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resync_resp = await client.get(
+                f"{api}/api/v1/projects/{cfg.project_id}/dashboard-state",
+                headers=admin_headers,
+            )
+            if resync_resp.status_code != 200:
+                raise AssertionError(
+                    f"Resync /dashboard-state returned {resync_resp.status_code}: {resync_resp.text}"
+                )
+            resynced_last_seq = resync_resp.json().get("last_seq")
+
+        return {
+            "details": {
+                "ws_url": ws_url,
+                "requested_last_seq": start_seq,
+                "replayed_event_count": len(replayed_seqs),
+                "replayed_seqs_monotonic": True,
+                "pong_received": pong_received,
+                "replay_gap_reason": gap_frame.get("reason"),
+                "replay_gap_latest_seq": gap_frame.get("latest_seq"),
+                "resynced_last_seq": resynced_last_seq,
+            }
+        }
 
     async def live_10() -> dict[str, Any]:
         if not cfg.allow_destructive:
@@ -955,15 +1397,91 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
                 "status": "SKIP",
                 "details": {"reason": "Pass --allow-destructive to execute live SIGKILL drill."},
             }
-        proc = subprocess.run(
-            ["docker", "kill", "-s", "SIGKILL", "manta_worker"],
-            capture_output=True,
-            text=True,
-            check=False,
+
+        inspect_fmt = (
+            "{{.State.StartedAt}}|{{.RestartCount}}|{{.State.Running}}|"
+            "{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}"
         )
-        if proc.returncode != 0:
-            raise AssertionError(f"docker kill failed: {proc.stderr}")
-        return {"details": {"sigkill_sent": True, "container": "manta_worker"}}
+        exec_mode, inspect_cmd = _build_docker_command(
+            cfg, ["inspect", "-f", inspect_fmt, cfg.worker_container]
+        )
+        _, kill_cmd = _build_docker_command(cfg, ["kill", "-s", "SIGKILL", cfg.worker_container])
+
+        pre_proc = await asyncio.to_thread(
+            subprocess.run, inspect_cmd, capture_output=True, text=True, check=False
+        )
+        if pre_proc.returncode != 0:
+            raise AssertionError(f"Pre-SIGKILL docker inspect failed: {pre_proc.stderr}")
+        pre_state = _parse_docker_inspect_line(pre_proc.stdout)
+
+        kill_proc = await asyncio.to_thread(
+            subprocess.run, kill_cmd, capture_output=True, text=True, check=False
+        )
+        if kill_proc.returncode != 0:
+            raise AssertionError(f"docker kill failed: {kill_proc.stderr}")
+
+        t_recovery_start = time.perf_counter()
+        deadline = t_recovery_start + cfg.worker_recovery_timeout_seconds
+        post_state: dict[str, Any] | None = None
+        recovered = False
+        while time.perf_counter() < deadline:
+            post_proc = await asyncio.to_thread(
+                subprocess.run, inspect_cmd, capture_output=True, text=True, check=False
+            )
+            if post_proc.returncode == 0:
+                candidate = _parse_docker_inspect_line(post_proc.stdout)
+                restarted = (
+                    candidate["started_at"] != pre_state["started_at"]
+                    or candidate["restart_count"] > pre_state["restart_count"]
+                )
+                healthy = candidate["health_status"] in ("", "healthy")
+                if candidate["running"] and restarted and healthy:
+                    post_state = candidate
+                    recovered = True
+                    break
+                post_state = candidate
+            await asyncio.sleep(0.5)
+
+        recovery_elapsed_ms = round((time.perf_counter() - t_recovery_start) * 1000.0, 2)
+        if not recovered or post_state is None:
+            raise AssertionError(
+                f"Worker container {cfg.worker_container} did not recover within "
+                f"{cfg.worker_recovery_timeout_seconds}s (last_state={post_state})"
+            )
+
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            health_resp = await client.get(f"{api}/health")
+            if health_resp.status_code != 200:
+                raise AssertionError(
+                    f"Post-recovery GET /health returned {health_resp.status_code}: {health_resp.text}"
+                )
+            if cfg.admin_token:
+                dash_resp = await client.get(
+                    f"{api}/api/v1/projects/{cfg.project_id}/dashboard-state",
+                    headers=admin_headers,
+                )
+                if dash_resp.status_code != 200:
+                    raise AssertionError(
+                        f"Post-recovery /dashboard-state returned {dash_resp.status_code}: "
+                        f"{dash_resp.text}"
+                    )
+
+        return {
+            "details": {
+                "execution_mode": exec_mode,
+                "ssh_target": cfg.ssh_target,
+                "container": cfg.worker_container,
+                "sigkill_sent": True,
+                "pre_started_at": pre_state["started_at"],
+                "post_started_at": post_state["started_at"],
+                "pre_restart_count": pre_state["restart_count"],
+                "post_restart_count": post_state["restart_count"],
+                "worker_running": True,
+                "health_status": post_state["health_status"] or post_state["status"],
+                "api_health_status": health_resp.status_code,
+                "recovery_elapsed_ms": recovery_elapsed_ms,
+            }
+        }
 
     async def live_11() -> dict[str, Any]:
         if not (cfg.developer_token or cfg.tenant_b_token):
@@ -1002,28 +1520,28 @@ async def _run_live_steps(cfg: DefenseDemoConfig) -> list[StepResult]:
         "defect_injection",
         "Defect Injection / Candidate Verification",
         None,
-        lambda: live_4_to_7("candidate_submit"),
+        live_4,
     )
     await _exec(
         5,
         "sandbox_stage0_tiers1_3",
         "Sandbox Stage-0 & Tiers 1-3 Execution",
         "<120s",
-        lambda: live_4_to_7("stage0_tiers1_3"),
+        live_5,
     )
     await _exec(
         6,
         "tier4_mutation_failure",
         "Tier-4 Mutation Failure & §9.5 Evidence",
         None,
-        lambda: live_4_to_7("tier4_mutation"),
+        live_6,
     )
     await _exec(
         7,
         "outbox_and_commit_status",
         "Transactional Outbox & Verification Evidence",
         None,
-        lambda: live_4_to_7("outbox_status"),
+        live_7,
     )
     await _exec(
         8,
@@ -1218,6 +1736,41 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--admin-token", default=os.getenv("MANTA_DEMO_ADMIN_TOKEN"))
     parser.add_argument("--developer-token", default=os.getenv("MANTA_DEMO_DEVELOPER_TOKEN"))
     parser.add_argument("--tenant-b-token", default=os.getenv("MANTA_DEMO_TENANT_B_TOKEN"))
+    parser.add_argument("--suggestion-id", default=os.getenv("MANTA_DEMO_SUGGESTION_ID"))
+    parser.add_argument(
+        "--verification-run-id", default=os.getenv("MANTA_DEMO_VERIFICATION_RUN_ID")
+    )
+    parser.add_argument(
+        "--verification-workspace-path",
+        default=os.getenv("MANTA_DEMO_VERIFICATION_WORKSPACE_PATH"),
+    )
+    parser.add_argument(
+        "--verification-commit-sha",
+        default=os.getenv("MANTA_DEMO_VERIFICATION_COMMIT_SHA"),
+    )
+    parser.add_argument("--github-repo", default=os.getenv("MANTA_DEMO_GITHUB_REPO"))
+    parser.add_argument("--github-token", default=os.getenv("MANTA_DEMO_GITHUB_TOKEN"))
+    parser.add_argument("--ssh-target", default=os.getenv("MANTA_DEMO_SSH_TARGET"))
+    parser.add_argument("--ssh-key-path", default=os.getenv("MANTA_DEMO_SSH_KEY_PATH"))
+    parser.add_argument(
+        "--ssh-port",
+        type=int,
+        default=int(os.getenv("MANTA_DEMO_SSH_PORT", "22")),
+    )
+    parser.add_argument(
+        "--worker-container",
+        default=os.getenv("MANTA_DEMO_WORKER_CONTAINER", DefenseDemoConfig.worker_container),
+    )
+    parser.add_argument(
+        "--worker-recovery-timeout",
+        type=float,
+        default=float(
+            os.getenv(
+                "MANTA_DEMO_WORKER_RECOVERY_TIMEOUT",
+                str(DefenseDemoConfig.worker_recovery_timeout_seconds),
+            )
+        ),
+    )
     parser.add_argument("--steps", default=None, help="Comma-separated step numbers (1..11).")
     parser.add_argument("--allow-destructive", action="store_true")
     parser.add_argument("--json", action="store_true", dest="as_json")
@@ -1243,6 +1796,17 @@ def main(argv: list[str] | None = None) -> int:
         admin_token=args.admin_token,
         developer_token=args.developer_token,
         tenant_b_token=args.tenant_b_token,
+        suggestion_id=args.suggestion_id,
+        verification_run_id=args.verification_run_id,
+        verification_workspace_path=args.verification_workspace_path,
+        verification_commit_sha=args.verification_commit_sha,
+        github_repo=args.github_repo,
+        github_token=args.github_token,
+        ssh_target=args.ssh_target,
+        ssh_key_path=args.ssh_key_path,
+        ssh_port=args.ssh_port,
+        worker_container=args.worker_container,
+        worker_recovery_timeout_seconds=args.worker_recovery_timeout,
         allow_destructive=args.allow_destructive,
         selected_steps=_parse_steps_arg(args.steps),
     )
