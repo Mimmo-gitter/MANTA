@@ -56,3 +56,19 @@ class AnonymizeContributorResponse(BaseModel):
     reembed_jobs_queued: int = 0
     audit_log_id: Optional[uuid.UUID] = None
     detail: str
+
+
+class ErasurePreviewBreakdown(BaseModel):
+    contributor: int = 0
+    salts: int = 0
+    discord_mappings: int = 0
+    slack_mappings: int = 0
+    metric_snapshots: int = 0
+    anonymized_adrs: int = 0
+    adr_sources: int = 0
+
+
+class ErasurePreviewResponse(BaseModel):
+    pseudonym_id: str
+    estimated_records: int
+    breakdown: ErasurePreviewBreakdown

@@ -2601,6 +2601,69 @@
         "title": "DoraMetricsResponse",
         "type": "object"
       },
+      "ErasurePreviewBreakdown": {
+        "properties": {
+          "adr_sources": {
+            "default": 0,
+            "title": "Adr Sources",
+            "type": "integer"
+          },
+          "anonymized_adrs": {
+            "default": 0,
+            "title": "Anonymized Adrs",
+            "type": "integer"
+          },
+          "contributor": {
+            "default": 0,
+            "title": "Contributor",
+            "type": "integer"
+          },
+          "discord_mappings": {
+            "default": 0,
+            "title": "Discord Mappings",
+            "type": "integer"
+          },
+          "metric_snapshots": {
+            "default": 0,
+            "title": "Metric Snapshots",
+            "type": "integer"
+          },
+          "salts": {
+            "default": 0,
+            "title": "Salts",
+            "type": "integer"
+          },
+          "slack_mappings": {
+            "default": 0,
+            "title": "Slack Mappings",
+            "type": "integer"
+          }
+        },
+        "title": "ErasurePreviewBreakdown",
+        "type": "object"
+      },
+      "ErasurePreviewResponse": {
+        "properties": {
+          "breakdown": {
+            "$ref": "#/components/schemas/ErasurePreviewBreakdown"
+          },
+          "estimated_records": {
+            "title": "Estimated Records",
+            "type": "integer"
+          },
+          "pseudonym_id": {
+            "title": "Pseudonym Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pseudonym_id",
+          "estimated_records",
+          "breakdown"
+        ],
+        "title": "ErasurePreviewResponse",
+        "type": "object"
+      },
       "ExtractAdrRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8908,6 +8971,49 @@
           }
         },
         "summary": "Execute GDPR Article 17 Contributor Erasure",
+        "tags": [
+          "Compliance & Privacy"
+        ]
+      }
+    },
+    "/api/v1/compliance/erasure-preview/{pseudonym_id}": {
+      "get": {
+        "description": "Read-only estimate of database records affected by contributor erasure.",
+        "operationId": "get_erasure_preview_api_v1_compliance_erasure_preview__pseudonym_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pseudonym_id",
+            "required": true,
+            "schema": {
+              "title": "Pseudonym Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasurePreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview GDPR Contributor Erasure Scope",
         "tags": [
           "Compliance & Privacy"
         ]
