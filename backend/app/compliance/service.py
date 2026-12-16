@@ -29,7 +29,6 @@ from app.ai.client_factory import AI_MODE_LOCAL_ONLY
 from app.ai.reindex_service import enqueue_adr_embed_job
 from app.audit.service import record_audit_event
 from app.auth.schemas import TokenClaims
-from app.compliance.schemas import AnonymizeContributorRequest, AnonymizeContributorResponse
 from app.db.models.models import (
     ADRSource,
     AnonymizedADR,
@@ -46,6 +45,13 @@ from app.integrations.crypto import CryptoError, encryption_service
 from app.outbox.relay import build_stream_key
 from app.outbox.relay import get_redis as get_outbox_redis
 from workers.worker import enqueue_job, serialize_job_payload
+
+from app.compliance.schemas import (
+    AnonymizeContributorRequest,
+    AnonymizeContributorResponse,
+    ErasurePreviewBreakdown,
+    ErasurePreviewResponse,
+)
 
 logger = logging.getLogger("app.compliance.service")
 
@@ -707,3 +713,172 @@ async def anonymize_contributor(
             kms_destroyer=kms_destroyer or default_destroy_kms_salt,
         )
     return await _execute_post_commit_work(resp, post_work, redis_client=redis_client)
+
+
+async def preview_erasure_scope(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    pseudonym_id: str,
+) -> ErasurePreviewResponse:
+    """Read-only estimate of database records affected by contributor erasure."""
+
+    req = AnonymizeContributorRequest(pseudonym_id=pseudonym_id)
+    contributor, matched_user_id = await _find_contributor(db, tenant_id, req)
+
+    if contributor is None:
+        raise ContributorNotFoundError("Contributor not found in tenant.")
+
+    if contributor.is_erased:
+        return ErasurePreviewResponse(
+            pseudonym_id=contributor.pseudonym_id,
+            estimated_records=0,
+            breakdown=ErasurePreviewBreakdown(),
+        )
+
+    tokens, handles_lower = _collect_match_tokens(contributor, req)
+
+    # Contributor salt records
+    salt_filters = [ContributorPseudonymSalt.pseudonym_hash == contributor.pseudonym_id]
+    if matched_user_id is not None:
+        salt_filters.append(ContributorPseudonymSalt.user_id == matched_user_id)
+
+    # Match the exact salt-row selection used by the erasure pipeline.
+    salt_base_query = (
+        select(func.count())
+        .select_from(ContributorPseudonymSalt)
+        .where(
+            ContributorPseudonymSalt.tenant_id == tenant_id,
+            or_(*salt_filters),
+        )
+    )
+
+    total_salt_rows = await db.scalar(salt_base_query) or 0
+
+    if total_salt_rows:
+        # Count rows that the erasure pipeline will actually process.
+        # A row is skipped only if it is already erased AND its vault
+        # reference contains the deletion sentinel.
+        salts_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(ContributorPseudonymSalt)
+                .where(
+                    ContributorPseudonymSalt.tenant_id == tenant_id,
+                    or_(*salt_filters),
+                    or_(
+                        ContributorPseudonymSalt.is_erased.is_(False),
+                        ContributorPseudonymSalt.salt_vault_ref != DELETED_SENTINEL,
+                    ),
+                )
+            )
+            or 0
+        )
+    else:
+        # The erasure pipeline falls back to contributor.salt_secret
+        # only when no ContributorPseudonymSalt rows exist.
+        salts_count = int(
+            bool(contributor.salt_secret) and contributor.salt_secret != DELETED_SENTINEL
+        )
+
+    # Chat identity mappings
+    discord_count = 0
+    slack_count = 0
+
+    if handles_lower:
+        discord_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(GithubDiscordMapping)
+                .where(
+                    GithubDiscordMapping.tenant_id == tenant_id,
+                    func.lower(GithubDiscordMapping.github_login).in_(handles_lower),
+                )
+            )
+            or 0
+        )
+
+        slack_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(GithubSlackMapping)
+                .where(
+                    GithubSlackMapping.tenant_id == tenant_id,
+                    func.lower(GithubSlackMapping.github_login).in_(handles_lower),
+                )
+            )
+            or 0
+        )
+
+    # Metric snapshots
+    snapshot_predicates = [
+        MetricSnapshot.metric.ilike(f"%{token}%") for token in tokens if len(token) >= 3
+    ]
+
+    snapshots_count = 0
+    if snapshot_predicates:
+        snapshots_count = (
+            await db.scalar(
+                select(func.count())
+                .select_from(MetricSnapshot)
+                .where(
+                    MetricSnapshot.tenant_id == tenant_id,
+                    or_(*snapshot_predicates),
+                )
+            )
+            or 0
+        )
+
+    # ADRs and their source records.
+    # Match the same text-scrubbing logic used by the actual erasure pipeline.
+    adr_rows = list(
+        (await db.scalars(select(AnonymizedADR).where(AnonymizedADR.tenant_id == tenant_id))).all()
+    )
+
+    affected_adr_ids: set[uuid.UUID] = set()
+
+    for adr in adr_rows:
+        _, title_changed = _scrub_text_tokens(adr.title, tokens)
+        _, summary_changed = _scrub_text_tokens(adr.decision_summary, tokens)
+        if title_changed or summary_changed:
+            affected_adr_ids.add(adr.id)
+
+    source_rows = list(
+        (await db.scalars(select(ADRSource).where(ADRSource.tenant_id == tenant_id))).all()
+    )
+
+    affected_sources_count = 0
+
+    for source in source_rows:
+        _, changed = _scrub_text_tokens(source.raw_markdown, tokens)
+        if changed:
+            affected_sources_count += 1
+            affected_adr_ids.add(source.adr_id)
+
+    breakdown = ErasurePreviewBreakdown(
+        contributor=1,
+        salts=int(salts_count),
+        discord_mappings=int(discord_count),
+        slack_mappings=int(slack_count),
+        metric_snapshots=int(snapshots_count),
+        anonymized_adrs=len(affected_adr_ids),
+        adr_sources=affected_sources_count,
+    )
+
+    estimated_records = sum(
+        [
+            breakdown.contributor,
+            breakdown.salts,
+            breakdown.discord_mappings,
+            breakdown.slack_mappings,
+            breakdown.metric_snapshots,
+            breakdown.anonymized_adrs,
+            breakdown.adr_sources,
+        ]
+    )
+
+    return ErasurePreviewResponse(
+        pseudonym_id=contributor.pseudonym_id,
+        estimated_records=estimated_records,
+        breakdown=breakdown,
+    )
