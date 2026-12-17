@@ -49,6 +49,18 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
     private val _reviewers = MutableStateFlow<List<ReviewerOption>>(emptyList())
     val reviewers: StateFlow<List<ReviewerOption>> = _reviewers.asStateFlow()
 
+    private val _slackReviewers = MutableStateFlow<List<ReviewerOption>>(emptyList())
+    val slackReviewers: StateFlow<List<ReviewerOption>> = _slackReviewers.asStateFlow()
+
+    private val _discordReviewers = MutableStateFlow<List<ReviewerOption>>(emptyList())
+    val discordReviewers: StateFlow<List<ReviewerOption>> = _discordReviewers.asStateFlow()
+
+    private val _hasSlackMappings = MutableStateFlow(false)
+    val hasSlackMappings: StateFlow<Boolean> = _hasSlackMappings.asStateFlow()
+
+    private val _hasDiscordMappings = MutableStateFlow(false)
+    val hasDiscordMappings: StateFlow<Boolean> = _hasDiscordMappings.asStateFlow()
+
     private val _removedPrIds = MutableStateFlow<Set<String>>(emptySet())
     val removedPrIds: StateFlow<Set<String>> = _removedPrIds.asStateFlow()
 
@@ -76,6 +88,33 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
             val slackMappings = slackResult.getOrNull() ?: emptyList()
             val discordMappings = discordResult.getOrNull() ?: emptyList()
 
+            _hasSlackMappings.value = slackMappings.isNotEmpty()
+            _hasDiscordMappings.value = discordMappings.isNotEmpty()
+
+            if (slackMappings.isEmpty() && discordMappings.isNotEmpty()) {
+                _selectedProvider.value = NudgeProvider.Discord
+            } else if (slackMappings.isNotEmpty()) {
+                _selectedProvider.value = NudgeProvider.Slack
+            }
+
+            _slackReviewers.value = slackMappings.map { mapping ->
+                ReviewerOption(
+                    handle = "@${mapping.githubLogin}",
+                    status = "Slack: ${mapping.slackUserId}",
+                    hasSlack = true,
+                    hasDiscord = false
+                )
+            }
+
+            _discordReviewers.value = discordMappings.map { mapping ->
+                ReviewerOption(
+                    handle = "@${mapping.githubLogin}",
+                    status = "Discord: ${mapping.discordUserId}",
+                    hasSlack = false,
+                    hasDiscord = true
+                )
+            }
+
             val allLogins = buildSet {
                 slackMappings.forEach { add(it.githubLogin) }
                 discordMappings.forEach { add(it.githubLogin) }
@@ -83,21 +122,23 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
 
             if (allLogins.isNotEmpty()) {
                 val mappedList = allLogins.map { login ->
-                    val hasSlack = slackMappings.any {
+                    val inSlack = slackMappings.any {
                         it.githubLogin.equals(login, ignoreCase = true)
                     }
-                    val hasDiscord = discordMappings.any {
+                    val inDiscord = discordMappings.any {
                         it.githubLogin.equals(login, ignoreCase = true)
                     }
                     val statusText = when {
-                        hasSlack && hasDiscord -> "Slack & Discord"
-                        hasSlack -> "Slack"
-                        hasDiscord -> "Discord"
+                        inSlack && inDiscord -> "Slack & Discord"
+                        inSlack -> "Slack"
+                        inDiscord -> "Discord"
                         else -> "Connected"
                     }
                     ReviewerOption(
                         handle = "@$login",
-                        status = statusText
+                        status = statusText,
+                        hasSlack = inSlack,
+                        hasDiscord = inDiscord
                     )
                 }
                 _reviewers.value = mappedList
@@ -115,6 +156,12 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
         message: String? = null,
         provider: NudgeProvider = _selectedProvider.value
     ) {
+        val sanitizedPrevious = previousReviewer?.takeUnless { prev ->
+            val cleaned = prev.substringBefore(" ").removePrefix("@").trim()
+            cleaned.isBlank() ||
+                cleaned.equals("lead", ignoreCase = true) ||
+                cleaned.equals("system", ignoreCase = true)
+        }
         Log.d(
             TAG,
             "setPendingAction: type=$type, prId=$prId, reviewer=$targetReviewer, provider=$provider"
@@ -123,7 +170,7 @@ class ActionsViewModel(private val pullRequestRepository: PullRequestRepository)
             type = type,
             prId = prId,
             targetReviewer = targetReviewer,
-            previousReviewer = previousReviewer,
+            previousReviewer = sanitizedPrevious,
             message = message,
             provider = provider
         )

@@ -126,6 +126,11 @@ object MessageRepository {
         val tenantId = data["tenant_id"] ?: ""
         val occurredAt = data["occurred_at"] ?: "Just now"
 
+        val pullRequestId = data["pull_request_id"]?.takeIf { it.isNotBlank() }
+            ?: data["subject_id"]?.takeIf {
+                it.isNotBlank() && riskType.equals("STALE_PR", ignoreCase = true)
+            }
+
         saveAlert(
             context = context,
             alertId = alertId,
@@ -141,7 +146,8 @@ object MessageRepository {
             sourcePlatform = sourcePlatform,
             projectId = projectId,
             tenantId = tenantId,
-            occurredAt = occurredAt
+            occurredAt = occurredAt,
+            pullRequestId = pullRequestId
         )
         updateDeepLink(
             NotificationDeepLink(
@@ -182,6 +188,8 @@ object MessageRepository {
             val body = "Active ${riskType.replace("_", " ")} on " +
                 "${risk.subjectType.ifBlank { "Subject" }} ${risk.subjectId} (${risk.status})"
 
+            val pullRequestId = if (isPr) risk.subjectId.takeIf { it.isNotBlank() } else null
+
             saveAlert(
                 context = context,
                 alertId = alertId,
@@ -197,7 +205,8 @@ object MessageRepository {
                 sourcePlatform = if (isPr) "GitHub" else "System",
                 projectId = defaultProjectId,
                 tenantId = "",
-                occurredAt = risk.createdAt.ifBlank { "Just now" }
+                occurredAt = risk.createdAt.ifBlank { "Just now" },
+                pullRequestId = pullRequestId
             )
         }
     }
@@ -216,6 +225,13 @@ object MessageRepository {
 
         val eventType = frame.eventType ?: d.str("event_type") ?: "event"
         val riskType = d.str("risk_type") ?: d.str("alert_type")
+
+        val subjectType = d.str("subject_type")
+        val pullRequestId = d.str("pull_request_id")
+            ?: d.str("subject_id")?.takeIf {
+                subjectType.equals("PULL_REQUEST", ignoreCase = true) ||
+                    riskType.equals("STALE_PR", ignoreCase = true)
+            }
 
         val summary = d.str("summary")
             ?: d.str("body")
@@ -270,7 +286,8 @@ object MessageRepository {
             sourcePlatform = sourcePlatform,
             projectId = frame.projectId ?: d.str("project_id"),
             tenantId = frame.tenantId ?: d.str("tenant_id") ?: "",
-            occurredAt = frame.occurredAt ?: d.str("occurred_at") ?: "Just now"
+            occurredAt = frame.occurredAt ?: d.str("occurred_at") ?: "Just now",
+            pullRequestId = pullRequestId
         )
         return alertId
     }
@@ -307,7 +324,8 @@ object MessageRepository {
         sourcePlatform: String = "System",
         projectId: String? = null,
         tenantId: String = "",
-        occurredAt: String = "Just now"
+        occurredAt: String = "Just now",
+        pullRequestId: String? = null
     ) {
         (context ?: appContext)?.let { init(it) }
 
@@ -335,6 +353,8 @@ object MessageRepository {
             projectId = projectId,
             tenantId = tenantId,
             occurredAt = occurredAt,
+            eventId = alertId,
+            pullRequestId = pullRequestId,
             description = body,
             serviceTag = serviceTag,
             badgeText = badgeText,
@@ -399,11 +419,13 @@ object MessageRepository {
         val keysToRemove = alertMap.filter { (key, item) ->
             val itemCleanId = item.id.trim().removePrefix("#")
             val itemCleanEventId = item.eventId.trim().removePrefix("#")
+            val itemCleanPrId = item.pullRequestId?.trim()?.removePrefix("#")
             key.equals(raw, ignoreCase = true) ||
                 key.equals(cleanId, ignoreCase = true) ||
                 key.equals(prefixedId, ignoreCase = true) ||
                 itemCleanId.equals(cleanId, ignoreCase = true) ||
-                itemCleanEventId.equals(cleanId, ignoreCase = true)
+                itemCleanEventId.equals(cleanId, ignoreCase = true) ||
+                itemCleanPrId?.equals(cleanId, ignoreCase = true) == true
         }.keys.toList()
 
         if (keysToRemove.isNotEmpty()) {

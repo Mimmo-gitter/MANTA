@@ -10,6 +10,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,21 +31,52 @@ fun NudgeBiometricSheet(
     prTitle: String = "PR: Auth JWT refresh token rotation",
     authorHandle: String = "@alex_k",
     reviewerHandle: String = "@thijn_lead",
+    reviewers: List<ReviewerOption>? = null,
+    slackReviewers: List<ReviewerOption> = emptyList(),
+    discordReviewers: List<ReviewerOption> = emptyList(),
+    hasSlackMappings: Boolean = true,
+    hasDiscordMappings: Boolean = true,
     selectedProvider: NudgeProvider = NudgeProvider.Slack,
     onProviderSelected: (NudgeProvider) -> Unit = {}
 ) {
     val cleanReviewer = reviewerHandle.substringBefore(" ").removePrefix("@")
+    val hasKnownReviewer =
+        cleanReviewer.isNotBlank() && !cleanReviewer.equals("lead", ignoreCase = true)
+
+    val currentReviewers = remember(selectedProvider, slackReviewers, discordReviewers, reviewers) {
+        if (selectedProvider == NudgeProvider.Slack) {
+            if (slackReviewers.isNotEmpty()) {
+                slackReviewers
+            } else {
+                (
+                    reviewers?.filter { it.hasSlack }
+                        ?: emptyList()
+                    )
+            }
+        } else {
+            if (discordReviewers.isNotEmpty()) {
+                discordReviewers
+            } else {
+                (
+                    reviewers?.filter { it.hasDiscord }
+                        ?: emptyList()
+                    )
+            }
+        }
+    }
+
     val providerPills = listOf(
-        FilterPillItem("slack", "Slack 💬", null),
-        FilterPillItem("discord", "Discord 🎮", null)
+        FilterPillItem("slack", "Slack 💬", count = null, enabled = hasSlackMappings),
+        FilterPillItem("discord", "Discord 🎮", count = null, enabled = hasDiscordMappings)
     )
 
     val currentSelectedPillId = if (selectedProvider == NudgeProvider.Slack) "slack" else "discord"
 
+    val targetLabel = if (hasKnownReviewer) "@$cleanReviewer" else "selected reviewer"
     val impactText = if (selectedProvider == NudgeProvider.Slack) {
-        "Target: Direct Slack DM (@$cleanReviewer)."
+        "Target: Direct Slack DM ($targetLabel)."
     } else {
-        "Target: Direct Discord DM / Channel Mention (<@$cleanReviewer>)."
+        "Target: Direct Discord DM / Channel Mention ($targetLabel)."
     }
 
     val buttonText = if (selectedProvider == NudgeProvider.Slack) {
@@ -65,7 +97,8 @@ fun NudgeBiometricSheet(
         authorHandle = authorHandle,
         reviewerHandle = reviewerHandle,
         impactText = impactText,
-        reviewers = null,
+        reviewers = if (hasKnownReviewer) null else currentReviewers,
+        reviewerSectionTitle = "SELECT REVIEWER TO NUDGE",
         buttonText = buttonText,
         headerExtra = {
             Column(modifier = Modifier.padding(bottom = 12.dp)) {

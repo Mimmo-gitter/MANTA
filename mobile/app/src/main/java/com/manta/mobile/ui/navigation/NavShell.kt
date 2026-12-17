@@ -201,13 +201,37 @@ fun NavShell(
             ?: remember { mutableStateOf(NudgeProvider.Slack) }
         )
 
+    val slackReviewers by (
+        sharedActionsViewModel?.slackReviewers?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
+    val discordReviewers by (
+        sharedActionsViewModel?.discordReviewers?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
+    val hasSlackMappings by (
+        sharedActionsViewModel?.hasSlackMappings?.collectAsState()
+            ?: remember { mutableStateOf(true) }
+        )
+
+    val hasDiscordMappings by (
+        sharedActionsViewModel?.hasDiscordMappings?.collectAsState()
+            ?: remember { mutableStateOf(true) }
+        )
+
     val notificationCount = remember(liveAlerts, fcmAlerts, removedPrIds) {
-        val uniqueIds = buildSet {
-            liveAlerts.forEach { add(it.id.removePrefix("#")) }
-            fcmAlerts.forEach { add(it.id.removePrefix("#")) }
-        }
-        uniqueIds.count { cleanId ->
-            !removedPrIds.contains(cleanId) && !removedPrIds.contains("#$cleanId")
+        val activeAlerts = (liveAlerts + fcmAlerts).distinctBy { it.id.removePrefix("#") }
+        activeAlerts.count { alert ->
+            val cleanId = alert.id.removePrefix("#")
+            val cleanPrId = alert.pullRequestId?.removePrefix("#")
+            !removedPrIds.contains(cleanId) &&
+                !removedPrIds.contains("#$cleanId") &&
+                (
+                    cleanPrId == null ||
+                        (!removedPrIds.contains(cleanPrId) && !removedPrIds.contains("#$cleanPrId"))
+                    )
         }
     }
 
@@ -419,7 +443,8 @@ fun NavShell(
             reviewerHandle = selectedAlert.reviewerHandle,
             pingPongCycles = selectedAlert.pingPongCycles,
             descriptionBody = selectedAlert.description,
-            isPullRequest = selectedAlert.isPullRequest
+            isPullRequest = selectedAlert.isPullRequest,
+            isActionable = selectedAlert.isPullRequest && selectedAlert.hasActionablePullRequestId
         )
 
         val triggerBiometricOrExecute: () -> Unit = {
@@ -454,6 +479,11 @@ fun NavShell(
                 prTitle = selectedAlert.title,
                 authorHandle = selectedAlert.authorHandle,
                 reviewerHandle = selectedAlert.reviewerHandle,
+                reviewers = reviewersList,
+                slackReviewers = slackReviewers,
+                discordReviewers = discordReviewers,
+                hasSlackMappings = hasSlackMappings,
+                hasDiscordMappings = hasDiscordMappings,
                 selectedProvider = selectedProvider,
                 onProviderSelected = { provider ->
                     sharedActionsViewModel?.setSelectedProvider(provider)
@@ -462,7 +492,7 @@ fun NavShell(
                 onAuthorizeClick = { targetReviewer ->
                     sharedActionsViewModel?.setPendingAction(
                         type = ActionType.Nudge,
-                        prId = selectedAlert.id,
+                        prId = selectedAlert.pullRequestId ?: selectedAlert.id,
                         targetReviewer = targetReviewer,
                         provider = selectedProvider
                     )
@@ -480,9 +510,11 @@ fun NavShell(
                 onAuthorizeClick = { targetReviewer ->
                     sharedActionsViewModel?.setPendingAction(
                         type = ActionType.Reassign,
-                        prId = selectedAlert.id,
+                        prId = selectedAlert.pullRequestId ?: selectedAlert.id,
                         targetReviewer = targetReviewer,
-                        previousReviewer = selectedAlert.reviewerHandle
+                        previousReviewer = selectedAlert.reviewerHandle.takeUnless {
+                            it == "@lead" || it.isBlank()
+                        }
                     )
                     triggerBiometricOrExecute()
                 }

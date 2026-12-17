@@ -73,7 +73,8 @@ fun AlertDetailSheet(
     descriptionBody: String =
         "Deadlock risk in token invalidation handler during Redis failover. " +
             "Security review hasn't progressed in 48 hours.",
-    isPullRequest: Boolean = true
+    isPullRequest: Boolean = true,
+    isActionable: Boolean = true
 ) {
     val cleanIdNumber = "#" + idNumber.removePrefix("#").substringBefore("-")
     val cleanTitle = if (title.contains("PR #") && title.contains("-")) {
@@ -231,10 +232,11 @@ fun AlertDetailSheet(
             }
 
             if (isPullRequest) {
-                val isActionable = authorHandle.isNotBlank() &&
-                    authorHandle != "@system" &&
-                    reviewerHandle.isNotBlank() &&
-                    reviewerHandle != "@lead"
+                val nudgeLabel = if (reviewerHandle.isBlank() || reviewerHandle == "@lead") {
+                    "Nudge Reviewer"
+                } else {
+                    "Nudge ${reviewerHandle.substringBefore(" ")}"
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
@@ -252,7 +254,7 @@ fun AlertDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     PrimaryButton(
-                        text = "Nudge ${reviewerHandle.substringBefore(" ")}",
+                        text = nudgeLabel,
                         onClick = onNudgeClick,
                         enabled = isActionable,
                         icon = Icons.Default.FlashOn,

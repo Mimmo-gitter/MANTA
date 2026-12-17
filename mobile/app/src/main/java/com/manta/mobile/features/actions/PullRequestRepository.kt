@@ -93,9 +93,13 @@ class PullRequestRepository(
     ): Result<ReassignReviewerResponse> = withContext(ioDispatcher) {
         val targetPrId = cleanPrId(prId)
         val cleanNew = cleanGithubLogin(newReviewer)
-        val cleanRemove = removeReviewer?.let { cleanGithubLogin(it) }?.takeIf {
-            it.isNotBlank()
-        }
+        val cleanRemove = removeReviewer
+            ?.let { cleanGithubLogin(it) }
+            ?.takeIf {
+                it.isNotBlank() &&
+                    !it.equals("lead", ignoreCase = true) &&
+                    !it.equals("system", ignoreCase = true)
+            }
         val request = ReassignReviewerRequest(
             newReviewerGithubLogin = cleanNew,
             removeReviewerGithubLogin = cleanRemove

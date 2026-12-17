@@ -76,6 +76,7 @@ import com.manta.mobile.ui.sheets.adrs.AdrDiffSheet
 data class StalePrItem(
     val id: String,
     val rawId: String = id,
+    val pullRequestId: String? = null,
     val title: String,
     val severity: ActionSeverity,
     val badgeText: String,
@@ -87,7 +88,10 @@ data class StalePrItem(
     val reviewerHandle: String,
     val descriptionTitle: String,
     val descriptionBody: String
-)
+) {
+    val hasActionablePullRequestId: Boolean
+        get() = !pullRequestId.isNullOrBlank()
+}
 
 @Preview
 @OptIn(ExperimentalMaterial3Api::class)
@@ -175,6 +179,26 @@ fun ActionsScreen(
             ?: remember { mutableStateOf(NudgeProvider.Slack) }
         )
 
+    val slackReviewers by (
+        resolvedViewModel?.slackReviewers?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
+    val discordReviewers by (
+        resolvedViewModel?.discordReviewers?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
+    val hasSlackMappings by (
+        resolvedViewModel?.hasSlackMappings?.collectAsState()
+            ?: remember { mutableStateOf(true) }
+        )
+
+    val hasDiscordMappings by (
+        resolvedViewModel?.hasDiscordMappings?.collectAsState()
+            ?: remember { mutableStateOf(true) }
+        )
+
     val adrUiState by (
         resolvedAdrViewModel?.uiState?.collectAsState()
             ?: remember { mutableStateOf(AdrUiState.Empty) }
@@ -232,9 +256,17 @@ fun ActionsScreen(
     val prItems = liveAlerts
         .filter { alert ->
             val cleanId = alert.id.removePrefix("#")
+            val cleanPrId = alert.pullRequestId?.removePrefix("#")
             alert.isPullRequest &&
                 !removedPrIds.contains(alert.id) &&
-                !removedPrIds.contains(cleanId)
+                !removedPrIds.contains(cleanId) &&
+                (
+                    cleanPrId == null ||
+                        (
+                            !removedPrIds.contains(alert.pullRequestId) &&
+                                !removedPrIds.contains(cleanPrId)
+                            )
+                    )
         }
         .map { alert ->
             val rawIdClean = alert.id.removePrefix("#")
@@ -242,6 +274,7 @@ fun ActionsScreen(
             StalePrItem(
                 id = idStr,
                 rawId = alert.id,
+                pullRequestId = alert.pullRequestId,
                 title = alert.title,
                 severity = alert.severity,
                 badgeText = alert.badgeText.ifBlank { "⚠ ${alert.eventType}" },
@@ -401,6 +434,7 @@ fun ActionsScreen(
                         reviewerHandle = pr.reviewerHandle,
                         descriptionTitle = pr.descriptionTitle,
                         descriptionBody = pr.descriptionBody,
+                        isActionable = pr.hasActionablePullRequestId,
                         onNudgeClick = {
                             selectedPrId = pr.rawId
                             activeSheetMode = "nudge"
@@ -585,7 +619,12 @@ fun ActionsScreen(
                 prId = selectedPr?.id ?: selectedPrId,
                 prTitle = selectedPr?.title ?: "PR: Auth JWT refresh token rotation",
                 authorHandle = selectedPr?.authorHandle ?: "@alex_k",
-                reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead (Idle)",
+                reviewerHandle = selectedPr?.reviewerHandle ?: "@thijn_lead",
+                reviewers = reviewersList,
+                slackReviewers = slackReviewers,
+                discordReviewers = discordReviewers,
+                hasSlackMappings = hasSlackMappings,
+                hasDiscordMappings = hasDiscordMappings,
                 selectedProvider = selectedProvider,
                 onProviderSelected = { provider ->
                     resolvedViewModel?.setSelectedProvider(provider)
@@ -594,7 +633,7 @@ fun ActionsScreen(
                 onAuthorizeClick = { targetReviewer ->
                     resolvedViewModel?.setPendingAction(
                         type = ActionType.Nudge,
-                        prId = selectedPrId,
+                        prId = selectedPr?.pullRequestId ?: selectedPrId,
                         targetReviewer = targetReviewer,
                         provider = selectedProvider
                     )
@@ -613,7 +652,7 @@ fun ActionsScreen(
                 onAuthorizeClick = { targetReviewer ->
                     resolvedViewModel?.setPendingAction(
                         type = ActionType.Reassign,
-                        prId = selectedPrId,
+                        prId = selectedPr?.pullRequestId ?: selectedPrId,
                         targetReviewer = targetReviewer,
                         previousReviewer = selectedPr?.reviewerHandle
                     )

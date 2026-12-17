@@ -24,6 +24,7 @@ data class AlertItem(
     val tenantId: String,
     val occurredAt: String,
     val eventId: String = id,
+    val pullRequestId: String? = null,
     val description: String = summary,
     val serviceTag: String = "production",
     val badgeText: String = eventType,
@@ -44,6 +45,9 @@ data class AlertItem(
             title.contains("Pull Request", ignoreCase = true) ||
             summary.contains("PR", ignoreCase = true) ||
             summary.contains("Pull Request", ignoreCase = true)
+
+    val hasActionablePullRequestId: Boolean
+        get() = isPullRequest && !pullRequestId.isNullOrBlank()
 
     constructor(
         id: String,
