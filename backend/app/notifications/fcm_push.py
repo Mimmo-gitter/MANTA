@@ -63,12 +63,18 @@ def build_push_from_message(
     data = msg.payload.get("data")
     if not isinstance(data, dict):
         data = {}
-    project_id = msg.payload.get("project_id") or data.get("project_id") or ""
+    raw_project_id = msg.payload.get("project_id") or data.get("project_id") or ""
+    parsed_project_id: Optional[uuid.UUID] = None
+    if raw_project_id:
+        try:
+            parsed_project_id = uuid.UUID(str(raw_project_id))
+        except ValueError:
+            parsed_project_id = None
     base_data = {
         "event_type": msg.event_type,
         "event_id": str(msg.event_id),
-        "project_id": str(project_id),
-        "dashboard_url": build_dashboard_url(uuid.UUID(str(project_id))) if project_id else "",
+        "project_id": str(parsed_project_id or raw_project_id or ""),
+        "dashboard_url": build_dashboard_url(parsed_project_id) if parsed_project_id else "",
     }
 
     if msg.event_type == "deployment.failed":
@@ -116,11 +122,14 @@ def build_push_from_message(
             "run_id": str(data.get("run_id") or ""),
             "failed_stage": failed_stage,
             "commit_sha": commit_sha,
+            "verdict": str(data.get("verdict") or "VERIFICATION_FAILED"),
         }
         if data.get("pull_request_id"):
             push_data["pull_request_id"] = str(data["pull_request_id"])
         if data.get("mutation_score") is not None:
             push_data["mutation_score"] = str(data["mutation_score"])
+        if data.get("failure_code"):
+            push_data["failure_code"] = str(data["failure_code"])
         return PushNotification(
             title=f"Verification failed: {project_name}",
             body=f"Verification failed at stage '{failed_stage}' ({commit_sha[:12] or 'no-sha'}).",
@@ -132,15 +141,20 @@ def build_push_from_message(
         extended = describe_extended_risk(data)
         if extended is not None:
             issue_key = str(data.get("issue_key") or "an issue")
+            scope_data: dict[str, str] = {
+                **base_data,
+                "alert_type": RISK_POSSIBLE_SCOPE_CHANGE,
+                "issue_key": issue_key,
+                "severity": extended.severity,
+            }
+            if data.get("requirement_change_id"):
+                scope_data["requirement_change_id"] = str(data["requirement_change_id"])
+            if data.get("reason"):
+                scope_data["reason"] = str(data["reason"])[:200]
             return PushNotification(
                 title=f"Possible scope change: {project_name}",
                 body=f"Acceptance criteria of {issue_key} changed ({extended.severity}).",
-                data={
-                    **base_data,
-                    "alert_type": RISK_POSSIBLE_SCOPE_CHANGE,
-                    "issue_key": issue_key,
-                    "severity": extended.severity,
-                },
+                data=scope_data,
             )
     return None
 
@@ -279,7 +293,7 @@ async def handle_fcm_push(session: AsyncSession, msg: OutboxStreamMessage) -> st
 
     Returns 'sent', 'ignored', 'no_devices' or 'no_credentials'.
     """
-    if msg.event_type not in ("deployment.failed", "risk.detected"):
+    if msg.event_type not in ("deployment.failed", "risk.detected", "verification.failed"):
         return "ignored"
 
     raw_project_id = msg.payload.get("project_id") or (msg.payload.get("data") or {}).get(
@@ -287,16 +301,21 @@ async def handle_fcm_push(session: AsyncSession, msg: OutboxStreamMessage) -> st
     )
     project_name = "your project"
     if raw_project_id:
-        project = (
-            await session.execute(
-                select(Project).where(
-                    Project.id == uuid.UUID(str(raw_project_id)),
-                    Project.tenant_id == msg.tenant_id,
+        try:
+            project_uuid = uuid.UUID(str(raw_project_id))
+        except ValueError:
+            project_uuid = None
+        if project_uuid is not None:
+            project = (
+                await session.execute(
+                    select(Project).where(
+                        Project.id == project_uuid,
+                        Project.tenant_id == msg.tenant_id,
+                    )
                 )
-            )
-        ).scalar_one_or_none()
-        if project is not None:
-            project_name = project.name
+            ).scalar_one_or_none()
+            if project is not None:
+                project_name = project.name
 
     push = build_push_from_message(msg, project_name)
     if push is None:

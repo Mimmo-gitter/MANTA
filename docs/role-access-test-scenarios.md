@@ -31,7 +31,7 @@
 Authorization in the M.A.N.T.A. Engineering Intelligence Platform follows strict defense-in-depth principles:
 
 1. **Server-Side Authorization Boundary (FastAPI Backend):**  
-   The frontend (Next.js 15) and mobile client (Flutter 3.x) are untrusted execution environments. Every API route handler enforces mandatory authorization checks via `require_permission(Permission.<ACTION>)` or Starlette route middleware.
+   The frontend (Next.js 15) and mobile client (Android) are untrusted execution environments. Every API route handler enforces mandatory authorization checks via `require_permission(Permission.<ACTION>)` or Starlette route middleware.
 2. **Standardized HTTP Status Codes:**  
    - **Allowed Actions (`ALLOW`):**  
      - Fully implemented endpoints return **`HTTP 200 OK`** (e.g. `MANAGE_WEBHOOK_INTEGRATIONS`).  

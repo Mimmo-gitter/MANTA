@@ -1,12 +1,5 @@
-import { PlaceholderPage } from "@/components/ui/placeholder-page";
+import { PrivacyErasureWorkspace } from "@/components/privacy-erasure/privacy-erasure-workspace";
 
-export default function Page() {
-  return (
-    <PlaceholderPage
-      title="Privacy & Erasure"
-      section="ADMINISTRATION"
-      iconSrc="/icons/shell/597b1.svg"
-      description="Crypto-shredding, GDPR right-to-erasure workflows, and PII redaction audit logs. Coming soon."
-    />
-  );
+export default function PrivacyErasurePage() {
+  return <PrivacyErasureWorkspace />;
 }

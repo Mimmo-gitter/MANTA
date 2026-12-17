@@ -18,6 +18,7 @@ from app.config import settings
 from app.db.models.models import (
     FlakyTest,
     ProjectMember,
+    PullRequest,
     RefactoringSuggestion,
     Repository,
     TestResult,
@@ -29,6 +30,10 @@ from app.observability.tracing import inject_trace_carrier
 from app.outbox.service import record_outbox_event
 from app.projects import access as project_access
 from app.refactoring.symbol_graph import InMemorySymbolGraph
+from app.verification.github_status import (
+    publish_final_status_and_pr,
+    publish_pending_status,
+)
 from app.verification.mutation_engine import (
     DEFAULT_BASELINE_MUTATION_SCORE,
     DiffTargetedMutationEngine,
@@ -55,6 +60,7 @@ from app.verification.schemas import (
     SandboxExecutionResult,
     SandboxFailureCode,
     Stage0EvidenceMatrix,
+    SurvivingMutantEvidence,
     TestResultItem,
     TestRunStatus,
     TierEvidenceSummary,
@@ -71,6 +77,7 @@ from app.verification.static_gates import (
     Stage0StaticGateRunner,
     Stage0VerificationRequest,
     Stage0VerificationResult,
+    StaticGateStageResult,
     TierStatus,
 )
 from app.verification.tiered_selector import (
@@ -377,20 +384,13 @@ async def execute_stage0_verification_run(
         for gate_res in result.gates:
             if gate_res.status == GateStatus.PASSED:
                 tr_status = "PASSED"
-                msg = None
             elif gate_res.status == GateStatus.SKIPPED:
                 tr_status = "SKIPPED"
-                msg = "Skipped after earlier Stage-0 failure"
             elif gate_res.status == GateStatus.ERROR:
                 tr_status = "ERROR"
-                msg = gate_res.error_message or "Stage-0 gate execution error"
             else:
                 tr_status = "FAILED"
-                details = [
-                    f"{f.file_path or f.package_name or '?'}:{f.line or 0} [{f.rule_id}] {f.message}"
-                    for f in gate_res.findings[:10]
-                ]
-                msg = "\n".join(details) if details else (gate_res.error_message or "Gate failed")
+            msg = _format_stage0_gate_failure_message(gate_res)
 
             db.add(
                 TestResult(
@@ -400,7 +400,7 @@ async def execute_stage0_verification_run(
                     test_name=f"__stage0_{gate_res.gate.value}__",
                     status=tr_status,
                     duration_ms=gate_res.duration_ms,
-                    failure_message=msg[:4096] if msg else None,
+                    failure_message=msg,
                     created_at=completed_at,
                 )
             )
@@ -580,7 +580,38 @@ def _stage0_evidence_from_result(res: Stage0VerificationResult) -> Stage0Evidenc
     )
 
 
+def _format_stage0_gate_failure_message(gate_res: StaticGateStageResult) -> str | None:
+    """Format diagnostic message for a Stage-0 gate result, capped to 4096 chars."""
+    if gate_res.status == GateStatus.PASSED:
+        return None
+    if gate_res.status == GateStatus.SKIPPED:
+        msg = "Skipped after earlier Stage-0 failure"
+    elif gate_res.status == GateStatus.ERROR:
+        msg = gate_res.error_message or "Stage-0 gate execution error"
+    else:
+        details = [
+            f"{f.file_path or f.package_name or '?'}:{f.line or 0} [{f.rule_id}] {f.message}"
+            for f in gate_res.findings[:10]
+        ]
+        msg = "\n".join(details) if details else (gate_res.error_message or "Gate failed")
+    return msg[:4096] if msg else None
+
+
 def _mutation_evidence_from_result(res: MutationVerificationResult) -> MutationEvidenceSummary:
+    surviving = [
+        SurvivingMutantEvidence(
+            mutant_id=m.mutant_id,
+            file_path=m.file_path,
+            line=m.line,
+            end_line=m.end_line,
+            operator=str(m.operator.value if hasattr(m.operator, "value") else m.operator),
+            original_code=m.original_code,
+            mutated_code=m.mutated_code,
+            covering_tests=list(m.covering_tests),
+            uncovered=m.uncovered,
+        )
+        for m in res.surviving_mutants
+    ]
     return MutationEvidenceSummary(
         status=res.status.value,
         passed=res.passed,
@@ -591,6 +622,7 @@ def _mutation_evidence_from_result(res: MutationVerificationResult) -> MutationE
         survived_mutants=res.survived_mutants,
         timed_out_mutants=res.timeout_mutants,
         duration_ms=res.total_duration_ms,
+        surviving_mutants=surviving,
     )
 
 
@@ -626,9 +658,12 @@ async def execute_full_verification_pipeline(
     run_id = test_run_id or uuid.uuid4()
     started_at = datetime.now(timezone.utc)
 
-    # Phase 1: persist UNVERIFIED run & resolve project/suggestion/flaky metadata under tenant RLS
+    # Phase 1: persist UNVERIFIED run & resolve project/suggestion/PR/flaky metadata under tenant RLS
     resolved_project_id = request.project_id
     resolved_pr_id = request.pull_request_id
+    resolved_commit_sha = (
+        request.commit_sha.strip() if request.commit_sha and request.commit_sha.strip() else None
+    )
     effective_diff = request.unified_diff
 
     async with tenant_session_factory(request.tenant_id) as db:
@@ -656,6 +691,15 @@ async def execute_full_verification_pipeline(
                     resolved_pr_id = sug_row.pull_request_id
                 if not effective_diff and sug_row.proposed_diff:
                     effective_diff = sug_row.proposed_diff
+        if resolved_commit_sha is None and resolved_pr_id is not None:
+            pr_head_sha = await db.scalar(
+                select(PullRequest.head_sha).where(
+                    PullRequest.tenant_id == request.tenant_id,
+                    PullRequest.id == resolved_pr_id,
+                )
+            )
+            if pr_head_sha and pr_head_sha.strip():
+                resolved_commit_sha = pr_head_sha.strip()
 
         db.add(
             TestRun(
@@ -667,12 +711,21 @@ async def execute_full_verification_pipeline(
                 run_index=1,
                 status=TestRunStatus.UNVERIFIED.value,
                 verdict=VerificationVerdict.UNVERIFIED.value,
-                commit_sha=request.commit_sha,
+                commit_sha=resolved_commit_sha,
                 sandbox_image_digest=pinned.canonical,
                 created_at=started_at,
             )
         )
         await db.flush()
+
+    await publish_pending_status(
+        tenant_id=request.tenant_id,
+        repository_id=request.repository_id,
+        project_id=resolved_project_id,
+        commit_sha=resolved_commit_sha,
+        run_id=run_id,
+        tenant_session_factory=tenant_session_factory,
+    )
 
     # Phase 2: execute Stage 0 -> Tiers 1-3 -> Tier 4 outside DB transaction
     failed_stage: str | None = None
@@ -803,7 +856,7 @@ async def execute_full_verification_pipeline(
         project_id=resolved_project_id,
         pull_request_id=resolved_pr_id,
         suggestion_id=request.suggestion_id,
-        commit_sha=request.commit_sha,
+        commit_sha=resolved_commit_sha,
         verdict=verdict,
         failed_stage=failed_stage,
         failure_code=failure_code_val,
@@ -825,7 +878,7 @@ async def execute_full_verification_pipeline(
                 status=verdict.value,
                 verdict=verdict.value,
                 evidence_report=evidence_payload,
-                commit_sha=request.commit_sha,
+                commit_sha=resolved_commit_sha,
                 duration_ms=total_duration_ms,
                 sandbox_runtime=active_runner.policy.runtime.value,
                 sandbox_image_digest=pinned.canonical,
@@ -845,7 +898,7 @@ async def execute_full_verification_pipeline(
                     test_name=f"__stage0_{g.gate.value}__",
                     status=g.status.value,
                     duration_ms=g.duration_ms,
-                    failure_message=(g.error_message[:4096] if g.error_message else None),
+                    failure_message=_format_stage0_gate_failure_message(g),
                     created_at=completed_at,
                 )
             )
@@ -899,7 +952,7 @@ async def execute_full_verification_pipeline(
                 "project_id": str(resolved_project_id) if resolved_project_id else None,
                 "run_id": str(run_id),
                 "pull_request_id": str(resolved_pr_id) if resolved_pr_id else None,
-                "commit_sha": request.commit_sha,
+                "commit_sha": resolved_commit_sha,
                 "mutation_score": (mutation_matrix.mutation_score if mutation_matrix else None),
                 "failed_stage": failed_stage,
                 "verdict": verdict.value,
@@ -917,6 +970,19 @@ async def execute_full_verification_pipeline(
             )
 
         await db.flush()
+
+    await publish_final_status_and_pr(
+        tenant_id=request.tenant_id,
+        repository_id=request.repository_id,
+        project_id=resolved_project_id,
+        commit_sha=resolved_commit_sha,
+        run_id=run_id,
+        verdict=verdict,
+        summary=failure_summary,
+        suggestion_id=request.suggestion_id,
+        unified_diff=effective_diff or "",
+        tenant_session_factory=tenant_session_factory,
+    )
 
     return evidence_report
 
@@ -1119,7 +1185,7 @@ async def trigger_suggestion_verification(
 
     if not body.workspace_path or not body.workspace_path.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="workspace_path is required to execute sandbox verification.",
         )
 
@@ -1148,7 +1214,7 @@ async def trigger_suggestion_verification(
         )
     except SandboxPolicyError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
     return await get_verification_run_detail(

@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import time
 import uuid
+import warnings
 
 from cryptography.hazmat.primitives.asymmetric import rsa
 import httpx
@@ -42,7 +43,12 @@ from app.notifications.slack_alerts import (
     build_alert_from_message,
 )
 from app.outbox.consumer import OutboxStreamMessage
-from app.verification.mutation_engine import MutationScope, MutationVerificationResult
+from app.verification.mutation_engine import (
+    MutationOperator,
+    MutationScope,
+    MutationVerificationResult,
+    SurvivingMutant,
+)
 from app.verification.policy import parse_and_validate_pinned_image, resolve_seccomp_profile_path
 from app.verification.schemas import (
     SandboxConfinementPolicy,
@@ -50,20 +56,24 @@ from app.verification.schemas import (
     SandboxExecutionResult,
     SandboxFailureCode,
     SandboxRuntimeMode,
+    SurvivingMutantEvidence,
     TestRunStatus,
     VerificationVerdict,
     canonical_verdict_from_status,
 )
 from app.verification.service import (
     FullVerificationRequest,
+    _format_stage0_gate_failure_message,
+    _mutation_evidence_from_result,
     execute_full_verification_pipeline,
 )
 from app.verification.static_gates import (
     GateStatus,
-    StaticGateName,
-    StaticGateStageResult,
     Stage0VerificationRequest,
     Stage0VerificationResult,
+    StaticGateFinding,
+    StaticGateName,
+    StaticGateStageResult,
 )
 
 PINNED_TEST_IMAGE = "manta-sandbox:test@sha256:" + ("b" * 64)
@@ -659,3 +669,270 @@ async def test_verification_rest_api_rbac_abac_and_rls(tmp_path: Path) -> None:
         app.state.verification_mutation_engine = orig_mut
         await admin_engine.dispose()
         await _cleanup_tenants([tenant_a, tenant_b])
+
+
+def test_bug7_non_test_classes_opt_out_of_pytest_collection() -> None:
+    """Bug 7: TestRun, TestResult, and TestRunStatus must set __test__ = False."""
+    assert TestRun.__test__ is False
+    assert TestResult.__test__ is False
+    assert TestRunStatus.__test__ is False
+
+
+def test_bug5a_mutation_evidence_includes_surviving_mutants() -> None:
+    """Bug 5a: MutationEvidenceSummary preserves surviving_mutants diagnostics."""
+    digest = parse_and_validate_pinned_image(PINNED_TEST_IMAGE).canonical
+    res = MutationVerificationResult(
+        status=TestRunStatus.VERIFICATION_FAILED,
+        passed=False,
+        scope=MutationScope.DIFF_TARGETED,
+        failure_code=SandboxFailureCode.MUTATION_SCORE_BELOW_BASELINE,
+        failure_message="1 mutant survived",
+        baseline_passed=True,
+        baseline_mutation_score=0.85,
+        mutation_score=0.5,
+        total_mutants=2,
+        killed_mutants=1,
+        survived_mutants=1,
+        timeout_mutants=0,
+        surviving_mutants=[
+            SurvivingMutant(
+                mutant_id="mut-1",
+                file_path="src/auth.py",
+                line=2,
+                end_line=2,
+                operator=MutationOperator.COMPARISON_BOUNDARY_SHIFT,
+                original_code="return x > 0",
+                mutated_code="return x >= 0",
+                covering_tests=["tests/test_unit_auth.py::test_verify"],
+                uncovered=False,
+            )
+        ],
+        total_duration_ms=25,
+        image_digest=digest,
+        runtime=SandboxRuntimeMode.RUNC,
+    )
+    summary = _mutation_evidence_from_result(res)
+    assert len(summary.surviving_mutants) == 1
+    item = summary.surviving_mutants[0]
+    assert isinstance(item, SurvivingMutantEvidence)
+    assert item.mutant_id == "mut-1"
+    assert item.operator == MutationOperator.COMPARISON_BOUNDARY_SHIFT.value
+    assert item.mutated_code == "return x >= 0"
+    assert item.covering_tests == ["tests/test_unit_auth.py::test_verify"]
+
+
+def test_bug5b_format_stage0_gate_failure_message_renders_findings() -> None:
+    """Bug 5b: Stage-0 findings format into TestResult.failure_message when error_message is None."""
+    gate_res = StaticGateStageResult(
+        gate=StaticGateName.RUFF_SAST,
+        status=GateStatus.FAILED,
+        duration_ms=12,
+        error_message=None,
+        findings=[
+            StaticGateFinding(
+                gate=StaticGateName.RUFF_SAST,
+                rule_id="S105",
+                message="Hardcoded password",
+                file_path="src/auth.py",
+                line=10,
+            )
+        ],
+    )
+    formatted = _format_stage0_gate_failure_message(gate_res)
+    assert formatted is not None
+    assert "src/auth.py:10 [S105] Hardcoded password" in formatted
+
+
+@pytest.mark.asyncio
+async def test_bug3_bug5_bug6_pr_head_sha_fallback_stage0_findings_and_422(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify Bug 3 (PR head_sha fallback), Bug 5 (findings + surviving_mutants), Bug 6 (422)."""
+    import app.verification.service as verif_service
+
+    ws = _create_mini_workspace(tmp_path)
+    tenant_id = uuid.uuid4()
+    admin_id = uuid.uuid4()
+    proj_id = uuid.uuid4()
+    repo_id = uuid.uuid4()
+    pr_id = uuid.uuid4()
+    sug_id = uuid.uuid4()
+    expected_head_sha = "c" * 40
+
+    admin_engine = create_async_engine(_get_admin_url(), poolclass=pool.NullPool)
+    async with admin_engine.begin() as conn:
+        await _provision_tenant(conn, tenant_id=tenant_id, user_id=admin_id, prefix="bugs")
+        await conn.execute(
+            Project.__table__.insert().values(
+                id=proj_id,
+                tenant_id=tenant_id,
+                created_by=admin_id,
+                name="Bug Fix Project",
+                slug=f"bugfix-{tenant_id.hex[:6]}",
+                authoritative_cd_signal="github_deployments_api",
+            )
+        )
+        await conn.execute(
+            Repository.__table__.insert().values(
+                id=repo_id,
+                tenant_id=tenant_id,
+                project_id=proj_id,
+                external_repo_id=int.from_bytes(repo_id.bytes[:4], "big"),
+                full_name="acme/bugfix-repo",
+                default_branch="main",
+                is_private=True,
+            )
+        )
+        await conn.execute(
+            PullRequest.__table__.insert().values(
+                id=pr_id,
+                tenant_id=tenant_id,
+                project_id=proj_id,
+                repository_id=repo_id,
+                author_pseudonym_id="pseudo-1",
+                external_pr_number=77,
+                title="Fix PR",
+                state="open",
+                head_branch="fix/branch",
+                base_branch="main",
+                head_sha=expected_head_sha,
+                created_in_git_at=datetime.now(timezone.utc),
+            )
+        )
+        await conn.execute(
+            RefactoringSuggestion.__table__.insert().values(
+                id=sug_id,
+                tenant_id=tenant_id,
+                project_id=proj_id,
+                repository_id=repo_id,
+                pull_request_id=pr_id,
+                status="PENDING",
+                proposed_diff="--- a/src/auth.py\n+++ b/src/auth.py\n@@ -1,2 +1,2 @@\n def verify(x: int) -> bool:\n-    return x > 0\n+    return x >= 0\n",
+            )
+        )
+
+    priv_key, jwks_client = _setup_mock_jwks()
+    admin_tok = _create_jwt(priv_key, tenant_id=tenant_id, user_id=admin_id, role="TENANT_ADMIN")
+
+    published_commits: list[tuple[str, str | None]] = []
+
+    async def _rec_pending(**kwargs):
+        published_commits.append(("pending", kwargs.get("commit_sha")))
+        return True
+
+    async def _rec_final(**kwargs):
+        published_commits.append(("final", kwargs.get("commit_sha")))
+        return None
+
+    class _FindingsStage0Runner:
+        async def run(
+            self, req: Stage0VerificationRequest, *, test_run_id: uuid.UUID | None = None
+        ) -> Stage0VerificationResult:
+            return Stage0VerificationResult(
+                status=TestRunStatus.VERIFICATION_FAILED,
+                passed=False,
+                failure_code=SandboxFailureCode.STAGE0_SAST_FAILED,
+                total_duration_ms=15,
+                gates=[
+                    StaticGateStageResult(
+                        gate=StaticGateName.RUFF_SAST,
+                        status=GateStatus.FAILED,
+                        duration_ms=15,
+                        error_message=None,
+                        findings=[
+                            StaticGateFinding(
+                                gate=StaticGateName.RUFF_SAST,
+                                rule_id="S603",
+                                message="Untrusted subprocess call",
+                                file_path="src/auth.py",
+                                line=2,
+                            )
+                        ],
+                    )
+                ],
+                image_digest=parse_and_validate_pinned_image(PINNED_TEST_IMAGE).canonical,
+                runtime=SandboxRuntimeMode.RUNC,
+            )
+
+    orig_jwks = app.state.jwks_client
+    orig_sbx = getattr(app.state, "verification_sandbox_runner", None)
+    orig_st0 = getattr(app.state, "verification_stage0_runner", None)
+    orig_mut = getattr(app.state, "verification_mutation_engine", None)
+    monkeypatch.setattr(verif_service, "publish_pending_status", _rec_pending)
+    monkeypatch.setattr(verif_service, "publish_final_status_and_pr", _rec_final)
+
+    app.state.jwks_client = jwks_client
+    app.state.verification_sandbox_runner = _FakeSandboxRunner()
+    app.state.verification_stage0_runner = _PassStage0Runner()
+    app.state.verification_mutation_engine = _StubMutationEngine(passed=True, score=0.95)
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            # Bug 6: 422 response without Starlette HTTP_422_UNPROCESSABLE_ENTITY deprecation warning
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", DeprecationWarning)
+                r_422 = await ac.post(
+                    f"/api/v1/verification/suggestions/{sug_id}/verify",
+                    json={"workspace_path": "   ", "image": PINNED_TEST_IMAGE},
+                    headers={"Authorization": f"Bearer {admin_tok}"},
+                )
+            assert r_422.status_code == 422
+            assert not any("HTTP_422_UNPROCESSABLE_ENTITY" in str(w.message) for w in caught)
+
+            # Bug 3: Trigger without commit_sha -> resolves PullRequest.head_sha automatically
+            r_ok = await ac.post(
+                f"/api/v1/verification/suggestions/{sug_id}/verify",
+                json={"workspace_path": str(ws), "image": PINNED_TEST_IMAGE},
+                headers={"Authorization": f"Bearer {admin_tok}"},
+            )
+            assert r_ok.status_code == 200, r_ok.text
+            detail = r_ok.json()
+            assert detail["commit_sha"] == expected_head_sha
+            assert detail["evidence_report"]["commit_sha"] == expected_head_sha
+            assert detail["evidence_report"]["tier_4_mutation"]["surviving_mutants"] == []
+            assert published_commits == [
+                ("pending", expected_head_sha),
+                ("final", expected_head_sha),
+            ]
+
+        # Bug 5b: Stage-0 failure in full pipeline persists formatted findings to TestResult.failure_message
+        ev_fail = await execute_full_verification_pipeline(
+            FullVerificationRequest(
+                tenant_id=tenant_id,
+                repository_id=repo_id,
+                suggestion_id=sug_id,
+                project_id=proj_id,
+                pull_request_id=pr_id,
+                commit_sha=None,
+                workspace_path=str(ws),
+                image=PINNED_TEST_IMAGE,
+            ),
+            sandbox_runner=_FakeSandboxRunner(),
+            stage0_runner=_FindingsStage0Runner(),
+            mutation_engine=_StubMutationEngine(passed=True, score=0.95),
+        )
+        assert ev_fail.commit_sha == expected_head_sha
+        async with get_tenant_db_context(tenant_id) as db:
+            rows = (
+                (
+                    await db.execute(
+                        select(TestResult).where(
+                            TestResult.tenant_id == tenant_id,
+                            TestResult.test_run_id == ev_fail.run_id,
+                            TestResult.test_name == "__stage0_ruff_sast__",
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert len(rows) == 1
+            assert rows[0].failure_message is not None
+            assert "src/auth.py:2 [S603] Untrusted subprocess call" in rows[0].failure_message
+    finally:
+        app.state.jwks_client = orig_jwks
+        app.state.verification_sandbox_runner = orig_sbx
+        app.state.verification_stage0_runner = orig_st0
+        app.state.verification_mutation_engine = orig_mut
+        await admin_engine.dispose()
+        await _cleanup_tenants([tenant_id])

@@ -165,6 +165,7 @@ class Settings(BaseSettings):
     REFACTORING_CLOUD_MAX_CONTEXT_TOKENS: int = 16384
     REFACTORING_MAX_CHUNKS: int = 8
     REFACTORING_MAX_FILE_COMPLEXITY: int = 120
+    VERIFICATION_GITHUB_PUBLISH_ENABLED: bool = True
 
     @property
     def sandbox_allow_docker_fallback(self) -> bool:

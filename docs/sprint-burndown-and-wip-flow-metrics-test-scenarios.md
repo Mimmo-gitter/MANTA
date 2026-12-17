@@ -27,7 +27,6 @@
 **Authoritative Automated Test Suites:**  
 - [`backend/tests/test_permission_enforcement.py`](../backend/tests/test_permission_enforcement.py)  
 - [`backend/tests/test_role_access_scenarios.py`](../backend/tests/test_role_access_scenarios.py)  
-- [`web/e2e/sprint-wip-flow-metrics.spec.ts`](../web/e2e/sprint-wip-flow-metrics.spec.ts)  
 **Specification Location in Test Suite:** [`backend/tests/scenarios/test_us76_sprint_burndown_and_wip_scenarios.md`](../backend/tests/scenarios/test_us76_sprint_burndown_and_wip_scenarios.md)  
 **Assignee:** Matvii Yeromenko  
 **Category:** Testing - Design  

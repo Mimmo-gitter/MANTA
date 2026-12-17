@@ -15,6 +15,7 @@ DISCORD_API_TIMEOUT_SECONDS = 8.0
 MAX_DISCORD_MEMBER_PAGES = 5
 # Guild Text (0) and Guild Announcement / News (5) channels
 SUPPORTED_GUILD_CHANNEL_TYPES = frozenset({0, 5})
+DISCORD_ERROR_CANNOT_DM_USER = 50007
 
 
 class DiscordApiUpstreamError(Exception):
@@ -24,6 +25,10 @@ class DiscordApiUpstreamError(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+class DiscordDmFallbackUnavailableError(DiscordApiUpstreamError):
+    """Raised on Discord 50007 when DMs are disabled and no fallback channel is configured."""
 
 
 def _bot_headers(bot_token: str) -> dict[str, str]:
@@ -322,6 +327,168 @@ async def send_project_discord_test_alert(
 
         elapsed_ms = max(1, int((time.monotonic() - started) * 1000))
         return message_id, elapsed_ms
+    finally:
+        if owns_client:
+            await http.aclose()
+
+
+def _extract_discord_error_code(response: httpx.Response) -> Optional[int]:
+    """Extract numeric Discord API error `code` (for example 50007) from an error response."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    raw_code = payload.get("code")
+    if raw_code is None:
+        return None
+    try:
+        return int(raw_code)
+    except (TypeError, ValueError):
+        return None
+
+
+def _raise_for_discord_post_error(response: httpx.Response, context: str) -> None:
+    if response.status_code == 429:
+        raise DiscordApiUpstreamError(
+            "ratelimited", "Discord API rate limit exceeded. Retry shortly."
+        )
+    if response.status_code >= 500:
+        raise DiscordApiUpstreamError(
+            f"http_{response.status_code}",
+            f"Discord API returned HTTP {response.status_code} ({context}).",
+        )
+    if response.status_code in (401, 403):
+        raise DiscordApiUpstreamError(
+            f"http_{response.status_code}",
+            f"Discord bot lacks permission for {context} (HTTP {response.status_code}).",
+        )
+    if response.status_code == 404:
+        raise DiscordApiUpstreamError(
+            "channel_not_found",
+            f"Discord target not found for {context}.",
+        )
+    raise DiscordApiUpstreamError(
+        f"http_{response.status_code}",
+        f"Discord API rejected {context} with HTTP {response.status_code}.",
+    )
+
+
+async def send_discord_user_nudge(
+    *,
+    bot_token: str,
+    discord_user_id: str,
+    content: str,
+    fallback_channel_id: Optional[str] = None,
+    embed: Optional[dict[str, Any]] = None,
+    client: Optional[httpx.AsyncClient] = None,
+) -> tuple[str, str, str]:
+    """Send a Discord Bot DM, falling back cleanly to `<@user_id>` channel mention on 50007.
+
+    Returns `(delivery_mode, channel_id, message_id)` where `delivery_mode` is `'dm'` or
+    `'channel_mention'`.
+    """
+    cleaned_user_id = discord_user_id.strip()
+    headers = {**_bot_headers(bot_token), "Content-Type": "application/json"}
+    owns_client = client is None
+    http = client or httpx.AsyncClient(timeout=DISCORD_API_TIMEOUT_SECONDS)
+
+    async def _post_json(url: str, body: dict[str, Any], context: str) -> httpx.Response:
+        try:
+            return await http.post(
+                url,
+                json=body,
+                headers=headers,
+                timeout=DISCORD_API_TIMEOUT_SECONDS,
+            )
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            logger.warning("Discord REST API transport error on %s: %s", url, type(exc).__name__)
+            raise DiscordApiUpstreamError(
+                "transport_error", f"Unable to reach Discord API: {type(exc).__name__}"
+            ) from exc
+
+    async def _post_fallback() -> tuple[str, str, str]:
+        ch_id = (fallback_channel_id or "").strip()
+        if not ch_id:
+            raise DiscordDmFallbackUnavailableError(
+                "dm_disabled_no_fallback",
+                "Discord user has direct messages disabled (50007) and no project Discord alert "
+                "channel is configured for fallback mention.",
+            )
+        fallback_body: dict[str, Any] = {
+            "content": f"<@{cleaned_user_id}> {content}",
+            "allowed_mentions": {"users": [cleaned_user_id]},
+        }
+        if embed is not None:
+            fallback_body["embeds"] = [embed]
+        fb_resp = await _post_json(
+            f"{DISCORD_API_BASE_URL}/channels/{ch_id}/messages",
+            fallback_body,
+            "fallback channel mention",
+        )
+        if fb_resp.status_code not in (200, 201):
+            _raise_for_discord_post_error(fb_resp, "fallback channel mention")
+        try:
+            fb_data = fb_resp.json()
+        except ValueError as exc:
+            raise DiscordApiUpstreamError(
+                "invalid_json", "Invalid JSON returned by Discord API."
+            ) from exc
+        msg_id = str(fb_data.get("id") or "").strip() if isinstance(fb_data, dict) else ""
+        return "channel_mention", ch_id, msg_id
+
+    try:
+        dm_resp = await _post_json(
+            f"{DISCORD_API_BASE_URL}/users/@me/channels",
+            {"recipient_id": cleaned_user_id},
+            "DM channel creation",
+        )
+        if (
+            dm_resp.status_code == 403
+            and _extract_discord_error_code(dm_resp) == DISCORD_ERROR_CANNOT_DM_USER
+        ):
+            return await _post_fallback()
+        if dm_resp.status_code not in (200, 201):
+            _raise_for_discord_post_error(dm_resp, "DM channel creation")
+        try:
+            dm_data = dm_resp.json()
+        except ValueError as exc:
+            raise DiscordApiUpstreamError(
+                "invalid_json", "Invalid JSON returned by Discord API."
+            ) from exc
+        dm_channel_id = str(dm_data.get("id") or "").strip() if isinstance(dm_data, dict) else ""
+        if not dm_channel_id:
+            raise DiscordApiUpstreamError(
+                "invalid_payload", "Discord API did not return a DM channel id."
+            )
+
+        msg_body: dict[str, Any] = {
+            "content": content,
+            "allowed_mentions": {"parse": []},
+        }
+        if embed is not None:
+            msg_body["embeds"] = [embed]
+        msg_resp = await _post_json(
+            f"{DISCORD_API_BASE_URL}/channels/{dm_channel_id}/messages",
+            msg_body,
+            "DM message send",
+        )
+        if (
+            msg_resp.status_code == 403
+            and _extract_discord_error_code(msg_resp) == DISCORD_ERROR_CANNOT_DM_USER
+        ):
+            return await _post_fallback()
+        if msg_resp.status_code not in (200, 201):
+            _raise_for_discord_post_error(msg_resp, "DM message send")
+        try:
+            msg_data = msg_resp.json()
+        except ValueError as exc:
+            raise DiscordApiUpstreamError(
+                "invalid_json", "Invalid JSON returned by Discord API."
+            ) from exc
+        message_id = str(msg_data.get("id") or "").strip() if isinstance(msg_data, dict) else ""
+        return "dm", dm_channel_id, message_id
     finally:
         if owns_client:
             await http.aclose()

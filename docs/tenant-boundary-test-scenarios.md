@@ -18,7 +18,7 @@
 **Supporting Pytest Suites:**  
 - [`backend/tests/security/test_cross_tenant_read_write.py`](../backend/tests/security/test_cross_tenant_read_write.py)  
 - [`backend/tests/security/test_forged_tenant_claim_and_session_without_tenant_context.py`](../backend/tests/security/test_forged_tenant_claim_and_session_without_tenant_context.py)  
-- [`backend/tests/security/test_rls_negative_pipeline.py`](../backend/tests/security/test_rls_negative_pipeline.py)  
+- [`backend/tests/test_rls_negative_ci.py`](../backend/tests/test_rls_negative_ci.py) \
 - [`backend/tests/test_rls_isolation.py`](../backend/tests/test_rls_isolation.py)  
 - [`backend/tests/test_jwt_claims_validation.py`](../backend/tests/test_jwt_claims_validation.py)  
 - [`backend/tests/test_integration_connect.py`](../backend/tests/test_integration_connect.py)  

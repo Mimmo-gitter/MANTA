@@ -32,6 +32,7 @@ SLACK_POST_MESSAGE_URL = "https://slack.com/api/chat.postMessage"
 ALERT_DEPLOYMENT_FAILED = "DEPLOYMENT_FAILED"
 ALERT_STALE_PR = "STALE_PR"
 ALERT_INCIDENT_SPIKE = "INCIDENT_SPIKE"
+ALERT_POSSIBLE_SCOPE_CHANGE = "POSSIBLE_SCOPE_CHANGE"
 ALERT_VERIFICATION_FAILED = "VERIFICATION_FAILED"
 
 SEVERITY_BY_ALERT = {
@@ -164,10 +165,17 @@ def build_alert_from_message(msg: OutboxStreamMessage) -> Optional[SlackAlert]:
         if data.get("pull_request_id"):
             details.append(("Pull request", str(data["pull_request_id"])))
         if data.get("mutation_score") is not None:
-            details.append(("Mutation score", f"{float(data['mutation_score']):.2%}"))
+            try:
+                details.append(("Mutation score", f"{float(data['mutation_score']):.2%}"))
+            except (TypeError, ValueError):
+                details.append(("Mutation score", str(data["mutation_score"])))
+        if data.get("failure_code"):
+            details.append(("Failure code", str(data["failure_code"])))
         return SlackAlert(
             alert_type=ALERT_VERIFICATION_FAILED,
-            severity=SEVERITY_BY_ALERT[ALERT_VERIFICATION_FAILED],
+            severity=str(
+                data.get("severity") or SEVERITY_BY_ALERT[ALERT_VERIFICATION_FAILED]
+            ).upper(),
             project_id=project_id,
             summary=str(
                 data.get("summary") or "Candidate verification failed in ephemeral sandbox."
@@ -205,12 +213,13 @@ def build_slack_blocks(
         fields.append({"type": "mrkdwn", "text": f"*{label}:*\n{value}"})
 
     # Slack allows at most 10 fields per section.
+    alert_title = TITLE_BY_ALERT.get(alert.alert_type, alert.alert_type)
     return [
         {
             "type": "header",
             "text": {
                 "type": "plain_text",
-                "text": f"{emoji} {TITLE_BY_ALERT[alert.alert_type]}",
+                "text": f"{emoji} {alert_title}",
                 "emoji": True,
             },
         },
@@ -335,7 +344,8 @@ async def handle_slack_alert(
         return "no_token"
 
     blocks = build_slack_blocks(alert, project.name, build_dashboard_url(alert.project_id))
-    fallback_text = f"[{alert.severity}] {TITLE_BY_ALERT[alert.alert_type]} in {project.name}"
+    alert_title = TITLE_BY_ALERT.get(alert.alert_type, alert.alert_type)
+    fallback_text = f"[{alert.severity}] {alert_title} in {project.name}"
     try:
         await post_slack_message(
             bot_token=bot_token,

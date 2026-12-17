@@ -30,6 +30,7 @@ interface FilterDropdownProps<T extends string = string> {
   triggerClassName?: string;
   className?: string;
   disabled?: boolean;
+  hideChevron?: boolean;
   /**
    * When set, a remove (x) button replaces the chevron: it clears just this filter.
    * The caller reserves room for it with `triggerClassName` (e.g. `pr-[38px]`).
@@ -60,6 +61,7 @@ export function FilterDropdown<T extends string = string>({
   triggerClassName,
   className,
   disabled = false,
+  hideChevron = false,
   onClear,
   clearLabel = "Clear filter",
   clearTestId,
@@ -217,7 +219,7 @@ export function FilterDropdown<T extends string = string>({
         )}
       >
         <span className="truncate whitespace-nowrap">{triggerLabel}</span>
-        {!onClear && (
+        {!onClear && !hideChevron && (
           <ChevronDown
             className={cn(
               "size-[12px] shrink-0 transition-transform duration-200",

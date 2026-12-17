@@ -75,6 +75,7 @@ _BOOL_RETURN_CALL_NAMES = frozenset(
 # Self-contained per-test coverage collector run inside `--network none` sandbox containers.
 _SANDBOX_COVERAGE_SCRIPT = r"""
 import json, os, pathlib, sys, tempfile
+os.environ["COVERAGE_CORE"] = "ctrace"
 import coverage
 import pytest
 
