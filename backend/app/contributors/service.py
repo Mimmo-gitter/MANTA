@@ -142,6 +142,13 @@ async def erase_contributor_pii(
     db: AsyncSession,
     tenant_id: uuid.UUID,
     pseudonym_id: str,
+    *,
+    actor_sub: Optional[str] = None,
+    actor_email: Optional[str] = None,
+    request: Optional[Any] = None,
+    kms_destroyer: Optional[Any] = None,
+    redis_client: Optional[Any] = None,
+    treat_already_erased_as_success: bool = False,
 ) -> bool:
     """
     Executes GDPR Article 17 cryptographic erasure for a contributor record.
@@ -156,10 +163,17 @@ async def erase_contributor_pii(
             db,
             tenant_id=tenant_id,
             req=AnonymizeContributorRequest(pseudonym_id=pseudonym_id),
+            actor_sub=actor_sub,
+            actor_email=actor_email,
+            request=request,
+            kms_destroyer=kms_destroyer,
+            redis_client=redis_client,
         )
     except ContributorNotFoundError:
         return False
 
+    if treat_already_erased_as_success:
+        return resp.status in {"ERASED", "ALREADY_ERASED"}
     return resp.status == "ERASED"
 
 
@@ -187,7 +201,7 @@ async def get_decrypted_contributor(
             "pseudonym_id": contributor.pseudonym_id,
             "tenant_id": contributor.tenant_id,
             "provider": contributor.provider,
-            "external_actor_id": contributor.external_actor_id,
+            "external_actor_id": DELETED_SENTINEL,
             "raw_name": DELETED_SENTINEL,
             "raw_email": DELETED_SENTINEL,
             "raw_handle": DELETED_SENTINEL,

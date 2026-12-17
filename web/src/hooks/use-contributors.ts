@@ -70,6 +70,7 @@ function applyErasureToRecord(
     ...record,
     is_erased: true,
     erased_at: response.erased_at ?? record.erased_at,
+    external_actor_id: ERASED_PII_SENTINEL,
     raw_name: ERASED_PII_SENTINEL,
     raw_email: ERASED_PII_SENTINEL,
     raw_handle: ERASED_PII_SENTINEL,

@@ -353,10 +353,21 @@ export function ContributorsTable({
                         {formatProviderLabel(contributor.provider)}
                       </td>
                       <td
-                        className="max-w-[160px] truncate px-4 py-3.5 font-mono text-[12px] text-[#94a3b8]"
-                        title={contributor.external_actor_id}
+                        className={cn(
+                          "max-w-[160px] truncate px-4 py-3.5 font-mono text-[12px]",
+                          contributor.is_erased
+                            ? "text-[#64748b]"
+                            : "text-[#94a3b8]",
+                        )}
+                        title={
+                          contributor.is_erased
+                            ? "[DELETED]"
+                            : contributor.external_actor_id
+                        }
                       >
-                        {contributor.external_actor_id}
+                        {contributor.is_erased
+                          ? "[DELETED]"
+                          : contributor.external_actor_id}
                       </td>
                       <td className="px-4 py-3.5">
                         <ContributorStatusBadge status={getContributorStatus(contributor)} />

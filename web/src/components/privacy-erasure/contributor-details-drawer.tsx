@@ -339,7 +339,10 @@ export function ContributorDetailsDrawer({
                 <MetaField label="Provider / External ID">
                   <span>{formatProviderLabel(contributor.provider)}</span>{" "}
                   <span className="break-all font-mono text-[12px] text-[#94a3b8]">
-                    {contributor.external_actor_id}
+                    {formatPiiField(
+                      contributor.external_actor_id,
+                      contributor.is_erased,
+                    )}
                   </span>
                 </MetaField>
                 <MetaField label="Pseudonym ID" className="sm:col-span-2">
