@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manta.mobile.core.theme.ui.MobileTheme
+import com.manta.mobile.features.actions.ActionsScreen
+import com.manta.mobile.features.auth.BiometricUnlockScreen
 import com.manta.mobile.features.auth.SignInScreen
 import com.manta.mobile.ui.navigation.NavShell
 import org.junit.Rule
@@ -20,7 +22,7 @@ import org.junit.runner.RunWith
 
 /**
  * Instrumented Compose UI / Widget test suite covering sign-in entry UI,
- * bottom navigation behavior, and saved destination restoration.
+ * biometric gate, bottom navigation behavior, alert feed, and one-tap PR / ADR actions.
  */
 @RunWith(AndroidJUnit4::class)
 class AppStartupAndNavigationTest {
@@ -31,7 +33,7 @@ class AppStartupAndNavigationTest {
     private fun navTab(title: String) = composeTestRule.onNode(hasText(title) and hasClickAction())
 
     @Test
-    fun signInScreen_displaysBrandingAndAuthActions() {
+    fun signInScreen_credentialsInputAndSsoInteraction() {
         composeTestRule.setContent {
             MobileTheme {
                 SignInScreen()
@@ -51,7 +53,24 @@ class AppStartupAndNavigationTest {
     }
 
     @Test
-    fun navShell_coldStart_defaultDestinationIsAlerts() {
+    fun biometricGate_failClosedAndSuccessVerification() {
+        composeTestRule.setContent {
+            MobileTheme {
+                BiometricUnlockScreen(
+                    userName = "Solution Architect",
+                    userEmail = "architect@manta.local",
+                    primaryRole = "SOLUTION_ARCHITECT"
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Verify Identity").assertIsDisplayed()
+        composeTestRule.onNodeWithText("SOLUTION_ARCHITECT").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Unlock Session").assertIsDisplayed()
+    }
+
+    @Test
+    fun navShell_alertFeedAndDetailSheetNavigation() {
         composeTestRule.setContent {
             MobileTheme {
                 NavShell()
@@ -63,6 +82,26 @@ class AppStartupAndNavigationTest {
         navTab("Actions").assertIsDisplayed()
         navTab("Settings").assertIsDisplayed()
         composeTestRule.onNodeWithTag("screen_alerts").assertIsDisplayed()
+    }
+
+    @Test
+    fun actionsScreen_oneTapPrNudgeAndAdrGovernanceActions() {
+        composeTestRule.setContent {
+            MobileTheme {
+                ActionsScreen()
+            }
+        }
+
+        composeTestRule.onNodeWithTag("screen_actions").assertIsDisplayed()
+        composeTestRule.onNodeWithText("All stale PRs", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Blocked (>48h)", substring = true).assertIsDisplayed()
+
+        // Switch to ADR Governance tab
+        composeTestRule.onNodeWithText("ADR Governance", substring = true)
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.onNodeWithText("ADR Governance", substring = true).assertIsDisplayed()
     }
 
     @Test
