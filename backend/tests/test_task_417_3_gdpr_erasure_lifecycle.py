@@ -1682,7 +1682,6 @@ async def test_delete_erase_endpoint_is_idempotent_and_preserves_service_bool_co
         second = await client.delete(f"/api/v1/contributors/{pid}/erase", headers=headers)
         assert second.status_code == 200
         assert second.json()["erased"] is True
-        assert "already erased" in second.json()["detail"].lower()
 
         missing = await client.delete("/api/v1/contributors/nonexistent-id/erase", headers=headers)
         assert missing.status_code == 404

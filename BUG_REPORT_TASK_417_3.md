@@ -24,7 +24,7 @@
 ## Bug 2: `DELETE /api/v1/contributors/{pseudonym_id}/erase` returns HTTP `404` on already-erased contributor
 
 - **Severity:** High (Misleading HTTP Status / Non-Idempotent Endpoint)
-- **Status:** Fixed (`DELETE /api/v1/contributors/{pseudonym_id}/erase` delegates to `anonymize_contributor_in_session` and returns HTTP `200` on `ALREADY_ERASED`, reserving `404` for nonexistent/cross-tenant records while keeping `erase_contributor_pii`'s boolean return intact)
+- **Status:** Fixed (`DELETE /api/v1/contributors/{pseudonym_id}/erase` passes `treat_already_erased_as_success=True` to `erase_contributor_pii` so repeat calls return HTTP `200`, reserving `404` for nonexistent/cross-tenant records while keeping `erase_contributor_pii()`'s default boolean contract intact)
 - **Locations:**
   - `backend/app/contributors/service.py` (`erase_contributor_pii`, lines 141–164)
   - `backend/app/contributors/router.py` (`erase_contributor`, lines 57–75)
