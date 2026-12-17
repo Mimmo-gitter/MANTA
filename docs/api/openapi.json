@@ -3568,6 +3568,13 @@
             "title": "Survived Mutants",
             "type": "integer"
           },
+          "surviving_mutants": {
+            "items": {
+              "$ref": "#/components/schemas/SurvivingMutantEvidence"
+            },
+            "title": "Surviving Mutants",
+            "type": "array"
+          },
           "timed_out_mutants": {
             "default": 0,
             "minimum": 0.0,
@@ -6801,6 +6808,69 @@
           "detail"
         ],
         "title": "StubEndpointResponse",
+        "type": "object"
+      },
+      "SurvivingMutantEvidence": {
+        "description": "Diagnostic entry for a surviving Tier-4 AST mutant inside Architecture §9.5 evidence.",
+        "properties": {
+          "covering_tests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Covering Tests",
+            "type": "array"
+          },
+          "end_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Line"
+          },
+          "file_path": {
+            "title": "File Path",
+            "type": "string"
+          },
+          "line": {
+            "minimum": 1.0,
+            "title": "Line",
+            "type": "integer"
+          },
+          "mutant_id": {
+            "title": "Mutant Id",
+            "type": "string"
+          },
+          "mutated_code": {
+            "title": "Mutated Code",
+            "type": "string"
+          },
+          "operator": {
+            "title": "Operator",
+            "type": "string"
+          },
+          "original_code": {
+            "title": "Original Code",
+            "type": "string"
+          },
+          "uncovered": {
+            "default": false,
+            "title": "Uncovered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mutant_id",
+          "file_path",
+          "line",
+          "operator",
+          "original_code",
+          "mutated_code"
+        ],
+        "title": "SurvivingMutantEvidence",
         "type": "object"
       },
       "SwitchWorkspaceRequest": {
