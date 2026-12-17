@@ -220,7 +220,7 @@ export function filterContributors(
 
     const haystack = [
       contributor.pseudonym_id,
-      contributor.external_actor_id,
+      ...(contributor.is_erased ? [] : [contributor.external_actor_id]),
       ...[
         contributor.raw_name,
         contributor.raw_email,
@@ -525,9 +525,20 @@ export function summarizeErasureAuditPayload(
   return parts;
 }
 
+export interface ErasurePreviewBreakdown {
+  contributor: number;
+  salts: number;
+  discord_mappings: number;
+  slack_mappings: number;
+  metric_snapshots: number;
+  anonymized_adrs: number;
+  adr_sources: number;
+}
+
 export interface ErasurePreviewResponse {
   pseudonym_id: string;
   estimated_records: number;
+  breakdown?: ErasurePreviewBreakdown;
 }
 
 /** GET /api/v1/compliance/erasure-preview/{pseudonym_id} — read-only erasure preview. */

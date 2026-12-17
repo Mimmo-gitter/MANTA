@@ -9090,7 +9090,7 @@
     },
     "/api/v1/contributors/{pseudonym_id}/erase": {
       "delete": {
-        "description": "Execute GDPR Article 17 cryptographic erasure for a contributor.",
+        "description": "Execute GDPR Article 17 cryptographic erasure for a contributor (idempotent on repeat calls).",
         "operationId": "erase_contributor_api_v1_contributors__pseudonym_id__erase_delete",
         "parameters": [
           {

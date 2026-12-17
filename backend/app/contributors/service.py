@@ -187,7 +187,7 @@ async def get_decrypted_contributor(
             "pseudonym_id": contributor.pseudonym_id,
             "tenant_id": contributor.tenant_id,
             "provider": contributor.provider,
-            "external_actor_id": contributor.external_actor_id,
+            "external_actor_id": DELETED_SENTINEL,
             "raw_name": DELETED_SENTINEL,
             "raw_email": DELETED_SENTINEL,
             "raw_handle": DELETED_SENTINEL,

@@ -434,6 +434,12 @@ test.describe("GDPR Privacy & Erasure Workspace (/privacy-erasure)", () => {
     await expect(
       initiateModal.getByTestId("erasure-estimated-scope"),
     ).toHaveText("8 records");
+    const breakdown = initiateModal.getByTestId("erasure-scope-breakdown");
+    await expect(breakdown).toBeVisible();
+    await expect(breakdown).toContainText("Discord");
+    await expect(breakdown).toContainText("Slack");
+    await expect(breakdown).toContainText("Metrics");
+    await expect(breakdown).toContainText("ADRs");
     expect(api.previewRequests).toContain(PSEUDONYM_ALICE);
 
     await initiateModal.getByTestId("initiate-continue").click();
@@ -522,15 +528,22 @@ test.describe("GDPR Privacy & Erasure Workspace (/privacy-erasure)", () => {
     await expect(auditRow).toContainText("ALLOWED");
     await expect(auditRow).not.toContainText("alice.vance@acme.io");
 
-    // Switch back to Contributors tab and confirm row shows [DELETED] + ERASED
+    // Switch back to Contributors tab and confirm row shows [DELETED] (including External ID) + ERASED
     await page.getByTestId("privacy-tab-contributors").click();
     const erasedAliceRow = page
       .getByTestId("contributor-row")
       .filter({ hasText: `#${shortRef}` });
     await expect(erasedAliceRow).toContainText("[DELETED]");
+    await expect(erasedAliceRow).not.toContainText("884422");
     await expect(
       erasedAliceRow.getByTestId("contributor-status-badge"),
     ).toHaveAttribute("data-status", "ERASED");
+
+    // Pre-erased row also masks External ID
+    const preErasedRow = page
+      .getByTestId("contributor-row")
+      .filter({ hasText: `#${PSEUDONYM_ERASED.slice(0, 12)}` });
+    await expect(preErasedRow).not.toContainText("112233");
   });
 
   test("renders KMS temporarily unavailable queued warning instead of false completion", async ({

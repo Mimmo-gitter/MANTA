@@ -70,6 +70,7 @@ import app.contributors.router as contributors_router
 from app.contributors.service import (
     canonicalize_contributor_identity,
     compute_contributor_pseudonym,
+    erase_contributor_pii,
     get_decrypted_contributor,
     resolve_or_create_contributor_pseudonym,
 )
@@ -225,7 +226,25 @@ def _eval_clause(row: Any, clause: Any) -> bool:
         if "ilike" in op_name or "like" in op_name:
             if lhs is None or rhs is None:
                 return False
-            parts = [".*" if ch == "%" else "." if ch == "_" else re.escape(ch) for ch in str(rhs)]
+            escape_char = (
+                (clause.modifiers or {}).get("escape") if hasattr(clause, "modifiers") else None
+            )
+            parts: list[str] = []
+            raw_pat = str(rhs)
+            idx = 0
+            while idx < len(raw_pat):
+                ch = raw_pat[idx]
+                if escape_char and ch == escape_char and idx + 1 < len(raw_pat):
+                    parts.append(re.escape(raw_pat[idx + 1]))
+                    idx += 2
+                    continue
+                if ch == "%":
+                    parts.append(".*")
+                elif ch == "_":
+                    parts.append(".")
+                else:
+                    parts.append(re.escape(ch))
+                idx += 1
             flags = (re.IGNORECASE | re.DOTALL) if "ilike" in op_name else re.DOTALL
             return re.match("^" + "".join(parts) + "$", str(lhs), flags) is not None
 
@@ -450,11 +469,13 @@ class _InMemoryTenantSession:
             )
             return _ExecuteResult([(count,)])
 
-        # Single-column projections (User.id or Contributor.pseudonym_id)
+        # Single-column projections (e.g., User.id, Contributor.pseudonym_id, ContributorPseudonymSalt.user_id)
         if (
             len(descs) == 1
-            and names[0] in {"id", "pseudonym_id"}
-            and entities[0] in {User, Contributor}
+            and entities[0] is not None
+            and names[0] is not None
+            and names[0] != entities[0].__name__
+            and hasattr(entities[0], names[0])
         ):
             model = entities[0]
             col_name = names[0]
@@ -1002,12 +1023,15 @@ async def test_full_gdpr_erasure_lifecycle_and_cascading_purge(
         assert [eid for eid, _ in fake_redis.streams[seeded["outbox_stream"]]] == ["1700002-0"]
         assert [eid for eid, _ in fake_redis.streams[seeded["events_stream"]]] == ["1700004-0"]
 
-        # 1i. Verify immutable AuditLog entry records erasure without raw contributor PII
+        # 1i. Verify immutable AuditLog entry records erasure & post-commit counts without raw PII
         assert len(store.audit_logs) == 1
         audit_entry = store.audit_logs[0]
         assert audit_entry.action == "compliance.contributor.anonymized"
         assert audit_entry.entity_type == "contributor"
         assert audit_entry.entity_id == pid
+        assert audit_entry.payload_after["redis_entries_trimmed"] == body["redis_entries_trimmed"]
+        assert audit_entry.payload_after["reembed_jobs_queued"] == body["reembed_jobs_queued"]
+        assert audit_entry.payload_after["salt_destruction_queued"] is False
         serialized_audit = json.dumps(
             {"before": audit_entry.payload_before, "after": audit_entry.payload_after}
         )
@@ -1162,15 +1186,37 @@ async def test_kms_outage_queues_guaranteed_salt_destruction_retry_and_worker_re
         assert body["salt_destruction_queued"] is True
         assert body["postgres_pii_overwritten"] is True
 
-    # Vault ref preserved until KMS destruction actually succeeds
+    # Vault ref and is_erased=False preserved until KMS destruction actually succeeds
     salt_row = store.salts[(tenant_a, contrib_user_id)]
     assert salt_row.salt_vault_ref == seeded["salt_vault_ref"]
+    assert salt_row.is_erased is False
+
+    # While KMS is still down, preview reports pending salt and repeat call does NOT claim ALREADY_ERASED
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        pending_preview = await client.get(
+            f"/api/v1/compliance/erasure-preview/{pid}",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert pending_preview.status_code == 200
+        assert pending_preview.json()["estimated_records"] == 1
+        assert pending_preview.json()["breakdown"]["salts"] == 1
+
+        repeat_while_down = await client.post(
+            "/api/v1/compliance/anonymize-contributor",
+            headers={"Authorization": f"Bearer {admin_token}"},
+            json={"pseudonym_id": pid},
+        )
+        assert repeat_while_down.status_code == 200
+        repeat_body = repeat_while_down.json()
+        assert repeat_body["status"] != "ALREADY_ERASED"
+        assert repeat_body["salt_destroyed"] is False
+        assert repeat_body["salt_destruction_queued"] is True
 
     queued_envelopes = [json.loads(raw) for raw in fake_redis.lists[QUEUE_HIGH]]
     retry_envs = [
         e for e in queued_envelopes if e.get("job_type") == COMPLIANCE_DESTROY_SALT_JOB_TYPE
     ]
-    assert len(retry_envs) == 1
+    assert len(retry_envs) == 2
     retry_env = retry_envs[0]
     assert retry_env["payload"]["pseudonym_id"] == pid
     assert retry_env["payload"]["salt_vault_ref"] == seeded["salt_vault_ref"]
@@ -1186,7 +1232,24 @@ async def test_kms_outage_queues_guaranteed_salt_destruction_retry_and_worker_re
     assert worker_res["status"] == "salt_destroyed"
     assert salt_row.salt_vault_ref == DELETED_SENTINEL
     assert salt_row.is_erased is True
-    assert len(kms_recorder.calls) == 2
+
+    # Once KMS destruction succeeded, preview returns 0 and repeat call returns ALREADY_ERASED
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        settled_preview = await client.get(
+            f"/api/v1/compliance/erasure-preview/{pid}",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert settled_preview.status_code == 200
+        assert settled_preview.json()["estimated_records"] == 0
+
+        settled_repeat = await client.post(
+            "/api/v1/compliance/anonymize-contributor",
+            headers={"Authorization": f"Bearer {admin_token}"},
+            json={"pseudonym_id": pid},
+        )
+        assert settled_repeat.status_code == 200
+        assert settled_repeat.json()["status"] == "ALREADY_ERASED"
+        assert settled_repeat.json()["salt_destroyed"] is True
 
 
 # ---------------------------------------------------------------------------
@@ -1582,3 +1645,194 @@ async def test_live_postgres_rls_and_fk_integrity_on_gdpr_erasure() -> None:
                 await conn.execute(delete(User).where(User.tenant_id == tid))
                 await conn.execute(delete(Tenant).where(Tenant.id == tid))
         await probe_engine.dispose()
+
+
+# ---------------------------------------------------------------------------
+# 8. Regression Tests for SCRUM-657 Bug Report Findings (Bugs 2, 3, 4, 5)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_delete_erase_endpoint_is_idempotent_and_preserves_service_bool_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bug 2: DELETE /api/v1/contributors/{pid}/erase returns HTTP 200 on repeat calls; 404 only if missing."""
+    store = _InMemoryComplianceStore()
+    fake_redis = _FakeComplianceRedis()
+    kms_recorder = _KMSCallRecorder()
+    private_key, jwks_client = _setup_mock_jwks()
+
+    tenant_a = uuid.uuid4()
+    admin_a = uuid.uuid4()
+    contrib_user_id = uuid.uuid4()
+    seeded = _seed_tenant_environment(
+        store, fake_redis, tenant_id=tenant_a, admin_id=admin_a, contrib_user_id=contrib_user_id
+    )
+    _patch_runtime(monkeypatch, store, fake_redis, kms_recorder, jwks_client)
+
+    admin_token = _mint_jwt(private_key, tenant_id=tenant_a, user_id=admin_a, role="TENANT_ADMIN")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    pid = seeded["pseudonym_id"]
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        first = await client.delete(f"/api/v1/contributors/{pid}/erase", headers=headers)
+        assert first.status_code == 200
+        assert first.json()["erased"] is True
+
+        second = await client.delete(f"/api/v1/contributors/{pid}/erase", headers=headers)
+        assert second.status_code == 200
+        assert second.json()["erased"] is True
+        assert "already erased" in second.json()["detail"].lower()
+
+        missing = await client.delete("/api/v1/contributors/nonexistent-id/erase", headers=headers)
+        assert missing.status_code == 404
+
+    # Preserve erase_contributor_pii bool contract required by test_contributors_pseudonym_service.py
+    async with compliance_service.get_tenant_db_context(tenant_a) as session:
+        assert await erase_contributor_pii(session, tenant_a, pid) is False
+
+
+@pytest.mark.asyncio
+async def test_email_and_user_id_erasure_uses_user_github_handle_for_chat_mappings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bug 3: When contributor.raw_handle is None, User.github_handle still scrubs Discord & Slack."""
+    store = _InMemoryComplianceStore()
+    fake_redis = _FakeComplianceRedis()
+    kms_recorder = _KMSCallRecorder()
+    private_key, jwks_client = _setup_mock_jwks()
+
+    tenant_a = uuid.uuid4()
+    admin_a = uuid.uuid4()
+    contrib_user_id = uuid.uuid4()
+    seeded = _seed_tenant_environment(
+        store, fake_redis, tenant_id=tenant_a, admin_id=admin_a, contrib_user_id=contrib_user_id
+    )
+    pid = seeded["pseudonym_id"]
+    store.contributors[(tenant_a, pid)].raw_handle = None
+    _patch_runtime(monkeypatch, store, fake_redis, kms_recorder, jwks_client)
+
+    admin_token = _mint_jwt(private_key, tenant_id=tenant_a, user_id=admin_a, role="TENANT_ADMIN")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        preview = await client.get(f"/api/v1/compliance/erasure-preview/{pid}", headers=headers)
+        assert preview.status_code == 200
+        assert preview.json()["breakdown"]["discord_mappings"] == 1
+        assert preview.json()["breakdown"]["slack_mappings"] == 1
+
+        res = await client.post(
+            "/api/v1/compliance/anonymize-contributor",
+            headers=headers,
+            json={"email": seeded["email"]},
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["discord_mappings_scrubbed"] == 1
+        assert body["slack_mappings_scrubbed"] == 1
+
+    assert [m.github_login for m in store.discord_mappings] == ["bobdev"]
+    assert [m.github_login for m in store.slack_mappings] == ["bobdev"]
+
+
+@pytest.mark.asyncio
+async def test_contributors_api_masks_external_actor_id_after_erasure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bug 4: GET /api/v1/contributors returns '[DELETED]' for external_actor_id post-erasure."""
+    store = _InMemoryComplianceStore()
+    fake_redis = _FakeComplianceRedis()
+    kms_recorder = _KMSCallRecorder()
+    private_key, jwks_client = _setup_mock_jwks()
+
+    tenant_a = uuid.uuid4()
+    admin_a = uuid.uuid4()
+    contrib_user_id = uuid.uuid4()
+    seeded = _seed_tenant_environment(
+        store, fake_redis, tenant_id=tenant_a, admin_id=admin_a, contrib_user_id=contrib_user_id
+    )
+    _patch_runtime(monkeypatch, store, fake_redis, kms_recorder, jwks_client)
+
+    admin_token = _mint_jwt(private_key, tenant_id=tenant_a, user_id=admin_a, role="TENANT_ADMIN")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    pid = seeded["pseudonym_id"]
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        pre = await client.get(f"/api/v1/contributors/{pid}", headers=headers)
+        assert pre.status_code == 200
+        assert pre.json()["external_actor_id"] == seeded["external_actor_id"]
+
+        erase = await client.post(
+            "/api/v1/compliance/anonymize-contributor",
+            headers=headers,
+            json={"pseudonym_id": pid},
+        )
+        assert erase.status_code == 200
+
+        post_detail = await client.get(f"/api/v1/contributors/{pid}", headers=headers)
+        assert post_detail.status_code == 200
+        assert post_detail.json()["external_actor_id"] == DELETED_SENTINEL
+
+        post_list = await client.get("/api/v1/contributors", headers=headers)
+        assert post_list.status_code == 200
+        assert len(post_list.json()) == 1
+        assert post_list.json()[0]["external_actor_id"] == DELETED_SENTINEL
+
+    # DB column preserved for uniqueness constraint uq_contributors_tenant_provider_actor
+    assert store.contributors[(tenant_a, pid)].external_actor_id == seeded["external_actor_id"]
+
+
+@pytest.mark.asyncio
+async def test_metric_snapshot_unlink_escapes_wildcards_and_avoids_name_substring_collisions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bug 5: Metric unlinking escapes '_'/'%' wildcards and ignores unrelated short name substrings."""
+    store = _InMemoryComplianceStore()
+    fake_redis = _FakeComplianceRedis()
+    kms_recorder = _KMSCallRecorder()
+    private_key, jwks_client = _setup_mock_jwks()
+
+    tenant_a = uuid.uuid4()
+    admin_a = uuid.uuid4()
+    contrib_user_id = uuid.uuid4()
+    seeded = _seed_tenant_environment(
+        store,
+        fake_redis,
+        tenant_id=tenant_a,
+        admin_id=admin_a,
+        contrib_user_id=contrib_user_id,
+        handle="dev_1",
+        full_name="dora",
+        external_actor_id="freq",
+    )
+    project_id = seeded["project_id"]
+    now = datetime.now(timezone.utc)
+    # Add an aggregate metric containing 'devX1' (which unescaped '_1' wildcard would match!)
+    store.metric_snapshots.append(
+        MetricSnapshot(
+            id=uuid.uuid4(),
+            tenant_id=tenant_a,
+            project_id=project_id,
+            metric="team.devX1.velocity",
+            granularity="weekly",
+            period_start=now,
+            value=9.0,
+        )
+    )
+    _patch_runtime(monkeypatch, store, fake_redis, kms_recorder, jwks_client)
+
+    admin_token = _mint_jwt(private_key, tenant_id=tenant_a, user_id=admin_a, role="TENANT_ADMIN")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    pid = seeded["pseudonym_id"]
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        res = await client.post(
+            "/api/v1/compliance/anonymize-contributor",
+            headers=headers,
+            json={"pseudonym_id": pid},
+        )
+        assert res.status_code == 200
+        assert res.json()["metric_snapshots_unlinked"] == 2
+
+    remaining = sorted(s.metric for s in store.metric_snapshots)
+    assert remaining == ["dora.deployment_frequency", "team.devX1.velocity"]

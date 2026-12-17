@@ -1,6 +1,6 @@
 # Bug Report — TASK-417-3 (SCRUM-657 / US-63)
 
-**Date:** 2026-12-16  
+**Date:** 2026-12-16 (All 7 bugs fixed & verified 2026-12-17)  
 **Branch:** `feature/SCRUM-657_pytest_GDPR_full-lifecycle_erasure_verification`  
 **Context:** Discovered during end-to-end QA verification of GDPR Article 17 contributor erasure while authoring [`backend/tests/test_task_417_3_gdpr_erasure_lifecycle.py`](backend/tests/test_task_417_3_gdpr_erasure_lifecycle.py) and [`web/e2e/privacy-erasure.spec.ts`](web/e2e/privacy-erasure.spec.ts).
 
@@ -9,6 +9,7 @@
 ## Bug 1: False `ALREADY_ERASED` / `salt_destroyed=True` and `0`-record preview after KMS outage before retry completes
 
 - **Severity:** High (Compliance State Misrepresentation / Broken Recovery)
+- **Status:** Fixed (`is_erased` kept `False` on KMS failure; `_count_pending_salt_rows` checked by both `_run_db_erasure_step` and `preview_erasure_scope` before reporting `ALREADY_ERASED` / `0` records)
 - **Locations:**
   - `backend/app/compliance/service.py` (`_destroy_salts_with_kms_fallback`, lines 261–278; `_run_db_erasure_step`, lines 461–474 and 493–495; `preview_erasure_scope`, lines 732–737)
 - **Observed Behavior:**
@@ -23,6 +24,7 @@
 ## Bug 2: `DELETE /api/v1/contributors/{pseudonym_id}/erase` returns HTTP `404` on already-erased contributor
 
 - **Severity:** High (Misleading HTTP Status / Non-Idempotent Endpoint)
+- **Status:** Fixed (`DELETE /api/v1/contributors/{pseudonym_id}/erase` delegates to `anonymize_contributor_in_session` and returns HTTP `200` on `ALREADY_ERASED`, reserving `404` for nonexistent/cross-tenant records while keeping `erase_contributor_pii`'s boolean return intact)
 - **Locations:**
   - `backend/app/contributors/service.py` (`erase_contributor_pii`, lines 141–164)
   - `backend/app/contributors/router.py` (`erase_contributor`, lines 57–75)
@@ -37,6 +39,7 @@
 ## Bug 3: `User.github_handle` is ignored in downstream cascade when erasing by `user_id` or `email` without `contributor.raw_handle`
 
 - **Severity:** Medium (Incomplete Cascading Purge of Chat Identity Mappings)
+- **Status:** Fixed (`_resolve_linked_user_handles` resolves `User.github_handle` via `user_id`, `ContributorPseudonymSalt.user_id`, and contributor email for both preview and cascade deletion)
 - **Locations:**
   - `backend/app/compliance/service.py` (`_collect_match_tokens`, lines 99–128; `_find_contributor`, lines 174–214; `_run_db_erasure_step`, line 477)
 - **Observed Behavior:**
@@ -50,6 +53,7 @@
 ## Bug 4: `contributors.external_actor_id` remains unmasked in API responses and `/privacy-erasure` UI after erasure
 
 - **Severity:** Medium (Residual External Identifier Exposure Post-Erasure)
+- **Status:** Fixed (`get_decrypted_contributor` returns `"[DELETED]"` for `external_actor_id` when `is_erased=True`, and `/privacy-erasure` UI components + client search filter mask `external_actor_id` for erased records)
 - **Locations:**
   - `backend/app/compliance/service.py` (`_run_db_erasure_step`, lines 489–495)
   - `backend/app/contributors/service.py` (`get_decrypted_contributor`, lines 185–196)
@@ -67,6 +71,7 @@
 ## Bug 5: Unescaped SQL `ILIKE` substring matching on `MetricSnapshot.metric` can unlink unrelated tenant metrics
 
 - **Severity:** Medium (Over-Broad Data Deletion Risk)
+- **Status:** Fixed (`_build_metric_snapshot_predicates` uses `_escape_like` with `escape="\\"` and restricts metric unlinking to `pseudonym_id` plus exact/delimited handles and emails)
 - **Locations:**
   - `backend/app/compliance/service.py` (`_run_db_erasure_step`, lines 520–530; `preview_erasure_scope`, lines 814–830)
 - **Observed Behavior:**
@@ -80,6 +85,7 @@
 ## Bug 6: Frontend `ErasurePreviewResponse` drops the 7-category `breakdown` returned by backend
 
 - **Severity:** Low (Incomplete UI Contract / Missing Scope Detail)
+- **Status:** Fixed (`ErasurePreviewBreakdown` added to `ErasurePreviewResponse` in `web/src/lib/contributors-api.ts` and rendered via `erasure-scope-breakdown` in `InitiateErasureModal`)
 - **Locations:**
   - `backend/app/compliance/schemas.py` (`ErasurePreviewBreakdown`, lines 61–69; `ErasurePreviewResponse`, lines 71–74)
   - `web/src/lib/contributors-api.ts` (`ErasurePreviewResponse`, lines 528–531)
@@ -94,6 +100,7 @@
 ## Bug 7: `audit_log` entry records pre-Redis/pre-enqueue counts instead of post-commit outcomes
 
 - **Severity:** Low (Audit Trail Completeness)
+- **Status:** Fixed (`record_audit_event` moved to the end of `_execute_post_commit_work` so `AuditLog.payload_after` captures exact post-commit `redis_entries_trimmed`, `reembed_jobs_queued`, and `salt_destruction_queued`)
 - **Locations:**
   - `backend/app/compliance/service.py` (`_run_db_erasure_step`, lines 572–597; `_execute_post_commit_work`, lines 625–668)
 - **Observed Behavior:**

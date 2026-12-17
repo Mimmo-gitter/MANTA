@@ -99,6 +99,8 @@ def _safe_decrypt(value: Optional[str]) -> Optional[str]:
 def _collect_match_tokens(
     contributor: Contributor,
     req: Optional[AnonymizeContributorRequest] = None,
+    *,
+    extra_handles: Optional[set[str]] = None,
 ) -> tuple[set[str], set[str]]:
     """Return (pii_text_tokens, github_handles_lower) before overwriting columns."""
     text_tokens: set[str] = {contributor.pseudonym_id}
@@ -117,14 +119,153 @@ def _collect_match_tokens(
         contributor.raw_handle,
         contributor.external_actor_id,
         req.github_handle if req else None,
+        *(extra_handles or ()),
     ):
         if h and h.strip() and h != DELETED_SENTINEL:
-            handles_lower.add(h.strip().lower())
+            clean_h = h.strip()
+            handles_lower.add(clean_h.lower())
+            if len(clean_h) >= 3:
+                text_tokens.add(clean_h)
 
     if req and req.email and len(req.email.strip()) >= 3:
         text_tokens.add(req.email.strip())
 
     return text_tokens, handles_lower
+
+
+def _escape_like(value: str) -> str:
+    """Escape SQL LIKE/ILIKE wildcard characters using backslash."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _build_metric_snapshot_predicates(
+    contributor: Contributor,
+    *,
+    req: Optional[AnonymizeContributorRequest] = None,
+    handles_lower: Optional[set[str]] = None,
+    extra_handles: Optional[set[str]] = None,
+) -> list[Any]:
+    """Build tight MetricSnapshot.metric predicates avoiding arbitrary name-substring collisions."""
+    predicates: list[Any] = []
+    seen_patterns: set[str] = set()
+
+    def _add_ilike(pattern: str) -> None:
+        if pattern not in seen_patterns:
+            seen_patterns.add(pattern)
+            predicates.append(MetricSnapshot.metric.ilike(pattern, escape="\\"))
+
+    if contributor.pseudonym_id and len(contributor.pseudonym_id) >= 3:
+        _add_ilike(f"%{_escape_like(contributor.pseudonym_id)}%")
+
+    structured_ids: set[str] = set(handles_lower or ())
+    for h in (contributor.raw_handle, req.github_handle if req else None, *(extra_handles or ())):
+        if h and h.strip() and h != DELETED_SENTINEL and len(h.strip()) >= 3:
+            structured_ids.add(h.strip().lower())
+
+    dec_email = _safe_decrypt(contributor.raw_email)
+    for email_candidate in (dec_email, req.email if req else None):
+        if email_candidate and email_candidate.strip() and email_candidate != DELETED_SENTINEL:
+            clean_email = email_candidate.strip().lower()
+            if len(clean_email) >= 3:
+                structured_ids.add(clean_email)
+
+    for ident in sorted(structured_ids):
+        if len(ident) < 3:
+            continue
+        esc = _escape_like(ident)
+        _add_ilike(esc)
+        for sep in (":", "/"):
+            _add_ilike(f"%{sep}{esc}")
+            _add_ilike(f"%{sep}{esc}{sep}%")
+            _add_ilike(f"{esc}{sep}%")
+
+    return predicates
+
+
+async def _resolve_linked_user_handles(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    contributor: Contributor,
+    req: Optional[AnonymizeContributorRequest] = None,
+    matched_user_id: Optional[uuid.UUID] = None,
+) -> set[str]:
+    """Resolve User.github_handle values linked by user_id, salt row, or contributor email."""
+    user_ids: set[uuid.UUID] = set()
+    if matched_user_id is not None:
+        user_ids.add(matched_user_id)
+
+    salt_user_ids = list(
+        (
+            await db.scalars(
+                select(ContributorPseudonymSalt.user_id).where(
+                    ContributorPseudonymSalt.tenant_id == tenant_id,
+                    ContributorPseudonymSalt.pseudonym_hash == contributor.pseudonym_id,
+                )
+            )
+        ).all()
+    )
+    user_ids.update(salt_user_ids)
+
+    emails_lower: set[str] = set()
+    dec_email = _safe_decrypt(contributor.raw_email)
+    for candidate in (dec_email, req.email if req else None):
+        if candidate and candidate.strip() and candidate != DELETED_SENTINEL:
+            emails_lower.add(candidate.strip().lower())
+
+    predicates: list[Any] = []
+    if user_ids:
+        predicates.append(User.id.in_(user_ids))
+    if emails_lower:
+        predicates.append(func.lower(User.email).in_(emails_lower))
+
+    if not predicates:
+        return set()
+
+    users = list(
+        (
+            await db.scalars(
+                select(User).where(
+                    User.tenant_id == tenant_id,
+                    or_(*predicates),
+                )
+            )
+        ).all()
+    )
+    handles: set[str] = set()
+    for user in users:
+        if (
+            user.github_handle
+            and user.github_handle.strip()
+            and user.github_handle != DELETED_SENTINEL
+        ):
+            handles.add(user.github_handle.strip())
+    return handles
+
+
+async def _count_pending_salt_rows(
+    db: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    contributor: Contributor,
+    matched_user_id: Optional[uuid.UUID] = None,
+) -> int:
+    salt_filters: list[Any] = [ContributorPseudonymSalt.pseudonym_hash == contributor.pseudonym_id]
+    if matched_user_id is not None:
+        salt_filters.append(ContributorPseudonymSalt.user_id == matched_user_id)
+    count = await db.scalar(
+        select(func.count())
+        .select_from(ContributorPseudonymSalt)
+        .where(
+            ContributorPseudonymSalt.tenant_id == tenant_id,
+            or_(*salt_filters),
+            or_(
+                ContributorPseudonymSalt.is_erased.is_(False),
+                ContributorPseudonymSalt.salt_vault_ref != DELETED_SENTINEL,
+            ),
+        )
+    )
+    return int(count or 0)
 
 
 def _scrub_text_tokens(text_val: Optional[str], tokens: set[str]) -> tuple[Optional[str], bool]:
@@ -266,8 +407,8 @@ async def _destroy_salts_with_kms_fallback(
                     exc,
                 )
                 all_destroyed = False
-                srow.is_erased = True
-                srow.erased_at = now
+                # Keep salt row pending (is_erased=False, salt_vault_ref=orig_ref) until KMS succeeds.
+                srow.is_erased = False
                 retry_items.append(
                     {
                         "tenant_id": str(tenant_id),
@@ -442,6 +583,12 @@ class _PostCommitWork:
     adrs_to_reembed: list[uuid.UUID] = field(default_factory=list)
     active_ai_mode: str = AI_MODE_LOCAL_ONLY
     tokens: set[str] = field(default_factory=set)
+    actor_sub: Optional[str] = None
+    actor_email: Optional[str] = None
+    request: Optional[Request] = None
+    reason: Optional[str] = None
+    payload_before: Optional[dict[str, Any]] = None
+    record_audit: bool = True
 
 
 async def _run_db_erasure_step(
@@ -459,22 +606,75 @@ async def _run_db_erasure_step(
         raise ContributorNotFoundError("Contributor not found in tenant.")
 
     if contributor.is_erased and contributor.salt_secret == DELETED_SENTINEL:
-        return (
-            AnonymizeContributorResponse(
-                pseudonym_id=contributor.pseudonym_id,
-                tenant_id=tenant_id,
-                status="ALREADY_ERASED",
-                erased_at=contributor.erased_at or datetime.now(timezone.utc),
-                salt_destroyed=True,
-                salt_destruction_queued=False,
-                postgres_pii_overwritten=True,
-                detail="Contributor PII was already erased.",
+        pending_salts = await _count_pending_salt_rows(
+            db,
+            tenant_id=tenant_id,
+            contributor=contributor,
+            matched_user_id=matched_user_id,
+        )
+        if pending_salts == 0:
+            return (
+                AnonymizeContributorResponse(
+                    pseudonym_id=contributor.pseudonym_id,
+                    tenant_id=tenant_id,
+                    status="ALREADY_ERASED",
+                    erased_at=contributor.erased_at or datetime.now(timezone.utc),
+                    salt_destroyed=True,
+                    salt_destruction_queued=False,
+                    postgres_pii_overwritten=True,
+                    detail="Contributor PII was already erased.",
+                ),
+                None,
+            )
+
+        now_retry = datetime.now(timezone.utc)
+        salt_destroyed, retry_items = await _destroy_salts_with_kms_fallback(
+            db,
+            tenant_id=tenant_id,
+            contributor=contributor,
+            matched_user_id=matched_user_id,
+            now=now_retry,
+            kms_destroyer=kms_destroyer,
+        )
+        resp_retry = AnonymizeContributorResponse(
+            pseudonym_id=contributor.pseudonym_id,
+            tenant_id=tenant_id,
+            status="ERASED",
+            erased_at=contributor.erased_at or now_retry,
+            salt_destroyed=salt_destroyed,
+            salt_destruction_queued=False,
+            postgres_pii_overwritten=True,
+            detail=(
+                "Pending KMS salt destruction completed."
+                if salt_destroyed
+                else "KMS unavailable; salt destruction retry re-queued."
             ),
-            None,
+        )
+        return (
+            resp_retry,
+            _PostCommitWork(
+                retry_items=retry_items,
+                actor_sub=actor_sub,
+                actor_email=actor_email,
+                request=request,
+                reason=req.reason,
+                payload_before={"is_erased": True, "pseudonym_id": contributor.pseudonym_id},
+            ),
         )
 
     now = datetime.now(timezone.utc)
-    tokens, handles_lower = _collect_match_tokens(contributor, req)
+    extra_handles = await _resolve_linked_user_handles(
+        db,
+        tenant_id=tenant_id,
+        contributor=contributor,
+        req=req,
+        matched_user_id=matched_user_id,
+    )
+    tokens, handles_lower = _collect_match_tokens(
+        contributor,
+        req,
+        extra_handles=extra_handles,
+    )
 
     # 1. Destroy salt in contributor_pseudonym_salts (+ KMS vault fallback)
     salt_destroyed, retry_items = await _destroy_salts_with_kms_fallback(
@@ -517,9 +717,12 @@ async def _run_db_erasure_step(
 
     # 4. Unlink metric_snapshots contributor references
     snapshots_unlinked = 0
-    snapshot_predicates = [
-        MetricSnapshot.metric.ilike(f"%{tok}%") for tok in tokens if len(tok) >= 3
-    ]
+    snapshot_predicates = _build_metric_snapshot_predicates(
+        contributor,
+        req=req,
+        handles_lower=handles_lower,
+        extra_handles=extra_handles,
+    )
     if snapshot_predicates:
         res_snap = await db.execute(
             delete(MetricSnapshot).where(
@@ -569,33 +772,6 @@ async def _run_db_erasure_step(
     vectors_purged = len(scrubbed_adr_ids)
     await db.flush()
 
-    audit_id = await record_audit_event(
-        tenant_id=tenant_id,
-        operation="compliance.contributor.anonymized",
-        entity_type="contributor",
-        entity_id=contributor.pseudonym_id,
-        outcome="ALLOWED",
-        component="compliance",
-        severity="CRITICAL",
-        actor_sub=actor_sub,
-        actor_email=actor_email,
-        payload_before={"is_erased": False, "pseudonym_id": contributor.pseudonym_id},
-        payload_after={
-            "is_erased": True,
-            "salt_destroyed": salt_destroyed,
-            "salt_destruction_queued": bool(retry_items),
-            "postgres_pii_overwritten": True,
-            "discord_mappings_scrubbed": discord_deleted,
-            "slack_mappings_scrubbed": slack_deleted,
-            "metric_snapshots_unlinked": snapshots_unlinked,
-            "vectors_purged": vectors_purged,
-            "reembed_jobs_pending": len(adrs_to_reembed),
-            "reason": req.reason,
-        },
-        request=request,
-        db=db,
-    )
-
     resp = AnonymizeContributorResponse(
         pseudonym_id=contributor.pseudonym_id,
         tenant_id=tenant_id,
@@ -610,7 +786,7 @@ async def _run_db_erasure_step(
         vectors_purged=vectors_purged,
         redis_entries_trimmed=0,
         reembed_jobs_queued=0,
-        audit_log_id=audit_id,
+        audit_log_id=None,
         detail="Contributor PII cryptographically erased and downstream artifacts purged.",
     )
     post_work = _PostCommitWork(
@@ -618,6 +794,11 @@ async def _run_db_erasure_step(
         adrs_to_reembed=adrs_to_reembed,
         active_ai_mode=active_ai_mode,
         tokens=tokens,
+        actor_sub=actor_sub,
+        actor_email=actor_email,
+        request=request,
+        reason=req.reason,
+        payload_before={"is_erased": False, "pseudonym_id": contributor.pseudonym_id},
     )
     return resp, post_work
 
@@ -627,6 +808,7 @@ async def _execute_post_commit_work(
     post_work: Optional[_PostCommitWork],
     *,
     redis_client: Optional[Any] = None,
+    db: Optional[AsyncSession] = None,
 ) -> AnonymizeContributorResponse:
     if post_work is None:
         return resp
@@ -665,6 +847,35 @@ async def _execute_post_commit_work(
                 "Failed to enqueue ADR re-embed %s after GDPR purge: %s", adr_id_to_embed, exc
             )
 
+    if post_work.record_audit:
+        resp.audit_log_id = await record_audit_event(
+            tenant_id=resp.tenant_id,
+            operation="compliance.contributor.anonymized",
+            entity_type="contributor",
+            entity_id=resp.pseudonym_id,
+            outcome="ALLOWED",
+            component="compliance",
+            severity="CRITICAL",
+            actor_sub=post_work.actor_sub,
+            actor_email=post_work.actor_email,
+            payload_before=post_work.payload_before,
+            payload_after={
+                "is_erased": True,
+                "salt_destroyed": resp.salt_destroyed,
+                "salt_destruction_queued": resp.salt_destruction_queued,
+                "postgres_pii_overwritten": resp.postgres_pii_overwritten,
+                "discord_mappings_scrubbed": resp.discord_mappings_scrubbed,
+                "slack_mappings_scrubbed": resp.slack_mappings_scrubbed,
+                "metric_snapshots_unlinked": resp.metric_snapshots_unlinked,
+                "vectors_purged": resp.vectors_purged,
+                "redis_entries_trimmed": resp.redis_entries_trimmed,
+                "reembed_jobs_queued": resp.reembed_jobs_queued,
+                "reason": post_work.reason,
+            },
+            request=post_work.request,
+            db=db,
+        )
+
     return resp
 
 
@@ -689,7 +900,7 @@ async def anonymize_contributor_in_session(
         request=request,
         kms_destroyer=kms_destroyer or default_destroy_kms_salt,
     )
-    return await _execute_post_commit_work(resp, post_work, redis_client=redis_client)
+    return await _execute_post_commit_work(resp, post_work, redis_client=redis_client, db=db)
 
 
 async def anonymize_contributor(
@@ -730,13 +941,30 @@ async def preview_erasure_scope(
         raise ContributorNotFoundError("Contributor not found in tenant.")
 
     if contributor.is_erased:
+        pending_salts = await _count_pending_salt_rows(
+            db,
+            tenant_id=tenant_id,
+            contributor=contributor,
+            matched_user_id=matched_user_id,
+        )
         return ErasurePreviewResponse(
             pseudonym_id=contributor.pseudonym_id,
-            estimated_records=0,
-            breakdown=ErasurePreviewBreakdown(),
+            estimated_records=pending_salts,
+            breakdown=ErasurePreviewBreakdown(salts=pending_salts),
         )
 
-    tokens, handles_lower = _collect_match_tokens(contributor, req)
+    extra_handles = await _resolve_linked_user_handles(
+        db,
+        tenant_id=tenant_id,
+        contributor=contributor,
+        req=req,
+        matched_user_id=matched_user_id,
+    )
+    tokens, handles_lower = _collect_match_tokens(
+        contributor,
+        req,
+        extra_handles=extra_handles,
+    )
 
     # Contributor salt records
     salt_filters = [ContributorPseudonymSalt.pseudonym_hash == contributor.pseudonym_id]
@@ -811,9 +1039,12 @@ async def preview_erasure_scope(
         )
 
     # Metric snapshots
-    snapshot_predicates = [
-        MetricSnapshot.metric.ilike(f"%{token}%") for token in tokens if len(token) >= 3
-    ]
+    snapshot_predicates = _build_metric_snapshot_predicates(
+        contributor,
+        req=req,
+        handles_lower=handles_lower,
+        extra_handles=extra_handles,
+    )
 
     snapshots_count = 0
     if snapshot_predicates:

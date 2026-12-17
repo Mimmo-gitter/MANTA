@@ -176,35 +176,60 @@ export function InitiateErasureModal({
             </div>
 
             {selected && (
-              <div className="flex items-start justify-between gap-3 rounded-lg border border-[#2b3344] bg-[#1e2432] px-4 py-2.5">
-                <div className="min-w-0">
-                  <span className={SECTION_LABEL_CLASS}>
-                    Selected Pseudonym
-                  </span>
-                  <p
-                    className="mt-1 font-mono text-[12.5px] text-[#e2e8f0]"
-                    title={selected.pseudonym_id}
-                  >
-                    #{getPseudonymShortRef(selected.pseudonym_id)}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <span className={SECTION_LABEL_CLASS}>Estimated Scope</span>
+              <div className="space-y-2.5 rounded-lg border border-[#2b3344] bg-[#1e2432] px-4 py-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className={SECTION_LABEL_CLASS}>
+                      Selected Pseudonym
+                    </span>
+                    <p
+                      className="mt-1 font-mono text-[12.5px] text-[#e2e8f0]"
+                      title={selected.pseudonym_id}
+                    >
+                      #{getPseudonymShortRef(selected.pseudonym_id)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <span className={SECTION_LABEL_CLASS}>Estimated Scope</span>
 
-                  <p
-                    className="mt-1 font-mono text-[12px] text-[#fbbf24]"
-                    aria-live="polite"
-                    data-testid="erasure-estimated-scope"
-                  >
-                    {!selected
-                      ? "—"
-                      : previewQuery.isPending
-                        ? "Calculating…"
-                        : previewQuery.isError
-                          ? "Unavailable"
-                          : `${previewQuery.data.estimated_records} records`}
-                  </p>
+                    <p
+                      className="mt-1 font-mono text-[12px] text-[#fbbf24]"
+                      aria-live="polite"
+                      data-testid="erasure-estimated-scope"
+                    >
+                      {!selected
+                        ? "—"
+                        : previewQuery.isPending
+                          ? "Calculating…"
+                          : previewQuery.isError
+                            ? "Unavailable"
+                            : `${previewQuery.data.estimated_records} records`}
+                    </p>
+                  </div>
                 </div>
+                {previewQuery.data?.breakdown && (
+                  <dl
+                    data-testid="erasure-scope-breakdown"
+                    className="grid grid-cols-3 gap-x-3 gap-y-1 border-t border-[#2b3344] pt-2 text-[11px]"
+                  >
+                    {[
+                      ["Salts", previewQuery.data.breakdown.salts],
+                      ["Discord", previewQuery.data.breakdown.discord_mappings],
+                      ["Slack", previewQuery.data.breakdown.slack_mappings],
+                      ["Metrics", previewQuery.data.breakdown.metric_snapshots],
+                      ["ADRs", previewQuery.data.breakdown.anonymized_adrs],
+                      ["Sources", previewQuery.data.breakdown.adr_sources],
+                    ].map(([label, count]) => (
+                      <div
+                        key={String(label)}
+                        className="flex items-center justify-between gap-1 font-mono"
+                      >
+                        <dt className="text-[#94a3b8]">{label}</dt>
+                        <dd className="text-[#e2e8f0]">{count}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </div>
             )}
           </>
