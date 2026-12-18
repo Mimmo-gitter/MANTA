@@ -19,7 +19,7 @@ import { ADRRejectModal } from "@/components/adr-governance/adr-reject-modal";
 import { useRouter } from "next/navigation";
 import { ADRApprovalSuccessModal } from "@/components/adr-governance/adr-approval-success-modal";
 import { ADRRejectionSuccessModal } from "@/components/adr-governance/adr-rejection-success-modal";
-
+import { useProjectsQuery } from "@/hooks/use-projects";
 import {
   useADRsQuery,
   useADRDiffQuery,
@@ -140,6 +140,19 @@ export default function ADRGovernancePage() {
   const canSearch = can("SEARCH_ADR");
   const canApprove = can("APPROVE_ADR_TENANT_PRIVATE");
   const canPublishGlobal = can("PUBLISH_GLOBAL_ADR");
+  const [selectedScope, setSelectedScope] = useState("all");
+
+  const { data: projects = [] } = useProjectsQuery(canSearch);
+
+  const scopeParams = selectedScope.startsWith("project:")
+    ? {
+        project_id: selectedScope.replace("project:", ""),
+      }
+    : selectedScope.startsWith("repository:")
+      ? {
+          repository_id: selectedScope.replace("repository:", ""),
+        }
+      : {};
 
   const [selectedItem, setSelectedItem] = useState<ADRQueueItem | null>(null);
   const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
@@ -150,12 +163,19 @@ export default function ADRGovernancePage() {
   const router = useRouter();
 
   const { data, isLoading, isError, error, refetch, isFetching } = useADRsQuery(
-    { limit: 200 },
+    {
+      limit: 200,
+      ...scopeParams,
+    },
     canSearch,
   );
 
   const { data: quarantinedData, refetch: refetchQuarantined } = useADRsQuery(
-    { status: "quarantined", limit: 200 },
+    {
+      status: "quarantined",
+      limit: 200,
+      ...scopeParams,
+    },
     canSearch && (data?.counts.quarantined ?? 0) > 0,
   );
 
@@ -308,7 +328,11 @@ export default function ADRGovernancePage() {
 
   return (
     <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
-      <ADRGovernanceHeader />
+      <ADRGovernanceHeader
+        projects={projects}
+        selectedScope={selectedScope}
+        onScopeChange={setSelectedScope}
+      />
 
       {actionError && (
         <div
