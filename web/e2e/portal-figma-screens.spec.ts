@@ -104,10 +104,7 @@ test.describe("Figma Portal Shell Screens & Accessibility Suite", () => {
     await expect(userMenu.getByText("olena.koval@company.com")).toBeVisible();
 
     await expect(
-      userMenu.getByRole("menuitem", { name: "My Profile" }),
-    ).toBeVisible();
-    await expect(
-      userMenu.getByRole("menuitem", { name: "Account Settings" }),
+      userMenu.getByRole("menuitem", { name: "Workspace Settings" }),
     ).toBeVisible();
 
     const signOutBtn = page.getByTestId("dropdown-signout-button");
