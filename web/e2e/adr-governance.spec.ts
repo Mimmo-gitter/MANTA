@@ -345,9 +345,15 @@ test.describe("TASK-318-3: ADR Governance Approval Gate E2E (US-43 / SCRUM-578)"
     await expect(page).toHaveURL(`/adr-governance/${ADR_APPROVE_ID}/diff`);
 
     // Verify side-by-side columns & raw vs sanitized content
-    await expect(page.getByText("SIDE-BY-SIDE DIFF VIEWER")).toBeVisible();
+    await expect(page.getByText("DIFF VIEWER", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("Original ADR", { exact: true })).toBeVisible();
     await expect(page.getByText("Sanitized ADR", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /1\. Database Connection Pooling Strategy/ }).click();
+    const sectionHeaderTops = await page.locator("#diff-section-0 > article").evaluateAll((headers) =>
+      headers.map((header) => header.getBoundingClientRect().top),
+    );
+    expect(sectionHeaderTops).toHaveLength(2);
+    expect(Math.abs(sectionHeaderTops[0] - sectionHeaderTops[1])).toBeLessThan(1);
     await expect(
       page.getByText("Connect pgBouncer at 10.240.12.4:6432 for AlphaBank."),
     ).toBeVisible();
