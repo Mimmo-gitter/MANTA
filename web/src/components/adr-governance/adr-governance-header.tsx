@@ -97,7 +97,7 @@ export function ADRGovernanceHeader({
         {/* Scope Dropdown */}
         <div
           ref={dropdownRef}
-          className="relative z-40 shrink-0 self-start lg:mt-3"
+          className="relative z-10 shrink-0 self-start lg:mt-3"
         >
           <button
             type="button"
@@ -136,7 +136,7 @@ export function ADRGovernanceHeader({
             <div
               role="menu"
               className="
-                absolute right-0 top-full z-50 mt-2
+                absolute right-0 top-full z-20 mt-2
                 max-h-[360px] w-[320px] max-w-[calc(100vw-32px)]
                 overflow-y-auto
                 rounded-lg border border-[#30394b]
