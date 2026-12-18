@@ -368,9 +368,7 @@ export default function RisksAlertsPage() {
       <RiskToasts
         toasts={risks.toasts}
         projectNames={projectNames}
-        availableRiskIds={availableRiskIds}
         onDismiss={risks.dismissToast}
-        onOpen={openByRiskId}
       />
     </div>
   );

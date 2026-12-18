@@ -20,24 +20,17 @@ const TOAST_DURATION_MS = 8000;
 interface RiskToastsProps {
   toasts: RiskToastItem[];
   projectNames: ReadonlyMap<string, string>;
-  /** Ids of risks currently available in the loaded feed. */
-  availableRiskIds: ReadonlySet<string>;
   onDismiss: (key: string) => void;
-  onOpen: (riskId: string) => void;
 }
 
 function ToastCard({
   toast,
   projectName,
-  canOpen,
   onDismiss,
-  onOpen,
 }: {
   toast: RiskToastItem;
   projectName: string | null;
-  canOpen: boolean;
   onDismiss: (key: string) => void;
-  onOpen: (riskId: string) => void;
 }) {
   const theme = getSeverityTheme(toast.severity);
   const detail = describeRiskEventDetail(toast.detail);
@@ -83,19 +76,6 @@ function ToastCard({
               {detail}
             </p>
           )}
-          {canOpen && (
-            <button
-              type="button"
-              data-testid="risk-toast-open"
-              onClick={() => {
-                onOpen(toast.riskId);
-                onDismiss(toast.key);
-              }}
-              className="mt-[2px] self-start text-[11.5px] font-medium text-[#00e599] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
-            >
-              View details
-            </button>
-          )}
         </div>
         <button
           type="button"
@@ -123,9 +103,7 @@ function ToastCard({
 export function RiskToasts({
   toasts,
   projectNames,
-  availableRiskIds,
   onDismiss,
-  onOpen,
 }: RiskToastsProps) {
   if (toasts.length === 0) return null;
 
@@ -140,9 +118,7 @@ export function RiskToasts({
           key={toast.key}
           toast={toast}
           projectName={projectNames.get(toast.projectId) ?? null}
-          canOpen={availableRiskIds.has(toast.riskId)}
           onDismiss={onDismiss}
-          onOpen={onOpen}
         />
       ))}
     </div>
