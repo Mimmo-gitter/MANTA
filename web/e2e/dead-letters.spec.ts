@@ -473,7 +473,7 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
       "Last retry failed: header digest mismatch",
       { timeout: 15000 },
     );
-    await expect(row).toContainText("6 / 5", { timeout: 15000 });
+    await expect(row.locator("td").nth(2)).toHaveText("6", { timeout: 15000 });
     await expect(redriveBtn).toBeEnabled({ timeout: 15000 });
     await expect(redriveBtn).toContainText("Retry", { timeout: 15000 });
     await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("4", {
