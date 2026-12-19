@@ -114,6 +114,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (
       currentPath === "/login" ||
       currentPath.startsWith("/login/") ||
+      currentPath === "/register" ||
+      currentPath.startsWith("/register/") ||
       currentPath === "/signed-out" ||
       currentPath.startsWith("/signed-out/") ||
       currentPath === "/auth/callback" ||

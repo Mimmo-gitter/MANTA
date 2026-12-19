@@ -145,7 +145,7 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
           role="dialog"
           aria-label="Notifications"
           data-testid="header-alerts-dropdown"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 flex w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-[10px] border border-solid border-[#252b3b] bg-[#161b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)]"
+          className="fixed inset-x-3 top-[56px] z-50 flex w-auto flex-col overflow-hidden rounded-[10px] border border-solid border-[#252b3b] bg-[#161b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[min(420px,calc(100vw-24px))]"
         >
           <div className="flex items-center gap-[10px] border-b border-[#252b3b] px-[16px] py-[14px]">
             <h2 className="text-[14px] font-semibold leading-[20px] text-[#f1f5f9]">

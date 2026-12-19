@@ -363,13 +363,6 @@ export function SignInCard({
                 </span>
                 <span className="sr-only">(required)</span>
               </label>
-              <a
-                href="#forgot"
-                className="text-[11px] font-normal text-[#00C2CB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2CB] focus-visible:rounded-[2px] py-1 px-1 -my-1 -mr-1"
-                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-              >
-                Forgot password?
-              </a>
             </div>
             <input
               id="password"

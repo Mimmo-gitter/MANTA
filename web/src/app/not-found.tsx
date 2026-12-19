@@ -3,7 +3,10 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0f131d] px-[24px] text-[#e2e8f0]">
+    <main
+      id="main-content"
+      className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0f131d] px-[24px] text-[#e2e8f0]"
+    >
       <div className="bg-[#161b26] border border-[#1f2433] border-solid flex flex-col items-center max-w-[448px] w-full p-[32px] rounded-[12px] shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.4)] text-center">
         <div className="pb-[16px]">
           <img
@@ -35,6 +38,6 @@ export default function NotFound() {
           Back to Overview
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

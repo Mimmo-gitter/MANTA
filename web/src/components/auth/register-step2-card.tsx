@@ -65,7 +65,7 @@ export function RegisterStep2Card({
   return (
     <section
       aria-labelledby="register-step2-heading"
-      className="relative flex flex-col items-center w-full max-w-[420px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-6 sm:p-8 shadow-[0px_8px_32px_-4px_rgba(0,0,0,0.5),0px_2px_8px_-2px_rgba(0,0,0,0.3)] isolate text-white select-none transition-all"
+      className="relative flex flex-col items-center w-full max-w-[420px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-4 sm:p-8 shadow-[0px_8px_32px_-4px_rgba(0,0,0,0.5),0px_2px_8px_-2px_rgba(0,0,0,0.3)] isolate text-white select-none transition-all"
       style={{
         fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       }}
@@ -321,7 +321,7 @@ export function RegisterStep2Card({
         <div
           id="password-rules-checklist"
           data-testid="password-rules-checklist"
-          className="flex flex-wrap items-center justify-between gap-y-1 text-[11px] px-1 py-1 font-mono select-none"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] px-1 py-1 font-mono select-none"
         >
           <span
             data-testid="rule-min-length"
@@ -386,7 +386,7 @@ export function RegisterStep2Card({
             type="submit"
             data-testid="step2-continue-button"
             disabled={!canContinue}
-            className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+            className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
           >
             <span>Continue to Team Invitation</span>
             <ArrowRightMintIcon className="w-4 h-4 shrink-0" />
@@ -396,7 +396,7 @@ export function RegisterStep2Card({
             type="button"
             data-testid="step2-back-button"
             onClick={onBack}
-            className="flex h-[42px] w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] text-[13px] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00E599]"
+            className="flex min-h-[42px] h-auto w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] px-3 py-2 text-center text-[13px] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00E599]"
           >
             ← Back to Organization Details
           </button>

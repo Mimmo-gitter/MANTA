@@ -71,7 +71,7 @@ export function RegisterStep1Card({
   return (
     <section
       aria-labelledby="register-step1-heading"
-      className="relative flex flex-col items-center w-full max-w-[420px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-6 sm:p-8 shadow-[0px_8px_32px_-4px_rgba(0,0,0,0.5),0px_2px_8px_-2px_rgba(0,0,0,0.3)] isolate text-white select-none transition-all"
+      className="relative flex flex-col items-center w-full max-w-[420px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-4 sm:p-8 shadow-[0px_8px_32px_-4px_rgba(0,0,0,0.5),0px_2px_8px_-2px_rgba(0,0,0,0.3)] isolate text-white select-none transition-all"
       style={{
         fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       }}
@@ -208,13 +208,13 @@ export function RegisterStep1Card({
         {/* Tenant Slug Field */}
         <div className="flex flex-col gap-1 w-full">
           <div
-            className={`flex flex-col justify-between rounded-[4px] border bg-[#0A0E18] px-[14px] py-[8px] h-[56px] box-border transition-colors ${
+            className={`flex flex-col justify-between gap-1 rounded-[4px] border bg-[#0A0E18] px-[12px] sm:px-[14px] py-[8px] min-h-[56px] box-border transition-colors ${
               (slugTouched && !isSlugValid) || duplicateError
                 ? "border-[#FF4D4D] focus-within:ring-1 focus-within:ring-[#FF4D4D]"
                 : "border-[#262A35] focus-within:border-[#00C2CB] focus-within:ring-1 focus-within:ring-[#00C2CB]"
             }`}
           >
-            <div className="flex items-center justify-between h-[12px] leading-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 leading-3">
               <label
                 htmlFor="org-slug"
                 className="flex items-center gap-[3px] cursor-pointer"
@@ -291,7 +291,7 @@ export function RegisterStep1Card({
           type="submit"
           data-testid="step1-continue-button"
           disabled={!canContinue}
-          className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] mt-2 shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+          className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] mt-2 shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
         >
           <span>Continue to Administrator Account</span>
           <ArrowRightMintIcon className="w-4 h-4 shrink-0" />
@@ -311,7 +311,7 @@ export function RegisterStep1Card({
         )}
 
         {/* Footer Link (Figma 491:1046) */}
-        <div className="flex items-center justify-center gap-[5px] pt-3 text-[12px] leading-tight">
+        <div className="flex flex-wrap items-center justify-center gap-x-[5px] gap-y-1 pt-3 text-center text-[12px] leading-tight">
           <span className="text-[#94A3B8]">Already part of an organization?</span>
           <Link
             href="/login"
