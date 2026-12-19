@@ -504,4 +504,107 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
       page.getByRole("link", { name: "Explore projects" }),
     ).toBeVisible();
   });
+
+  test("TC-BURNDOWN-AHEAD-007: Sprint -29.5 SP ahead of ideal trajectory stays healthy and On Target", async ({
+    page,
+  }) => {
+    const project = makeMockProject({
+      id: TEST_PROJECT_ID,
+      name: "Core Payments",
+      slug: "core-payments",
+      wip_limit_per_dev: 3,
+    });
+
+    const aheadSprintId = "sprint-uuid-ahead";
+    const aheadSprint: ProjectSprint = {
+      id: aheadSprintId,
+      external_sprint_id: "jira-sprint-ahead",
+      name: "SCRUM Sprint 4",
+      state: "active",
+      start_date: "2026-12-07T00:00:00Z",
+      end_date: "2026-12-20T23:59:59Z",
+      complete_date: null,
+      goal: "Verify ahead-of-schedule burndown stays healthy",
+    };
+
+    const aheadMetrics: FlowMetricsResponse = {
+      sprint: {
+        id: aheadSprintId,
+        name: "SCRUM Sprint 4",
+        state: "active",
+      },
+      burndown: [
+        { date: "2026-12-07", remaining_sp: 181.0, ideal_sp: 181.0 },
+        { date: "2026-12-10", remaining_sp: 120.0, ideal_sp: 139.2 },
+        { date: "2026-12-13", remaining_sp: 60.0, ideal_sp: 97.5 },
+        { date: "2026-12-17", remaining_sp: 12.2, ideal_sp: 41.7 }, // -29.5 SP ahead
+        { date: "2026-12-20", remaining_sp: null, ideal_sp: 0.0 },
+      ],
+      wip: [
+        {
+          status: "In Progress",
+          count: 4,
+          limit: 6,
+          over_limit: false,
+        },
+      ],
+      wip_by_developer: {
+        limit_per_developer: 3,
+        developers: [
+          {
+            developer_label: "Developer 953F8D7F43",
+            count: 2,
+            limit: 3,
+            over_limit: false,
+          },
+          {
+            developer_label: "Developer 4AB7572DE1",
+            count: 2,
+            limit: 3,
+            over_limit: false,
+          },
+        ],
+        unassigned_count: 0,
+      },
+    };
+
+    await mockAuthenticatedSession(page, {
+      preferredUsername: "alpha_scrum",
+      name: "Alpha Scrum Master",
+      email: "alpha_scrum@manta.local",
+      roles: ["SCRUM_MASTER"],
+      projects: [project],
+    });
+    await setupSprintWipMocks(page, {
+      sprints: [aheadSprint],
+      flowMetricsBySprint: { [aheadSprintId]: aheadMetrics },
+      defaultFlowMetrics: aheadMetrics,
+    });
+
+    await page.goto("/sprint-wip", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("sprint-wip-page")).toBeVisible({
+      timeout: 15000,
+    });
+
+    await expect(page.getByText("ON TRACK", { exact: true })).toBeVisible();
+    await expect(page.getByText("BEHIND", { exact: true })).not.toBeVisible();
+
+    await expect(page.getByText(/Burndown tracking/)).toBeVisible();
+    await expect(page.getByText(/within planned velocity/)).toBeVisible();
+    await expect(
+      page.getByText(/Actual remaining points.*exceed ideal trajectory/),
+    ).not.toBeVisible();
+
+    await expect(page.getByText("-29.5 SP", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ahead of pace", { exact: true })).toBeVisible();
+    await expect(page.getByText("At risk", { exact: true })).not.toBeVisible();
+    await expect(
+      page.getByText("Ahead of the ideal burndown trajectory.", { exact: true }),
+    ).toBeVisible();
+
+    const onTargetBadge = page.getByText("On Target", { exact: true });
+    await expect(onTargetBadge).toBeVisible();
+    await expect(onTargetBadge).toHaveClass(/text-\[#43e0ae\]/);
+    await expect(onTargetBadge).not.toHaveClass(/text-\[#f6c453\]/);
+  });
 });

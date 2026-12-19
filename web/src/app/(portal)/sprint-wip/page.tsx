@@ -313,7 +313,7 @@ function ActiveDashboard({
     variance === null ? "—" : `${variance > 0 ? "+" : ""}${variance} SP`;
 
   // Overall status combines burndown variance and WIP congestion.
-  const outsideTolerance = variance !== null && Math.abs(variance) > 8;
+  const outsideTolerance = variance !== null && variance > 8;
 
   const summaryStatus: SprintWipStatus =
     wipStatus === "critical"
@@ -455,6 +455,7 @@ function ActiveDashboard({
 
       <SprintSummary
         variance={varianceLabel}
+        varianceValue={variance}
         blocked={blockedCount}
         completion={estimatedDateLabel}
         completionNote={completionNote}
