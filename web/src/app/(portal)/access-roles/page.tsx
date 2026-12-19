@@ -44,8 +44,9 @@ export default function AccessRolesPage() {
   }, [loadMembers]);
 
   return (
-    <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
-      <GovernancePageHeader
+    <>
+      <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
+        <GovernancePageHeader
         breadcrumbs={[{ label: "Administration" }, { label: "Access & Roles" }]}
         breadcrumbLabel="Members Breadcrumb"
         breadcrumbTestId="members-page-breadcrumb"
@@ -133,6 +134,7 @@ export default function AccessRolesPage() {
           }}
         />
       )}
+      </div>
 
       {/* Invite Member Dialog Modal */}
       <InviteMemberDialog
@@ -141,6 +143,6 @@ export default function AccessRolesPage() {
         onSuccess={loadMembers}
         existingMembers={members}
       />
-    </div>
+    </>
   );
 }

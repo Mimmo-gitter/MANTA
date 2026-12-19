@@ -398,7 +398,7 @@ function DeadLettersToast({
       data-testid="dead-letters-toast"
       data-toast-kind={toast.kind}
       className={cn(
-        "fixed right-6 top-[56px] z-40 flex w-[410px] max-w-[calc(100vw-32px)] items-start gap-3 rounded-[10px] border p-3.5 shadow-[0_16px_38px_rgba(0,0,0,0.55)] backdrop-blur-md",
+        "fixed right-3 top-[60px] z-[80] flex w-[410px] max-w-[calc(100vw-24px)] items-start gap-3 rounded-[10px] border p-3.5 shadow-[0_16px_38px_rgba(0,0,0,0.55)] backdrop-blur-md sm:right-6",
         isError
           ? "border-[#ef4444]/45 bg-[#201116]/95"
           : "border-[#00e599]/40 bg-[#0c1c1a]/95",
@@ -456,9 +456,10 @@ function DeadLettersToast({
 export default function DeadLettersPage() {
   const { backendUser, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { can } = usePermissions();
-  const canManageWebhooks = can("MANAGE_WEBHOOK_INTEGRATIONS");
+  const canViewDeadLetters = can("DEAD_LETTER_VIEW");
+  const canRedriveDeadLetters = can("DEAD_LETTER_REDRIVE");
 
-  const query = useDeadLettersQuery("all", isAuthenticated && canManageWebhooks);
+  const query = useDeadLettersQuery("all", isAuthenticated && canViewDeadLetters);
   const redriveMutation = useRedriveDeadLetterMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -498,11 +499,11 @@ export default function DeadLettersPage() {
   const isForbidden =
     !isAuthLoading &&
     isAuthenticated &&
-    (!canManageWebhooks ||
+    (!canViewDeadLetters ||
       (query.isError && isApiHttpError(query.error) && query.error.status === 403));
 
-  const isLoading = isAuthLoading || (canManageWebhooks && query.isLoading);
-  const isRefreshing = canManageWebhooks && query.isFetching && !query.isLoading;
+  const isLoading = isAuthLoading || (canViewDeadLetters && query.isLoading);
+  const isRefreshing = canViewDeadLetters && query.isFetching && !query.isLoading;
 
   const metaById = useMemo(() => {
     const map = new Map<string, ReturnType<typeof extractDeadLetterMeta>>();
@@ -725,7 +726,7 @@ export default function DeadLettersPage() {
   };
 
   const handleRedrive = async (item: DeadLetterItem) => {
-    if (activeRedriveId || item.is_resolved) {
+    if (!canRedriveDeadLetters || activeRedriveId || item.is_resolved) {
       return;
     }
 
@@ -798,7 +799,7 @@ export default function DeadLettersPage() {
   }
 
   return (
-    <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
+    <>
       <DeadLettersToast
         toast={toast}
         onInspect={() => {
@@ -809,7 +810,8 @@ export default function DeadLettersPage() {
         onDismiss={() => setToast(null)}
       />
 
-      <DeadLettersHeader
+      <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
+        <DeadLettersHeader
         action={
           <button
             type="button"
@@ -846,10 +848,10 @@ export default function DeadLettersPage() {
 
       <section
         aria-label="Dead Letter Queue"
-        className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]"
+        className="overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]"
       >
         {/* Toolbar */}
-        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-semibold text-[#e2e8f0]">
               Dead Letter Queue
@@ -1116,9 +1118,7 @@ export default function DeadLettersPage() {
                             )}
                           >
                             {displayedAttempts}
-                          </span>{" "}
-                          <span className="text-[#475569]">/</span>{" "}
-                          <span className="text-[#64748b]">5</span>
+                          </span>
                         </td>
 
                         <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[11px]">
@@ -1174,57 +1174,59 @@ export default function DeadLettersPage() {
                               <Eye className="size-3.5" aria-hidden="true" />
                             </button>
 
-                            <button
-                              type="button"
-                              data-testid={`redrive-button-${item.id}`}
-                              disabled={
-                                isRedriving ||
-                                item.is_resolved ||
-                                Boolean(activeRedriveId)
-                              }
-                              onClick={() => void handleRedrive(item)}
-                              className={cn(
-                                "inline-flex h-[28px] min-w-[84px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
-                                isRedriving
-                                  ? "border-[#0891b2]/60 bg-[#082f3b] text-[#22d3ee]"
-                                  : item.is_resolved
-                                    ? "cursor-default border-[#292e3d] bg-[#0e121e] text-[#929bad]"
-                                    : hasFailedRetry
-                                      ? "border-[#ef4444]/60 bg-[#2a1216] text-[#fca5a5] hover:bg-[#3a161c] disabled:opacity-50"
-                                      : "border-[#00e599]/40 bg-[#06241d] text-[#00e599] hover:border-[#00e599]/70 hover:bg-[#093329] disabled:opacity-50",
-                              )}
-                            >
-                              {isRedriving ? (
-                                <>
-                                  <Loader2
-                                    className="size-3 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                  Sending...
-                                </>
-                              ) : item.is_resolved ? (
-                                <>
-                                  <Check className="size-3" aria-hidden="true" />
-                                  Done
-                                </>
-                              ) : hasFailedRetry ? (
-                                <>
-                                  <RotateCcw
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                  Retry
-                                </>
-                              ) : (
-                                <>
-                                  <RotateCcw
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                  Re-drive
-                                </>
-                              )}
-                            </button>
+                            {canRedriveDeadLetters && (
+                              <button
+                                type="button"
+                                data-testid={`redrive-button-${item.id}`}
+                                disabled={
+                                  isRedriving ||
+                                  item.is_resolved ||
+                                  Boolean(activeRedriveId)
+                                }
+                                onClick={() => void handleRedrive(item)}
+                                className={cn(
+                                  "inline-flex h-[28px] min-w-[84px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                                  isRedriving
+                                    ? "border-[#0891b2]/60 bg-[#082f3b] text-[#22d3ee]"
+                                    : item.is_resolved
+                                      ? "cursor-default border-[#292e3d] bg-[#0e121e] text-[#929bad]"
+                                      : hasFailedRetry
+                                        ? "border-[#ef4444]/60 bg-[#2a1216] text-[#fca5a5] hover:bg-[#3a161c] disabled:opacity-50"
+                                        : "border-[#00e599]/40 bg-[#06241d] text-[#00e599] hover:border-[#00e599]/70 hover:bg-[#093329] disabled:opacity-50",
+                                )}
+                              >
+                                {isRedriving ? (
+                                  <>
+                                    <Loader2
+                                      className="size-3 animate-spin"
+                                      aria-hidden="true"
+                                    />
+                                    Sending...
+                                  </>
+                                ) : item.is_resolved ? (
+                                  <>
+                                    <Check className="size-3" aria-hidden="true" />
+                                    Done
+                                  </>
+                                ) : hasFailedRetry ? (
+                                  <>
+                                    <RotateCcw
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                    Retry
+                                  </>
+                                ) : (
+                                  <>
+                                    <RotateCcw
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                    Re-drive
+                                  </>
+                                )}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1235,7 +1237,7 @@ export default function DeadLettersPage() {
             </div>
 
             {/* Footer & Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
               {activeRedriveMeta ? (
                 <p
                   data-testid="dlq-footer-status"
@@ -1301,12 +1303,24 @@ export default function DeadLettersPage() {
           </>
         )}
       </section>
+      </div>
 
       <DeadLetterDrawer
         item={inspectedItem}
         open={inspectedItem !== null}
         onClose={() => setInspectedItemId(null)}
         onRedrive={(item) => void handleRedrive(item)}
+        canRedrive={canRedriveDeadLetters}
+        attemptCount={
+          inspectedItem
+            ? inspectedItem.total_attempts +
+              (!inspectedItem.is_resolved &&
+              failedAttemptOffsets[inspectedItem.id]?.baseAttempts ===
+                inspectedItem.total_attempts
+                ? failedAttemptOffsets[inspectedItem.id].increment
+                : 0)
+            : undefined
+        }
         isRedriving={
           inspectedItem !== null && activeRedriveId === inspectedItem.id
         }
@@ -1316,6 +1330,6 @@ export default function DeadLettersPage() {
           !inspectedItem.is_resolved
         }
       />
-    </div>
+    </>
   );
 }

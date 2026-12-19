@@ -117,9 +117,9 @@ export function ComplianceAuditPanel({
     <section
       aria-label="Compliance audit events"
       data-testid="compliance-audit-panel"
-      className="overflow-hidden rounded-xl border border-[#262d3d] bg-[#1a1f2b]"
+      className="overflow-visible rounded-xl border border-[#262d3d] bg-[#1a1f2b]"
     >
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-[#262d3d] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-t-xl border-b border-[#262d3d] px-4 py-3">
         <div className="relative w-full sm:w-[256px]">
           <label htmlFor={searchId} className="sr-only">
             Search audit events by actor email or name
@@ -152,7 +152,7 @@ export function ComplianceAuditPanel({
           align="left"
           triggerClassName="h-9 rounded-lg border-[#2b3344] bg-[#161b27] text-[13px] text-[#cbd5e1]"
         />
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onRefresh}
@@ -290,12 +290,12 @@ export function ComplianceAuditPanel({
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#262d3d] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[#262d3d] px-4 py-3">
             <span className="font-mono text-[12px] text-[#94a3b8]">
               Showing {items.length} of {total} immutable audit{" "}
               {total === 1 ? "event" : "events"}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={`/audit-log?operation=${encodeURIComponent(CONTRIBUTOR_ERASURE_AUDIT_OPERATION)}`}
                 className={cn(

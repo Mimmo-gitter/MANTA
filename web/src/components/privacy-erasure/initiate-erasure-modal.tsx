@@ -93,7 +93,7 @@ export function InitiateErasureModal({
       variant="modal"
       testId="initiate-erasure-modal"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-[#262d3d] px-6 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262d3d] px-4 py-4 sm:px-6">
         <div className="flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-lg border border-[#ef4444]/50 bg-[#3b1418]">
             <FileX2 className="size-4 text-[#f87171]" aria-hidden="true" />
@@ -115,7 +115,7 @@ export function InitiateErasureModal({
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
         {activeContributors.length === 0 ? (
           <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-4 py-3 text-[13px] text-[#94a3b8]">
             There are no active contributors in this tenant. All loaded
@@ -177,7 +177,7 @@ export function InitiateErasureModal({
 
             {selected && (
               <div className="space-y-2.5 rounded-lg border border-[#2b3344] bg-[#1e2432] px-4 py-2.5">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className={SECTION_LABEL_CLASS}>
                       Selected Pseudonym
@@ -210,7 +210,7 @@ export function InitiateErasureModal({
                 {previewQuery.data?.breakdown && (
                   <dl
                     data-testid="erasure-scope-breakdown"
-                    className="grid grid-cols-3 gap-x-3 gap-y-1 border-t border-[#2b3344] pt-2 text-[11px]"
+                    className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[#2b3344] pt-2 text-[11px] sm:grid-cols-3"
                   >
                     {[
                       ["Salts", previewQuery.data.breakdown.salts],
@@ -247,7 +247,7 @@ export function InitiateErasureModal({
         </div>
       </div>
 
-      <footer className="flex justify-end gap-2.5 border-t border-[#262d3d] bg-[#151a24] px-6 py-4">
+      <footer className="flex flex-wrap justify-end gap-2.5 border-t border-[#262d3d] bg-[#151a24] px-4 py-4 sm:px-6">
         <button
           type="button"
           onClick={handleCancel}

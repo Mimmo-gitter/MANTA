@@ -19,6 +19,8 @@ interface DeadLetterDrawerProps {
   onRedrive: (item: DeadLetterItem) => void;
   isRedriving: boolean;
   hasFailedRetry: boolean;
+  attemptCount?: number;
+  canRedrive?: boolean;
 }
 
 function renderJsonHighlighted(jsonText: string) {
@@ -77,6 +79,8 @@ export function DeadLetterDrawer({
   onRedrive,
   isRedriving,
   hasFailedRetry,
+  attemptCount,
+  canRedrive = true,
 }: DeadLetterDrawerProps) {
   const [activeTab, setActiveTab] = useState<DrawerTab>("stack-trace");
   const [copied, setCopied] = useState(false);
@@ -148,9 +152,12 @@ export function DeadLetterDrawer({
     return null;
   }
 
-  const displayedAttempts = hasFailedRetry
-    ? item.total_attempts + 1
-    : item.total_attempts;
+  const displayedAttempts =
+    typeof attemptCount === "number"
+      ? attemptCount
+      : hasFailedRetry
+        ? item.total_attempts + 1
+        : item.total_attempts;
 
   const handleCopy = async () => {
     const textToCopy =
@@ -196,7 +203,7 @@ export function DeadLetterDrawer({
           onClose();
         }
       }}
-      className="fixed inset-y-0 right-0 left-auto m-0 flex h-[100dvh] max-h-none w-full max-w-[560px] flex-col overflow-hidden border-y-0 border-r-0 border-l border-[#292e3d] border-solid bg-[#111522] p-0 text-[#e2e8f0] shadow-[-12px_0px_36px_0px_rgba(3,5,10,0.65)] backdrop:bg-[rgba(6,9,17,0.72)] focus:outline-none"
+      className="fixed inset-y-0 right-0 left-auto !m-0 flex h-[100dvh] max-h-none w-full max-w-[560px] flex-col overflow-hidden border-y-0 border-r-0 border-l border-[#292e3d] border-solid bg-[#111522] p-0 text-[#e2e8f0] shadow-[-12px_0px_36px_0px_rgba(3,5,10,0.65)] outline-none backdrop:bg-[rgba(6,9,17,0.72)] focus:outline-none"
     >
       {/* Header */}
       <div className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-[20px] py-[16px]">
@@ -274,10 +281,16 @@ export function DeadLetterDrawer({
             <div
               className={cn(
                 "mt-[3px] font-mono text-[12px] font-medium",
-                hasFailedRetry ? "text-[#fca5a5]" : "text-[#fbbf24]",
+                item.is_resolved
+                  ? "text-[#00e599]"
+                  : hasFailedRetry
+                    ? "text-[#fca5a5]"
+                    : "text-[#fbbf24]",
               )}
             >
-              {displayedAttempts} of 5 exhausted
+              {displayedAttempts}{" "}
+              {displayedAttempts === 1 ? "attempt" : "attempts"} ·{" "}
+              {item.is_resolved ? "re-driven" : "failed"}
             </div>
           </div>
 
@@ -292,7 +305,7 @@ export function DeadLetterDrawer({
         </div>
 
         {/* Drawer Tabs Bar */}
-        <div className="mt-[12px] flex h-[40px] shrink-0 items-center justify-between gap-2">
+        <div className="mt-[12px] flex min-h-[40px] shrink-0 flex-wrap items-center justify-between gap-2">
           <div role="tablist" aria-label="Inspector views" className="flex items-center gap-[6px]">
             <button
               type="button"
@@ -343,7 +356,7 @@ export function DeadLetterDrawer({
 
         {/* Code Viewer Panel */}
         <div className="mt-[8px] flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-[#292e3d] bg-[#0e121e]">
-          <div className="flex h-[38px] shrink-0 items-center justify-between border-b border-[#292e3d] bg-[#1d2230] px-[14px]">
+          <div className="flex min-h-[38px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-[14px] py-1.5">
             <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               {activeTab === "stack-trace"
                 ? "ERROR TRACEBACK"
@@ -395,9 +408,16 @@ export function DeadLetterDrawer({
                 className="m-0 overflow-x-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-[18px] text-[#cbd5e1] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
               >
                 <code>
-                  {item.stack_trace?.trim()
-                    ? `${item.stack_trace.trim()}\n\nRetry history: ${displayedAttempts} attempts failed (max retries reached)`
-                    : `No stack traceback recorded.\n\nRetry history: ${displayedAttempts} attempts failed (max retries reached)`}
+                  {(() => {
+                    const attemptWord =
+                      displayedAttempts === 1 ? "attempt" : "attempts";
+                    const summary = item.is_resolved
+                      ? `Resolution status: Re-driven after ${displayedAttempts} ${attemptWord}`
+                      : `Retry history: ${displayedAttempts} ${attemptWord} failed`;
+                    return item.stack_trace?.trim()
+                      ? `${item.stack_trace.trim()}\n\n${summary}`
+                      : `No stack traceback recorded.\n\n${summary}`;
+                  })()}
                 </code>
               </pre>
             </div>
@@ -420,11 +440,15 @@ export function DeadLetterDrawer({
       </div>
 
       {/* Footer */}
-      <div className="flex min-h-[65px] shrink-0 items-center justify-between gap-3 border-t border-[#292e3d] bg-[#1d2230] px-[20px]">
+      <div className="flex min-h-[65px] shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#1d2230] px-[20px] py-3">
         <span className="text-[11.5px] text-[#929bad]">
-          Replays payload into ingestion queue
+          {item.is_resolved
+            ? "Event has been re-driven into the ingestion queue"
+            : canRedrive
+              ? "Replays payload into ingestion queue"
+              : "Read-only inspection (requires DEAD_LETTER_REDRIVE)"}
         </span>
-        <div className="flex items-center gap-[10px]">
+        <div className="flex flex-wrap items-center gap-[10px]">
           <button
             type="button"
             onClick={onClose}
@@ -433,39 +457,41 @@ export function DeadLetterDrawer({
           >
             Close
           </button>
-          <button
-            type="button"
-            onClick={() => onRedrive(item)}
-            disabled={isRedriving || item.is_resolved}
-            data-testid="drawer-redrive-button"
-            className={cn(
-              "inline-flex h-[34px] items-center justify-center gap-[7px] rounded-lg pl-[14px] pr-[16px] text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2230] cursor-pointer",
-              item.is_resolved
-                ? "cursor-not-allowed border border-[#292e3d] bg-[#0e121e] text-[#929bad]"
-                : isRedriving
-                  ? "cursor-wait border border-[#06b6d4]/45 bg-[#0b1720] text-[#67e8f9]"
-                  : hasFailedRetry
-                    ? "bg-[#ef4444] text-[#ffffff] hover:bg-[#dc2626]"
-                    : "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]",
-            )}
-          >
-            {isRedriving ? (
-              <>
-                <Loader2 className="size-[13px] animate-spin" aria-hidden="true" />
-                <span>Sending...</span>
-              </>
-            ) : item.is_resolved ? (
-              <>
-                <Check className="size-[13px]" aria-hidden="true" />
-                <span>Done</span>
-              </>
-            ) : (
-              <>
-                <RotateCw className="size-[13px]" aria-hidden="true" />
-                <span>{hasFailedRetry ? "Retry Re-drive" : "Re-drive Event"}</span>
-              </>
-            )}
-          </button>
+          {canRedrive && (
+            <button
+              type="button"
+              onClick={() => onRedrive(item)}
+              disabled={isRedriving || item.is_resolved}
+              data-testid="drawer-redrive-button"
+              className={cn(
+                "inline-flex h-[34px] items-center justify-center gap-[7px] rounded-lg pl-[14px] pr-[16px] text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2230] cursor-pointer",
+                item.is_resolved
+                  ? "cursor-not-allowed border border-[#292e3d] bg-[#0e121e] text-[#929bad]"
+                  : isRedriving
+                    ? "cursor-wait border border-[#06b6d4]/45 bg-[#0b1720] text-[#67e8f9]"
+                    : hasFailedRetry
+                      ? "bg-[#ef4444] text-[#ffffff] hover:bg-[#dc2626]"
+                      : "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]",
+              )}
+            >
+              {isRedriving ? (
+                <>
+                  <Loader2 className="size-[13px] animate-spin" aria-hidden="true" />
+                  <span>Sending...</span>
+                </>
+              ) : item.is_resolved ? (
+                <>
+                  <Check className="size-[13px]" aria-hidden="true" />
+                  <span>Done</span>
+                </>
+              ) : (
+                <>
+                  <RotateCw className="size-[13px]" aria-hidden="true" />
+                  <span>{hasFailedRetry ? "Retry Re-drive" : "Re-drive Event"}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </dialog>

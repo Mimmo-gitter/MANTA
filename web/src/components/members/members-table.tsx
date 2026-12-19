@@ -257,7 +257,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
   const roleDropdownRef = useRef<HTMLDivElement>(null);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close all popovers on outside click
+  // Close all popovers on outside click or Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as HTMLElement | null;
@@ -283,8 +283,22 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
       }
     }
 
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsRoleDropdownOpen(false);
+        setIsStatusDropdownOpen(false);
+        setActiveRoleSelectorMemberId(null);
+        setActiveMenuMemberId(null);
+        setShowSoleAdminTooltip(false);
+      }
+    }
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   // Show floating toast with auto-dismiss (Figma 513:6316 / 513:9429)
@@ -313,9 +327,6 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
       setToast({
         id: String(Date.now()),
         title: content,
-        subtitle: content.includes("copied")
-          ? "Single-use token valid for 48 hours"
-          : "Role: Developer · Expires in 48h",
         variant,
       });
     } else {
@@ -399,7 +410,8 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
   // Pagination calculation: strictly 7 per page
   const totalPages = Math.max(1, Math.ceil(filteredMembers.length / PAGE_SIZE));
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
   const paginatedMembers = useMemo(() => {
     return filteredMembers.slice(startIndex, startIndex + PAGE_SIZE);
   }, [filteredMembers, startIndex]);
@@ -407,7 +419,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
   // Handlers
   const handleCopyEmail = (email: string) => {
     navigator.clipboard?.writeText(email);
-    showToast(`Email ${email} copied to clipboard`);
+    showToast({
+      title: `Email ${email} copied to clipboard`,
+      subtitle: "Work email copied",
+      variant: "cyan",
+    });
   };
 
   const handleConfirmReissue = async (
@@ -511,19 +527,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
   const handleCopyInviteLink = async (member: WorkspaceMember) => {
     if (!canManageAccess) return;
     try {
-      let url = member.inviteUrl || getCachedInviteUrl(member.email, member.id);
-      if (!url) {
-        const res = await sendInvitation({
-          email: member.email,
-          role: member.role,
-        });
-        url = res.invite_url ?? undefined;
-        onMembersChange();
-      }
+      const url = member.inviteUrl || getCachedInviteUrl(member.email, member.id);
       if (!url) {
         showToast({
           title: "Invite link unavailable",
-          subtitle: `Invitation email was sent to ${member.email}, but no direct link was returned.`,
+          subtitle: `No cached link for ${member.email}. Re-issue the invitation to generate a new link.`,
           variant: "amber",
         });
         return;
@@ -603,7 +611,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
           aria-live="polite"
           data-testid="notification-toast"
           className={cn(
-            "fixed top-[58px] right-[24px] z-[100] flex w-[410px] min-h-[56px] items-center justify-between rounded-[10px] border bg-[#131a26] pl-[14px] pr-[12px] py-[12px] backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200",
+            "fixed top-[60px] right-3 z-[80] !mt-0 flex w-[min(410px,calc(100vw-24px))] min-h-[56px] items-center justify-between gap-2 rounded-[10px] border bg-[#131a26] pl-[14px] pr-[12px] py-[12px] backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200 sm:right-[24px]",
             (
               TOAST_VARIANT_STYLES[toast.variant || "green"] ||
               TOAST_VARIANT_STYLES.green
@@ -814,9 +822,9 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
           </div>
 
           {/* Right Controls (Figma 513:619) */}
-          <div className="flex items-center gap-[8px]">
+          <div className="flex w-full flex-wrap items-center gap-[8px] sm:w-auto">
             {/* Search Input */}
-            <div className="relative flex h-[30px] w-[236px] shrink-0 items-center gap-[8px] rounded-[6px] border border-[#252d3d] bg-[#0e121e] px-[10px] transition-colors focus-within:border-[#00e599]">
+            <div className="relative flex h-[30px] w-full min-w-0 items-center gap-[8px] rounded-[6px] border border-[#252d3d] bg-[#0e121e] px-[10px] transition-colors focus-within:border-[#00e599] sm:w-[236px] sm:shrink-0">
               <Search
                 className="size-[14px] shrink-0 text-[#64748b]"
                 aria-hidden="true"
@@ -903,7 +911,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                 <div
                   role="listbox"
                   data-testid="role-filter-popover"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[264px] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
+                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[min(264px,calc(100vw-24px))] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
                 >
                   <div className="px-[8px] pb-[4px] pt-[2px]">
                     <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#64748b]">
@@ -1098,7 +1106,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                 <div
                   role="listbox"
                   data-testid="status-filter-popover"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[228px] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
+                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[min(228px,calc(100vw-24px))] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
                 >
                   <div className="px-[8px] pb-[4px] pt-[2px]">
                     <span className="font-mono text-[9.5px] font-bold leading-[13px] text-[#64748b]">
@@ -1251,6 +1259,9 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
           </div>
         </div>
 
+        {/* Horizontally scrollable 4-column grid region for narrow viewports */}
+        <div className="w-full overflow-x-auto">
+          <div className="min-w-[780px]">
         {/* Column Header */}
         <div className="grid w-full shrink-0 grid-cols-[330fr_256fr_200fr_160fr] items-center gap-[12px] border-b border-[#292e3d] bg-[#0e121e] px-5 py-2.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
           <div>MEMBER</div>
@@ -1294,6 +1305,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
               const isRoleSelectorOpen =
                 activeRoleSelectorMemberId === member.id;
               const openUpwards = index >= 4;
+              const isSoleAdmin =
+                member.role === "TENANT_ADMIN" && roleCounts.TENANT_ADMIN <= 1;
+              const directInviteUrl =
+                member.inviteUrl ||
+                getCachedInviteUrl(member.email, member.id);
 
               return (
                 <div
@@ -1435,7 +1451,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                             role="listbox"
                             data-testid={`inline-role-popover-${member.id}`}
                             className={cn(
-                              "absolute left-0 z-50 flex w-[366px] flex-col gap-[3px] rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
+                              "absolute left-0 z-50 flex max-h-[340px] w-[min(366px,calc(100vw-24px))] flex-col gap-[3px] overflow-y-auto rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
                               openUpwards
                                 ? "bottom-[calc(100%+6px)]"
                                 : "top-[calc(100%+6px)]",
@@ -1577,17 +1593,21 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                     className="relative flex items-center justify-end gap-[8px]"
                     data-row-menu
                     onMouseEnter={() => {
-                      if (member.isCurrentUser) setShowSoleAdminTooltip(true);
+                      if (member.isCurrentUser && isSoleAdmin) {
+                        setShowSoleAdminTooltip(true);
+                      }
                     }}
                     onMouseLeave={() => {
-                      if (member.isCurrentUser) setShowSoleAdminTooltip(false);
+                      if (member.isCurrentUser && isSoleAdmin) {
+                        setShowSoleAdminTooltip(false);
+                      }
                     }}
                   >
                     {/* Sole-Admin Lockout Protection Tooltip (Figma 513:3523) */}
-                    {member.isCurrentUser && showSoleAdminTooltip && (
+                    {member.isCurrentUser && isSoleAdmin && showSoleAdminTooltip && (
                       <div
                         role="tooltip"
-                        className="absolute bottom-[calc(100%+6px)] right-0 z-50 flex w-[378px] items-start gap-[10px] rounded-xl border border-[rgba(0,229,153,0.45)] bg-[#111522] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
+                        className="absolute bottom-[calc(100%+6px)] right-0 z-50 flex w-[min(378px,calc(100vw-24px))] items-start gap-[10px] rounded-xl border border-[rgba(0,229,153,0.45)] bg-[#111522] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
                       >
                         <svg
                           width="16"
@@ -1628,19 +1648,38 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
                     {member.isCurrentUser ? (
                       <span className="whitespace-nowrap font-mono text-[10px] font-medium leading-normal text-[#64748b]">
-                        Sole Admin
+                        {isSoleAdmin ? "Sole Admin" : "You"}
                       </span>
                     ) : member.status === "INVITE_SENT" ? (
                       <button
                         type="button"
                         data-testid={`copy-link-btn-${member.id}`}
-                        disabled
-                        aria-disabled="true"
-                        title="Invitation links are emailed directly and not exposed by the API"
-                        className="inline-flex items-center gap-[4px] rounded-[6px] border border-[#292e3d] bg-[#0e121e] px-[7px] py-[4px] font-sans text-[11px] font-medium leading-normal text-[#929bad] opacity-50 cursor-not-allowed"
+                        disabled={!canManageAccess || !directInviteUrl}
+                        aria-disabled={!canManageAccess || !directInviteUrl}
+                        onClick={() => {
+                          if (canManageAccess && directInviteUrl) {
+                            void handleCopyInviteLink(member);
+                          }
+                        }}
+                        title={
+                          directInviteUrl
+                            ? "Copy one-time invitation link"
+                            : "No cached link available. Re-issue invite to generate a new copyable link."
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-[4px] rounded-[6px] border px-[7px] py-[4px] font-sans text-[11px] font-medium leading-normal transition-colors",
+                          canManageAccess && directInviteUrl
+                            ? "border-[rgba(0,194,203,0.4)] bg-[rgba(0,194,203,0.1)] text-[#00c2cb] hover:bg-[rgba(0,194,203,0.18)] cursor-pointer"
+                            : "border-[#292e3d] bg-[#0e121e] text-[#929bad] opacity-50 cursor-not-allowed",
+                        )}
                       >
                         <Link2
-                          className="size-[11px] shrink-0 text-[#929bad]"
+                          className={cn(
+                            "size-[11px] shrink-0",
+                            canManageAccess && directInviteUrl
+                              ? "text-[#00c2cb]"
+                              : "text-[#929bad]",
+                          )}
                           aria-hidden="true"
                         />
                         <span>Copy link</span>
@@ -1890,11 +1929,23 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                             <button
                               type="button"
                               role="menuitem"
+                              disabled={!directInviteUrl}
                               onClick={() => {
+                                if (!directInviteUrl) return;
                                 void handleCopyInviteLink(member);
                                 setActiveMenuMemberId(null);
                               }}
-                              className="flex h-[27px] w-full items-center gap-[8px] rounded-[6px] bg-[rgba(0,194,203,0.1)] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] text-[#00c2cb] transition-colors hover:bg-[rgba(0,194,203,0.16)] cursor-pointer"
+                              title={
+                                directInviteUrl
+                                  ? "Copy one-time invitation link"
+                                  : "No cached link available. Re-issue invite to generate a new link."
+                              }
+                              className={cn(
+                                "flex h-[27px] w-full items-center gap-[8px] rounded-[6px] px-[8px] py-[6px] text-left font-sans text-[12px] font-semibold leading-[15px] transition-colors",
+                                directInviteUrl
+                                  ? "bg-[rgba(0,194,203,0.1)] text-[#00c2cb] hover:bg-[rgba(0,194,203,0.16)] cursor-pointer"
+                                  : "text-[#64748b] opacity-50 cursor-not-allowed",
+                              )}
                             >
                               <svg
                                 width="13"
@@ -2152,6 +2203,8 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
             })}
           </div>
         )}
+          </div>
+        </div>
 
         {/* Table Footer with Strict 7-per-page Pagination */}
         <div className="flex min-h-[42px] w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-2 text-[11px] font-normal text-[#929bad]">
@@ -2165,11 +2218,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
             {/* Prev Button */}
             <button
               type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
               className={cn(
                 "flex h-[24px] items-center justify-center rounded-[5px] border px-[8px] font-medium transition-colors",
-                currentPage <= 1
+                safePage <= 1
                   ? "border-[#252d3d] bg-[#0e121e]/60 text-[#475569] cursor-not-allowed"
                   : "border-[#292e3d] bg-[#191e2b] text-[#cbd5e1] hover:bg-[#202636] hover:text-[#e2e8f0] cursor-pointer",
               )}
@@ -2179,7 +2232,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
             {/* Page Buttons */}
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
-              const isActive = p === currentPage;
+              const isActive = p === safePage;
               return (
                 <button
                   key={p}
@@ -2200,11 +2253,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
             {/* Next Button */}
             <button
               type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
               className={cn(
                 "flex h-[24px] items-center justify-center rounded-[5px] border px-[8px] font-medium transition-colors",
-                currentPage >= totalPages
+                safePage >= totalPages
                   ? "border-[#252d3d] bg-[#0e121e]/60 text-[#475569] cursor-not-allowed"
                   : "border-[#292e3d] bg-[#191e2b] text-[#cbd5e1] hover:bg-[#202636] hover:text-[#e2e8f0] cursor-pointer",
               )}

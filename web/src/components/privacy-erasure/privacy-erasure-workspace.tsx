@@ -331,7 +331,7 @@ export function PrivacyErasureWorkspace() {
         <div
           role="tablist"
           aria-label="Privacy workspace sections"
-          className="flex gap-1"
+          className="flex max-w-full gap-1 overflow-x-auto"
         >
           {[
             {

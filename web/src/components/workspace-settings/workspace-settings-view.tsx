@@ -349,7 +349,7 @@ export function WorkspaceSettingsView() {
   const reindexCurrentlyActive = isReindexActive(settings);
   const isWanPolicyError = Boolean(
     submitError &&
-      /local_only|local endpoint|wan|rfc1918|outbound|400/i.test(submitError),
+      /local_only|local endpoint|wan|rfc1918|outbound/i.test(submitError),
   );
 
   const handleModeChange = (mode: AIProcessingMode) => {
@@ -612,13 +612,14 @@ export function WorkspaceSettingsView() {
   })();
 
   return (
-    <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
-      <WorkspaceSettingsHeader action={headerAction} />
-
+    <>
       {/* Pre-mounted polite live region fallback for screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
+
+      <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
+        <WorkspaceSettingsHeader action={headerAction} />
 
       {isAccessForbidden ? (
         <WorkspaceSettingsForbiddenState roleLabel={roleLabel} />
@@ -744,7 +745,7 @@ export function WorkspaceSettingsView() {
             className="flex flex-1 flex-col gap-6"
           >
             {/* Main 2-Column Control Plane Grid */}
-            <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,626fr)_minmax(330px,374fr)]">
+            <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,626fr)_minmax(0,374fr)]">
               {/* LEFT COLUMN: AI Compliance Processing Mode Card */}
               <section
                 className={`flex flex-col overflow-hidden rounded-xl border bg-[#111522] ${
@@ -1043,7 +1044,7 @@ export function WorkspaceSettingsView() {
                       : "border-[#292e3d]"
                   }`}
                 >
-                  <div className="flex min-h-[50px] items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+                  <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <Database
                         className={`h-4 w-4 shrink-0 ${
@@ -1204,7 +1205,7 @@ export function WorkspaceSettingsView() {
                     orgCardHasError ? "border-[#f87171]/45" : "border-[#292e3d]"
                   }`}
                 >
-                  <div className="flex min-h-[50px] items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+                  <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <Building2
                         className={`h-4 w-4 shrink-0 ${
@@ -1488,7 +1489,7 @@ export function WorkspaceSettingsView() {
                 <span>{footerStatus.label}</span>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleDiscard}
@@ -1521,10 +1522,12 @@ export function WorkspaceSettingsView() {
           </form>
         </>
       ) : null}
+      </div>
+
       <div
         role="region"
         aria-label="Notifications"
-        className="pointer-events-none fixed right-[24px] top-[58px] z-50"
+        className="pointer-events-none fixed right-3 top-[60px] z-[80] !mt-0 sm:right-[24px]"
       >
         {toast && (
           <div
@@ -1565,6 +1568,6 @@ export function WorkspaceSettingsView() {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

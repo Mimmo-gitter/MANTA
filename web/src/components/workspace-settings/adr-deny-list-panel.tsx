@@ -379,7 +379,7 @@ export function AdrDenyListPanel({
                 termError ? `${termHintId} ${termErrorId}` : termHintId
               }
               data-testid="deny-list-term-input"
-              className={`h-[34px] min-w-[220px] flex-1 rounded-lg border border-solid px-3 text-xs placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              className={`h-[34px] w-full min-w-0 flex-1 rounded-lg border border-solid px-3 text-xs placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-w-[220px] ${
                 termError
                   ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
                   : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
@@ -417,7 +417,7 @@ export function AdrDenyListPanel({
           {value.terms.length > 0 ? (
             <div className="space-y-2 pt-0.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="relative min-w-[200px] flex-1 sm:max-w-[300px]">
+                <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px] sm:max-w-[300px]">
                   <label htmlFor={searchInputId} className="sr-only">
                     Filter deny-list terms
                   </label>
@@ -512,7 +512,7 @@ export function AdrDenyListPanel({
         >
           <summary
             data-testid="deny-list-advanced-summary"
-            className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#e1e6f0] select-none hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00e599]"
+            className="flex flex-wrap cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#e1e6f0] select-none hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00e599]"
           >
             <ChevronRight
               className="manta-disclosure-chevron size-3.5 shrink-0 text-[#929bad]"

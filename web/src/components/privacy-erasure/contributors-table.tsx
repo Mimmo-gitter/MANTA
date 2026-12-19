@@ -112,10 +112,10 @@ export function ContributorsTable({
     <section
       aria-label="Contributor directory"
       data-testid="contributors-directory"
-      className="overflow-hidden rounded-xl border border-[#262d3d] bg-[#1a1f2b]"
+      className="overflow-visible rounded-xl border border-[#262d3d] bg-[#1a1f2b]"
     >
       {!isEmptyDirectory && (
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#262d3d] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-t-xl border-b border-[#262d3d] px-4 py-3">
           <div className="relative w-full sm:w-[256px]">
             <label htmlFor={searchId} className="sr-only">
               Search contributors by pseudonym, name, email or handle
@@ -195,7 +195,7 @@ export function ContributorsTable({
             triggerClassName={FILTER_TRIGGER_CLASS}
           />
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {isLoading ? (
               <span className="font-mono text-[12px] text-[#38bdf8]" role="status">
                 Fetching records…
@@ -402,7 +402,7 @@ export function ContributorsTable({
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#262d3d] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[#262d3d] px-4 py-3">
             <span className="font-mono text-[12px] text-[#94a3b8]" aria-live="polite">
               Showing {pageRows.length} of {filtered.length}{" "}
               {filtered.length === 1 ? "contributor" : "contributors"}

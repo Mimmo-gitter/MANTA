@@ -140,7 +140,10 @@ export function AuditLogWorkspace() {
     }
     const qs = next.toString();
     const targetUrl = qs ? `/audit-log?${qs}` : "/audit-log";
-    const currentQs = searchParams.toString();
+    const currentQs =
+      typeof window !== "undefined"
+        ? window.location.search.replace(/^\?/, "")
+        : "";
     if (qs !== currentQs) {
       router.replace(targetUrl, { scroll: false });
     }
@@ -153,7 +156,6 @@ export function AuditLogWorkspace() {
     page,
     pageSize,
     router,
-    searchParams,
   ]);
 
   const dateRangeInverted = isDateRangeInverted(fromDate, toDate);
@@ -704,27 +706,50 @@ export function AuditLogWorkspace() {
               className="flex flex-col items-center rounded-xl border border-[#292e3d] bg-[#111522] px-8 py-12 text-center"
             >
               <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#9aa8bf]">
-                No Matching Audit Events
+                {page > 0 && totalCount > 0 && page >= totalPages
+                  ? `Page ${page + 1} Out of Range`
+                  : "No Matching Audit Events"}
               </span>
               <h2 className="mt-3 text-base font-semibold text-[#e0e4ef]">
-                {hasActiveFilters
-                  ? "No audit log entries match the active filters"
-                  : "No security audit events recorded yet"}
+                {page > 0 && totalCount > 0 && page >= totalPages
+                  ? `Page ${page + 1} exceeds available results (${totalPages} ${totalPages === 1 ? "page" : "pages"})`
+                  : hasActiveFilters
+                    ? "No audit log entries match the active filters"
+                    : "No security audit events recorded yet"}
               </h2>
               <p className="mt-1.5 max-w-[520px] text-xs leading-5 text-[#8998b0]">
-                {hasActiveFilters
-                  ? "Adjust or clear your actor, operation, outcome, or UTC date filters to inspect recorded tenant events."
-                  : "Tenant settings updates, RBAC denials, role mutations, and compliance events appear here automatically."}
+                {page > 0 && totalCount > 0 && page >= totalPages
+                  ? `Showing page ${page + 1} of ${totalPages}. Return to page 1 to inspect the ${totalCount} matching audit ${totalCount === 1 ? "event" : "events"}.`
+                  : hasActiveFilters
+                    ? "Adjust or clear your actor, operation, outcome, or UTC date filters to inspect recorded tenant events."
+                    : "Tenant settings updates, RBAC denials, role mutations, and compliance events appear here automatically."}
               </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleClearFilters}
-                  className="mt-4 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
-                >
-                  Clear Filters
-                </button>
-              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                {page > 0 && totalCount > 0 && page >= totalPages && (
+                  <button
+                    type="button"
+                    data-testid="audit-return-page-1"
+                    onClick={() => setPage(0)}
+                    className="rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
+                  >
+                    Return to Page 1
+                  </button>
+                )}
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className={cn(
+                      "rounded-lg px-4 py-2 text-xs font-semibold transition-colors",
+                      page > 0 && totalCount > 0 && page >= totalPages
+                        ? "border border-[#292e3d] bg-[#1d2230] text-[#cbd5e1] hover:border-[#64748b]/60 hover:text-white"
+                        : "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]",
+                    )}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
             </section>
           ) : (
             <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">

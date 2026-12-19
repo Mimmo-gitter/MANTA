@@ -308,13 +308,13 @@ export function AuditDetailDrawer({
               </button>
             </div>
 
-            <h1
+            <h2
               id={titleId}
               data-testid="audit-drawer-title"
               className="mt-3 truncate font-mono text-[18px] font-semibold leading-[24px] text-[#e2e4ef]"
             >
               {entry.operation}
-            </h1>
+            </h2>
             <p className="mt-1 font-mono text-[11px] font-medium text-[#9aa8bf]">
               {entry.actor} · {formatAuditUtcTimestamp(entry.occurred_at)}
             </p>
