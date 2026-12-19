@@ -268,9 +268,6 @@ test.describe("Sprint Burndown & WIP Flow Metrics E2E Verification (US-76 / SCRU
 
     // 5. Verify Backlog Delta variance (+2.2 SP) and sprint status recommendation
     await expect(page.getByText("+2.2 SP", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Current burndown variance is +2.2 SP."),
-    ).toBeVisible();
   });
 
   test("TC-WIP-CONGESTION-002: Verify 4-issue 'In Progress' WIP congestion rendering, limit badge, and bottleneck diagnostics", async ({

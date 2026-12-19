@@ -388,27 +388,12 @@ export function PortalHeader({
             className="flex items-center gap-[10px] px-[10px] py-[8px] rounded-[8px] text-[12px] font-medium leading-[16px] text-[#e2e8f0] hover:bg-white/[0.04] transition-colors"
           >
             <img
-              src="/icons/shell/5da87.svg"
-              alt=""
-              aria-hidden="true"
-              className="size-[14px] shrink-0"
-            />
-            <span>My Profile</span>
-          </Link>
-
-          <Link
-            href="/workspace-settings"
-            role="menuitem"
-            onClick={() => setUserMenuOpen(false)}
-            className="flex items-center gap-[10px] px-[10px] py-[8px] rounded-[8px] text-[12px] font-medium leading-[16px] text-[#e2e8f0] hover:bg-white/[0.04] transition-colors"
-          >
-            <img
               src="/icons/shell/91821.svg"
               alt=""
               aria-hidden="true"
               className="size-[14px] shrink-0"
             />
-            <span>Account Settings</span>
+            <span>Workspace Settings</span>
           </Link>
         </div>
 

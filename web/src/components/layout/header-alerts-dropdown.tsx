@@ -4,7 +4,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 
 import { RiskSeverityTag } from "@/components/risks-alerts/risk-severity-badge";
 import { useActiveAlertSummary } from "@/hooks/use-active-alert-summary";
@@ -191,16 +190,14 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
                     data-testid="header-alert-item"
                     className="border-b border-[#252b3b] last:border-b-0"
                   >
-                    <Link
-                      href="/risks-alerts"
-                      className="flex flex-col gap-[8px] px-[16px] py-[14px] transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none"
-                    >
+                    <div className="flex flex-col gap-[8px] px-[16px] py-[14px]">
                       <span className="flex items-center gap-[10px]">
                         <RiskSeverityTag severity={alert.severity} />
                         <span className="truncate text-[13px] font-semibold text-[#f1f5f9]">
                           {formatRiskTypeLabel(alert.type)}
                         </span>
                       </span>
+
                       <span className="line-clamp-2 text-[12px] leading-[18px] text-[#aab2c3]">
                         {describeRiskType(
                           alert.type,
@@ -208,21 +205,15 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
                           alert.subject_id,
                         )}
                       </span>
+
                       <span className="flex items-center justify-between gap-[10px] font-mono text-[10.5px] text-[#8b95a5]">
                         <span className="truncate">
                           {alert.projectName ?? "Unknown project"} · Detected{" "}
                           {formatRelativeAgo(alert.created_at, nowMs) ??
                             "recently"}
                         </span>
-                        <span className="inline-flex shrink-0 items-center font-sans text-[11.5px] text-[#cbd5e1]">
-                          View Details
-                          <ChevronRight
-                            className="size-[12px]"
-                            aria-hidden="true"
-                          />
-                        </span>
                       </span>
-                    </Link>
+                    </div>
                   </li>
                 ))}
               </ul>

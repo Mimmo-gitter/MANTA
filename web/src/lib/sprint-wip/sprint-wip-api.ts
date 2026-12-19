@@ -1,10 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { getApiBaseUrl } from "@/lib/runtime-config";
 
-import type {
-  FlowMetricsResponse,
-  ProjectSprint,
-} from "@/types/sprint-wip";
+import type { FlowMetricsResponse, ProjectSprint } from "@/types/sprint-wip";
 
 interface FetchSprintWipParams {
   projectId: string;
@@ -74,8 +71,7 @@ export async function fetchProjectSprintsFromApi({
     throw new Error("You must be authenticated to load project sprints.");
   }
 
-  const url =
-    `${getApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}/sprints`;
+  const url = `${getApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}/sprints`;
 
   const response = await fetch(url, {
     method: "GET",

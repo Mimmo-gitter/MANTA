@@ -461,12 +461,6 @@ function ActiveDashboard({
         completionDetail={completionDetail}
         status={summaryStatus}
       />
-
-      <SprintHealthRecommendation
-        status={summaryStatus}
-        recommendation="Sprint Health Recommendation"
-        recommendationDetail={recommendationDetail}
-      />
     </div>
   );
 }
@@ -984,14 +978,6 @@ export default function SprintWipPage() {
             <div className="flex flex-wrap gap-2">
               <Link href="/integrations" className={BUTTON}>
                 View integrations
-              </Link>
-
-              <Link
-                href="/projects"
-                className="inline-flex h-8 items-center gap-1 rounded-md bg-[#00d9a0] px-3 text-[10px] font-bold text-[#061b16] hover:bg-[#34e6b4]"
-              >
-                Go to project planning
-                <ArrowRight className="size-3" />
               </Link>
             </div>
           </section>

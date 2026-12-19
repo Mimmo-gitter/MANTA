@@ -8,6 +8,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProjectsQuery } from "@/hooks/use-projects";
 import { useQueryClient } from "@tanstack/react-query";
+import { DoraPdfExportButton } from "@/components/dora/dora-pdf-export-button";
 
 import {
   invalidateProjectDoraMetrics,
@@ -323,7 +324,16 @@ export default function DeliveryAnalyticsPage() {
         aria-label="Delivery Analytics"
         className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-6"
       >
-        <DoraPageHeader verification={verification} />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <DoraPageHeader verification={verification} />
+
+          {showSections && viewModel && (
+            <DoraPdfExportButton
+              viewModel={viewModel}
+              projectName={selectedProject.name}
+            />
+          )}
+        </div>
 
         <DoraFilters
           projects={projects.map((p) => ({

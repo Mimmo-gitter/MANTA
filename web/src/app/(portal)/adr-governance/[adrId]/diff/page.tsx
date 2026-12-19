@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
-  Filter,
+  Search,
   Loader2,
   ShieldCheck,
   XCircle,
@@ -44,6 +44,16 @@ type DiffSection = {
   title: string;
   blocks: DiffBlock[];
 };
+
+type DiffFilter = "added" | "removed" | "modified";
+
+function sectionChangeType(section: DiffSection): DiffFilter | null {
+  const changes = section.blocks.filter((block) => block.kind === "change");
+  if (!changes.length) return null;
+  const added = changes.some((block) => block.sanitizedLines.length > 0);
+  const removed = changes.some((block) => block.rawLines.length > 0);
+  return added && removed ? "modified" : added ? "added" : "removed";
+}
 
 type ChangeLocation = {
   sectionIndex: number;
@@ -182,12 +192,12 @@ function DiffLine({
 
   return (
     <div
-      className={`flex min-h-9 items-start gap-3 border-b border-[#202737] px-3 py-2 ${
+      className={`flex min-h-9 items-start gap-3 rounded border px-3 py-2 ${
         isRemoved
-          ? "bg-[rgba(248,113,113,0.10)]"
+          ? "border-[#4E222A] bg-[#241318]"
           : isAdded
-            ? "bg-[rgba(0,229,153,0.09)]"
-            : "bg-[#0d121c]"
+            ? "border-[#144938] bg-[#0B241E]"
+            : "border-[#263449] bg-[#0B1120]"
       }`}
     >
       <span
@@ -202,7 +212,7 @@ function DiffLine({
         {isRemoved ? "−" : isAdded ? "+" : ""}
       </span>
       <code
-        className={`min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-xs leading-5 ${
+        className={`min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-[21px] ${
           isRemoved
             ? "text-[#fca5a5]"
             : isAdded
@@ -227,147 +237,177 @@ function DiffLine({
   );
 }
 
-function DiffColumn({
-  title,
+function DiffBlockCell({
+  block,
+  blockIndex,
   side,
-  sections,
+  activeChange,
+  showChangesOnly,
+  filter,
+}: {
+  block: DiffBlock;
+  blockIndex: number;
+  side: "raw" | "sanitized";
+  activeChange: number | null;
+  showChangesOnly: boolean;
+  filter: string;
+}) {
+  const lines = side === "raw" ? block.rawLines : block.sanitizedLines;
+  const matchingLines = lines.filter((line) => {
+    if (showChangesOnly && block.kind === "unchanged") return false;
+    if (!filter.trim()) return true;
+    const content = side === "raw" ? line.raw_line : line.sanitized_line;
+    return (content ?? "")
+      .toLocaleLowerCase()
+      .includes(filter.trim().toLocaleLowerCase());
+  });
+  const isActiveChange = block.changeIndex === activeChange;
+  const cellId =
+    block.changeIndex === undefined
+      ? undefined
+      : `${side}-change-${block.changeIndex}`;
+
+  return (
+    <div
+      id={cellId}
+      className={`min-w-0 ${isActiveChange ? "rounded ring-1 ring-inset ring-[#10B981]" : ""}`}
+    >
+      {block.kind === "unchanged" ? (
+        matchingLines.length ? (
+          <UnchangedGroup lines={matchingLines} side={side} />
+        ) : null
+      ) : matchingLines.length ? (
+        matchingLines.map((line, lineIndex) => (
+          <DiffLine
+            key={`${blockIndex}-${lineIndex}`}
+            line={line}
+            side={side}
+          />
+        ))
+      ) : (
+        <div className="flex min-h-9 items-center rounded border border-[#263449] bg-[#0B1120] px-3 py-2 font-mono text-xs text-[#64748B]">
+          {filter.trim()
+            ? "No matching content."
+            : "No corresponding lines in this version."}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DiffSectionRow({
+  section,
+  sectionIndex,
   activeSection,
   activeChange,
   showChangesOnly,
   filter,
+  typeFilters,
+  mobileView,
   onSectionClick,
 }: {
-  title: string;
-  side: "raw" | "sanitized";
-  sections: DiffSection[];
+  section: DiffSection;
+  sectionIndex: number;
   activeSection: number;
   activeChange: number | null;
   showChangesOnly: boolean;
   filter: string;
+  typeFilters: DiffFilter[];
+  mobileView: "both" | "raw" | "sanitized";
   onSectionClick: (index: number) => void;
 }) {
-  return (
-    <section className="min-w-0 rounded-md border border-[#293344] bg-[#151b27] p-3">
-      <header className="mb-4 flex min-h-11 items-center justify-between gap-2 border border-[#252d3d] bg-[#191f2c] px-3 py-2">
-        <div className="flex items-center gap-2">
-          <ShieldCheck
-            className={`h-4 w-4 ${side === "raw" ? "text-[#f5b64b]" : "text-[#00d99a]"}`}
-          />
-          <h2 className="text-base font-semibold text-[#e2e8f0]">{title}</h2>
-        </div>
-        <span
-          className={`shrink-0 px-2 py-1 font-mono text-[10px] ${
-            side === "raw"
-              ? "bg-[#292b32] text-[#d0b77d]"
-              : "bg-[#10382e] text-[#65e6b6]"
-          }`}
-        >
-          {side === "raw" ? "UNSANITIZED INPUT" : "SANITIZED VERSION"}
+  const isActiveSection = sectionIndex === activeSection;
+  const changeCount = section.blocks.filter(
+    (block) => block.kind === "change",
+  ).length;
+  const heading = (side: "raw" | "sanitized") => (
+    <button
+      type="button"
+      onClick={() => onSectionClick(sectionIndex)}
+      aria-pressed={isActiveSection}
+      className={`flex min-h-[42px] w-full items-center justify-between gap-2 border-b border-[#263449] bg-[#182235] px-4 py-2.5 text-left transition-colors ${isActiveSection ? "shadow-[inset_3px_0_0_#10B981]" : "hover:bg-[#202c40]"}`}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate font-label text-xs font-semibold text-[#F1F5F9]">
+          Section {sectionIndex + 1} · {section.title}
         </span>
-      </header>
+      </span>
+      <span className="shrink-0 font-mono text-xs text-[#94A3B8]">
+        {changeCount
+          ? `${changeCount} ${changeCount === 1 ? "change" : "changes"}`
+          : "Unmodified"}
+      </span>
+      <span className="sr-only">
+        {side === "raw" ? "Original" : "Sanitized"}
+      </span>
+    </button>
+  );
 
-      <div className="space-y-3">
-        {sections.map((section, sectionIndex) => {
-          const isActiveSection = sectionIndex === activeSection;
-
-          return (
-            <article
-              key={`${section.title}-${sectionIndex}`}
-              id={`${side}-section-${sectionIndex}`}
-              className="overflow-hidden border border-[#252d3d] bg-[#111722]"
+  return (
+    <section
+      id={`diff-section-${sectionIndex}`}
+      data-section-index={sectionIndex}
+      className="scroll-mt-[112px] grid min-w-0 grid-cols-1 items-stretch gap-x-6 gap-y-1.5 lg:grid-cols-2"
+    >
+      <article
+        className={`min-w-0 overflow-hidden rounded-lg border border-[#263449] bg-[#111827] ${mobileView === "sanitized" ? "hidden lg:block" : ""}`}
+        aria-label={`Original section ${sectionIndex + 1}: ${section.title}`}
+      >
+        {heading("raw")}
+      </article>
+      <article
+        className={`min-w-0 overflow-hidden rounded-lg border border-[#263449] bg-[#111827] ${mobileView === "raw" ? "hidden lg:block" : ""}`}
+        aria-label={`Sanitized section ${sectionIndex + 1}: ${section.title}`}
+      >
+        {heading("sanitized")}
+      </article>
+      {section.blocks.map((block, blockIndex) => {
+        const blockType: DiffFilter =
+          block.rawLines.length && block.sanitizedLines.length
+            ? "modified"
+            : block.rawLines.length
+              ? "removed"
+              : "added";
+        if (block.kind === "change" && !typeFilters.includes(blockType))
+          return null;
+        if (block.kind === "unchanged" && showChangesOnly) return null;
+        const rowId =
+          block.changeIndex === undefined
+            ? `section-${sectionIndex}-context-${blockIndex}`
+            : `diff-change-${block.changeIndex}`;
+        return (
+          <div
+            key={rowId}
+            id={rowId}
+            className="scroll-mt-[112px] col-span-1 grid min-w-0 grid-cols-1 items-stretch gap-x-6 gap-y-1.5 lg:col-span-2 lg:grid-cols-2"
+          >
+            <div
+              className={`min-w-0 px-3 py-0.5 ${mobileView === "sanitized" ? "hidden lg:block" : "block"}`}
             >
-              <button
-                type="button"
-                onClick={() => onSectionClick(sectionIndex)}
-                aria-pressed={isActiveSection}
-                className={`flex w-full items-center justify-between gap-2 border-b border-[#252d3d] px-3 py-2.5 text-left transition-colors ${
-                  isActiveSection
-                    ? "bg-[#1b2930]"
-                    : "bg-[#171e2a] hover:bg-[#1c2533]"
-                }`}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      isActiveSection ? "bg-[#00d99a]" : "bg-[#596477]"
-                    }`}
-                  />
-                  <span className="truncate font-mono text-[11px] font-semibold tracking-[0.08em] text-[#b8c2d2]">
-                    SECTION {sectionIndex + 1} · {section.title.toUpperCase()}
-                  </span>
-                </span>
-                <span className="shrink-0 font-mono text-[10px] text-[#8993a7]">
-                  {section.blocks.filter((block) => block.kind === "change")
-                    .length
-                    ? `${section.blocks.filter((block) => block.kind === "change").length} CHANGES`
-                    : "UNMODIFIED"}
-                </span>
-              </button>
-
-              <div>
-                {section.blocks.map((block, blockIndex) => {
-                  const lines =
-                    side === "raw" ? block.rawLines : block.sanitizedLines;
-                  const matchingLines = lines.filter((line) => {
-                    if (showChangesOnly && block.kind === "unchanged")
-                      return false;
-                    if (!filter.trim()) return true;
-                    const content =
-                      side === "raw" ? line.raw_line : line.sanitized_line;
-                    return (content ?? "")
-                      .toLocaleLowerCase()
-                      .includes(filter.trim().toLocaleLowerCase());
-                  });
-
-                  if (matchingLines.length === 0) {
-                    if (block.kind === "unchanged" || filter.trim())
-                      return null;
-                    return (
-                      <div
-                        key={`change-${block.changeIndex}`}
-                        id={`${side}-change-${block.changeIndex}`}
-                        className="h-9 border-b border-[#202737] bg-[#0d121c]"
-                      />
-                    );
-                  }
-
-                  if (block.kind === "unchanged") {
-                    return (
-                      <UnchangedGroup
-                        key={`unchanged-${blockIndex}`}
-                        lines={matchingLines}
-                        side={side}
-                      />
-                    );
-                  }
-
-                  const isActiveChange = block.changeIndex === activeChange;
-
-                  return (
-                    <div
-                      key={`change-${block.changeIndex}`}
-                      id={`${side}-change-${block.changeIndex}`}
-                      className={`scroll-mt-24 ${
-                        isActiveChange ? "ring-1 ring-inset ring-[#00d99a]" : ""
-                      }`}
-                    >
-                      {matchingLines.length > 0 ? (
-                        matchingLines.map((line, lineIndex) => (
-                          <DiffLine key={lineIndex} line={line} side={side} />
-                        ))
-                      ) : (
-                        <div className="px-3 py-3 text-xs text-[#647084]">
-                          No corresponding lines.
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+              <DiffBlockCell
+                block={block}
+                blockIndex={blockIndex}
+                side="raw"
+                activeChange={activeChange}
+                showChangesOnly={showChangesOnly}
+                filter={filter}
+              />
+            </div>
+            <div
+              className={`min-w-0 px-3 py-0.5 ${mobileView === "raw" ? "hidden lg:block" : "block"}`}
+            >
+              <DiffBlockCell
+                block={block}
+                blockIndex={blockIndex}
+                side="sanitized"
+                activeChange={activeChange}
+                showChangesOnly={showChangesOnly}
+                filter={filter}
+              />
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -400,6 +440,14 @@ export default function ADRDiffPage() {
   const [activeSection, setActiveSection] = useState(0);
   const [showChangesOnly, setShowChangesOnly] = useState(false);
   const [filter, setFilter] = useState("");
+  const [typeFilters, setTypeFilters] = useState<DiffFilter[]>([
+    "added",
+    "removed",
+    "modified",
+  ]);
+  const [mobileView, setMobileView] = useState<"both" | "raw" | "sanitized">(
+    "both",
+  );
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [approvalSuccessOpen, setApprovalSuccessOpen] = useState(false);
@@ -420,6 +468,68 @@ export default function ADRDiffPage() {
     [sections],
   );
   const totalChanges = changeLocations.length;
+
+  const visibleChangeIndexes = useMemo(
+    () =>
+      changeLocations
+        .map((location) => location.changeIndex)
+        .filter((changeIndex) => {
+          const block = sections
+            .flatMap((section) => section.blocks)
+            .find((candidate) => candidate.changeIndex === changeIndex);
+          if (!block) return false;
+          const kind: DiffFilter =
+            block.rawLines.length && block.sanitizedLines.length
+              ? "modified"
+              : block.rawLines.length
+                ? "removed"
+                : "added";
+          if (!typeFilters.includes(kind)) return false;
+          if (!filter.trim()) return true;
+          return [...block.rawLines, ...block.sanitizedLines].some((line) =>
+            `${line.raw_line ?? ""} ${line.sanitized_line ?? ""}`
+              .toLocaleLowerCase()
+              .includes(filter.trim().toLocaleLowerCase()),
+          );
+        }),
+    [changeLocations, filter, sections, typeFilters],
+  );
+
+  useEffect(() => {
+    if (!sections.length) return;
+
+    const updateActiveSection = () => {
+      const offset = 116;
+      let nextSection = 0;
+
+      sections.forEach((_, index) => {
+        const row = document.getElementById(`diff-section-${index}`);
+
+        if (row && row.getBoundingClientRect().top <= offset) {
+          nextSection = index;
+        }
+      });
+
+      setActiveSection((current) =>
+        current === nextSection ? current : nextSection,
+      );
+    };
+
+    setActiveSection(0);
+
+    const frame = requestAnimationFrame(() => {
+      updateActiveSection();
+    });
+
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("resize", updateActiveSection);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("resize", updateActiveSection);
+    };
+  }, [sections]);
 
   const redactionCategories = Object.entries(
     diff?.redaction_categories ?? {},
@@ -445,32 +555,27 @@ export default function ADRDiffPage() {
 
     requestAnimationFrame(() => {
       document
-        .getElementById(`raw-change-${changeIndex}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      document
-        .getElementById(`sanitized-change-${changeIndex}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        .getElementById(`diff-change-${changeIndex}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 
   function navigateChange(direction: -1 | 1) {
-    if (totalChanges === 0) return;
+    if (visibleChangeIndexes.length === 0) return;
 
     // If a section without changes is selected, Next starts at the first
     // change and Prev starts at the last one.
-    const currentIndex =
+    const position = visibleChangeIndexes.indexOf(activeChange ?? -1);
+    const nextPosition =
       activeChange === null
         ? direction === 1
-          ? -1
-          : totalChanges
-        : activeChange;
-
-    const nextIndex = Math.max(
-      0,
-      Math.min(totalChanges - 1, currentIndex + direction),
-    );
-
-    scrollToChange(nextIndex);
+          ? 0
+          : visibleChangeIndexes.length - 1
+        : Math.max(
+            0,
+            Math.min(visibleChangeIndexes.length - 1, position + direction),
+          );
+    scrollToChange(visibleChangeIndexes[nextPosition]);
   }
 
   function jumpToSection(sectionIndex: number) {
@@ -486,10 +591,7 @@ export default function ADRDiffPage() {
 
     requestAnimationFrame(() => {
       document
-        .getElementById(`raw-section-${sectionIndex}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-      document
-        .getElementById(`sanitized-section-${sectionIndex}`)
+        .getElementById(`diff-section-${sectionIndex}`)
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
@@ -598,189 +700,320 @@ export default function ADRDiffPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-[#111621] text-[#e2e8f0]">
-      <main className="min-w-0 flex-1 space-y-4 p-4 sm:p-5 lg:p-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/adr-governance")}
-            className="inline-flex items-center gap-2 border border-[#30394b] bg-[#191f2c] px-3 py-2 text-xs text-[#cbd5e1] hover:bg-[#252d3d]"
-          >
-            <ArrowLeft className="h-3 w-3" />
-            Back to ADR Review
-          </button>
-          <span className="font-mono text-[11px] tracking-[0.1em] text-[#8993a7]">
-            GOVERNANCE ENGINE / ADR COMPLIANCE &amp; REVIEW /
-            <span className="text-[#55d9cf]"> SIDE-BY-SIDE DIFF VIEWER</span>
-          </span>
-          <span className="ml-auto rounded bg-[#382c20] px-2 py-1 font-mono text-[11px] font-semibold text-[#f5b64b]">
-            ● {item.status.replace(/_/g, " ").toUpperCase()}
-          </span>
+    <div className="adr-diff-viewer min-h-full bg-[#0B1120] text-[#F1F5F9]">
+      <header className="border-b border-[#263449] bg-[#111827] px-4 py-3 shadow-lg shadow-black/10 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-[11px] tracking-[0.1em] text-[#8993a7]">
+              GOVERNANCE ENGINE / ADR COMPLIANCE &amp; REVIEW /{" "}
+              <span className="text-[#22D3EE]">DIFF VIEWER</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => router.push("/adr-governance")}
+              className="ml-auto inline-flex shrink-0 items-center rounded-lg border border-[#3b4659] bg-[#151e2d] px-4 py-2 text-xs font-medium text-[#cbd5e1] transition-all hover:border-[#64748b] hover:bg-[#202c40] hover:text-white"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              Back to ADR Review
+            </button>
+          </div>
+
+          <header>
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              {item.title || "Architectural Decision Record"}
+            </h1>
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="max-w-full break-all rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-2 font-mono text-[11px] text-[#b8c2d2]">
+                ▣ {item.repository_name ?? "Repository unavailable"}
+                {item.file_path ? ` / ${item.file_path}` : ""}
+              </span>
+
+              <span className="inline-flex shrink-0 items-center rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-2 text-xs text-[#94A3B8]">
+                Diff summary
+                <b className="ml-2 text-emerald-300">
+                  +
+                  {
+                    diff.diff_lines.filter((line) => line.line_type === "added")
+                      .length
+                  }
+                </b>
+                <span className="ml-2 text-rose-300">
+                  −
+                  {
+                    diff.diff_lines.filter(
+                      (line) => line.line_type === "removed",
+                    ).length
+                  }
+                </span>
+                <span className="ml-2 text-[#F1F5F9]">
+                  {totalChanges} changes
+                </span>
+              </span>
+            </div>
+          </header>
         </div>
+      </header>
 
-        <header>
-          <h1 className="text-xl font-semibold tracking-tight text-[#e2e8f0] sm:text-2xl">
-            {item.title || "Architectural Decision Record"}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="border border-[#30394b] bg-[#191f2c] px-2 py-1 font-mono text-[11px] text-[#b8c2d2]">
-              ▣ {item.repository_name ?? "Repository unavailable"}
-              {item.file_path ? ` / ${item.file_path}` : ""}
-            </span>
-            <span className="border border-[#30394b] bg-[#191f2c] px-2 py-1 font-mono text-[11px] text-[#b8c2d2]">
-              ◈ Detected Categories: {redactionCategories.length}
-            </span>
-            <span className="border border-[#30394b] bg-[#191f2c] px-2 py-1 font-mono text-[11px] text-[#65e6b6]">
-              ◈ PII Masking: Microsoft Presidio
-            </span>
-            <span className="border border-[#30394b] bg-[#191f2c] px-2 py-1 font-mono text-[11px] text-[#61dce4]">
-              ◉ LLM Generalization
-            </span>
-          </div>
-        </header>
+      {actionError && (
+        <div className="border border-[#71343c] bg-[#2b1c25] p-3 text-xs text-[#fca5a5]">
+          {actionError}
+        </div>
+      )}
 
-        {actionError && (
-          <div className="border border-[#71343c] bg-[#2b1c25] p-3 text-xs text-[#fca5a5]">
-            {actionError}
-          </div>
-        )}
-
-        <section className="space-y-3 border border-[#293344] bg-[#191f2c] p-3">
+      <section className="sticky top-0 z-30 border-b border-[#263449] bg-[#182235]/95 px-4 py-2 shadow-md shadow-black/20 backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => navigateChange(-1)}
               disabled={
-                (activeChange !== null && activeChange <= 0) ||
-                totalChanges === 0
+                visibleChangeIndexes.length === 0 ||
+                (activeChange !== null &&
+                  visibleChangeIndexes.indexOf(activeChange) <= 0)
               }
-              className="flex items-center gap-1 border border-[#30394b] px-3 py-2 text-xs text-[#cbd5e1] hover:bg-[#252d3d] disabled:opacity-40"
+              className="inline-flex h-10 min-h-10 items-center justify-center gap-2 rounded-lg border border-[#30394b] bg-[#111827] px-3 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#3b4b63] hover:bg-[#202c40] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ArrowLeft className="h-3 w-3" /> Prev
+              <ArrowLeft className="h-3 w-3" />{" "}
+              <span className="hidden sm:inline">Previous</span>
+              <span className="sm:hidden">Prev</span>
             </button>
             <button
               type="button"
               onClick={() => navigateChange(1)}
               disabled={
-                (activeChange !== null && activeChange >= totalChanges - 1) ||
-                totalChanges === 0
+                visibleChangeIndexes.length === 0 ||
+                (activeChange !== null &&
+                  visibleChangeIndexes.indexOf(activeChange) >=
+                    visibleChangeIndexes.length - 1)
               }
-              className="flex items-center gap-1 border border-[#30394b] px-3 py-2 text-xs text-[#cbd5e1] hover:bg-[#252d3d] disabled:opacity-40"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#30394b] bg-[#111827] px-3 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#3b4b63] hover:bg-[#202c40] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Next <ArrowRight className="h-3 w-3" />
+              <span className="hidden sm:inline">Next Change</span>
+              <span className="sm:hidden">Next</span>{" "}
+              <ArrowRight className="h-3 w-3" />
             </button>
-            <span className="flex items-center gap-2 border border-[#30394b] bg-[#0d121c] px-3 py-2 font-mono text-xs text-[#d1d9e6]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#00d99a]" />
-              Change{" "}
-              {totalChanges && activeChange !== null
-                ? activeChange + 1
-                : 0} of {totalChanges}
-              {totalChanges > 0 ? ` (Section ${activeSection + 1})` : ""}
-            </span>
           </div>
 
+          <label className="ml-auto flex h-10 min-w-[180px] flex-1 items-center gap-2 rounded-lg border border-[#263449] bg-[#0B1120] px-3 sm:max-w-xs">
+            <Search className="h-4 w-4 text-[#94A3B8]" />
+            <input
+              aria-label="Filter diff tokens..."
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              placeholder="Filter diff tokens..."
+              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[#64748B]"
+            />
+          </label>
+          <label className="block w-full lg:hidden">
+            <span className="sr-only">Jump to section</span>
+            <select
+              value={activeSection}
+              onChange={(event) => jumpToSection(Number(event.target.value))}
+              className="h-10 w-full rounded-lg border border-[#263449] bg-[#0B1120] px-3 text-xs text-[#F1F5F9]"
+            >
+              {sections.map((section, index) => (
+                <option key={index} value={index}>
+                  {index + 1}. {section.title}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 font-mono text-[11px] text-[#8993a7]">
-              JUMP TO:
-            </span>
-            {sections.map((section, index) => (
+            {(["added", "removed", "modified"] as DiffFilter[]).map((type) => (
               <button
-                key={`${section.title}-${index}`}
+                key={type}
                 type="button"
-                onClick={() => jumpToSection(index)}
-                aria-pressed={activeSection === index}
-                className={`border px-3 py-2 font-mono text-[11px] transition-colors ${
-                  activeSection === index
-                    ? "border-[#28765f] bg-[#10382e] text-[#65e6b6]"
-                    : "border-[#30394b] bg-[#111722] text-[#aeb8c9] hover:bg-[#252d3d]"
+                aria-pressed={typeFilters.includes(type)}
+                onClick={() =>
+                  setTypeFilters((current) =>
+                    current.includes(type)
+                      ? current.filter((entry) => entry !== type)
+                      : [...current, type],
+                  )
+                }
+                className={`inline-flex h-10 min-w-[76px] items-center justify-center rounded-lg border px-3 text-[11px] font-medium capitalize transition-colors ${
+                  typeFilters.includes(type)
+                    ? type === "added"
+                      ? "border-emerald-900 bg-emerald-950/50 text-emerald-200"
+                      : type === "removed"
+                        ? "border-rose-900 bg-rose-950/50 text-rose-200"
+                        : "border-cyan-900 bg-cyan-950/50 text-cyan-200"
+                    : "border-[#263449] bg-[#0B1120] text-[#64748B] hover:border-[#3b4b63]"
                 }`}
               >
-                {activeSection === index ? "● " : ""}
-                Sec {index + 1}
+                {type}
               </button>
             ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#293344] pt-3">
-            <button
-              type="button"
-              onClick={() => setShowChangesOnly(false)}
-              className={`h-12 shrink-0 px-3 py-2 font-mono text-[11px] ${
-                !showChangesOnly
-                  ? "bg-[#075b46] text-[#65e6b6]"
-                  : "bg-[#111722] text-[#8993a7]"
-              }`}
-            >
-              Show All
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowChangesOnly(true)}
-              className={`h-12 shrink-0 px-3 py-2 font-mono text-[11px] ${
-                showChangesOnly
-                  ? "bg-[#075b46] text-[#65e6b6]"
-                  : "bg-[#111722] text-[#8993a7]"
-              }`}
-            >
-              Show Changes Only
-            </button>
-            <label className="flex min-w-[170px] flex-1 items-center gap-2 border border-[#30394b] bg-[#0d121c] px-3 py-2">
-              <Filter className="h-3 w-3 text-[#8993a7]" />
-              <input
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-                placeholder="Filter diff tokens..."
-                className="min-w-0 flex-1 bg-transparent font-mono text-xs text-[#e2e8f0] outline-none placeholder:text-[#657087]"
-              />
-            </label>
-          </div>
-        </section>
-
-        <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
-          <DiffColumn
-            title="Original ADR"
-            side="raw"
-            sections={sections}
-            activeSection={activeSection}
-            activeChange={activeChange}
-            showChangesOnly={showChangesOnly}
-            filter={filter}
-            onSectionClick={jumpToSection}
-          />
-          <DiffColumn
-            title="Sanitized ADR"
-            side="sanitized"
-            sections={sections}
-            activeSection={activeSection}
-            activeChange={activeChange}
-            showChangesOnly={showChangesOnly}
-            filter={filter}
-            onSectionClick={jumpToSection}
-          />
         </div>
+      </section>
 
-        <section className="border border-[#293344] bg-[#191f2c] p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 font-mono text-[11px] font-semibold text-[#8993a7]">
-              ☷ MASKING SUMMARY:
-            </span>
-            {redactionCategories.map(([category, count]) => (
-              <span
-                key={category}
-                className="flex items-center gap-1.5 bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]"
+      <main className="mx-auto grid w-full min-w-0 max-w-[1440px] grid-cols-1 items-start gap-6 pt-6 pb-0 lg:grid-cols-[292px_minmax(0,1fr)]">
+        <aside
+          className="sticky top-[72px] hidden max-h-[calc(100vh-88px)] flex-col gap-3 overflow-y-auto rounded-xl border border-[#263449] bg-[#111827] p-3 lg:flex"
+          aria-label="Document sections"
+        >
+          <div className="flex items-center justify-between border-b border-[#263449] pb-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
+                Document sections
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[#22D3EE]">
+                Section {sections.length ? activeSection + 1 : 0} of{" "}
+                {sections.length}
+              </p>
+            </div>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                aria-label="Previous section"
+                disabled={activeSection <= 0}
+                onClick={() => jumpToSection(activeSection - 1)}
+                className="rounded border border-[#263449] p-1.5 text-[#94A3B8] hover:text-white disabled:opacity-40"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00d99a]" />
-                {category.replace(/_/g, " ")}:{" "}
-                <span className="font-semibold text-[#65e6b6]">{count}</span>
-              </span>
-            ))}
-            <span className="bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]">
-              Total: {item.redaction_count} detected categories
-            </span>
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label="Next section"
+                disabled={activeSection >= sections.length - 1}
+                onClick={() => jumpToSection(activeSection + 1)}
+                className="rounded border border-[#263449] p-1.5 text-[#94A3B8] hover:text-white disabled:opacity-40"
+              >
+                ↓
+              </button>
+            </div>
           </div>
-        </section>
+          <nav className="flex flex-col gap-1">
+            {sections.map((section, index) => {
+              const kind = sectionChangeType(section);
+              const count = section.blocks.filter(
+                (block) => block.kind === "change",
+              ).length;
+              return (
+                <button
+                  key={`${section.title}-${index}`}
+                  type="button"
+                  onClick={() => jumpToSection(index)}
+                  aria-current={
+                    activeSection === index ? "location" : undefined
+                  }
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2.5 text-left transition-colors ${activeSection === index ? "border-emerald-800 bg-emerald-950/50 text-emerald-100" : "border-transparent text-[#94A3B8] hover:border-[#263449] hover:bg-[#182235] hover:text-white"}`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-xs">
+                      {index + 1}. {section.title}
+                    </span>
+                  </span>
+                  <span className="rounded bg-[#0B1120] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#94A3B8]">
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+          <div className="mt-auto border-t border-[#263449] pt-3 text-[10px] text-[#94A3B8]">
+            ● Added　● Removed　● Modified
+          </div>
+        </aside>
 
-        <footer className="flex flex-wrap items-center justify-end gap-2 border border-[#293344] bg-[#191f2c] p-3">
+        <div className="min-w-0 space-y-6">
+          <div className="flex items-center justify-between gap-2 xl:hidden">
+            <span className="font-mono text-[11px] text-[#22D3EE]">
+              Section {sections.length ? activeSection + 1 : 0} of{" "}
+              {sections.length}
+            </span>
+            <div
+              className="inline-flex rounded-lg border border-[#263449] bg-[#111827] p-1"
+              role="group"
+              aria-label="Comparison view"
+            >
+              {(["both", "raw", "sanitized"] as const).map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={mobileView === view}
+                  onClick={() => setMobileView(view)}
+                  className={`rounded-md px-2.5 py-1.5 text-[11px] capitalize ${mobileView === view ? "bg-[#182235] text-white" : "text-[#94A3B8]"}`}
+                >
+                  {view === "raw"
+                    ? "Original"
+                    : view === "sanitized"
+                      ? "Sanitized"
+                      : "Both"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
+            <div
+              className={`flex min-h-[50px] items-center justify-between rounded-lg border border-[#263449] bg-[rgba(255,137,132,0.07)] px-4 py-3 ${mobileView === "sanitized" ? "hidden lg:flex" : ""}`}
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#FF8984]" />
+                <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+                  Original ADR
+                </h2>
+              </div>
+              <span className="rounded border border-[#4E222A] bg-[#241318] px-2 py-1 font-mono text-[10px] uppercase text-[#FFDAD7]">
+                Unsanitized Input
+              </span>
+            </div>
+            <div
+              className={`flex min-h-[50px] items-center justify-between rounded-lg border border-[#263449] bg-[rgba(16,185,129,0.07)] px-4 py-3 ${mobileView === "raw" ? "hidden lg:flex" : ""}`}
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+                <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+                  Sanitized ADR
+                </h2>
+              </div>
+              <span className="rounded border border-[#144938] bg-[#0B241E] px-2 py-1 font-mono text-[10px] uppercase text-[#BEFFDB]">
+                Sanitized Version
+              </span>
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            {sections.map((section, index) => (
+              <DiffSectionRow
+                key={`${section.title}-${index}`}
+                section={section}
+                sectionIndex={index}
+                activeSection={activeSection}
+                activeChange={activeChange}
+                showChangesOnly={showChangesOnly}
+                filter={filter}
+                typeFilters={typeFilters}
+                mobileView={mobileView}
+                onSectionClick={jumpToSection}
+              />
+            ))}
+          </div>
+
+          <section className="rounded-xl border border-[#263449] bg-[#111827] p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-2 font-mono text-[11px] font-semibold text-[#8993a7]">
+                ☷ MASKING SUMMARY:
+              </span>
+              {redactionCategories.map(([category, count]) => (
+                <span
+                  key={category}
+                  className="flex items-center gap-1.5 bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00d99a]" />
+                  {category.replace(/_/g, " ")}:{" "}
+                  <span className="font-semibold text-[#65e6b6]">{count}</span>
+                </span>
+              ))}
+              <span className="bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]">
+                Total: {item.redaction_count} detected categories
+              </span>
+            </div>
+          </section>
+        </div>
+        <footer className="sticky bottom-0 z-30 col-span-full -mx-4 flex w-auto flex-wrap items-center justify-end gap-2 border border-[#263449] bg-[#111827]/95 px-6 py-3 shadow-xl shadow-black/30 backdrop-blur sm:-mx-6 lg:px-8">
           {canPerformReview ? (
             <>
               <button

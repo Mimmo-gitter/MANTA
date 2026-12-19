@@ -1,0 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600;700&family=Commissioner:wght@400;500;600&family=Source+Code+Pro:wght@400;500;600&display=swap");
+
+.adr-diff-viewer {
+  font-family: "Commissioner", sans-serif;
+}
+
+.adr-diff-viewer h1,
+.adr-diff-viewer h2 {
+  font-family: "Albert Sans", sans-serif;
+}
+
+.adr-diff-viewer code,
+.adr-diff-viewer .font-mono {
+  font-family: "Source Code Pro", monospace !important;
+}
