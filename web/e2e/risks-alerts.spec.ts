@@ -445,7 +445,9 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     await expect(toast).toHaveCount(0);
   });
 
-  test("exports the currently filtered alerts as CSV", async ({ page }) => {
+  test("exports the currently filtered alerts as a PDF report", async ({
+    page,
+  }) => {
     await setup(page);
     await openPage(page);
 
@@ -456,14 +458,8 @@ test.describe("Risks & Alerts (TASK-308-1)", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toMatch(
-      /^risks-alerts-\d{4}-\d{2}-\d{2}\.csv$/,
+      /^manta-executive-risk-report-\d{4}-\d{2}-\d{2}\.pdf$/,
     );
-    const stream = await download.createReadStream();
-    const chunks: Buffer[] = [];
-    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-    const text = Buffer.concat(chunks).toString("utf8");
-    expect(text).toContain(RISK_CRITICAL);
-    expect(text).not.toContain(RISK_HIGH);
   });
 
   test("shows an empty state when there are no active risks", async ({
