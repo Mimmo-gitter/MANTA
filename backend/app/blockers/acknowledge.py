@@ -24,7 +24,7 @@ import logging
 import uuid
 
 from fastapi import HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,9 +41,15 @@ RISK_ACKNOWLEDGED_EVENT_TYPE = "risk.acknowledged"
 RISK_ACKNOWLEDGED_AUDIT_ACTION = "risk.acknowledged"
 
 
+class AcknowledgeRiskRequest(BaseModel):
+    remediation_note: str | None = Field(default=None, max_length=2000)
+    silence_escalation_hours: int | None = Field(default=None, ge=0, le=720)
+
+
 class AcknowledgeRiskResponse(BaseModel):
     risk_id: uuid.UUID
     project_id: uuid.UUID
+    audit_reference: str | None = None
     status: str
     acknowledged_by: uuid.UUID
     acknowledged_by_name: str | None = None
@@ -115,6 +121,7 @@ async def acknowledge_risk(
     project_id: uuid.UUID,
     risk_id: uuid.UUID,
     request: Request | None = None,
+    payload: AcknowledgeRiskRequest | None = None,
 ) -> AcknowledgeRiskResponse:
     tenant_id = current_user.tenant_uuid
 
@@ -176,9 +183,17 @@ async def acknowledge_risk(
         risk.status = RiskStatus.ACKNOWLEDGED.value
         risk.acknowledged_by = actor.id
 
+        audit_id = generate_uuidv7()
+        payload_after = _snapshot(risk)
+        if payload is not None:
+            if payload.remediation_note is not None:
+                payload_after["remediation_note"] = payload.remediation_note
+            if payload.silence_escalation_hours is not None:
+                payload_after["silence_escalation_hours"] = payload.silence_escalation_hours
+
         db.add(
             AuditLog(
-                id=generate_uuidv7(),
+                id=audit_id,
                 tenant_id=tenant_id,
                 actor_id=actor.id,
                 action=RISK_ACKNOWLEDGED_AUDIT_ACTION,
@@ -187,7 +202,7 @@ async def acknowledge_risk(
                 ip_address=_safe_client_ip(request),
                 user_agent=request.headers.get("user-agent") if request is not None else None,
                 payload_before=before,
-                payload_after=_snapshot(risk),
+                payload_after=payload_after,
                 occurred_at=now,
             )
         )
@@ -215,6 +230,7 @@ async def acknowledge_risk(
         return AcknowledgeRiskResponse(
             risk_id=risk.id,
             project_id=risk.project_id,
+            audit_reference=str(audit_id),
             status=risk.status,
             acknowledged_by=actor.id,
             acknowledged_by_name=actor.full_name,

@@ -30,6 +30,7 @@ from app.auth.schemas import TokenClaims
 from app.blockers import acknowledge as ack_module
 from app.blockers.acknowledge import (
     RISK_ACKNOWLEDGED_EVENT_TYPE,
+    AcknowledgeRiskRequest,
     AcknowledgeRiskResponse,
     acknowledge_risk,
 )
@@ -163,7 +164,7 @@ async def test_acknowledged_by_comes_from_token_not_request():
     import inspect
 
     params = set(inspect.signature(acknowledge_risk).parameters)
-    assert params == {"current_user", "project_id", "risk_id", "request"}
+    assert params == {"current_user", "project_id", "risk_id", "request", "payload"}
 
     risk = make_risk()
     db = FakeDb([risk, make_actor(OTHER_USER_ID, "Grace Hopper")])
@@ -200,6 +201,28 @@ async def test_acknowledge_writes_audit_record():
     assert audit.payload_before["acknowledged_by"] is None
     assert audit.payload_after["status"] == "ACKNOWLEDGED"
     assert audit.payload_after["acknowledged_by"] == str(USER_ID)
+
+
+@pytest.mark.asyncio
+async def test_acknowledge_persists_note_silence_and_returns_audit_reference():
+    risk = make_risk()
+    db = FakeDb([risk, make_actor()])
+    with patch_db(db):
+        result = await acknowledge_risk(
+            current_user=make_claims(),
+            project_id=PROJECT_ID,
+            risk_id=RISK_ID,
+            request=fake_request(),
+            payload=AcknowledgeRiskRequest(
+                remediation_note="Mitigating via hotfix PR #42",
+                silence_escalation_hours=24,
+            ),
+        )
+
+    audit = next(o for o in db.added if isinstance(o, AuditLog))
+    assert result.audit_reference == str(audit.id)
+    assert audit.payload_after["remediation_note"] == "Mitigating via hotfix PR #42"
+    assert audit.payload_after["silence_escalation_hours"] == 24
 
 
 @pytest.mark.asyncio
@@ -524,7 +547,47 @@ async def test_route_member_gets_acknowledgement_payload(auth_key):
     assert kwargs["project_id"] == PROJECT_ID
     assert kwargs["risk_id"] == RISK_ID
     assert kwargs["current_user"].tenant_id == str(TENANT_ID)
-    assert set(kwargs) == {"current_user", "project_id", "risk_id", "request"}
+    assert set(kwargs) == {"current_user", "project_id", "risk_id", "request", "payload"}
+    assert kwargs["payload"] is None
+
+
+@pytest.mark.asyncio
+async def test_route_forwards_acknowledge_request_body(auth_key):
+    response_obj = _response().model_copy(update={"audit_reference": "01950000-0000-7000-8000-000000000001"})
+    spy = mock.AsyncMock(return_value=response_obj)
+    with (
+        mock.patch("app.projects.access.is_project_member", mock.AsyncMock(return_value=True)),
+        mock.patch("app.projects.router.acknowledge_risk", spy),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                ROUTE,
+                json={"remediation_note": "Investigating root cause", "silence_escalation_hours": 24},
+                headers={"Authorization": f"Bearer {_token(auth_key, 'DEVELOPER')}"},
+            )
+    assert response.status_code == 200
+    assert response.json()["audit_reference"] == "01950000-0000-7000-8000-000000000001"
+    payload = spy.await_args.kwargs["payload"]
+    assert payload is not None
+    assert payload.remediation_note == "Investigating root cause"
+    assert payload.silence_escalation_hours == 24
+
+
+@pytest.mark.asyncio
+async def test_route_rejects_negative_silence_escalation_hours(auth_key):
+    spy = mock.AsyncMock()
+    with (
+        mock.patch("app.projects.access.is_project_member", mock.AsyncMock(return_value=True)),
+        mock.patch("app.projects.router.acknowledge_risk", spy),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                ROUTE,
+                json={"remediation_note": "Invalid silence", "silence_escalation_hours": -1},
+                headers={"Authorization": f"Bearer {_token(auth_key, 'DEVELOPER')}"},
+            )
+    assert response.status_code == 422
+    spy.assert_not_awaited()
 
 
 @pytest.mark.asyncio
