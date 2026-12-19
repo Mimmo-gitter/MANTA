@@ -231,7 +231,7 @@ fun AppHeader(
                                         ) {
                                             val builder = StringBuilder()
                                             builder.append("$riskCount ")
-                                            builder.append(if (riskCount == 0) "risk" else "risks")
+                                            builder.append(if (riskCount == 1) "risk" else "risks")
                                             Text(
                                                 text = builder.toString(),
                                                 style = MaterialTheme.typography.labelMedium,
