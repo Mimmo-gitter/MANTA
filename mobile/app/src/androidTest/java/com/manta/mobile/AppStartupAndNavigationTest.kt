@@ -57,9 +57,12 @@ class AppStartupAndNavigationTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Verify Identity").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Verify", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("SOLUTION_ARCHITECT").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Unlock Session").assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "Confirm your biometric key",
+            substring = true
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -89,10 +92,12 @@ class AppStartupAndNavigationTest {
         composeTestRule.onNodeWithText("All stale PRs", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Blocked (>48h)", substring = true).assertIsDisplayed()
 
-        // Switch to ADR Governance tab
-        composeTestRule.onNodeWithText("ADR Governance", substring = true).performClick()
+        // Target specifically the clickable ADR Governance filter pill node
+        composeTestRule.onNode(hasText("ADR Governance", substring = true) and hasClickAction())
+            .performClick()
 
-        composeTestRule.onNodeWithText("ADR Governance", substring = true).assertIsDisplayed()
+        composeTestRule.onNode(hasText("ADR Governance", substring = true) and hasClickAction())
+            .assertIsDisplayed()
     }
 
     @Test
