@@ -229,8 +229,11 @@ fun AppHeader(
                                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
+                                            val builder = StringBuilder()
+                                            builder.append("$riskCount ")
+                                            builder.append(if (riskCount == 0) "risk" else "risks")
                                             Text(
-                                                text = "$riskCount risks",
+                                                text = builder.toString(),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = TextLight,
                                                 fontSize = 10.sp,
