@@ -117,20 +117,20 @@ export function SprintSummary({
         >
           <div className="mb-2 flex min-h-[24px] items-start gap-1.5 text-[#84918e]">
             {metric.icon}
-            <span className="min-h-[24px] font-mono text-[10px] font-medium uppercase leading-3 tracking-[0.12em]">
+            <span className="min-h-[24px] font-mono text-[0.6875rem] font-medium uppercase leading-3 tracking-[0.12em]">
               {metric.label}
             </span>
           </div>
 
           <div className="flex min-h-[30px] flex-wrap items-baseline gap-2">
             <span
-              className={`text-[24px] font-semibold leading-none tracking-tight ${metric.tone}`}
+              className={`text-[1.5rem] font-semibold leading-none tracking-tight ${metric.tone}`}
             >
               {metric.value}
             </span>
 
             <span
-              className={`text-[11px] font-mono font-medium ${metric.badgeTone}`}
+              className={`text-[0.6875rem] font-mono font-medium ${metric.badgeTone}`}
             >
               {metric.badge}
             </span>

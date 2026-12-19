@@ -135,7 +135,7 @@ export default function ApprovedADRsPage() {
 
       <header className="flex flex-col justify-between gap-4 border-b border-[#293142] pb-5 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-[#929bad]">
+          <div className="mb-2 flex items-center gap-2 font-mono text-[0.6875rem] tracking-[0.16em] text-[#929bad]">
             GOVERNANCE &amp; AUDIT
             <span>/</span>
             <span className="text-[#00e599]">APPROVED ADRs</span>
@@ -193,7 +193,7 @@ export default function ApprovedADRsPage() {
               Approved Registry
             </h2>
 
-            <p className="mt-1 text-[11px] text-[#8995a9]">
+            <p className="mt-1 text-[0.6875rem] text-[#8995a9]">
               Select a record to inspect its details and publication status.
             </p>
           </div>
@@ -269,16 +269,16 @@ export default function ApprovedADRsPage() {
 
                   <div className="min-w-0">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[10px] text-[#42d5df]">
+                      <span className="font-mono text-[0.6875rem] text-[#42d5df]">
                         ADR-{item.id.slice(0, 8).toUpperCase()}
                       </span>
 
-                      <span className="rounded bg-[#123b32] px-2 py-0.5 font-mono text-[9px] font-semibold text-[#00e599]">
+                      <span className="rounded bg-[#123b32] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#00e599]">
                         APPROVED
                       </span>
 
                       {item.visibility === "GLOBAL" && (
-                        <span className="rounded bg-[#18334a] px-2 py-0.5 font-mono text-[9px] font-semibold text-[#7dd3fc]">
+                        <span className="rounded bg-[#18334a] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#7dd3fc]">
                           GLOBAL
                         </span>
                       )}
@@ -288,12 +288,12 @@ export default function ApprovedADRsPage() {
                       {item.title}
                     </h3>
 
-                    <p className="mt-1 break-words text-[11px] text-[#9ba7ba]">
+                    <p className="mt-1 break-words text-[0.6875rem] text-[#9ba7ba]">
                       {item.repository_name || "Unknown repository"}
                       {item.file_path ? ` / ${item.file_path}` : ""}
                     </p>
 
-                    <p className="mt-1 text-[10px] text-[#748198]">
+                    <p className="mt-1 text-[0.6875rem] text-[#748198]">
                       Approved {formatDate(item.approved_at ?? item.updated_at)}
                     </p>
                   </div>
@@ -305,7 +305,7 @@ export default function ApprovedADRsPage() {
                       {item.redaction_count} redactions
                     </p>
 
-                    <p className="mt-1 text-[10px] text-[#8995a9]">
+                    <p className="mt-1 text-[0.6875rem] text-[#8995a9]">
                       {item.sanitization_verified
                         ? "Sanitization verified"
                         : "Verification incomplete"}
@@ -327,7 +327,7 @@ export default function ApprovedADRsPage() {
         )}
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#293142] bg-[#101521] px-4 py-3">
-          <span className="text-[11px] text-[#8995a9]">
+          <span className="text-[0.6875rem] text-[#8995a9]">
             Showing {pageItems.length} of {filteredItems.length} records
             {isFetching ? " · Refreshing..." : ""}
           </span>
@@ -342,7 +342,7 @@ export default function ApprovedADRsPage() {
               Previous
             </button>
 
-            <span className="font-mono text-[10px] text-[#cbd5e1]">
+            <span className="font-mono text-[0.6875rem] text-[#cbd5e1]">
               {currentPage} / {pageCount}
             </span>
 

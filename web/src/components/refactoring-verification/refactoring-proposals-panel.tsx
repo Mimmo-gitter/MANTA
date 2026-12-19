@@ -449,7 +449,7 @@ export function RefactoringProposalsPanel({
             freshness={activeRepo.freshness}
             testId="refactoring-active-repo-freshness"
           />
-          <span className="hidden rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[10px] text-[#929bad] sm:inline-flex">
+          <span className="hidden rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad] sm:inline-flex">
             {getProjectName(activeRepo.project_id)} · HEAD{" "}
             {formatShortSha(activeRepo.latest_commit_sha ?? activeRepo.commit_sha)}
           </span>
@@ -574,7 +574,7 @@ export function RefactoringProposalsPanel({
                 onClick={() => setVerdictFilter(key)}
                 data-testid={`proposals-status-chip-${key}`}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors",
+                  "rounded-md border px-2.5 py-1 font-mono text-[0.6875rem] font-medium transition-colors",
                   active
                     ? "border-[#00e599]/50 bg-[#103c32] font-semibold text-[#00e599]"
                     : "border-[#252d3d] bg-[#191e2b] hover:border-[#64748b]/50",
@@ -604,13 +604,13 @@ export function RefactoringProposalsPanel({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f4bd58]">
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase text-[#f4bd58]">
                     <AlertTriangle className="size-3" aria-hidden="true" />
                     <span>
                       SHA Mismatch · High-Priority Re-Index Queued (HTTP 409)
                     </span>
                   </span>
-                  <span className="font-mono text-[11px] text-[#40dce5]">
+                  <span className="font-mono text-[0.6875rem] text-[#40dce5]">
                     job:{parityConflict.reindex_job_id} · {parityConflict.queue}
                   </span>
                 </div>
@@ -620,7 +620,7 @@ export function RefactoringProposalsPanel({
                 </p>
 
                 {parityConflict.stale_repositories.length > 0 && (
-                  <ul className="space-y-1 font-mono text-[11px] text-[#cbd5e1]">
+                  <ul className="space-y-1 font-mono text-[0.6875rem] text-[#cbd5e1]">
                     {parityConflict.stale_repositories.map((item) => (
                       <li key={item.repository_id}>
                         <span className="text-[#e2e8f0]">{item.full_name}</span>{" "}
@@ -672,7 +672,7 @@ export function RefactoringProposalsPanel({
           >
             <div className="space-y-0.5">
               {analyzeError.code && (
-                <p className="font-mono text-[10px] font-bold uppercase text-[#f87171]">
+                <p className="font-mono text-[0.6875rem] font-bold uppercase text-[#f87171]">
                   {analyzeError.code}
                 </p>
               )}
@@ -719,7 +719,7 @@ export function RefactoringProposalsPanel({
                   : ""}
               </span>
               {analysisSuccess.rejected_files.length > 0 && (
-                <span className="font-mono text-[10px] text-[#f4bd58]">
+                <span className="font-mono text-[0.6875rem] text-[#f4bd58]">
                   ({analysisSuccess.rejected_files.length} files skipped for context budget)
                 </span>
               )}
@@ -779,7 +779,7 @@ export function RefactoringProposalsPanel({
             data-testid="refactoring-proposals-empty"
             className="flex flex-col items-center rounded-lg border border-[#292e3d] bg-[#0c111b] px-6 py-12 text-center"
           >
-            <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#9aa8bf]">
+            <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase text-[#9aa8bf]">
               {verdictFilter === "ALL"
                 ? "No Proposals Yet"
                 : "No Matching Proposals"}
@@ -832,7 +832,7 @@ export function RefactoringProposalsPanel({
                         status={item.status}
                         testId={`proposal-card-verdict-${item.id}`}
                       />
-                      <span className="font-mono text-[10px] text-[#8998b0]">
+                      <span className="font-mono text-[0.6875rem] text-[#8998b0]">
                         {formatRelativeIndexedAt(item.created_at)}
                       </span>
                     </div>
@@ -844,13 +844,13 @@ export function RefactoringProposalsPanel({
                       {paths[0] ?? "Unified refactoring patch"}
                     </p>
                     {paths.length > 1 && (
-                      <p className="mt-0.5 font-mono text-[10px] text-[#39d5e0]">
+                      <p className="mt-0.5 font-mono text-[0.6875rem] text-[#39d5e0]">
                         +{paths.length - 1} more{" "}
                         {paths.length - 1 === 1 ? "file" : "files"}
                       </p>
                     )}
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#929bad]">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.6875rem] text-[#929bad]">
                       <span>
                         {repoLabel} · {formatShortSha(item.commit_sha)}
                       </span>
@@ -864,7 +864,7 @@ export function RefactoringProposalsPanel({
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-[#8998b0]">
+                    <div className="mt-1.5 flex items-center justify-between font-mono text-[0.6875rem] text-[#8998b0]">
                       <span>
                         Debt: {formatTechDebtScore(item.tech_debt_score)}
                       </span>
@@ -893,10 +893,10 @@ export function RefactoringProposalsPanel({
                         status={activeProposal.status}
                         testId="proposal-inspector-verdict"
                       />
-                      <span className="rounded border border-[#252d3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[10px] text-[#929bad]">
+                      <span className="rounded border border-[#252d3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad]">
                         SHA {formatShortSha(activeProposal.commit_sha)}
                       </span>
-                      <span className="rounded border border-[#252d3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[10px] text-[#39d5e0]">
+                      <span className="rounded border border-[#252d3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[0.6875rem] text-[#39d5e0]">
                         Debt {formatTechDebtScore(activeProposal.tech_debt_score)}
                       </span>
                     </div>
@@ -904,7 +904,7 @@ export function RefactoringProposalsPanel({
                       {extractDiffFilePaths(activeProposal.proposed_diff)[0] ??
                         `Proposal ${activeProposal.id.slice(0, 8)}`}
                     </h3>
-                    <p className="break-all font-mono text-[10.5px] text-[#8998b0]">
+                    <p className="break-all font-mono text-[0.6875rem] text-[#8998b0]">
                       id: {activeProposal.id} ·{" "}
                       {repoNameMap.get(activeProposal.repository_id) ??
                         activeProposal.repository_id}
@@ -954,7 +954,7 @@ export function RefactoringProposalsPanel({
                         <Link
                           href={`/verification/${encodeURIComponent(verifyFeedback.runId)}`}
                           data-testid="refactoring-view-evidence-link"
-                          className="inline-flex items-center gap-1 rounded border border-[#00e599]/45 bg-[#103c32] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d]"
+                          className="inline-flex items-center gap-1 rounded border border-[#00e599]/45 bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d]"
                         >
                           <span>View Evidence Matrix</span>
                           <ArrowRight className="size-3" aria-hidden="true" />
@@ -1063,12 +1063,12 @@ export function RefactoringProposalsPanel({
         >
           <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-6 py-4">
             <div>
-              <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
+              <p className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#00e599]">
                 Ephemeral Sandbox Verification
               </p>
               <h2
                 id={verifyTitleId}
-                className="mt-1 text-[17px] font-semibold text-[#e2e4ef]"
+                className="mt-1 text-[1.0625rem] font-semibold text-[#e2e4ef]"
               >
                 Trigger Verification Run
               </h2>
@@ -1095,7 +1095,7 @@ export function RefactoringProposalsPanel({
                   {extractDiffFilePaths(verifyTargetProposal.proposed_diff)[0] ??
                     `Proposal ${verifyTargetProposal.id.slice(0, 8)}`}
                 </p>
-                <p className="mt-0.5 break-all font-mono text-[10px] text-[#929bad]">
+                <p className="mt-0.5 break-all font-mono text-[0.6875rem] text-[#929bad]">
                   suggestion:{verifyTargetProposal.id}
                 </p>
               </div>
@@ -1103,7 +1103,7 @@ export function RefactoringProposalsPanel({
               <div>
                 <label
                   htmlFor={workspacePathInputId}
-                  className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                  className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
                 >
                   Workspace Path <span className="text-[#f87171]">*</span>
                 </label>
@@ -1120,7 +1120,7 @@ export function RefactoringProposalsPanel({
                   data-testid="verify-workspace-path-input"
                   className="mt-1.5 w-full rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2 font-mono text-xs text-[#e1e6f0] placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-1 focus:ring-[#00e599]/40"
                 />
-                <p className="mt-1 text-[11px] text-[#929bad]">
+                <p className="mt-1 text-[0.6875rem] text-[#929bad]">
                   Absolute path to the checked-out repository workspace mounted into the sandbox.
                 </p>
               </div>
@@ -1129,7 +1129,7 @@ export function RefactoringProposalsPanel({
                 <div>
                   <label
                     htmlFor={verifyShaInputId}
-                    className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                    className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
                   >
                     Commit SHA (Optional)
                   </label>
@@ -1148,7 +1148,7 @@ export function RefactoringProposalsPanel({
                 <div>
                   <label
                     htmlFor={mutationScoreInputId}
-                    className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                    className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
                   >
                     Baseline Mutation (0–1)
                   </label>
@@ -1185,7 +1185,7 @@ export function RefactoringProposalsPanel({
                   <span className="block font-medium text-[#e2e8f0]">
                     Skip Tier-4 AST mutation testing
                   </span>
-                  <span className="block text-[11px] text-[#8998b0]">
+                  <span className="block text-[0.6875rem] text-[#8998b0]">
                     Run only Stage-0 static gates and Tiers 1–3 tests for a faster verification pass.
                   </span>
                 </span>
@@ -1195,7 +1195,7 @@ export function RefactoringProposalsPanel({
                 <div
                   role="alert"
                   data-testid="verify-modal-error"
-                  className="rounded-lg border border-[#f87171]/45 bg-[#f87171]/10 px-3 py-2 text-[11.5px] font-medium text-[#fecaca]"
+                  className="rounded-lg border border-[#f87171]/45 bg-[#f87171]/10 px-3 py-2 text-[0.71875rem] font-medium text-[#fecaca]"
                 >
                   {verifyModalError}
                 </div>

@@ -30,10 +30,10 @@ function TriggerLabel({
 }) {
   return (
     <span className="flex items-center gap-[8px] truncate">
-      <span className="font-mono text-[10.5px] uppercase tracking-[1px] text-[#8b95a5]">
+      <span className="font-mono text-[0.6875rem] uppercase tracking-[1px] text-[#8b95a5]">
         {prefix}:
       </span>
-      <span className={cn("text-[12.5px] font-medium", valueClassName)}>
+      <span className={cn("text-[0.78125rem] font-medium", valueClassName)}>
         {value}
       </span>
     </span>
@@ -157,7 +157,7 @@ export function RiskFiltersBar({
             onChange({ ...filters, search: event.target.value })
           }
           placeholder="Search risk type, project, subject or ID..."
-          className="h-full w-full rounded-[4px] border border-[#222838] bg-[#0d111a] pl-[40px] pr-[30px] text-[12.5px] text-[#e2e8f0] placeholder:text-[#8b95a5] focus-visible:border-[#00e599]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 [&::-webkit-search-cancel-button]:hidden"
+          className="h-full w-full rounded-[4px] border border-[#222838] bg-[#0d111a] pl-[40px] pr-[30px] text-[0.78125rem] text-[#e2e8f0] placeholder:text-[#8b95a5] focus-visible:border-[#00e599]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 [&::-webkit-search-cancel-button]:hidden"
         />
         {filters.search && (
           <button

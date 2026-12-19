@@ -99,7 +99,7 @@ export function RiskActiveFilters({
       className="flex w-full flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-[10px]">
-        <span className="font-mono text-[10.5px] uppercase tracking-[1.2px] text-[#aab2c3]">
+        <span className="font-mono text-[0.6875rem] uppercase tracking-[1.2px] text-[#aab2c3]">
           Active Filter:
         </span>
 
@@ -108,7 +108,7 @@ export function RiskActiveFilters({
             key={chip.key}
             data-testid={`risk-chip-${chip.key}`}
             className={cn(
-              "inline-flex max-w-full items-center gap-[7px] rounded-full border border-solid py-[3px] pl-[10px] pr-[8px] font-mono text-[10.5px] font-semibold leading-[14px]",
+              "inline-flex max-w-full items-center gap-[7px] rounded-full border border-solid py-[3px] pl-[10px] pr-[8px] font-mono text-[0.6875rem] font-semibold leading-[0.875rem]",
               chip.className,
             )}
           >
@@ -134,7 +134,7 @@ export function RiskActiveFilters({
           type="button"
           data-testid="risk-clear-filters"
           onClick={() => onChange(DEFAULT_RISK_FILTERS)}
-          className="inline-flex items-center gap-[6px] text-[12px] font-medium text-[#2dd4bf] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+          className="inline-flex items-center gap-[6px] text-[0.75rem] font-medium text-[#2dd4bf] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
         >
           <FilterX className="size-[13px]" aria-hidden="true" />
           Clear Filters
@@ -143,7 +143,7 @@ export function RiskActiveFilters({
 
       <span
         data-testid="risk-showing-count"
-        className="font-mono text-[11px] text-[#c3cad8]"
+        className="font-mono text-[0.6875rem] text-[#c3cad8]"
       >
         Showing <span className="text-[#2dd4bf]">{shownCount}</span> of{" "}
         {scopeCount} active {scopeCount === 1 ? "alert" : "alerts"}

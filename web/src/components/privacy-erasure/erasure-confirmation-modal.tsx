@@ -80,7 +80,7 @@ export function ErasureConfirmationModal({
             <span className="flex size-9 items-center justify-center rounded-lg border border-[#ef4444]/50 bg-[#3b1418]">
               <TriangleAlert className="size-4 text-[#f87171]" aria-hidden="true" />
             </span>
-            <h2 id={titleId} className="text-[16px] font-semibold text-[#f1f5f9]">
+            <h2 id={titleId} className="text-[1rem] font-semibold text-[#f1f5f9]">
               Confirm Permanent Erasure
             </h2>
           </div>
@@ -101,26 +101,26 @@ export function ErasureConfirmationModal({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
           <p
             id={descriptionId}
-            className="rounded-xl border border-[#ef4444]/55 bg-[#2a1418] px-4 py-3 text-[13px] leading-5 text-[#e2e8f0]"
+            className="rounded-xl border border-[#ef4444]/55 bg-[#2a1418] px-4 py-3 text-[0.8125rem] leading-5 text-[#e2e8f0]"
           >
             This action permanently destroys contributor personal data, KMS salt linkage, and
             vector attribution within{" "}
-            <code className="break-all font-mono text-[12.5px]">{tenantLabel}</code>. It cannot be
+            <code className="break-all font-mono text-[0.78125rem]">{tenantLabel}</code>. It cannot be
             undone.
           </p>
 
           <dl className="grid grid-cols-1 gap-4 rounded-xl border border-[#2b3344] bg-[#1e2432] px-4 py-3.5 sm:grid-cols-2">
             <MetaField label="Pseudonym Ref">
-              <span className="font-mono text-[12.5px] text-[#38bdf8]" title={contributor.pseudonym_id}>
+              <span className="font-mono text-[0.78125rem] text-[#38bdf8]" title={contributor.pseudonym_id}>
                 #{shortRef}
               </span>
             </MetaField>
             <MetaField label="Contributor">
-              <span className="font-mono text-[12.5px]">{getContributorDisplayName(contributor)}</span>
+              <span className="font-mono text-[0.78125rem]">{getContributorDisplayName(contributor)}</span>
             </MetaField>
             <MetaField label="Provider">
               {formatProviderLabel(contributor.provider)}{" "}
-              <span className="font-mono text-[12px] text-[#94a3b8]">
+              <span className="font-mono text-[0.75rem] text-[#94a3b8]">
                 {contributor.external_actor_id}
               </span>
             </MetaField>
@@ -129,7 +129,7 @@ export function ErasureConfirmationModal({
 
           <label
             htmlFor={ackId}
-            className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-5 text-[#e2e8f0]"
+            className="flex cursor-pointer items-start gap-2.5 text-[0.8125rem] leading-5 text-[#e2e8f0]"
           >
             <input
               id={ackId}
@@ -164,7 +164,7 @@ export function ErasureConfirmationModal({
               aria-describedby={hintId}
               data-testid="erasure-confirm-input"
               className={cn(
-                "h-10 w-full rounded-lg border bg-[#131824] px-3 font-mono text-[13px] text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:ring-1",
+                "h-10 w-full rounded-lg border bg-[#131824] px-3 font-mono text-[0.8125rem] text-[#e2e8f0] placeholder:text-[#475569] focus:outline-none focus:ring-1",
                 showMismatch
                   ? "border-[#ef4444]/70 focus:ring-[#ef4444]"
                   : phraseMatches
@@ -172,7 +172,7 @@ export function ErasureConfirmationModal({
                     : "border-[#2b3344] focus:border-[#ef4444]/60 focus:ring-[#ef4444]",
               )}
             />
-            <p id={hintId} className="mt-1.5 text-[12px] text-[#8a94a8]" aria-live="polite">
+            <p id={hintId} className="mt-1.5 text-[0.75rem] text-[#8a94a8]" aria-live="polite">
               {showMismatch
                 ? "Does not match. The reference is case-sensitive — type it exactly."
                 : "The first 12 characters of the contributor pseudonym (case-sensitive)."}
@@ -195,7 +195,7 @@ export function ErasureConfirmationModal({
             aria-disabled={!canSubmit}
             data-testid="erasure-confirm-submit"
             className={cn(
-              "inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-4 text-[13px] font-semibold transition-colors",
+              "inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-4 text-[0.8125rem] font-semibold transition-colors",
               PRIVACY_FOCUS_RING,
               canSubmit
                 ? "border-[#ef4444] bg-[#c81e1e] text-white hover:bg-[#dc2626]"

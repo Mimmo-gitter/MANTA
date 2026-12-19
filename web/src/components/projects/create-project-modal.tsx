@@ -294,7 +294,7 @@ export function CreateProjectModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             {createMutation.isPending ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/40 bg-[#00e599]/15 px-[10px] py-[3px] font-mono text-[10px] font-medium uppercase tracking-[0.6px] text-[#00e599]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/40 bg-[#00e599]/15 px-[10px] py-[3px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.6px] text-[#00e599]">
                 <span
                   className="size-[5px] animate-pulse rounded-full bg-[#00e599]"
                   aria-hidden="true"
@@ -302,7 +302,7 @@ export function CreateProjectModal({
                 <span>Provisioning Workspace...</span>
               </div>
             ) : isSlugConflict ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-[10px] py-[3px] font-mono text-[10px] font-medium uppercase tracking-[0.6px] text-[#fca5a5]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-[10px] py-[3px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.6px] text-[#fca5a5]">
                 <span
                   className="size-[5px] rounded-full bg-[#ef4444]"
                   aria-hidden="true"
@@ -310,7 +310,7 @@ export function CreateProjectModal({
                 <span>Validation Blocked · Slug Conflict</span>
               </div>
             ) : isInvalidSlug ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-[10px] py-[3px] font-mono text-[10px] font-medium uppercase tracking-[0.6px] text-[#fca5a5]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-[10px] py-[3px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.6px] text-[#fca5a5]">
                 <span
                   className="size-[5px] rounded-full bg-[#ef4444]"
                   aria-hidden="true"
@@ -318,7 +318,7 @@ export function CreateProjectModal({
                 <span>Validation Blocked · Invalid Slug Format</span>
               </div>
             ) : hasAnyError ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-[10px] py-[3px] font-mono text-[10px] font-medium uppercase tracking-[0.6px] text-[#fca5a5]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-[10px] py-[3px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.6px] text-[#fca5a5]">
                 <span
                   className="size-[5px] rounded-full bg-[#ef4444]"
                   aria-hidden="true"
@@ -326,7 +326,7 @@ export function CreateProjectModal({
                 <span>Validation Blocked</span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/30 bg-[#00e599]/10 px-[10px] py-[3px] font-mono text-[10px] font-medium uppercase tracking-[0.6px] text-[#00e599]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#00e599]/30 bg-[#00e599]/10 px-[10px] py-[3px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.6px] text-[#00e599]">
                 <span
                   className="size-[5px] rounded-full bg-[#00e599]"
                   aria-hidden="true"
@@ -336,13 +336,13 @@ export function CreateProjectModal({
             )}
             <h2
               id={titleId}
-              className="mt-[10px] text-[18px] font-semibold leading-[24px] text-[#f8fafc]"
+              className="mt-[10px] text-[1.125rem] font-semibold leading-[1.5rem] text-[#f8fafc]"
             >
               Create New Project
             </h2>
             <p
               id={descId}
-              className="mt-[4px] text-[12px] leading-[18px] text-[#94a3b8]"
+              className="mt-[4px] text-[0.75rem] leading-[1.125rem] text-[#94a3b8]"
             >
               Initialize a project workspace, configure its URL slug, and prepare
               repository linking.
@@ -360,7 +360,7 @@ export function CreateProjectModal({
           <div
             role="alert"
             data-testid="create-project-error"
-            className="mt-[14px] flex items-start gap-[8px] rounded-[8px] border border-[#ef4444]/45 bg-[#24131a] px-[12px] py-[9px] text-[12px] text-[#fca5a5]"
+            className="mt-[14px] flex items-start gap-[8px] rounded-[8px] border border-[#ef4444]/45 bg-[#24131a] px-[12px] py-[9px] text-[0.75rem] text-[#fca5a5]"
           >
             <AlertTriangle
               className="mt-[2px] size-[14px] shrink-0 text-[#ef4444]"
@@ -384,7 +384,7 @@ export function CreateProjectModal({
           >
             <label
               htmlFor={nameId}
-              className="block text-[11px] font-medium text-[#cbd5e1]"
+              className="block text-[0.6875rem] font-medium text-[#cbd5e1]"
             >
               Project name <span className="text-[#ef4444]">*</span>
             </label>
@@ -399,7 +399,7 @@ export function CreateProjectModal({
               onChange={(e) => handleNameChange(e.target.value)}
               aria-describedby={nameHintId}
               placeholder="e.g. Core Payment Gateway"
-              className="m-0 mt-[6px] w-full border-0 bg-transparent p-0 font-mono text-[13px] font-medium text-[#f8fafc] shadow-none outline-none ring-0 placeholder:text-[#475569] focus:border-0 focus:outline-none focus:ring-0 disabled:opacity-60"
+              className="m-0 mt-[6px] w-full border-0 bg-transparent p-0 font-mono text-[0.8125rem] font-medium text-[#f8fafc] shadow-none outline-none ring-0 placeholder:text-[#475569] focus:border-0 focus:outline-none focus:ring-0 disabled:opacity-60"
               data-testid="create-project-name-input"
             />
             <p id={nameHintId} className="sr-only">
@@ -421,7 +421,7 @@ export function CreateProjectModal({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor={slugId}
-                  className="block text-[11px] font-medium text-[#cbd5e1]"
+                  className="block text-[0.6875rem] font-medium text-[#cbd5e1]"
                 >
                   Project URL slug (auto-generated, editable){" "}
                   <span className="text-[#ef4444]">*</span>
@@ -437,14 +437,14 @@ export function CreateProjectModal({
                       setApiError(null);
                       setConflictFromApi(false);
                     }}
-                    className="inline-flex items-center gap-1 font-mono text-[10px] text-[#94a3b8] hover:text-[#00e599] disabled:opacity-50"
+                    className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-[#94a3b8] hover:text-[#00e599] disabled:opacity-50"
                   >
                     <RotateCcw className="size-[10px]" aria-hidden="true" />
                     <span>Auto-sync</span>
                   </button>
                 )}
               </div>
-              <div className="mt-[6px] flex flex-wrap items-center font-mono text-[12px] sm:flex-nowrap sm:text-[13px]">
+              <div className="mt-[6px] flex flex-wrap items-center font-mono text-[0.75rem] sm:flex-nowrap sm:text-[0.8125rem]">
                 {trimmedSlug && !isSlugConflict && !isInvalidSlug && (
                   <span
                     className="mr-[8px] size-[6px] shrink-0 rounded-full bg-[#00e599]"
@@ -474,7 +474,7 @@ export function CreateProjectModal({
                   aria-invalid={isInvalidSlug || isSlugConflict}
                   placeholder="auto-generated-slug"
                   className={cn(
-                    "m-0 min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[13px] shadow-none outline-none ring-0 placeholder:text-[#475569] focus:border-0 focus:outline-none focus:ring-0 disabled:opacity-60",
+                    "m-0 min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[0.8125rem] shadow-none outline-none ring-0 placeholder:text-[#475569] focus:border-0 focus:outline-none focus:ring-0 disabled:opacity-60",
                     isSlugConflict || isInvalidSlug
                       ? "text-[#f8fafc]"
                       : trimmedSlug
@@ -496,7 +496,7 @@ export function CreateProjectModal({
             </div>
 
             {isInvalidSlug && (
-              <p className="mt-[6px] text-[11px] leading-[16px] text-[#fca5a5]">
+              <p className="mt-[6px] text-[0.6875rem] leading-[1rem] text-[#fca5a5]">
                 Slug must contain only lowercase letters (a-z), digits (0-9), and hyphens (-).
                 {invalidChars.length > 0 && (
                   <> {invalidChars.join(", ")} not allowed.</>
@@ -505,7 +505,7 @@ export function CreateProjectModal({
             )}
 
             {isSlugConflict && !isInvalidSlug && (
-              <div className="mt-[6px] flex flex-wrap items-center justify-between gap-2 text-[11px] leading-[16px] text-[#fca5a5]">
+              <div className="mt-[6px] flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] leading-[1rem] text-[#fca5a5]">
                 <span>
                   {duplicateProject
                     ? `Slug '${trimmedSlug}' is already used by ${duplicateProject.name} (created ${formatRelativeTime(duplicateProject.created_at)}).`
@@ -514,7 +514,7 @@ export function CreateProjectModal({
                 <button
                   type="button"
                   onClick={() => handleSlugChange(suggestedSlug)}
-                  className="font-mono text-[10px] font-semibold text-[#00e599] underline-offset-2 hover:underline"
+                  className="font-mono text-[0.6875rem] font-semibold text-[#00e599] underline-offset-2 hover:underline"
                 >
                   Use &lsquo;{suggestedSlug}&rsquo;
                 </button>
@@ -526,11 +526,11 @@ export function CreateProjectModal({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor={descriptionInputId}
-                className="text-[11px] font-medium text-[#cbd5e1]"
+                className="text-[0.6875rem] font-medium text-[#cbd5e1]"
               >
                 Description (optional)
               </label>
-              <span className="font-mono text-[10px] text-[#64748b]">
+              <span className="font-mono text-[0.6875rem] text-[#64748b]">
                 {description.length}/250
               </span>
             </div>
@@ -546,7 +546,7 @@ export function CreateProjectModal({
               data-gramm="false"
               data-gramm_editor="false"
               data-enable-grammarly="false"
-              className="m-0 mt-[6px] w-full resize-none border-0 border-none bg-transparent p-0 text-[12px] leading-[18px] text-[#e2e8f0] shadow-none outline-none ring-0 placeholder:text-[#475569] focus:border-0 focus:outline-none focus:ring-0 disabled:opacity-60"
+              className="m-0 mt-[6px] w-full resize-none border-0 border-none bg-transparent p-0 text-[0.75rem] leading-[1.125rem] text-[#e2e8f0] shadow-none outline-none ring-0 placeholder:text-[#475569] focus:border-0 focus:outline-none focus:ring-0 disabled:opacity-60"
               data-testid="create-project-description-input"
             />
           </div>
@@ -557,7 +557,7 @@ export function CreateProjectModal({
               type="button"
               onClick={() => setShowAdvanced((prev) => !prev)}
               aria-expanded={showAdvanced}
-              className="flex w-full items-center justify-between px-[12px] py-[9px] text-left text-[11px] font-medium text-[#94a3b8] transition-colors hover:text-[#e2e8f0]"
+              className="flex w-full items-center justify-between px-[12px] py-[9px] text-left text-[0.6875rem] font-medium text-[#94a3b8] transition-colors hover:text-[#e2e8f0]"
             >
               <span>Engineering Thresholds &amp; Default Deployment Signal</span>
               <ChevronDown
@@ -572,7 +572,7 @@ export function CreateProjectModal({
                 <div>
                   <label
                     htmlFor={slaId}
-                    className="block text-[10px] font-medium text-[#94a3b8]"
+                    className="block text-[0.6875rem] font-medium text-[#94a3b8]"
                   >
                     Tier SLA (hours, 1-720)
                   </label>
@@ -583,13 +583,13 @@ export function CreateProjectModal({
                     max={720}
                     value={tierSlaHours}
                     onChange={(e) => setTierSlaHours(e.target.value)}
-                    className="mt-[4px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0a0e18] px-[10px] font-mono text-[12px] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
+                    className="mt-[4px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0a0e18] px-[10px] font-mono text-[0.75rem] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={wipId}
-                    className="block text-[10px] font-medium text-[#94a3b8]"
+                    className="block text-[0.6875rem] font-medium text-[#94a3b8]"
                   >
                     WIP Limit / Dev (1-50)
                   </label>
@@ -600,13 +600,13 @@ export function CreateProjectModal({
                     max={50}
                     value={wipLimitPerDev}
                     onChange={(e) => setWipLimitPerDev(e.target.value)}
-                    className="mt-[4px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0a0e18] px-[10px] font-mono text-[12px] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
+                    className="mt-[4px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0a0e18] px-[10px] font-mono text-[0.75rem] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={staleId}
-                    className="block text-[10px] font-medium text-[#94a3b8]"
+                    className="block text-[0.6875rem] font-medium text-[#94a3b8]"
                   >
                     PR Stale Threshold (hours, 1-720)
                   </label>
@@ -617,13 +617,13 @@ export function CreateProjectModal({
                     max={720}
                     value={prStaleHours}
                     onChange={(e) => setPrStaleHours(e.target.value)}
-                    className="mt-[4px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0a0e18] px-[10px] font-mono text-[12px] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
+                    className="mt-[4px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0a0e18] px-[10px] font-mono text-[0.75rem] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={signalId}
-                    className="block text-[10px] font-medium text-[#94a3b8]"
+                    className="block text-[0.6875rem] font-medium text-[#94a3b8]"
                   >
                     Deployment Signal
                   </label>
@@ -651,7 +651,7 @@ export function CreateProjectModal({
           {/* Guidance Banner */}
           <div className="flex items-center gap-[10px] rounded-[10px] border border-[#1e293b] bg-[#0a0e18] px-[12px] py-[10px]">
             <Lock className="size-[14px] shrink-0 text-[#00e599]" aria-hidden="true" />
-            <p className="text-[11px] leading-[16px] text-[#94a3b8]">
+            <p className="text-[0.6875rem] leading-[1rem] text-[#94a3b8]">
               {createMutation.isPending
                 ? "Provisioning workspace and redirecting to Project Settings..."
                 : "After creating the project, you will be redirected to Settings to link GitHub repositories."}
@@ -663,7 +663,7 @@ export function CreateProjectModal({
         <div className="mt-[18px] flex flex-wrap items-center justify-between gap-3 border-t border-[#1e293b] pt-[14px]">
           <div
             aria-live="polite"
-            className="font-mono text-[11px] text-[#64748b]"
+            className="font-mono text-[0.6875rem] text-[#64748b]"
           >
             {createMutation.isPending ? (
               <span className="text-[#00e599]">Provisioning...</span>
@@ -683,7 +683,7 @@ export function CreateProjectModal({
               type="button"
               onClick={handleClose}
               disabled={createMutation.isPending}
-              className="h-[36px] rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-[14px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-[36px] rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-[14px] text-[0.75rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
@@ -691,7 +691,7 @@ export function CreateProjectModal({
               type="submit"
               disabled={createMutation.isPending}
               data-testid="create-project-submit"
-              className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[12px] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[0.75rem] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {createMutation.isPending ? (
                 <>

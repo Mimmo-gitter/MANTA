@@ -59,7 +59,7 @@ function parseTimeframe(raw: string | null): DoraTimeframe {
 }
 
 const BUTTON_CLASS =
-  "inline-flex h-[34px] items-center rounded-[6px] border border-[#252b3b] bg-[#1f2433] px-4 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]";
+  "inline-flex h-[34px] items-center rounded-[6px] border border-[#252b3b] bg-[#1f2433] px-4 text-[0.75rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]";
 
 export default function DeliveryAnalyticsPage() {
   const { isAuthenticated } = useAuth();
@@ -410,10 +410,10 @@ export default function DeliveryAnalyticsPage() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-[16px] font-medium text-[#e2e8f0]">
+                  <h2 className="text-[1rem] font-medium text-[#e2e8f0]">
                     Daily Performance Trends
                   </h2>
-                  <p className="text-[12px] text-[#7c839b]">
+                  <p className="text-[0.75rem] text-[#7c839b]">
                     {isColdState
                       ? "Detailed telemetry breakdown with zero-false-zero architectural honesty."
                       : `Daily telemetry for the last ${timeframe} days. Days without data are shown as gaps, never as zero.`}
@@ -423,7 +423,7 @@ export default function DeliveryAnalyticsPage() {
                   <div
                     data-testid="dora-telemetry-offline"
                     role="status"
-                    className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.04em] text-[#87918b]"
+                    className="flex items-center gap-2 font-mono text-[0.6875rem] uppercase tracking-[0.04em] text-[#87918b]"
                   >
                     <span
                       className="size-2 rounded-[2px] bg-[#657468]"
@@ -435,7 +435,7 @@ export default function DeliveryAnalyticsPage() {
                   </div>
                 ) : (
                   <ul
-                    className="flex flex-wrap items-center gap-4 font-mono text-[10px] text-[#7c839b]"
+                    className="flex flex-wrap items-center gap-4 font-mono text-[0.6875rem] text-[#7c839b]"
                     aria-label="Chart legend"
                   >
                     <li className="flex items-center gap-2">

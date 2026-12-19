@@ -56,7 +56,7 @@ function WipRow({ item }: { item: WipItem }) {
         />
       </div>
 
-      <div className="mt-2 flex justify-between gap-2 text-[10px]">
+      <div className="mt-2 flex justify-between gap-2 text-[0.6875rem]">
         <span
           className={
             overLimit
@@ -118,7 +118,7 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
         </div>
 
         <span
-          className={`shrink-0 rounded-sm border px-2 py-1 text-center font-mono text-[10px] font-bold leading-tight tracking-wider ${
+          className={`shrink-0 rounded-sm border px-2 py-1 text-center font-mono text-[0.6875rem] font-bold leading-tight tracking-wider ${
             isEmpty
               ? "border-[#344156] bg-[#202938] text-[#aab7c9]"
               : isOverLimit
@@ -180,7 +180,7 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
             : "border border-transparent bg-[#0d121c]"
         }`}
       >
-        <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold tracking-wider text-[#dce5f0]">
+        <div className="mb-2 flex items-center gap-2 text-[0.6875rem] font-semibold tracking-wider text-[#dce5f0]">
           {isOverLimit ? (
             <AlertTriangle className="size-3.5 text-[#fb7185]" />
           ) : (
@@ -191,7 +191,7 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
         </div>
 
         <p
-          className={`text-[11px] leading-relaxed ${
+          className={`text-[0.6875rem] leading-relaxed ${
             isOverLimit ? "text-[#aab7c9]" : "text-[#aeb9b5]"
           }`}
         >

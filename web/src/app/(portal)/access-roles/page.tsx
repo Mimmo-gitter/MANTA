@@ -95,7 +95,7 @@ export default function AccessRolesPage() {
               className="size-8 animate-pulse text-[#00e599]"
               aria-hidden="true"
             />
-            <span className="text-[13px]">Loading workspace members...</span>
+            <span className="text-[0.8125rem]">Loading workspace members...</span>
           </div>
         </div>
       ) : loadError ? (
@@ -108,16 +108,16 @@ export default function AccessRolesPage() {
             <AlertCircle className="size-5" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+            <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
               Unable to load workspace members
             </h2>
-            <p className="max-w-md text-[13px] text-[#929bad]">{loadError}</p>
+            <p className="max-w-md text-[0.8125rem] text-[#929bad]">{loadError}</p>
           </div>
           <button
             type="button"
             data-testid="members-retry-btn"
             onClick={() => void loadMembers()}
-            className="inline-flex h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-[#292e3d] bg-[#0e121e] px-4 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
+            className="inline-flex h-[36px] cursor-pointer items-center gap-2 rounded-lg border border-[#292e3d] bg-[#0e121e] px-4 text-[0.75rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             <span>Retry</span>

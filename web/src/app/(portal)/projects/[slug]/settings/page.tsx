@@ -485,7 +485,7 @@ function ProjectSettingsContent() {
                   ? "project-tab-slack-alerts"
                   : `project-tab-${tab.id}`
               }
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[0.8125rem] font-medium transition-colors ${
                 isSelected
                   ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
                   : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]"
@@ -493,7 +493,7 @@ function ProjectSettingsContent() {
             >
               <span>{tab.label}</span>
               {isSelected && (
-                <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
+                <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
                   Active
                 </span>
               )}
@@ -535,7 +535,7 @@ function ProjectSettingsContent() {
               aria-selected={chatProvider === "slack"}
               onClick={() => handleChatProviderChange("slack")}
               data-testid="chat-alerts-provider-slack"
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[0.78125rem] font-semibold transition-colors ${
                 chatProvider === "slack"
                   ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
                   : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]"
@@ -579,7 +579,7 @@ function ProjectSettingsContent() {
               aria-selected={chatProvider === "discord"}
               onClick={() => handleChatProviderChange("discord")}
               data-testid="chat-alerts-provider-discord"
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[0.78125rem] font-semibold transition-colors ${
                 chatProvider === "discord"
                   ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
                   : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]"
@@ -626,7 +626,7 @@ function ProjectSettingsContent() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   Project Name
                 </span>
                 <input
@@ -634,12 +634,12 @@ function ProjectSettingsContent() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   disabled={!isTenantAdmin}
-                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 text-[13px] font-medium text-[#e1e6f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
+                  className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 text-[0.8125rem] font-medium text-[#e1e6f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
                 />
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   URL Slug
                 </span>
                 <input
@@ -652,7 +652,7 @@ function ProjectSettingsContent() {
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   Tier SLA Hours
                 </span>
                 <input
@@ -667,7 +667,7 @@ function ProjectSettingsContent() {
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   WIP Limit / Developer
                 </span>
                 <input
@@ -682,7 +682,7 @@ function ProjectSettingsContent() {
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   PR Stale Threshold (Hours)
                 </span>
                 <input
@@ -697,7 +697,7 @@ function ProjectSettingsContent() {
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   Lead Time First-Commit Strategy
                 </span>
                 <select
@@ -729,7 +729,7 @@ function ProjectSettingsContent() {
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5 sm:col-span-2 lg:col-span-3">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   Description
                 </span>
                 <textarea
@@ -743,7 +743,7 @@ function ProjectSettingsContent() {
               </label>
 
               <div className="rounded-lg border border-[#252d3d] bg-[#0e121e] p-3.5 sm:col-span-2 lg:col-span-3">
-                <div className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
+                <div className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-[#929bad]">
                   Project UUID
                 </div>
                 <div className="mt-1 font-mono text-xs text-[#36d5df]">
@@ -755,7 +755,7 @@ function ProjectSettingsContent() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
             {!isTenantAdmin ? (
-              <span className="text-[11px] text-[#929bad]">
+              <span className="text-[0.6875rem] text-[#929bad]">
                 Only Tenant Administrators can edit or archive projects.
               </span>
             ) : (

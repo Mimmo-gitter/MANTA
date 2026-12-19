@@ -200,7 +200,7 @@ export function HealthProbeSourceSelect({
           />
           <span
             className={cn(
-              "truncate text-[12px] font-medium",
+              "truncate text-[0.75rem] font-medium",
               readOnly ? "text-[#94a3b8]" : "text-[#e2e8f0]",
             )}
           >
@@ -242,7 +242,7 @@ export function HealthProbeSourceSelect({
             style={menuStyle ?? { position: "fixed", visibility: "hidden" }}
             className="z-[75] overflow-y-auto rounded-[10px] border border-[#262d3d] bg-[#131722] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
           >
-          <div className="px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
+          <div className="px-2.5 py-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
             SELECT HEALTH PROBE SOURCE
           </div>
 
@@ -272,13 +272,13 @@ export function HealthProbeSourceSelect({
                   <div className="min-w-0">
                     <p
                       className={cn(
-                        "truncate text-[12px] font-semibold leading-[16px]",
+                        "truncate text-[0.75rem] font-semibold leading-[1rem]",
                         isSelected ? "text-[#00e599]" : "text-[#e2e8f0]",
                       )}
                     >
                       {source.label}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] leading-[14px] text-[#7c839b]">
+                    <p className="mt-0.5 truncate text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
                       {source.subtitle}
                     </p>
                   </div>

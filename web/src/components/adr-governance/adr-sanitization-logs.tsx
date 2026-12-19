@@ -48,7 +48,7 @@ export function ADRSanitizationLogs({
           </h2>
         </div>
 
-        <span className="rounded border border-[#343b4d] bg-[#222938] px-2 py-1 font-mono text-[10px] text-[#aeb7c9]">
+        <span className="rounded border border-[#343b4d] bg-[#222938] px-2 py-1 font-mono text-[0.6875rem] text-[#aeb7c9]">
           {logs.length} EVENTS
         </span>
       </div>
@@ -59,7 +59,7 @@ export function ADRSanitizationLogs({
           <p className="text-xs font-medium text-[#cbd5e1]">
             No sanitization logs available
           </p>
-          <p className="mt-1 text-[10px] text-[#7c879d]">
+          <p className="mt-1 text-[0.6875rem] text-[#7c879d]">
             The backend has not returned any log entries for this ADR.
           </p>
         </div>
@@ -86,13 +86,13 @@ export function ADRSanitizationLogs({
                       <p className="text-xs font-medium text-[#e2e8f0]">
                         Sanitization event
                       </p>
-                      <p className="font-mono text-[9px] text-[#737f94]">
+                      <p className="font-mono text-[0.6875rem] text-[#737f94]">
                         LOG-{log.id.slice(0, 8).toUpperCase()}
                       </p>
                     </div>
                   </div>
 
-                  <span className="flex items-center gap-1.5 text-[10px] text-[#8993a7]">
+                  <span className="flex items-center gap-1.5 text-[0.6875rem] text-[#8993a7]">
                     <Clock3 className="h-3 w-3" />
                     {formatDate(log.created_at)}
                   </span>
@@ -100,10 +100,10 @@ export function ADRSanitizationLogs({
 
                 {log.raw_input_snippet && (
                   <div className="rounded-md border border-[#343044] bg-[#1e1b29] p-3">
-                    <p className="mb-1.5 text-[9px] font-semibold tracking-wider text-[#b6a2c9]">
+                    <p className="mb-1.5 text-[0.6875rem] font-semibold tracking-wider text-[#b6a2c9]">
                       RAW INPUT SNIPPET
                     </p>
-                    <p className="break-words font-mono text-[10px] leading-5 text-[#b9afc5]">
+                    <p className="break-words font-mono text-[0.6875rem] leading-5 text-[#b9afc5]">
                       {log.raw_input_snippet}
                     </p>
                   </div>
@@ -112,7 +112,7 @@ export function ADRSanitizationLogs({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-md border border-[#293344] bg-[#111722] p-3">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[9px] font-semibold tracking-wider text-[#8993a7]">
+                      <span className="text-[0.6875rem] font-semibold tracking-wider text-[#8993a7]">
                         PRESIDIO ENTITIES
                       </span>
                       <span className="font-mono text-sm font-semibold text-[#00d9e5]">
@@ -125,14 +125,14 @@ export function ADRSanitizationLogs({
                         {entityEntries.map(([name, count]) => (
                           <span
                             key={name}
-                            className="rounded border border-[#344253] bg-[#1c2936] px-2 py-1 text-[9px] text-[#a9c5d4]"
+                            className="rounded border border-[#344253] bg-[#1c2936] px-2 py-1 text-[0.6875rem] text-[#a9c5d4]"
                           >
                             {name}: {String(count)}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[10px] text-[#737f94]">
+                      <p className="text-[0.6875rem] text-[#737f94]">
                         No numeric entity counts provided
                       </p>
                     )}
@@ -140,7 +140,7 @@ export function ADRSanitizationLogs({
 
                   <div className="rounded-md border border-[#293344] bg-[#111722] p-3">
                     <div className="mb-2 flex items-center gap-2">
-                      <span className="text-[9px] font-semibold tracking-wider text-[#8993a7]">
+                      <span className="text-[0.6875rem] font-semibold tracking-wider text-[#8993a7]">
                         LLM ABSTRACTION
                       </span>
                     </div>
@@ -148,7 +148,7 @@ export function ADRSanitizationLogs({
                     <p className="font-mono text-lg font-semibold text-[#c4b5fd]">
                       {log.llm_abstraction_prompt_tokens ?? "—"}
                     </p>
-                    <p className="text-[9px] text-[#737f94]">
+                    <p className="text-[0.6875rem] text-[#737f94]">
                       Prompt tokens
                     </p>
                   </div>
@@ -156,10 +156,10 @@ export function ADRSanitizationLogs({
 
                 {log.solution_architect_diff_payload && (
                   <details className="group rounded-md border border-[#293344] bg-[#111722]">
-                    <summary className="cursor-pointer px-3 py-2.5 text-[10px] font-medium text-[#aeb8c9] transition hover:text-[#00d9e5]">
+                    <summary className="cursor-pointer px-3 py-2.5 text-[0.6875rem] font-medium text-[#aeb8c9] transition hover:text-[#00d9e5]">
                       View Solution Architect diff payload
                     </summary>
-                    <pre className="max-h-64 overflow-auto border-t border-[#293344] p-3 font-mono text-[10px] leading-5 text-[#8993a7]">
+                    <pre className="max-h-64 overflow-auto border-t border-[#293344] p-3 font-mono text-[0.6875rem] leading-5 text-[#8993a7]">
                       {JSON.stringify(
                         log.solution_architect_diff_payload,
                         null,

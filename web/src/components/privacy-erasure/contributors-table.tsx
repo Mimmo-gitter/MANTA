@@ -27,12 +27,12 @@ import {
 export const CONTRIBUTORS_PAGE_SIZE = 10;
 
 const TOOLBAR_BUTTON_CLASS = cn(
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2b3344] bg-[#161b27] px-3 text-[13px] text-[#cbd5e1] transition-colors hover:border-[#475569] hover:text-white disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2b3344] bg-[#161b27] px-3 text-[0.8125rem] text-[#cbd5e1] transition-colors hover:border-[#475569] hover:text-white disabled:cursor-not-allowed disabled:opacity-50",
   PRIVACY_FOCUS_RING,
 );
 
 const FILTER_TRIGGER_CLASS =
-  "h-9 rounded-lg border-[#2b3344] bg-[#161b27] text-[13px] text-[#cbd5e1]";
+  "h-9 rounded-lg border-[#2b3344] bg-[#161b27] text-[0.8125rem] text-[#cbd5e1]";
 
 interface ContributorsTableProps {
   contributors: readonly ContributorSummaryResponse[];
@@ -138,7 +138,7 @@ export function ContributorsTable({
               autoComplete="off"
               spellCheck={false}
               className={cn(
-                "h-9 w-full rounded-lg border bg-[#131824] pl-9 pr-3 text-[13px] text-[#e2e8f0] placeholder:text-[#64748b] focus:outline-none",
+                "h-9 w-full rounded-lg border bg-[#131824] pl-9 pr-3 text-[0.8125rem] text-[#e2e8f0] placeholder:text-[#64748b] focus:outline-none",
                 query.trim()
                   ? "border-[#38bdf8]/70 ring-1 ring-[#38bdf8]/40"
                   : "border-[#2b3344] focus:border-[#00e599]/60 focus:ring-1 focus:ring-[#00e599]",
@@ -147,7 +147,7 @@ export function ContributorsTable({
           </div>
 
           {query.trim() && (
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#0e2a3a] pl-2.5 pr-1 font-mono text-[12px] text-[#38bdf8]">
+            <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#0e2a3a] pl-2.5 pr-1 font-mono text-[0.75rem] text-[#38bdf8]">
               Query: <span className="max-w-[160px] truncate">{query.trim()}</span>
               <button
                 type="button"
@@ -197,7 +197,7 @@ export function ContributorsTable({
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {isLoading ? (
-              <span className="font-mono text-[12px] text-[#38bdf8]" role="status">
+              <span className="font-mono text-[0.75rem] text-[#38bdf8]" role="status">
                 Fetching records…
               </span>
             ) : (
@@ -250,10 +250,10 @@ export function ContributorsTable({
         </div>
       ) : error ? (
         <div role="alert" data-testid="contributors-error" className="px-6 py-10 text-center">
-          <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+          <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
             Failed to load contributor directory
           </h2>
-          <p className="mx-auto mt-1.5 max-w-[520px] text-[13px] text-[#94a3b8]">
+          <p className="mx-auto mt-1.5 max-w-[520px] text-[0.8125rem] text-[#94a3b8]">
             {error.message || "Unexpected error querying /api/v1/contributors."}
           </p>
           <button type="button" onClick={onRetry} className={cn(SECONDARY_BUTTON_CLASS, "mt-4")}>
@@ -266,8 +266,8 @@ export function ContributorsTable({
           <span className="flex size-12 items-center justify-center rounded-xl border border-[#2b3344] bg-[#131824]">
             <ShieldCheck className="size-5 text-[#94a3b8]" aria-hidden="true" />
           </span>
-          <h2 className="mt-4 text-[16px] font-semibold text-[#e2e8f0]">No Contributors</h2>
-          <p className="mt-1.5 max-w-[440px] text-[13.5px] leading-5 text-[#94a3b8]">
+          <h2 className="mt-4 text-[1rem] font-semibold text-[#e2e8f0]">No Contributors</h2>
+          <p className="mt-1.5 max-w-[440px] text-[0.84375rem] leading-5 text-[#94a3b8]">
             No contributor identities have been recorded for this tenant. They appear here once
             connected integrations ingest activity.
           </p>
@@ -277,8 +277,8 @@ export function ContributorsTable({
           <span className="flex size-12 items-center justify-center rounded-xl border border-[#2b3344] bg-[#131824]">
             <SearchX className="size-5 text-[#94a3b8]" aria-hidden="true" />
           </span>
-          <h2 className="mt-4 text-[16px] font-semibold text-[#e2e8f0]">No Matching Contributors</h2>
-          <p className="mt-1.5 text-[13.5px] text-[#94a3b8]">
+          <h2 className="mt-4 text-[1rem] font-semibold text-[#e2e8f0]">No Matching Contributors</h2>
+          <p className="mt-1.5 text-[0.84375rem] text-[#94a3b8]">
             Try a different pseudonym, name, email or handle.
           </p>
           <button type="button" onClick={clearFilters} className={cn(SECONDARY_BUTTON_CLASS, "mt-5")}>
@@ -299,7 +299,7 @@ export function ContributorsTable({
                       key={column}
                       scope="col"
                       className={cn(
-                        "px-4 py-3 text-[12px] font-medium uppercase tracking-[0.05em] text-[#94a3b8]",
+                        "px-4 py-3 text-[0.75rem] font-medium uppercase tracking-[0.05em] text-[#94a3b8]",
                         column === "Action" && "text-right",
                       )}
                     >
@@ -325,7 +325,7 @@ export function ContributorsTable({
                     >
                       <td
                         className={cn(
-                          "whitespace-nowrap px-4 py-3.5 font-mono text-[12.5px]",
+                          "whitespace-nowrap px-4 py-3.5 font-mono text-[0.78125rem]",
                           isSelected
                             ? "border-l-2 border-[#38bdf8] text-[#38bdf8]"
                             : "border-l-2 border-transparent text-[#e2e8f0]",
@@ -337,7 +337,7 @@ export function ContributorsTable({
                       <td className="max-w-[260px] px-4 py-3.5">
                         <div
                           className={cn(
-                            "truncate text-[13px]",
+                            "truncate text-[0.8125rem]",
                             contributor.is_erased
                               ? "font-mono text-[#64748b]"
                               : "font-medium text-[#e2e8f0]",
@@ -346,15 +346,15 @@ export function ContributorsTable({
                           {getContributorDisplayName(contributor)}
                         </div>
                         {secondary && (
-                          <div className="truncate text-[11.5px] text-[#7c879b]">{secondary}</div>
+                          <div className="truncate text-[0.71875rem] text-[#7c879b]">{secondary}</div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-[13px] text-[#94a3b8]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-[0.8125rem] text-[#94a3b8]">
                         {formatProviderLabel(contributor.provider)}
                       </td>
                       <td
                         className={cn(
-                          "max-w-[160px] truncate px-4 py-3.5 font-mono text-[12px]",
+                          "max-w-[160px] truncate px-4 py-3.5 font-mono text-[0.75rem]",
                           contributor.is_erased
                             ? "text-[#64748b]"
                             : "text-[#94a3b8]",
@@ -372,7 +372,7 @@ export function ContributorsTable({
                       <td className="px-4 py-3.5">
                         <ContributorStatusBadge status={getContributorStatus(contributor)} />
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[12px] text-[#94a3b8]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[0.75rem] text-[#94a3b8]">
                         {contributor.is_erased ? formatAuditUtcTimestamp(contributor.erased_at) : "—"}
                       </td>
                       <td className="px-4 py-3.5 text-right">
@@ -385,7 +385,7 @@ export function ContributorsTable({
                           aria-label={`Inspect contributor #${getPseudonymShortRef(contributor.pseudonym_id)}`}
                           data-testid="contributor-inspect"
                           className={cn(
-                            "inline-flex h-8 items-center rounded-md px-3 text-[12.5px] font-medium transition-colors",
+                            "inline-flex h-8 items-center rounded-md px-3 text-[0.78125rem] font-medium transition-colors",
                             PRIVACY_FOCUS_RING,
                             isSelected
                               ? "bg-[#00e599] text-[#06231a] hover:bg-[#2aebb0]"
@@ -403,7 +403,7 @@ export function ContributorsTable({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[#262d3d] px-4 py-3">
-            <span className="font-mono text-[12px] text-[#94a3b8]" aria-live="polite">
+            <span className="font-mono text-[0.75rem] text-[#94a3b8]" aria-live="polite">
               Showing {pageRows.length} of {filtered.length}{" "}
               {filtered.length === 1 ? "contributor" : "contributors"}
               {hasFilters ? ` (filtered from ${contributors.length})` : ""}
@@ -417,7 +417,7 @@ export function ContributorsTable({
               >
                 Prev
               </button>
-              <span className="inline-flex h-8 items-center rounded-lg border border-[#2b3344] px-3 font-mono text-[12px] text-[#e2e8f0]">
+              <span className="inline-flex h-8 items-center rounded-lg border border-[#2b3344] px-3 font-mono text-[0.75rem] text-[#e2e8f0]">
                 {safePage + 1} / {totalPages}
               </span>
               <button

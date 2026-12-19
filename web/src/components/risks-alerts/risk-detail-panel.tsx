@@ -83,7 +83,7 @@ const TIMELINE_DOT: Record<TimelineTone, { ring: string; inner: string }> = {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-mono text-[10.5px] font-medium uppercase leading-[16px] tracking-[1.3px] text-[#8b95a5]">
+    <h3 className="font-mono text-[0.6875rem] font-medium uppercase leading-[1rem] tracking-[1.3px] text-[#8b95a5]">
       {children}
     </h3>
   );
@@ -125,7 +125,7 @@ function RichText({ line }: { line: RichSegment[] }) {
           return (
             <span
               key={index}
-              className="rounded-[3px] bg-[rgba(34,211,238,0.1)] px-[4px] font-mono text-[12px] text-[#22d3ee]"
+              className="rounded-[3px] bg-[rgba(34,211,238,0.1)] px-[4px] font-mono text-[0.75rem] text-[#22d3ee]"
             >
               {segment.text}
             </span>
@@ -135,7 +135,7 @@ function RichText({ line }: { line: RichSegment[] }) {
           return (
             <span
               key={index}
-              className="font-mono text-[12.5px] font-semibold text-[#fdba74]"
+              className="font-mono text-[0.78125rem] font-semibold text-[#fdba74]"
             >
               {segment.text}
             </span>
@@ -156,10 +156,10 @@ function MetaRow({
 }) {
   return (
     <div className="grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-[10px]">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.8px] text-[#8b95a5]">
+      <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.8px] text-[#8b95a5]">
         {label}
       </dt>
-      <dd className="m-0 break-all font-mono text-[11.5px] leading-[16px] text-[#c3cad8]">
+      <dd className="m-0 break-all font-mono text-[0.71875rem] leading-[1rem] text-[#c3cad8]">
         {children}
       </dd>
     </div>
@@ -322,7 +322,7 @@ export function RiskDetailPanel({
             <span
               data-testid="risk-drawer-short-id"
               title={alert.id}
-              className="inline-flex h-[22px] items-center rounded-[3px] bg-[rgba(0,229,153,0.1)] px-[10px] font-mono text-[11px] font-medium uppercase tracking-[0.8px] text-[#00e599]"
+              className="inline-flex h-[22px] items-center rounded-[3px] bg-[rgba(0,229,153,0.1)] px-[10px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.8px] text-[#00e599]"
             >
               {formatShortRiskId(alert.id)}
               {isLive && (
@@ -337,7 +337,7 @@ export function RiskDetailPanel({
           </div>
 
           <div className="flex items-center gap-[10px]">
-            <span className="font-mono text-[11px] uppercase tracking-[0.6px] text-[#64748b]">
+            <span className="font-mono text-[0.6875rem] uppercase tracking-[0.6px] text-[#64748b]">
               Esc
             </span>
             <button
@@ -356,20 +356,20 @@ export function RiskDetailPanel({
           <span
             data-testid="risk-drawer-type-chip"
             className={cn(
-              "inline-flex h-[20px] items-center rounded-[3px] border border-solid px-[8px] font-mono text-[10.5px] font-medium uppercase tracking-[0.8px]",
+              "inline-flex h-[20px] items-center rounded-[3px] border border-solid px-[8px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.8px]",
               theme.chip,
             )}
           >
             {typeLabel}
           </span>
-          <span className="font-mono text-[11px] uppercase tracking-[0.6px] text-[#8b95a5]">
+          <span className="font-mono text-[0.6875rem] uppercase tracking-[0.6px] text-[#8b95a5]">
             {humanizeToken(alert.subject_type)}
           </span>
         </div>
 
         <h2
           id={titleId}
-          className="text-[20px] font-medium leading-[26px] tracking-[-0.02em] text-[#f1f5f9]"
+          className="text-[1.25rem] font-medium leading-[1.625rem] tracking-[-0.02em] text-[#f1f5f9]"
         >
           {title}
         </h2>
@@ -379,16 +379,16 @@ export function RiskDetailPanel({
             data-testid="risk-drawer-project"
             className="flex min-w-0 flex-col gap-[3px] rounded-[6px] bg-[#171c28] px-[12px] py-[10px]"
           >
-            <span className="font-mono text-[10.5px] uppercase leading-[16px] tracking-[0.8px] text-[#8b95a5]">
+            <span className="font-mono text-[0.6875rem] uppercase leading-[1rem] tracking-[0.8px] text-[#8b95a5]">
               Project
             </span>
-            <span className="break-words text-[12.5px] font-medium leading-[17px] text-[#f1f5f9]">
+            <span className="break-words text-[0.78125rem] font-medium leading-[1.0625rem] text-[#f1f5f9]">
               {alert.projectName ?? "Unknown project"}
             </span>
             {repositoryLine && (
               <span
                 data-testid="risk-drawer-repository"
-                className="break-all font-mono text-[11.5px] leading-[17px] text-[#c3cad8]"
+                className="break-all font-mono text-[0.71875rem] leading-[1.0625rem] text-[#c3cad8]"
               >
                 {repositoryLine}
               </span>
@@ -400,17 +400,17 @@ export function RiskDetailPanel({
               data-testid="risk-drawer-ingestion"
               className="flex min-w-0 flex-col gap-[3px] rounded-[6px] bg-[#171c28] px-[12px] py-[10px]"
             >
-              <span className="font-mono text-[10.5px] uppercase leading-[16px] tracking-[0.8px] text-[#8b95a5]">
+              <span className="font-mono text-[0.6875rem] uppercase leading-[1rem] tracking-[0.8px] text-[#8b95a5]">
                 Ingestion source
               </span>
-              <span className="inline-flex items-center gap-[7px] text-[12.5px] font-medium leading-[17px] text-[#f1f5f9]">
+              <span className="inline-flex items-center gap-[7px] text-[0.78125rem] font-medium leading-[1.0625rem] text-[#f1f5f9]">
                 <Webhook
                   className="size-[14px] shrink-0 text-[#22d3ee]"
                   aria-hidden="true"
                 />
                 {ingestion.label}
               </span>
-              <span className="font-mono text-[11.5px] leading-[17px] text-[#c3cad8]">
+              <span className="font-mono text-[0.71875rem] leading-[1.0625rem] text-[#c3cad8]">
                 {ingestion.note}
               </span>
             </div>
@@ -419,17 +419,17 @@ export function RiskDetailPanel({
               data-testid="risk-drawer-detector"
               className="flex min-w-0 flex-col gap-[3px] rounded-[6px] bg-[#171c28] px-[12px] py-[10px]"
             >
-              <span className="font-mono text-[10.5px] uppercase leading-[16px] tracking-[0.8px] text-[#8b95a5]">
+              <span className="font-mono text-[0.6875rem] uppercase leading-[1rem] tracking-[0.8px] text-[#8b95a5]">
                 Detector
               </span>
-              <span className="inline-flex items-center gap-[7px] text-[12.5px] font-medium leading-[17px] text-[#f1f5f9]">
+              <span className="inline-flex items-center gap-[7px] text-[0.78125rem] font-medium leading-[1.0625rem] text-[#f1f5f9]">
                 <Activity
                   className="size-[13px] shrink-0 text-[#22d3ee]"
                   aria-hidden="true"
                 />
                 {typeLabel}
               </span>
-              <span className="font-mono text-[11.5px] leading-[17px] text-[#c3cad8]">
+              <span className="font-mono text-[0.71875rem] leading-[1.0625rem] text-[#c3cad8]">
                 {humanizeToken(alert.subject_type)}
               </span>
             </div>
@@ -451,7 +451,7 @@ export function RiskDetailPanel({
             {elapsed && (
               <span
                 data-testid="risk-drawer-elapsed"
-                className={cn("font-mono text-[11px] font-bold", theme.text)}
+                className={cn("font-mono text-[0.6875rem] font-bold", theme.text)}
               >
                 {elapsed}
               </span>
@@ -493,7 +493,7 @@ export function RiskDetailPanel({
                     <div className="flex flex-wrap items-baseline justify-between gap-x-[12px]">
                       <span
                         className={cn(
-                          "text-[12.5px] font-medium leading-[18px]",
+                          "text-[0.78125rem] font-medium leading-[1.125rem]",
                           alertTone ? "text-[#fda4af]" : "text-[#f1f5f9]",
                         )}
                       >
@@ -503,7 +503,7 @@ export function RiskDetailPanel({
                         dateTime={event.at}
                         title={formatRiskTimestamp(event.at)}
                         className={cn(
-                          "font-mono text-[11px]",
+                          "font-mono text-[0.6875rem]",
                           alertTone ? "text-[#fda4af]" : "text-[#8b95a5]",
                         )}
                       >
@@ -511,7 +511,7 @@ export function RiskDetailPanel({
                           formatRiskTimestamp(event.at)}
                       </time>
                     </div>
-                    <p className="font-mono text-[11px] leading-[15px] text-[#aab2c3]">
+                    <p className="font-mono text-[0.6875rem] leading-[0.9375rem] text-[#aab2c3]">
                       {event.description}
                     </p>
                   </div>
@@ -533,7 +533,7 @@ export function RiskDetailPanel({
                 <p
                   key={index}
                   className={cn(
-                    "text-[13px] leading-[21px]",
+                    "text-[0.8125rem] leading-[1.3125rem]",
                     index === 0 ? "text-[#dbe2ee]" : "text-[#aab2c3]",
                   )}
                 >
@@ -553,14 +553,14 @@ export function RiskDetailPanel({
                     data-testid={`risk-drawer-metric-${metric.key}`}
                     className="flex flex-col gap-[6px] rounded-[6px] bg-[#1b2130] px-[12px] py-[10px]"
                   >
-                    <span className="font-mono text-[11px] leading-[14px] text-[#8b95a5]">
+                    <span className="font-mono text-[0.6875rem] leading-[0.875rem] text-[#8b95a5]">
                       {metric.label}
                     </span>
-                    <span className="font-mono text-[20px] font-semibold leading-[24px] text-[#fdba74]">
+                    <span className="font-mono text-[1.25rem] font-semibold leading-[1.5rem] text-[#fdba74]">
                       {metric.value}
                     </span>
                     {metric.hint && (
-                      <span className="font-mono text-[10.5px] leading-[14px] text-[#8b95a5]">
+                      <span className="font-mono text-[0.6875rem] leading-[0.875rem] text-[#8b95a5]">
                         {metric.hint}
                       </span>
                     )}
@@ -589,12 +589,12 @@ export function RiskDetailPanel({
               <span className="flex min-w-0 flex-1 flex-col gap-[1px]">
                 <span
                   data-testid="risk-drawer-pull-request"
-                  className="truncate text-[12.5px] font-medium leading-[18px] text-[#f1f5f9]"
+                  className="truncate text-[0.78125rem] font-medium leading-[1.125rem] text-[#f1f5f9]"
                 >
                   {artifactTitle}
                 </span>
                 {artifactSubtitle && (
-                  <span className="truncate font-mono text-[11px] leading-[15px] text-[#8b95a5]">
+                  <span className="truncate font-mono text-[0.6875rem] leading-[0.9375rem] text-[#8b95a5]">
                     {artifactSubtitle}
                   </span>
                 )}
@@ -614,13 +614,13 @@ export function RiskDetailPanel({
           data-testid="risk-drawer-lifecycle"
           className="mt-auto flex flex-wrap items-center justify-between gap-[10px] rounded-[8px] bg-[#171c28] px-[12px] py-[11px]"
         >
-          <span className="inline-flex items-center gap-[10px] font-mono text-[11px] uppercase tracking-[0.8px] text-[#8b95a5]">
+          <span className="inline-flex items-center gap-[10px] font-mono text-[0.6875rem] uppercase tracking-[0.8px] text-[#8b95a5]">
             Lifecycle state:
             <span
               data-testid="risk-drawer-lifecycle-chip"
               data-status={normalizeStatus(alert.status)}
               className={cn(
-                "inline-flex h-[18px] items-center rounded-[3px] px-[8px] text-[10px] font-medium tracking-[0.6px]",
+                "inline-flex h-[18px] items-center rounded-[3px] px-[8px] text-[0.6875rem] font-medium tracking-[0.6px]",
                 acknowledged
                   ? "bg-[rgba(0,229,153,0.12)] text-[#00e599]"
                   : "bg-[rgba(239,68,68,0.14)] text-[#fda4af]",
@@ -629,7 +629,7 @@ export function RiskDetailPanel({
               {formatStatusLabel(alert.status)}
             </span>
           </span>
-          <span className="inline-flex items-center gap-[8px] font-mono text-[11.5px] text-[#c3cad8]">
+          <span className="inline-flex items-center gap-[8px] font-mono text-[0.71875rem] text-[#c3cad8]">
             <span
               aria-hidden="true"
               className={cn(
@@ -648,7 +648,7 @@ export function RiskDetailPanel({
           <p
             role="alert"
             data-testid="risk-drawer-ack-error"
-            className="rounded-[4px] border border-solid border-[rgba(255,107,122,0.4)] bg-[rgba(127,29,29,0.25)] px-[12px] py-[8px] text-[12px] leading-[17px] text-[#fda4af]"
+            className="rounded-[4px] border border-solid border-[rgba(255,107,122,0.4)] bg-[rgba(127,29,29,0.25)] px-[12px] py-[8px] text-[0.75rem] leading-[1.0625rem] text-[#fda4af]"
           >
             {acknowledgeError}
           </p>
@@ -657,7 +657,7 @@ export function RiskDetailPanel({
           {acknowledged ? (
             <span
               data-testid="risk-drawer-acknowledged"
-              className="inline-flex h-[42px] min-w-[140px] flex-1 items-center justify-center gap-[10px] rounded-[4px] border border-solid border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.08)] px-[12px] text-[15px] font-medium text-[#00e599]"
+              className="inline-flex h-[42px] min-w-[140px] flex-1 items-center justify-center gap-[10px] rounded-[4px] border border-solid border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.08)] px-[12px] text-[0.9375rem] font-medium text-[#00e599]"
             >
               <BadgeCheck className="size-[18px] shrink-0" aria-hidden="true" />
               Acknowledged
@@ -673,7 +673,7 @@ export function RiskDetailPanel({
               onClick={() => {
                 if (canAcknowledge && !isAcknowledging) onAcknowledge?.(alert);
               }}
-              className="inline-flex h-[42px] min-w-[160px] flex-1 items-center justify-center gap-[10px] rounded-[4px] bg-[#00e599] px-[12px] text-[15px] font-medium text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-[42px] min-w-[160px] flex-1 items-center justify-center gap-[10px] rounded-[4px] bg-[#00e599] px-[12px] text-[0.9375rem] font-medium text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isAcknowledging ? (
                 <Loader2
@@ -698,14 +698,14 @@ export function RiskDetailPanel({
                   ? "Open this pull request on GitHub"
                   : "Open the repository's pull requests on GitHub"
               }
-              className="inline-flex h-[42px] max-w-full shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-[4px] border border-solid border-[#2a3145] bg-[#1b2130] px-[16px] text-[13.5px] font-medium text-[#22d3ee] transition-colors hover:bg-[#222a3c] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+              className="inline-flex h-[42px] max-w-full shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-[4px] border border-solid border-[#2a3145] bg-[#1b2130] px-[16px] text-[0.84375rem] font-medium text-[#22d3ee] transition-colors hover:bg-[#222a3c] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
             >
               <CodeXml className="size-[16px] shrink-0" aria-hidden="true" />
               Open in GitHub
             </a>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[4px] px-[2px] font-mono text-[11px] text-[#8b95a5]">
+        <div className="flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[4px] px-[2px] font-mono text-[0.6875rem] text-[#8b95a5]">
           {acknowledged ? (
             <span data-testid="risk-drawer-ack-identity">
               {alert.acknowledged_by_name

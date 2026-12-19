@@ -42,7 +42,7 @@ export function DoraPdfExportButton({
         onClick={handleExport}
         disabled={isExporting}
         aria-busy={isExporting}
-        className="inline-flex h-[36px] items-center gap-2 rounded-[6px] border border-[#00e599]/30 bg-[#00e599]/10 px-4 text-[12px] font-medium text-[#00e599] transition-colors hover:bg-[#00e599]/15 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+        className="inline-flex h-[36px] items-center gap-2 rounded-[6px] border border-[#00e599]/30 bg-[#00e599]/10 px-4 text-[0.75rem] font-medium text-[#00e599] transition-colors hover:bg-[#00e599]/15 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
       >
         {isExporting ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -54,7 +54,7 @@ export function DoraPdfExportButton({
       </button>
 
       {error && (
-        <p role="alert" className="text-[11px] text-[#ff6b6b]">
+        <p role="alert" className="text-[0.6875rem] text-[#ff6b6b]">
           {error}
         </p>
       )}

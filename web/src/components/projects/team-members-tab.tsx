@@ -207,7 +207,7 @@ export function TeamMembersTab({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left">
               <thead>
-                <tr className="border-b border-[#292e3d] font-mono text-[10px] uppercase tracking-wider text-[#929bad]">
+                <tr className="border-b border-[#292e3d] font-mono text-[0.6875rem] uppercase tracking-wider text-[#929bad]">
                   <th className="px-3 py-3">Developer</th>
                   <th className="px-3 py-3">Project Role</th>
                   <th className="px-3 py-3">Allocation</th>
@@ -231,7 +231,7 @@ export function TeamMembersTab({
                       )}
                     </td>
                     <td className="px-3 py-4">
-                      <span className="rounded-md border border-[#36d5df]/20 bg-[#36d5df]/10 px-2 py-1 text-[11px] text-[#36d5df]">
+                      <span className="rounded-md border border-[#36d5df]/20 bg-[#36d5df]/10 px-2 py-1 text-[0.6875rem] text-[#36d5df]">
                         {member.project_role}
                       </span>
                     </td>
@@ -335,7 +335,7 @@ export function TeamMembersTab({
                 }}
                 className="h-10 w-full rounded-lg border border-[#292e3d] bg-[#0e121e] px-3 text-sm text-[#e2e8f0] outline-none focus:border-[#00e599]"
               />
-              <span className="mt-1 block text-[11px] text-[#929bad]">
+              <span className="mt-1 block text-[0.6875rem] text-[#929bad]">
                 1.0 = 100% allocation
               </span>
             </label>

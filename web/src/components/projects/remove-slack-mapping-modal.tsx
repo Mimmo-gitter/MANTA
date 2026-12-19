@@ -60,7 +60,7 @@ export function RemoveSlackMappingModal({
           </div>
           <h2
             id={titleId}
-            className="text-[16px] font-bold leading-[22px] text-[#f8fafc]"
+            className="text-[1rem] font-bold leading-[1.375rem] text-[#f8fafc]"
           >
             Remove GitHub-to-Slack Mapping?
           </h2>
@@ -71,7 +71,7 @@ export function RemoveSlackMappingModal({
       <div className="space-y-[12px] px-[20px] py-[16px]">
         <p
           id={descriptionId}
-          className="text-[12.5px] leading-[18px] text-[#cbd5e1]"
+          className="text-[0.78125rem] leading-[1.125rem] text-[#cbd5e1]"
         >
           Unlinking GitHub{" "}
           <code className="font-mono font-semibold text-[#f8fafc]">
@@ -86,10 +86,10 @@ export function RemoveSlackMappingModal({
         </p>
 
         <div className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[10px]">
-          <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#fca5a5]">
+          <p className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#fca5a5]">
             Immediate Effect
           </p>
-          <ul className="mt-[6px] list-disc space-y-[3px] pl-[16px] text-[11.5px] leading-[16px] text-[#fecaca]">
+          <ul className="mt-[6px] list-disc space-y-[3px] pl-[16px] text-[0.71875rem] leading-[1rem] text-[#fecaca]">
             <li>
               Stale PR nudges &amp; scope alerts will fall back to GitHub handle{" "}
               <code className="font-mono">@{mapping.github_login}</code>
@@ -105,7 +105,7 @@ export function RemoveSlackMappingModal({
           <div
             role="alert"
             data-testid="remove-mapping-server-error"
-            className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[9px] text-[11.5px] text-[#fca5a5]"
+            className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[9px] text-[0.71875rem] text-[#fca5a5]"
           >
             {serverError}
           </div>
@@ -118,7 +118,7 @@ export function RemoveSlackMappingModal({
           autoFocus
           onClick={onClose}
           disabled={isSubmitting}
-          className="h-[32px] rounded-[7px] border border-[#252f44] bg-[#131826] px-[12px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:opacity-50"
+          className="h-[32px] rounded-[7px] border border-[#252f44] bg-[#131826] px-[12px] text-[0.75rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:opacity-50"
         >
           Cancel
         </button>
@@ -127,7 +127,7 @@ export function RemoveSlackMappingModal({
           onClick={onConfirm}
           disabled={isSubmitting}
           data-testid="confirm-remove-mapping-button"
-          className="inline-flex h-[32px] items-center gap-1.5 rounded-[7px] bg-[#ef4444] px-[14px] text-[12px] font-semibold text-white transition-colors hover:bg-[#f87171] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-[32px] items-center gap-1.5 rounded-[7px] bg-[#ef4444] px-[14px] text-[0.75rem] font-semibold text-white transition-colors hover:bg-[#f87171] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting && (
             <Loader2 className="size-[12px] animate-spin" aria-hidden="true" />

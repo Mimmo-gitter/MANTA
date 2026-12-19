@@ -28,7 +28,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-4 py-[9px]">
-      <dt className="text-[13px] text-[#8B93A7]">{label}</dt>
+      <dt className="text-[0.8125rem] text-[#8B93A7]">{label}</dt>
       <dd className="m-0 min-w-0 text-right">{children}</dd>
     </div>
   );
@@ -100,7 +100,7 @@ export function ScopeReviewModal({
 
           <h2
             id={titleId}
-            className="text-[16px] font-semibold tracking-[-0.2px] text-[#E5E7EB]"
+            className="text-[1rem] font-semibold tracking-[-0.2px] text-[#E5E7EB]"
           >
             {isConfirm
               ? "Mark Issue as Reviewed?"
@@ -120,7 +120,7 @@ export function ScopeReviewModal({
       </header>
 
       <div className="px-4 pb-5 sm:px-6">
-        <p className="text-[13.5px] leading-[22px] text-[#A7B0C0]">
+        <p className="text-[0.84375rem] leading-[1.375rem] text-[#A7B0C0]">
           {isConfirm
             ? "You are about to mark this scope creep alert as reviewed. This confirms that the detected acceptance criteria changes have been examined."
             : "You are about to dismiss this scope creep alert. It will be resolved and removed from the pending review list; its change history will remain available."}
@@ -128,13 +128,13 @@ export function ScopeReviewModal({
 
         <dl className="mt-5 divide-y divide-[#293241] border-y border-[#293241]">
           <Row label="Issue">
-            <span className="font-mono text-[12.5px] font-medium text-[#7CA7FF]">
+            <span className="font-mono text-[0.78125rem] font-medium text-[#7CA7FF]">
               {alert.issue_key}
             </span>
           </Row>
 
           <Row label="Title">
-            <span className="block max-w-full truncate text-[13px] text-[#E5E7EB] sm:max-w-[230px]">
+            <span className="block max-w-full truncate text-[0.8125rem] text-[#E5E7EB] sm:max-w-[230px]">
               {alert.issue_title}
             </span>
           </Row>
@@ -149,7 +149,7 @@ export function ScopeReviewModal({
           <Row label="Severity">
             <span
               className={cn(
-                "text-[12px] font-medium",
+                "text-[0.75rem] font-medium",
                 severity === "CRITICAL"
                   ? "text-[#ff4d4d]"
                   : severity === "NONE"
@@ -166,7 +166,7 @@ export function ScopeReviewModal({
           <p
             role="alert"
             data-testid="scope-review-error"
-            className="mt-4 rounded-[8px] bg-[rgba(255,77,77,0.08)] px-3 py-2.5 text-[13px] text-[#FF6B6B]"
+            className="mt-4 rounded-[8px] bg-[rgba(255,77,77,0.08)] px-3 py-2.5 text-[0.8125rem] text-[#FF6B6B]"
           >
             {errorMessage}
           </p>
@@ -178,7 +178,7 @@ export function ScopeReviewModal({
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="h-[36px] rounded-[8px] px-4 text-[13px] font-medium text-[#A7B0C0] transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00D69B] disabled:opacity-50"
+          className="h-[36px] rounded-[8px] px-4 text-[0.8125rem] font-medium text-[#A7B0C0] transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00D69B] disabled:opacity-50"
         >
           Cancel
         </button>
@@ -189,7 +189,7 @@ export function ScopeReviewModal({
           disabled={isSubmitting}
           data-testid="scope-confirm-review"
           className={cn(
-            "inline-flex h-[36px] items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#151C28] disabled:cursor-wait disabled:opacity-75",
+            "inline-flex h-[36px] items-center gap-2 rounded-[8px] px-4 text-[0.8125rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#151C28] disabled:cursor-wait disabled:opacity-75",
             isConfirm
               ? "bg-[#00D69B] text-[#071B15] hover:bg-[#20E5AD] focus-visible:ring-[#00D69B]"
               : "bg-[#FF4D4D] text-white hover:bg-[#FF6B6B] focus-visible:ring-[#FF4D4D]",

@@ -116,7 +116,7 @@ function MetricCard({
 
   return (
     <div className={`min-w-0 border ${tones[tone].border} bg-[#111620] p-3`}>
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8995a9]">
+      <p className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#8995a9]">
         {label}
       </p>
 
@@ -127,7 +127,7 @@ function MetricCard({
       </p>
 
       {detail && (
-        <p className="mt-1 break-words font-mono text-[10px] leading-4 text-[#8995a9]">
+        <p className="mt-1 break-words font-mono text-[0.6875rem] leading-4 text-[#8995a9]">
           {detail}
         </p>
       )}
@@ -217,18 +217,18 @@ function PipelineStep({
           </h3>
 
           <span
-            className={`shrink-0 rounded border px-1.5 py-1 font-mono text-[10px] font-semibold ${colors[tone].status}`}
+            className={`shrink-0 rounded border px-1.5 py-1 font-mono text-[0.6875rem] font-semibold ${colors[tone].status}`}
           >
             {status}
           </span>
         </div>
 
-        <p className="mt-1 text-xs leading-[17px] text-[#929bad]">
+        <p className="mt-1 text-xs leading-[1.0625rem] text-[#929bad]">
           {description}
         </p>
 
         {detail && (
-          <div className="mt-2 rounded border border-[#71343c] bg-[#21151c] px-2.5 py-2 font-mono text-[11px] leading-[16px] text-[#fca5a5]">
+          <div className="mt-2 rounded border border-[#71343c] bg-[#21151c] px-2.5 py-2 font-mono text-[0.6875rem] leading-[1rem] text-[#fca5a5]">
             {detail}
           </div>
         )}
@@ -362,7 +362,7 @@ export default function QuarantinedADRDetailPage() {
     <div className="min-h-full bg-[#10131e] px-4 py-5 text-[#e2e8f0] sm:px-5 lg:px-6 lg:py-6">
       {/* Breadcrumb and top navigation */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#8b96a9]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[0.6875rem] tracking-[0.12em] text-[#8b96a9]">
           <span>GOVERNANCE &amp; AUDIT</span>
           <span>/</span>
           <span>SECURITY SANDBOX</span>
@@ -387,21 +387,21 @@ export default function QuarantinedADRDetailPage() {
             Quarantined ADR
           </h1>
 
-          <span className="border border-[#16444c] bg-[#12313a] px-2 py-1 font-mono text-[11px] font-semibold text-[#40dce5]">
+          <span className="border border-[#16444c] bg-[#12313a] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#40dce5]">
             {adrCode}
           </span>
 
-          <span className="inline-flex items-center gap-1.5 border border-[#71343c] bg-[#351f29] px-2 py-1 font-mono text-[11px] font-semibold text-[#f87171]">
+          <span className="inline-flex items-center gap-1.5 border border-[#71343c] bg-[#351f29] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#f87171]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#f87171]" />
             QUARANTINED
           </span>
 
-          <span className="border border-[#59404a] bg-[#211b25] px-2 py-1 font-mono text-[11px] font-semibold text-[#c6a9b2]">
+          <span className="border border-[#59404a] bg-[#211b25] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#c6a9b2]">
             SECURITY FAILURE
           </span>
         </div>
 
-        <p className="mt-2 max-w-4xl text-sm leading-[21px] text-[#929bad]">
+        <p className="mt-2 max-w-4xl text-sm leading-[1.3125rem] text-[#929bad]">
           This document was isolated because the PII scanning process could not
           be completed safely. The processing pipeline has been halted to
           prevent data leakage in strict accordance with the applicable
@@ -421,7 +421,7 @@ export default function QuarantinedADRDetailPage() {
               PII SCANNING ENGINE EXCEPTION — HARD STOP
             </h2>
 
-            <p className="mt-1.5 text-sm leading-[19px] text-[#b8c0ce]">
+            <p className="mt-1.5 text-sm leading-[1.1875rem] text-[#b8c0ce]">
               {errorMessage ??
                 "The sanitization process could not be verified successfully. The ingestion pipeline has been halted and the document quarantined."}
             </p>
@@ -480,7 +480,7 @@ export default function QuarantinedADRDetailPage() {
             title="DOCUMENT METADATA & INGESTION TRACE"
             icon={FileText}
             action={
-              <span className="border border-[#293142] bg-[#111620] px-2 py-1 font-mono text-[10px] text-[#929bad]">
+              <span className="border border-[#293142] bg-[#111620] px-2 py-1 font-mono text-[0.6875rem] text-[#929bad]">
                 SOURCE: {adr.source_repository_id ? "GIT" : "UNKNOWN"}
               </span>
             }
@@ -502,7 +502,7 @@ export default function QuarantinedADRDetailPage() {
             title="EPHEMERAL ENCLAVE BOUNDARY"
             icon={ShieldCheck}
             action={
-              <span className="border border-[#164d42] bg-[#12352f] px-2 py-1 font-mono text-[10px] font-semibold text-[#34d399]">
+              <span className="border border-[#164d42] bg-[#12352f] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#34d399]">
                 ISOLATION ACTIVE
               </span>
             }
@@ -530,7 +530,7 @@ export default function QuarantinedADRDetailPage() {
             <div className="mx-4 mb-4 flex items-start gap-2 border border-[#293142] bg-[#111620] p-3">
               <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-[#8995a9]" />
 
-              <p className="text-xs leading-[19px] text-[#929bad]">
+              <p className="text-xs leading-[1.1875rem] text-[#929bad]">
                 The unverified document remains isolated until the scanning
                 failure is addressed. Unsanitized records are strictly
                 quarantined to guarantee zero exposure to search graphs or team
@@ -547,7 +547,7 @@ export default function QuarantinedADRDetailPage() {
             title="PIPELINE LIFECYCLE BREAKDOWN"
             icon={Workflow}
             action={
-              <span className="border border-[#71343c] bg-[#351f29] px-2 py-1 font-mono text-[10px] font-semibold text-[#f87171]">
+              <span className="border border-[#71343c] bg-[#351f29] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#f87171]">
                 {haltedStageLabel}
               </span>
             }
@@ -626,7 +626,7 @@ export default function QuarantinedADRDetailPage() {
               <div className="flex items-start gap-2 border border-[#293142] bg-[#111620] p-3">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#929bad]" />
 
-                <p className="text-xs leading-[18px] text-[#929bad]">
+                <p className="text-xs leading-[1.125rem] text-[#929bad]">
                   Quarantined ADRs cannot be approved or rejected through the
                   normal review workflow. Resolve the security failure and rerun
                   sanitization before returning the document to review.
@@ -635,12 +635,12 @@ export default function QuarantinedADRDetailPage() {
 
               {/* QUARANTINE RECOVERY GUIDANCE */}
               <div className="space-y-2 border-t border-[#293142] pt-3">
-                <h3 className="font-mono text-[10px] font-semibold tracking-wider text-[#929bad]">
+                <h3 className="font-mono text-[0.6875rem] font-semibold tracking-wider text-[#929bad]">
                   RECOVERY GUIDANCE
                 </h3>
 
                 <div className="border border-[#30394b] bg-[#111620] p-3">
-                  <p className="text-xs leading-[18px] text-[#aeb9ca]">
+                  <p className="text-xs leading-[1.125rem] text-[#aeb9ca]">
                     In-portal editing and automated retry are not currently
                     exposed for quarantined ADRs. Inspect the diagnostic log
                     below, remediate the issue in the source Git repository, and
@@ -678,7 +678,7 @@ export default function QuarantinedADRDetailPage() {
                   </div>
 
                   {latestLog ? (
-                    <div className="space-y-2 font-mono text-xs leading-[18px] text-[#aeb9ca]">
+                    <div className="space-y-2 font-mono text-xs leading-[1.125rem] text-[#aeb9ca]">
                       <p className="break-all">
                         <span className="text-[#748198]">LOG ID: </span>
                         {latestLog.id}

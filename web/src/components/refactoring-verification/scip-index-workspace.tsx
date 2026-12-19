@@ -363,7 +363,7 @@ export function ScipIndexWorkspace() {
             <span
               data-testid="scip-ram-status-pill"
               className={cn(
-                "inline-flex items-center gap-2.5 rounded-lg border px-3.5 py-2 font-mono text-[11px] font-medium",
+                "inline-flex items-center gap-2.5 rounded-lg border px-3.5 py-2 font-mono text-[0.6875rem] font-medium",
                 statusPill.containerClass,
               )}
             >
@@ -406,10 +406,10 @@ export function ScipIndexWorkspace() {
         >
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#40dce5]">
+              <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase text-[#40dce5]">
                 SCIP Indexing Job Queued (HTTP 202)
               </span>
-              <span className="font-mono text-[11px] font-medium text-[#e1e6f0]">
+              <span className="font-mono text-[0.6875rem] font-medium text-[#e1e6f0]">
                 job:{activeBannerEntry.job.job_id.slice(0, 12)} ·{" "}
                 {activeBannerEntry.repoName} ·{" "}
                 {formatShortSha(activeBannerEntry.job.commit_sha)} ·{" "}
@@ -425,7 +425,7 @@ export function ScipIndexWorkspace() {
             type="button"
             onClick={() => setDismissedJobKey(activeBannerEntry.job.job_id)}
             data-testid="scip-queued-banner-dismiss"
-            className="shrink-0 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[11px] font-semibold text-[#cbd5e1] transition-colors hover:border-[#64748b]/60 hover:text-white"
+            className="shrink-0 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[0.6875rem] font-semibold text-[#cbd5e1] transition-colors hover:border-[#64748b]/60 hover:text-white"
           >
             Dismiss
           </button>
@@ -442,11 +442,11 @@ export function ScipIndexWorkspace() {
             background: "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
           }}
         >
-          <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f87171]">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f87171]">
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             <span>Permission Required · VIEW_TECH_DEBT_AND_SCIP_GRAPH</span>
           </span>
-          <h2 className="mt-3 text-[17px] font-semibold text-[#e2e8f0]">
+          <h2 className="mt-3 text-[1.0625rem] font-semibold text-[#e2e8f0]">
             SCIP Code Intelligence Requires Engineering Role
           </h2>
           <p className="mt-1.5 max-w-[580px] text-xs leading-5 text-[#cbd5e1]">
@@ -570,7 +570,7 @@ export function ScipIndexWorkspace() {
               data-testid="scip-error-alert"
               className="rounded-xl border border-[#f87171]/40 bg-[#111522] p-5"
             >
-              <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+              <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
                 Failed to load SCIP repository index statuses
               </h2>
               <p className="mt-1 text-xs text-[#cbd5e1]">
@@ -596,7 +596,7 @@ export function ScipIndexWorkspace() {
               aria-label="No linked repositories"
               className="flex flex-col items-center rounded-xl border border-[#292e3d] bg-[#111522] px-8 py-12 text-center"
             >
-              <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#f4bd58]">
+              <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase text-[#f4bd58]">
                 No Linked Repositories
               </span>
               <h2 className="mt-3 text-base font-semibold text-[#e0e4ef]">
@@ -642,7 +642,7 @@ export function ScipIndexWorkspace() {
                   onClick={() => switchView("matrix")}
                   data-testid="scip-tab-matrix"
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[0.8125rem] font-medium transition-colors",
                     activeView === "matrix"
                       ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
                       : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]",
@@ -659,7 +659,7 @@ export function ScipIndexWorkspace() {
                   onClick={() => switchView("explorer")}
                   data-testid="scip-tab-explorer"
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[0.8125rem] font-medium transition-colors",
                     activeView === "explorer"
                       ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
                       : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]",
@@ -676,7 +676,7 @@ export function ScipIndexWorkspace() {
                   onClick={() => switchView("proposals")}
                   data-testid="scip-tab-proposals"
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[0.8125rem] font-medium transition-colors",
                     activeView === "proposals"
                       ? "border-[#00e599]/35 bg-[#1d2230] text-[#00e599]"
                       : "border-transparent text-[#9ba3b5] hover:bg-[#191e2b] hover:text-[#e2e8f0]",
@@ -748,7 +748,7 @@ export function ScipIndexWorkspace() {
                     SCIP Index Matrix
                   </h2>
                 </div>
-                <span className="font-mono text-[10px] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] text-[#929bad]">
                   {filteredRepositories.length} of {repositories.length} repositories
                 </span>
               </div>
@@ -828,7 +828,7 @@ export function ScipIndexWorkspace() {
                           onClick={() => setFreshnessFilter(key)}
                           data-testid={`scip-freshness-chip-${key}`}
                           className={cn(
-                            "rounded-md border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                            "rounded-md border px-2.5 py-1 font-mono text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                             active
                               ? "border-[#00e599]/50 bg-[#103c32] font-semibold text-[#00e599]"
                               : "border-[#252d3d] bg-[#191e2b] hover:border-[#64748b]/50",
@@ -885,7 +885,7 @@ export function ScipIndexWorkspace() {
                       parity
                     </caption>
                     <thead>
-                      <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                      <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
                         <th scope="col" className="!bg-[#0e121e] px-5 py-3.5">
                           Repository &amp; Project
                         </th>
@@ -940,14 +940,14 @@ export function ScipIndexWorkspace() {
                                 data-testid={`scip-repo-inspect-${repo.repository_id}`}
                                 className="group block text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
                               >
-                                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#e1e6f0] underline decoration-[#293651] underline-offset-4 transition-colors group-hover:text-[#00e599] group-hover:decoration-[#00e599]/70">
+                                <span className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-[#e1e6f0] underline decoration-[#293651] underline-offset-4 transition-colors group-hover:text-[#00e599] group-hover:decoration-[#00e599]/70">
                                   <span>{repo.full_name}</span>
                                   <ChevronRight
                                     className="size-3.5 shrink-0 text-[#69778f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#00e599]"
                                     aria-hidden="true"
                                   />
                                 </span>
-                                <span className="mt-0.5 block font-mono text-[10px] text-[#929bad]">
+                                <span className="mt-0.5 block font-mono text-[0.6875rem] text-[#929bad]">
                                   {repo.default_branch} ·{" "}
                                   {getProjectName(repo.project_id)}
                                 </span>
@@ -967,7 +967,7 @@ export function ScipIndexWorkspace() {
                             <td
                               data-label="Commit SHA Parity"
                               className={cn(
-                                "px-3 py-3.5 align-middle font-mono text-[11px] font-medium",
+                                "px-3 py-3.5 align-middle font-mono text-[0.6875rem] font-medium",
                                 repo.freshness === "STALE"
                                   ? "text-[#f4bd58]"
                                   : repo.freshness === "MISSING"
@@ -981,7 +981,7 @@ export function ScipIndexWorkspace() {
                             <td
                               data-label="Symbols & RAM Cache"
                               className={cn(
-                                "px-3 py-3.5 align-middle font-mono text-[10.5px] font-medium",
+                                "px-3 py-3.5 align-middle font-mono text-[0.6875rem] font-medium",
                                 repo.graph_loaded_in_ram
                                   ? "text-[#00e599]"
                                   : "text-[#929bad]",
@@ -993,7 +993,7 @@ export function ScipIndexWorkspace() {
 
                             <td
                               data-label="Last Indexed"
-                              className="px-3 py-3.5 align-middle font-mono text-[10.5px] text-[#929bad]"
+                              className="px-3 py-3.5 align-middle font-mono text-[0.6875rem] text-[#929bad]"
                             >
                               {formatRelativeIndexedAt(repo.indexed_at)}
                               {repo.indexer_version
@@ -1013,7 +1013,7 @@ export function ScipIndexWorkspace() {
                                     setDrawerRepoId(repo.repository_id);
                                   }}
                                   data-testid={`scip-details-button-${repo.repository_id}`}
-                                  className="inline-flex items-center gap-1 rounded-md border border-[#292e3d] bg-[#191e2b] px-2.5 py-1.5 text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#292e3d] bg-[#191e2b] px-2.5 py-1.5 text-[0.6875rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                                 >
                                   <span>Details</span>
                                 </button>
@@ -1026,7 +1026,7 @@ export function ScipIndexWorkspace() {
                                       switchView("explorer", repo.repository_id);
                                     }}
                                     data-testid={`scip-explore-graph-button-${repo.repository_id}`}
-                                    className="inline-flex items-center gap-1 rounded-md border border-[#293651] bg-[#182033] px-2.5 py-1.5 text-[11px] font-medium text-[#39d5e0] transition-colors hover:border-[#39d5e0]/60 hover:bg-[#12313a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                                    className="inline-flex items-center gap-1 rounded-md border border-[#293651] bg-[#182033] px-2.5 py-1.5 text-[0.6875rem] font-medium text-[#39d5e0] transition-colors hover:border-[#39d5e0]/60 hover:bg-[#12313a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                                   >
                                     <GitBranch
                                       className="size-3"
@@ -1039,7 +1039,7 @@ export function ScipIndexWorkspace() {
                                 {queuedEntry ? (
                                   <span
                                     data-testid={`scip-queued-badge-${repo.repository_id}`}
-                                    className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[10px] font-medium text-[#40dce5]"
+                                    className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#40dce5]"
                                   >
                                     Queued · {queuedEntry.job.priority}
                                   </span>
@@ -1052,7 +1052,7 @@ export function ScipIndexWorkspace() {
                                     }}
                                     data-testid={`scip-reindex-button-${repo.repository_id}`}
                                     className={cn(
-                                      "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                                      "rounded-md px-3 py-1.5 text-[0.6875rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
                                       repo.freshness === "MISSING"
                                         ? "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]"
                                         : repo.freshness === "STALE"
@@ -1065,7 +1065,7 @@ export function ScipIndexWorkspace() {
                                       : "Re-index"}
                                   </button>
                                 ) : (
-                                  <span className="font-mono text-[10px] text-[#69778f]">
+                                  <span className="font-mono text-[0.6875rem] text-[#69778f]">
                                     Read-only
                                   </span>
                                 )}
@@ -1081,14 +1081,14 @@ export function ScipIndexWorkspace() {
 
               {/* Footer Bar */}
               <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
-                <span className="text-[11px] text-[#929bad]">
+                <span className="text-[0.6875rem] text-[#929bad]">
                   Showing {filteredRepositories.length}{" "}
                   {filteredRepositories.length === 1
                     ? "repository"
                     : "repositories"}
                 </span>
 
-                <div className="flex items-center gap-4 font-mono text-[10px]">
+                <div className="flex items-center gap-4 font-mono text-[0.6875rem]">
                   <span className="text-[#00e599]">
                     Fresh: {summary.freshCount}
                   </span>

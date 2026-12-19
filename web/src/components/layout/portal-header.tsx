@@ -253,7 +253,7 @@ export function PortalHeader({
       >
         {/* Header */}
         <div className="border-b border-[#1f2433] px-[14px] py-[10px]">
-          <div className="font-mono text-[10px] leading-[15px] text-[#7c839b] tracking-[0.5px] uppercase">
+          <div className="font-mono text-[0.6875rem] leading-[0.9375rem] text-[#7c839b] tracking-[0.5px] uppercase">
             {displayedWorkspaces.length > 1
               ? "Switch Workspace"
               : "Active Workspace"}
@@ -304,12 +304,12 @@ export function PortalHeader({
                     />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-[12px] font-medium leading-[16px] text-[#e2e8f0] truncate">
+                    <span className="text-[0.75rem] font-medium leading-[1rem] text-[#e2e8f0] truncate">
                       {ws.tenant_name}
                     </span>
                     <span
                       className={cn(
-                        "font-mono text-[10px] leading-[15px]",
+                        "font-mono text-[0.6875rem] leading-[0.9375rem]",
                         isCurrent ? "text-[#00e599]" : "text-[#7c839b]",
                       )}
                     >
@@ -335,7 +335,7 @@ export function PortalHeader({
           {switchError && (
             <p
               role="alert"
-              className="px-[8px] pb-[4px] font-sans text-[11px] leading-[15px] text-[#fca5a5]"
+              className="px-[8px] pb-[4px] font-sans text-[0.6875rem] leading-[0.9375rem] text-[#fca5a5]"
             >
               {switchError}
             </p>
@@ -360,16 +360,16 @@ export function PortalHeader({
         <div className="border-b border-[#1f2433] pt-[14px] pb-[15px] px-[14px] flex flex-col gap-[8px]">
           <div className="flex items-center gap-[10px]">
             <div className="bg-[rgba(0,229,153,0.15)] border border-[rgba(0,229,153,0.3)] flex size-[36px] shrink-0 items-center justify-center rounded-[8px] p-px">
-              <span className="font-bold text-[#00e599] text-[12px] leading-[16px]">
+              <span className="font-bold text-[#00e599] text-[0.75rem] leading-[1rem]">
                 {getInitials(effectiveDisplayName)}
               </span>
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-semibold text-[#e2e8f0] text-[12px] leading-[16px] truncate">
+              <span className="font-semibold text-[#e2e8f0] text-[0.75rem] leading-[1rem] truncate">
                 {effectiveDisplayName}
               </span>
               {effectiveEmail && (
-                <span className="font-mono text-[#7c839b] text-[10px] leading-[15px] truncate">
+                <span className="font-mono text-[#7c839b] text-[0.6875rem] leading-[0.9375rem] truncate">
                   {effectiveEmail}
                 </span>
               )}
@@ -377,7 +377,7 @@ export function PortalHeader({
           </div>
 
           <div className="flex items-center">
-            <span className="bg-[rgba(0,229,153,0.1)] border border-[rgba(0,229,153,0.2)] inline-flex items-center px-[9px] py-[3px] rounded-[4px] font-mono text-[#00e599] text-[9px] leading-[13.5px] tracking-[0.45px] uppercase">
+            <span className="bg-[rgba(0,229,153,0.1)] border border-[rgba(0,229,153,0.2)] inline-flex items-center px-[9px] py-[3px] rounded-[4px] font-mono text-[#00e599] text-[0.6875rem] leading-[13.5px] tracking-[0.45px] uppercase">
               {roleLabel}
             </span>
           </div>
@@ -390,7 +390,7 @@ export function PortalHeader({
               href="/workspace-settings"
               role="menuitem"
               onClick={() => setUserMenuOpen(false)}
-              className="flex items-center gap-[10px] px-[10px] py-[8px] rounded-[8px] text-[12px] font-medium leading-[16px] text-[#e2e8f0] hover:bg-white/[0.04] transition-colors"
+              className="flex items-center gap-[10px] px-[10px] py-[8px] rounded-[8px] text-[0.75rem] font-medium leading-[1rem] text-[#e2e8f0] hover:bg-white/[0.04] transition-colors"
             >
               <img
                 src="/icons/shell/91821.svg"
@@ -416,7 +416,7 @@ export function PortalHeader({
               setUserMenuOpen(false);
               handleSignOut();
             }}
-            className="flex w-full items-center gap-[10px] px-[10px] py-[8px] rounded-[8px] text-left text-[12px] font-medium leading-[16px] text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
+            className="flex w-full items-center gap-[10px] px-[10px] py-[8px] rounded-[8px] text-left text-[0.75rem] font-medium leading-[1rem] text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
           >
             <img
               src="/icons/shell/64a19.svg"
@@ -449,13 +449,13 @@ export function PortalHeader({
           aria-label="Header Breadcrumb"
           className="hidden min-w-0 items-center gap-[8px] min-[769px]:flex"
         >
-          <span className="shrink-0 text-[14px] font-normal leading-[20px] text-[#8b95a5]">
+          <span className="shrink-0 text-[0.875rem] font-normal leading-[1.25rem] text-[#8b95a5]">
             {breadcrumb.section}
           </span>
-          <span className="shrink-0 text-[14px] font-normal leading-[20px] text-[rgba(139,149,165,0.4)]">
+          <span className="shrink-0 text-[0.875rem] font-normal leading-[1.25rem] text-[rgba(139,149,165,0.4)]">
             /
           </span>
-          <span className="truncate text-[14px] font-medium leading-[20px] text-[#f0f4f8]">
+          <span className="truncate text-[0.875rem] font-medium leading-[1.25rem] text-[#f0f4f8]">
             {breadcrumb.title}
           </span>
         </nav>
@@ -479,7 +479,7 @@ export function PortalHeader({
                 aria-hidden="true"
                 className="h-[9px] w-[5px] shrink-0"
               />
-              <span className="font-medium text-[#f0f4f8] text-[12px] leading-[16px] whitespace-nowrap truncate min-w-0">
+              <span className="font-medium text-[#f0f4f8] text-[0.75rem] leading-[1rem] whitespace-nowrap truncate min-w-0">
                 {currentWorkspaceName}
               </span>
               <img
@@ -506,7 +506,7 @@ export function PortalHeader({
               aria-label={`Deployment Environment: ${envLabel}`}
               className="hidden min-[769px]:flex bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.3)] border-solid gap-[6px] h-[28px] items-center px-[11px] py-px rounded-[6px]"
             >
-              <span className="font-mono font-semibold text-[#10b981] text-[11px] leading-[16.5px] tracking-[0.275px] uppercase whitespace-nowrap">
+              <span className="font-mono font-semibold text-[#10b981] text-[0.6875rem] leading-[1.03125rem] tracking-[0.275px] uppercase whitespace-nowrap">
                 {envLabel}
               </span>
             </div>
@@ -527,7 +527,7 @@ export function PortalHeader({
               value={projectSearch}
               onChange={(e) => setProjectSearch(e.target.value)}
               placeholder="Search projects..."
-              className="bg-[#0A0E18] border border-[#1e2638] border-solid h-[32px] w-full rounded-[6px] pl-[32px] pr-[12px] py-[7px] text-[12px] leading-[16px] text-[#f0f4f8] placeholder:text-[#6b7280] focus:border-[#10b981] focus:outline-none"
+              className="bg-[#0A0E18] border border-[#1e2638] border-solid h-[32px] w-full rounded-[6px] pl-[32px] pr-[12px] py-[7px] text-[0.75rem] leading-[1rem] text-[#f0f4f8] placeholder:text-[#6b7280] focus:border-[#10b981] focus:outline-none"
             />
             <img
               src="/icons/shell/6dd21.svg"
@@ -559,7 +559,7 @@ export function PortalHeader({
               className="flex items-center gap-[8px] rounded-[6px]"
             >
               <div className="bg-[#0A0E18] border border-[rgba(16,185,129,0.3)] border-solid flex size-[28px] items-center justify-center rounded-[6px] p-px">
-                <span className="font-mono font-bold text-[#10b981] text-[11px] leading-[16.5px]">
+                <span className="font-mono font-bold text-[#10b981] text-[0.6875rem] leading-[1.03125rem]">
                   {getInitials(effectiveDisplayName)}
                 </span>
               </div>
@@ -601,7 +601,7 @@ export function PortalHeader({
 
         <nav aria-label="Header Breadcrumb" className="hidden items-center sm:flex">
           <div className="flex items-center rounded-[4px] px-[6px] py-[2px]">
-            <span className="font-mono text-[10px] uppercase leading-[15px] tracking-[0.8px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] uppercase leading-[0.9375rem] tracking-[0.8px] text-[#7c839b]">
               Console
             </span>
           </div>
@@ -632,7 +632,7 @@ export function PortalHeader({
               aria-hidden="true"
               className="h-[9px] w-[5px] shrink-0"
             />
-            <span className="font-medium text-[#e2e8f0] text-[12px] leading-[16px] whitespace-nowrap truncate min-w-0">
+            <span className="font-medium text-[#e2e8f0] text-[0.75rem] leading-[1rem] whitespace-nowrap truncate min-w-0">
               {currentWorkspaceName}
             </span>
             <img
@@ -659,7 +659,7 @@ export function PortalHeader({
           aria-label={`Deployment Environment: ${envLabel}`}
           className="hidden sm:flex h-[28px] min-w-[96px] px-[10px] shrink-0 items-center justify-center bg-[rgba(0,229,153,0.1)] border border-[rgba(0,229,153,0.2)] border-solid rounded-[6px]"
         >
-          <span className="font-mono text-[#00e599] text-[10px] leading-[15px] tracking-[0.5px] uppercase whitespace-nowrap">
+          <span className="font-mono text-[#00e599] text-[0.6875rem] leading-[0.9375rem] tracking-[0.5px] uppercase whitespace-nowrap">
             {envLabel}
           </span>
         </div>
@@ -685,7 +685,7 @@ export function PortalHeader({
             value={projectSearch}
             onChange={(e) => setProjectSearch(e.target.value)}
             placeholder="Search projects..."
-            className="w-full bg-transparent border-0 border-none outline-none focus:outline-none focus:ring-0 text-[#e2e8f0] placeholder:text-[#64748b] text-[11px] leading-normal p-0 m-0"
+            className="w-full bg-transparent border-0 border-none outline-none focus:outline-none focus:ring-0 text-[#e2e8f0] placeholder:text-[#64748b] text-[0.6875rem] leading-normal p-0 m-0"
           />
         </form>
 
@@ -718,7 +718,7 @@ export function PortalHeader({
             >
               {/* Avatar (24x24) */}
               <div className="bg-[#0A0E18] border border-[rgba(0,229,153,0.3)] border-solid flex items-center justify-center p-px rounded-[6px] shrink-0 size-[24px]">
-                <span className="font-bold text-[#00e599] text-[10px] leading-[15px] text-center">
+                <span className="font-bold text-[#00e599] text-[0.6875rem] leading-[0.9375rem] text-center">
                   {getInitials(effectiveDisplayName)}
                 </span>
               </div>
@@ -727,14 +727,14 @@ export function PortalHeader({
               <div className="hidden sm:flex items-center">
                 <span
                   data-testid="user-profile-name"
-                  className="font-medium text-[#e2e8f0] text-[12px] leading-[16px] whitespace-nowrap"
+                  className="font-medium text-[#e2e8f0] text-[0.75rem] leading-[1rem] whitespace-nowrap"
                 >
                   {effectiveDisplayName}
                 </span>
                 <span className="hidden md:inline-flex pl-[6px]">
                   <span
                     data-testid="user-role-badge"
-                    className="bg-[#0A0E18]/10 border border-[rgba(0,229,153,0.3)] border-solid inline-flex items-center px-[7px] py-[3px] rounded-[4px] font-mono text-[#00e599] text-[10px] leading-[10px] whitespace-nowrap"
+                    className="bg-[#0A0E18]/10 border border-[rgba(0,229,153,0.3)] border-solid inline-flex items-center px-[7px] py-[3px] rounded-[4px] font-mono text-[#00e599] text-[0.6875rem] leading-[10px] whitespace-nowrap"
                   >
                     {roleLabel}
                   </span>
@@ -763,7 +763,7 @@ export function PortalHeader({
           <Link
             href="/login"
             data-testid="header-signin-button"
-            className="bg-[#00e599] flex items-center justify-center px-[12px] py-[5px] rounded-[6px] font-semibold text-[#0f131d] text-[11px] leading-[16.5px] whitespace-nowrap"
+            className="bg-[#00e599] flex items-center justify-center px-[12px] py-[5px] rounded-[6px] font-semibold text-[#0f131d] text-[0.6875rem] leading-[1.03125rem] whitespace-nowrap"
           >
             Sign In
           </Link>

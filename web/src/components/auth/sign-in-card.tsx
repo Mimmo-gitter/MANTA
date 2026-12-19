@@ -145,11 +145,11 @@ export function SignInCard({
         {/* Heading */}
         <h1
           id="signin-heading"
-          className="text-[22px] sm:text-[24px] font-bold tracking-[1px] text-white uppercase text-center leading-7 sm:leading-8"
+          className="text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[1px] text-white uppercase text-center leading-7 sm:leading-8"
         >
           M.A.N.T.A.
         </h1>
-        <p className="text-[11px] sm:text-[12px] font-normal text-[#94A3B8] text-center mt-1 leading-[16px] sm:leading-[18px]">
+        <p className="text-[0.6875rem] sm:text-[0.75rem] font-normal text-[#94A3B8] text-center mt-1 leading-[1rem] sm:leading-[1.125rem]">
           Engineering Intelligence Platform
         </p>
       </header>
@@ -167,10 +167,10 @@ export function SignInCard({
             aria-hidden="true"
           />
           <div className="flex flex-col gap-[2px] text-left">
-            <span className="text-[12px] font-semibold text-[#FCD34D] leading-[16px]">
+            <span className="text-[0.75rem] font-semibold text-[#FCD34D] leading-[1rem]">
               Session Expired
             </span>
-            <span className="text-[11px] text-[#B9CBBD] leading-[14px]">
+            <span className="text-[0.6875rem] text-[#B9CBBD] leading-[0.875rem]">
               Your session could not be renewed. Please sign in again.
             </span>
           </div>
@@ -191,10 +191,10 @@ export function SignInCard({
             aria-hidden="true"
           />
           <div className="flex flex-col gap-[2px] text-left">
-            <span className="text-[12px] font-semibold text-[#00E599] leading-[16px]">
+            <span className="text-[0.75rem] font-semibold text-[#00E599] leading-[1rem]">
               Workspace provisioned successfully
             </span>
-            <span className="text-[11px] font-normal text-[#B9CBBD] leading-[15px]">
+            <span className="text-[0.6875rem] font-normal text-[#B9CBBD] leading-[0.9375rem]">
               Sign in with your administrator credentials to access{" "}
               {workspace ? `${workspace}` : "your workspace"}.
             </span>
@@ -216,10 +216,10 @@ export function SignInCard({
             <AlertErrorIcon className="w-[18px] h-[18px]" />
           </div>
           <div className="flex flex-col gap-[2px] text-left">
-            <span className="text-[12px] font-semibold text-[#FF8080] leading-[16px]">
+            <span className="text-[0.75rem] font-semibold text-[#FF8080] leading-[1rem]">
               Authentication failed
             </span>
-            <span className="text-[11px] font-normal text-[#EBBEBE] leading-[15px] sm:leading-[15.5px]">
+            <span className="text-[0.6875rem] font-normal text-[#EBBEBE] leading-[0.9375rem] sm:leading-[0.96875rem]">
               {errorMessage.includes("\n")
                 ? errorMessage.split("\n")[1]
                 : errorMessage ||
@@ -238,7 +238,7 @@ export function SignInCard({
           onClick={handleCompanySso}
           disabled={isLoadingSso}
           aria-busy={isLoadingSso}
-          className="relative flex h-[44px] min-h-[44px] w-full items-center justify-center rounded-[12px] bg-[#00E599] font-semibold text-[13px] sm:text-[14px] leading-5 text-black shadow-[0px_2px_10px_rgba(0,245,160,0.2)] transition-all hover:bg-[#00f5a0] active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed pl-9 pr-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+          className="relative flex h-[44px] min-h-[44px] w-full items-center justify-center rounded-[12px] bg-[#00E599] font-semibold text-[0.8125rem] sm:text-[0.875rem] leading-5 text-black shadow-[0px_2px_10px_rgba(0,245,160,0.2)] transition-all hover:bg-[#00f5a0] active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed pl-9 pr-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
         >
           <div className="absolute left-3 sm:left-4 flex items-center justify-center pointer-events-none">
             {isLoadingSso ? (
@@ -269,7 +269,7 @@ export function SignInCard({
         </div>
         <div className="relative bg-[#171B26] px-2.5">
           <span
-            className="text-[10px] sm:text-[11px] font-medium tracking-[0.55px] text-[#B9CBBD]/80 uppercase leading-4"
+            className="text-[0.6875rem] sm:text-[0.6875rem] font-medium tracking-[0.55px] text-[#B9CBBD]/80 uppercase leading-4"
             style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
             OR SIGN IN WITH CREDENTIALS
@@ -297,11 +297,11 @@ export function SignInCard({
               htmlFor="work-email"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">
                 Work email
               </span>
               <span
-                className="text-[12px] font-bold text-[#FF4D4D] leading-none"
+                className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none"
                 aria-hidden="true"
               >
                 *
@@ -318,7 +318,7 @@ export function SignInCard({
                 setEmail(e.target.value);
                 if (emailError) setEmailError(null);
               }}
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/50 [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/50 [color-scheme:dark]"
               placeholder="alex@manta.ai"
               required
               aria-required="true"
@@ -331,7 +331,7 @@ export function SignInCard({
               id="email-error-message"
               role="alert"
               aria-live="polite"
-              className="text-[12px] font-medium text-[#FF7878] leading-4"
+              className="text-[0.75rem] font-medium text-[#FF7878] leading-4"
             >
               {emailError}
             </span>
@@ -352,11 +352,11 @@ export function SignInCard({
                 htmlFor="password"
                 className="flex items-center gap-[3px] cursor-pointer"
               >
-                <span className="text-[10px] font-medium text-[#94A3B8]">
+                <span className="text-[0.6875rem] font-medium text-[#94A3B8]">
                   Password
                 </span>
                 <span
-                  className="text-[12px] font-bold text-[#FF4D4D] leading-none"
+                  className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none"
                   aria-hidden="true"
                 >
                   *
@@ -374,7 +374,7 @@ export function SignInCard({
                 setPassword(e.target.value);
                 if (passwordError) setPasswordError(null);
               }}
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-normal tracking-[1.5px] text-[#DFE2F1] placeholder-[#94A3B8]/50 placeholder:font-normal placeholder:tracking-[2px] [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-normal tracking-[1.5px] text-[#DFE2F1] placeholder-[#94A3B8]/50 placeholder:font-normal placeholder:tracking-[2px] [color-scheme:dark]"
               style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
               placeholder="••••••••••••"
               required
@@ -390,7 +390,7 @@ export function SignInCard({
               id="password-error-message"
               role="alert"
               aria-live="polite"
-              className="text-[12px] font-medium text-[#FF7878] leading-4"
+              className="text-[0.75rem] font-medium text-[#FF7878] leading-4"
             >
               {passwordError}
             </span>
@@ -401,7 +401,7 @@ export function SignInCard({
         <button
           type="submit"
           disabled={isLoadingCredentials || isLoadingSso}
-          className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[12px] bg-[#00E599] font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] mt-0 shadow-[0px_2px_10px_rgba(0,245,160,0.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26] disabled:opacity-70 disabled:cursor-not-allowed"
+          className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[12px] bg-[#00E599] font-semibold text-[0.875rem] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] mt-0 shadow-[0px_2px_10px_rgba(0,245,160,0.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26] disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {isLoadingCredentials ? (
             <>
@@ -431,7 +431,7 @@ export function SignInCard({
         </button>
 
         {/* Sign-Up / Organization Registration Link Row */}
-        <div className="flex flex-col items-center justify-center gap-1 pt-3 pb-1 text-center text-[12px] leading-tight">
+        <div className="flex flex-col items-center justify-center gap-1 pt-3 pb-1 text-center text-[0.75rem] leading-tight">
           <span className="text-[#94A3B8]">
             Need a workspace for your team?
           </span>

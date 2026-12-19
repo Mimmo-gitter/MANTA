@@ -281,7 +281,7 @@ export function ADRGlobalPublishModal({
             <div className="min-w-0">
               <h2
                 id={titleId}
-                className="text-[17px] font-semibold tracking-[-0.3px] text-[#e5ebf2]"
+                className="text-[1.0625rem] font-semibold tracking-[-0.3px] text-[#e5ebf2]"
               >
                 {stage === "success"
                   ? "ADR Published Successfully"
@@ -290,7 +290,7 @@ export function ADRGlobalPublishModal({
                     : "Publish ADR to Global Knowledge Base"}
               </h2>
 
-              <p className="mt-1 text-[11px] text-[#8794a3]">
+              <p className="mt-1 text-[0.6875rem] text-[#8794a3]">
                 {stage === "success"
                   ? "The ADR has been successfully published."
                   : stage === "already-published"
@@ -327,7 +327,7 @@ export function ADRGlobalPublishModal({
                 ADR Published Successfully
               </h3>
 
-              <p className="mt-2 text-[11px] text-[#8794a3]">
+              <p className="mt-2 text-[0.6875rem] text-[#8794a3]">
                 The architectural decision is now part of the Global Knowledge
                 Base.
               </p>
@@ -336,14 +336,14 @@ export function ADRGlobalPublishModal({
             <div className="rounded-xl border border-[#303b49] bg-[#17212b] p-4 sm:p-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     ADR ID
                   </p>
                   <p className="mt-1 text-xs text-[#42bce9]">{adrLabel}</p>
                 </div>
 
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     Status
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#00dfa0]">
@@ -352,7 +352,7 @@ export function ADRGlobalPublishModal({
                 </div>
 
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     Visibility
                   </p>
                   <p className="mt-1 text-xs text-[#00dfa0]">
@@ -361,7 +361,7 @@ export function ADRGlobalPublishModal({
                 </div>
 
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     Last Modified
                   </p>
                   <p className="mt-1 text-xs text-[#dce4ec]">
@@ -371,7 +371,7 @@ export function ADRGlobalPublishModal({
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#17634f] bg-[#102b27] p-3 text-[11px] text-[#70e4bd]">
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#17634f] bg-[#102b27] p-3 text-[0.6875rem] text-[#70e4bd]">
               <Globe2 className="h-4 w-4 shrink-0" />
               Global Knowledge Base publication completed.
             </div>
@@ -395,7 +395,7 @@ export function ADRGlobalPublishModal({
               <h3 className="text-base font-semibold text-[#e5ebf2]">
                 Already in the Global Knowledge Base
               </h3>
-              <p className="mt-2 max-w-[440px] text-[11px] leading-5 text-[#8794a3]">
+              <p className="mt-2 max-w-[440px] text-[0.6875rem] leading-5 text-[#8794a3]">
                 This ADR has GLOBAL visibility already. No additional
                 publication action is required.
               </p>
@@ -404,13 +404,13 @@ export function ADRGlobalPublishModal({
             <div className="rounded-xl border border-[#303b49] bg-[#17212b] p-4 sm:p-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     ADR ID
                   </p>
                   <p className="mt-1 text-xs text-[#42bce9]">{adrLabel}</p>
                 </div>
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     Status
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#dce4ec]">
@@ -418,7 +418,7 @@ export function ADRGlobalPublishModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     Visibility
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#00dfa0]">
@@ -426,7 +426,7 @@ export function ADRGlobalPublishModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider text-[#81909f]">
                     Last Modified
                   </p>
                   <p className="mt-1 text-xs text-[#dce4ec]">
@@ -466,7 +466,7 @@ export function ADRGlobalPublishModal({
                           : "Publication failed"}
                     </p>
 
-                    <p className="mt-1 break-words text-[11px] leading-5 text-[#d0a6ad]">
+                    <p className="mt-1 break-words text-[0.6875rem] leading-5 text-[#d0a6ad]">
                       {errorStatus ? `HTTP ${errorStatus}: ` : ""}
                       {errorMessage}
                     </p>
@@ -477,17 +477,17 @@ export function ADRGlobalPublishModal({
               {/* ADR information */}
               <section className="rounded-xl border border-[#303b49] bg-[#17212b] p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[12px] text-[#42bce9]">
+                  <span className="font-mono text-[0.75rem] text-[#42bce9]">
                     {adrLabel}
                   </span>
 
-                  <h3 className="text-[13px] font-semibold text-[#e5ebf2]">
+                  <h3 className="text-[0.8125rem] font-semibold text-[#e5ebf2]">
                     {item.title}
                   </h3>
                 </div>
 
                 <div
-                  className={`mt-2 inline-flex rounded-full border px-2 py-1 text-[9px] font-semibold tracking-wide ${
+                  className={`mt-2 inline-flex rounded-full border px-2 py-1 text-[0.6875rem] font-semibold tracking-wide ${
                     item.sanitization_verified
                       ? "border-[#125c47] bg-[#103b30] text-[#00dfa0]"
                       : "border-[#71343c] bg-[#301c26] text-[#f28b91]"
@@ -499,48 +499,48 @@ export function ADRGlobalPublishModal({
 
                 <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-[#303b49] pt-3 sm:grid-cols-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#82909f]">Project</p>
-                    <p className="mt-1 break-words text-[11px] font-medium text-[#dce4ec]">
+                    <p className="text-[0.6875rem] text-[#82909f]">Project</p>
+                    <p className="mt-1 break-words text-[0.6875rem] font-medium text-[#dce4ec]">
                       {projectDisplayName}
                     </p>
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#82909f]">Category</p>
-                    <p className="mt-1 break-words text-[11px] text-[#dce4ec]">
+                    <p className="text-[0.6875rem] text-[#82909f]">Category</p>
+                    <p className="mt-1 break-words text-[0.6875rem] text-[#dce4ec]">
                       {item.architecture_pattern || "Not specified"}
                     </p>
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#82909f]">Tenant</p>
-                    <p className="mt-1 break-words text-[11px] font-medium text-[#dce4ec]">
+                    <p className="text-[0.6875rem] text-[#82909f]">Tenant</p>
+                    <p className="mt-1 break-words text-[0.6875rem] font-medium text-[#dce4ec]">
                       {tenantDisplayName}
                     </p>
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#82909f]">Current User</p>
-                    <p className="mt-1 break-words text-[11px] font-medium text-[#dce4ec]">
+                    <p className="text-[0.6875rem] text-[#82909f]">Current User</p>
+                    <p className="mt-1 break-words text-[0.6875rem] font-medium text-[#dce4ec]">
                       {userDisplayName}
                     </p>
                     {userEmail && (
-                      <p className="mt-1 break-all text-[10px] text-[#8794a3]">
+                      <p className="mt-1 break-all text-[0.6875rem] text-[#8794a3]">
                         {userEmail}
                       </p>
                     )}
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#82909f]">Last Modified</p>
-                    <p className="mt-1 font-mono text-[10px] text-[#dce4ec]">
+                    <p className="text-[0.6875rem] text-[#82909f]">Last Modified</p>
+                    <p className="mt-1 font-mono text-[0.6875rem] text-[#dce4ec]">
                       {formatDate(item.updated_at)}
                     </p>
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#82909f]">Current Role</p>
-                    <p className="mt-1 text-[11px] font-medium text-[#42bce9]">
+                    <p className="text-[0.6875rem] text-[#82909f]">Current Role</p>
+                    <p className="mt-1 text-[0.6875rem] font-medium text-[#42bce9]">
                       {currentRole}
                     </p>
                   </div>
@@ -552,12 +552,12 @@ export function ADRGlobalPublishModal({
                 <div className="mb-2 flex items-center gap-2">
                   <Info className="h-4 w-4 text-[#42bce9]" />
 
-                  <h3 className="text-[13px] font-medium text-[#42bce9]">
+                  <h3 className="text-[0.8125rem] font-medium text-[#42bce9]">
                     Global Visibility
                   </h3>
                 </div>
 
-                <p className="text-[11px] leading-[18px] text-[#d0dbe4]">
+                <p className="text-[0.6875rem] leading-[1.125rem] text-[#d0dbe4]">
                   Publishing this ADR makes the approved, sanitized
                   architectural pattern available in the shared global knowledge
                   base to authorized M.A.N.T.A. users across tenants.
@@ -565,19 +565,19 @@ export function ADRGlobalPublishModal({
 
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="rounded-lg border border-[#303b49] bg-[#17212b] p-2.5">
-                    <p className="text-[11px] text-[#aeb9c5]">
+                    <p className="text-[0.6875rem] text-[#aeb9c5]">
                       Tenant-private ADR
                     </p>
-                    <p className="mt-1 text-[10px] text-[#8794a3]">
+                    <p className="mt-1 text-[0.6875rem] text-[#8794a3]">
                       Visible only within this tenant.
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-[#285c75] bg-[#172a37] p-2.5">
-                    <p className="text-[11px] font-medium text-[#42bce9]">
+                    <p className="text-[0.6875rem] font-medium text-[#42bce9]">
                       Global ADR
                     </p>
-                    <p className="mt-1 text-[10px] text-[#8794a3]">
+                    <p className="mt-1 text-[0.6875rem] text-[#8794a3]">
                       Available across authorized corporate tenants.
                     </p>
                   </div>
@@ -586,7 +586,7 @@ export function ADRGlobalPublishModal({
 
               {/* Checklist */}
               <section>
-                <h3 className="mb-3 text-[10px] font-medium uppercase tracking-[0.08em] text-[#8794a3]">
+                <h3 className="mb-3 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[#8794a3]">
                   Sanitization &amp; Authorization Checklist
                 </h3>
 
@@ -606,7 +606,7 @@ export function ADRGlobalPublishModal({
                         <XCircle className="h-4 w-4 shrink-0 text-[#f28b91]" />
                       )}
 
-                      <span className="text-[10px] text-[#d0dbe4]">
+                      <span className="text-[0.6875rem] text-[#d0dbe4]">
                         {label}
                       </span>
                     </div>
@@ -624,7 +624,7 @@ export function ADRGlobalPublishModal({
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[#00dfa0]"
                 />
 
-                <span className="text-[11px] leading-[17px] text-[#dce4ec]">
+                <span className="text-[0.6875rem] leading-[1.0625rem] text-[#dce4ec]">
                   I confirm that I reviewed the sanitized ADR and authorize its
                   publication to the global knowledge base.
                   <span className="ml-1 text-[#f28b91]">*</span>
@@ -639,7 +639,7 @@ export function ADRGlobalPublishModal({
                   type="button"
                   onClick={onClose}
                   disabled={isPublishing}
-                  className="rounded-lg border border-[#303b49] bg-[#222e3a] px-5 py-2.5 text-[11px] font-medium text-[#aab5c1] transition hover:bg-[#2b3947] disabled:opacity-40"
+                  className="rounded-lg border border-[#303b49] bg-[#222e3a] px-5 py-2.5 text-[0.6875rem] font-medium text-[#aab5c1] transition hover:bg-[#2b3947] disabled:opacity-40"
                 >
                   Cancel
                 </button>
@@ -654,7 +654,7 @@ export function ADRGlobalPublishModal({
                     item.status !== "approved" ||
                     !item.sanitization_verified
                   }
-                  className="flex min-w-[136px] items-center justify-center gap-2 rounded-lg border border-[#00dfa0] bg-[#00dfa0] px-5 py-2.5 text-[11px] font-semibold text-[#09231d] transition hover:bg-[#20efb0] disabled:cursor-not-allowed disabled:border-[#303b49] disabled:bg-[#25313c] disabled:text-[#74818e]"
+                  className="flex min-w-[136px] items-center justify-center gap-2 rounded-lg border border-[#00dfa0] bg-[#00dfa0] px-5 py-2.5 text-[0.6875rem] font-semibold text-[#09231d] transition hover:bg-[#20efb0] disabled:cursor-not-allowed disabled:border-[#303b49] disabled:bg-[#25313c] disabled:text-[#74818e]"
                 >
                   {isPublishing ? (
                     <>

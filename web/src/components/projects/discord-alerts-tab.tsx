@@ -145,10 +145,10 @@ function DiscordAlertsToast({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-semibold text-[#f8fafc]">
+          <p className="text-[0.78125rem] font-semibold text-[#f8fafc]">
             {toast.title}
           </p>
-          <p className="mt-0.5 text-[11.5px] leading-[1.45] text-[#94a3b8]">
+          <p className="mt-0.5 text-[0.71875rem] leading-[1.45] text-[#94a3b8]">
             {toast.description}
           </p>
         </div>
@@ -486,15 +486,15 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
       <div className="space-y-4" data-testid="discord-alerts-readonly">
         <div
           role="status"
-          className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-amber-500/35 bg-amber-500/[0.08] px-4 py-3 text-[12px]"
+          className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-amber-500/35 bg-amber-500/[0.08] px-4 py-3 text-[0.75rem]"
         >
-          <span className="inline-flex items-center rounded-[5px] border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-amber-300">
+          <span className="inline-flex items-center rounded-[5px] border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-amber-300">
             READ-ONLY
           </span>
-          <span className="inline-flex items-center rounded-[5px] border border-[#2a3446] bg-[#101624] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#cbd5e1]">
+          <span className="inline-flex items-center rounded-[5px] border border-[#2a3446] bg-[#101624] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.05em] text-[#cbd5e1]">
             ROLE: {primaryRoleLabel.toUpperCase()}
           </span>
-          <p className="text-[12px] text-[#e2e8f0]">
+          <p className="text-[0.75rem] text-[#e2e8f0]">
             Only Tenant Administrators can change Discord alert channels, send
             test alerts, or modify GitHub-to-Discord user mappings.
           </p>
@@ -506,20 +506,20 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               <h2 className="text-base font-semibold text-[#e2e8f0]">
                 Discord Alert Channel
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#293651] bg-[#182033] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#929bad]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#293651] bg-[#182033] px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#929bad]">
                 <Lock className="size-[10px]" aria-hidden="true" />
                 Admin Managed
               </span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-1.5 text-[11.5px] font-medium text-[#929bad]">
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-1.5 text-[0.71875rem] font-medium text-[#929bad]">
               <Lock className="size-[12px]" aria-hidden="true" />
               <span>Locked</span>
             </div>
           </div>
 
           <div className="p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#929bad]">
+            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[#929bad]">
               ALERT CHANNEL (READ-ONLY)
             </p>
             <div className="mt-2.5 flex items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5">
@@ -527,7 +527,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                 <Hash className="size-[13px] text-[#929bad]" aria-hidden="true" />
                 <span>Configured by Tenant Administrator</span>
               </div>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#929bad]">
+              <span className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-[#929bad]">
                 <Lock className="size-[11px]" aria-hidden="true" />
                 Locked
               </span>
@@ -544,7 +544,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               >
                 GitHub-to-Discord User Mappings
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] text-[#929bad]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad]">
                 <Lock className="size-[9.5px]" aria-hidden="true" />
                 {canReadMappings ? "Read-Only" : "Restricted"}
               </span>
@@ -556,7 +556,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               <div className="flex size-10 items-center justify-center rounded-xl border border-[#293651] bg-[#182033] text-[#929bad]">
                 <Lock className="size-[17px]" aria-hidden="true" />
               </div>
-              <p className="mt-3.5 text-[13.5px] font-semibold text-[#e0e4ef]">
+              <p className="mt-3.5 text-[0.84375rem] font-semibold text-[#e0e4ef]">
                 Discord member mappings require manager or admin permissions
               </p>
               <p className="mt-1 max-w-[460px] text-xs leading-[1.55] text-[#8998b0]">
@@ -577,7 +577,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[540px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
                     <th className="px-5 py-3">GITHUB CONTRIBUTOR</th>
                     <th className="px-4 py-3">DISCORD USER ID</th>
                     <th className="px-5 py-3">UPDATED</th>
@@ -592,10 +592,10 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                       <td className="px-5 py-3 font-mono text-xs font-semibold text-[#e1e6f0]">
                         @{mapping.github_login}
                       </td>
-                      <td className="px-4 py-3 font-mono text-[11.5px] text-[#cbd5e1]">
+                      <td className="px-4 py-3 font-mono text-[0.71875rem] text-[#cbd5e1]">
                         {mapping.discord_user_id}
                       </td>
-                      <td className="px-5 py-3 text-[11.5px] text-[#929bad]">
+                      <td className="px-5 py-3 text-[0.71875rem] text-[#929bad]">
                         {formatMappingTimestamp(mapping.updated_at)}
                       </td>
                     </tr>
@@ -617,7 +617,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
         aria-busy="true"
       >
         <div className="rounded-[10px] border border-[#182032] bg-[#0c101b] p-5">
-          <div className="flex items-center gap-2.5 text-[12.5px] text-[#94a3b8]">
+          <div className="flex items-center gap-2.5 text-[0.78125rem] text-[#94a3b8]">
             <Loader2 className="size-[15px] animate-spin text-[#00e599]" />
             <span>Loading Discord Guild status and project mappings...</span>
           </div>
@@ -644,15 +644,15 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-[14.5px] font-semibold text-[#f8fafc]">
+                  <h2 className="text-[0.90625rem] font-semibold text-[#f8fafc]">
                     Discord Alert Channel
                   </h2>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#f87171]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ef4444]/40 bg-[#ef4444]/10 px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#f87171]">
                     <span className="size-[6px] rounded-full bg-[#ef4444]" />
                     Guild Not Connected
                   </span>
                 </div>
-                <p className="mt-1 text-[12px] text-[#94a3b8]">
+                <p className="mt-1 text-[0.75rem] text-[#94a3b8]">
                   Project-level Discord routing requires an active Guild Bot
                   integration at the workspace level.
                 </p>
@@ -669,7 +669,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                 aria-label="Enable Discord alerts (requires Discord Guild connection)"
                 className="manta-switch"
               />
-              <span className="text-[12px] font-medium text-[#64748b]">
+              <span className="text-[0.75rem] font-medium text-[#64748b]">
                 Paused
               </span>
             </div>
@@ -681,16 +681,16 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                 <AlertCircle className="size-[16px]" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-[13.5px] font-semibold text-[#f8fafc]">
+                <h3 className="text-[0.84375rem] font-semibold text-[#f8fafc]">
                   Connect Discord in Workspace Integrations first
                 </h3>
-                <p className="mt-1 max-w-[600px] text-[12px] leading-[1.5] text-[#cbd5e1]">
+                <p className="mt-1 max-w-[600px] text-[0.75rem] leading-[1.5] text-[#cbd5e1]">
                   Discovering Discord text/announcement channels, fetching Guild
                   members, and dispatching outbound alerts requires an active
                   Discord Bot Token and Guild ID under Administration -&gt;
                   Integrations.
                 </p>
-                <p className="mt-2 font-mono text-[10.5px] text-amber-300">
+                <p className="mt-2 font-mono text-[0.6875rem] text-amber-300">
                   BOT PERMISSIONS: View Channels · Send Messages · Embed Links ·
                   Server Members Intent (for member picker)
                 </p>
@@ -700,7 +700,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <Link
               href="/integrations"
               data-testid="connect-discord-integrations-link"
-              className="inline-flex h-[36px] shrink-0 items-center justify-center gap-2 rounded-[7px] bg-[#00e599] px-4 text-[12px] font-semibold text-[#041016] transition-colors hover:bg-[#19f0a7]"
+              className="inline-flex h-[36px] shrink-0 items-center justify-center gap-2 rounded-[7px] bg-[#00e599] px-4 text-[0.75rem] font-semibold text-[#041016] transition-colors hover:bg-[#19f0a7]"
             >
               <span>Connect Discord in Integrations</span>
               <ArrowRight className="size-[14px]" aria-hidden="true" />
@@ -711,10 +711,10 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
         <section className="rounded-[10px] border border-[#182032] bg-[#0c101b]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#182032] px-5 py-3.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#cbd5e1]">
+              <h2 className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#cbd5e1]">
                 GITHUB-TO-DISCORD USER MAPPINGS
               </h2>
-              <span className="rounded-full border border-[#243045] bg-[#111827] px-2.5 py-0.5 font-mono text-[10.5px] text-[#94a3b8]">
+              <span className="rounded-full border border-[#243045] bg-[#111827] px-2.5 py-0.5 font-mono text-[0.6875rem] text-[#94a3b8]">
                 Waiting for Discord connection
               </span>
             </div>
@@ -722,7 +722,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <button
               type="button"
               disabled
-              className="inline-flex h-[32px] cursor-not-allowed items-center gap-1.5 rounded-[7px] bg-[#00e599]/30 px-3 text-[12px] font-semibold text-[#041016]/70"
+              className="inline-flex h-[32px] cursor-not-allowed items-center gap-1.5 rounded-[7px] bg-[#00e599]/30 px-3 text-[0.75rem] font-semibold text-[#041016]/70"
             >
               <Plus className="size-[13px]" aria-hidden="true" />
               <span>Add Mapping</span>
@@ -733,10 +733,10 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <div className="flex size-[40px] items-center justify-center rounded-[10px] border border-[#243045] bg-[#101624] text-[#94a3b8]">
               <Lock className="size-[17px]" aria-hidden="true" />
             </div>
-            <p className="mt-3.5 text-[14px] font-semibold text-[#f8fafc]">
+            <p className="mt-3.5 text-[0.875rem] font-semibold text-[#f8fafc]">
               Discord Guild directory unavailable
             </p>
-            <p className="mt-1.5 max-w-[460px] text-[12px] leading-[1.55] text-[#64748b]">
+            <p className="mt-1.5 max-w-[460px] text-[0.75rem] leading-[1.55] text-[#64748b]">
               Once a Tenant Administrator connects a Discord Guild in
               Integrations, GitHub contributors can be mapped to Discord users
               for targeted reviewer pings.
@@ -776,7 +776,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             {isAlertsEnabled ? (
               <span
                 data-testid="discord-channel-status-badge"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#00e599]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#00e599]"
               >
                 <span className="size-[6px] rounded-full bg-[#00e599]" />
                 Connected · Guild {guildAccountLabel}
@@ -784,7 +784,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             ) : (
               <span
                 data-testid="discord-channel-status-badge"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#f4bd58]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#f4bd58]"
               >
                 <span className="size-[6px] rounded-full bg-[#f4bd58]" />
                 Channel Not Set · Guild {guildAccountLabel}
@@ -820,7 +820,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
 
         <div className="p-5">
           <div>
-            <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]">
+            <div className="mb-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]">
               DISCORD ALERT CHANNEL
             </div>
 
@@ -889,7 +889,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <div
               role="status"
               data-testid="discord-permission-warning"
-              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[11.5px] text-amber-200"
+              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[0.71875rem] text-amber-200"
             >
               <AlertTriangle
                 className="mt-0.5 size-[13px] shrink-0 text-amber-300"
@@ -901,11 +901,11 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
 
           <div
             data-testid="discord-delivery-target-bar"
-            className="mt-3.5 flex flex-wrap items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5 font-mono text-[11px]"
+            className="mt-3.5 flex flex-wrap items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5 font-mono text-[0.6875rem]"
           >
             {isAlertsEnabled ? (
               <>
-                <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
+                <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#00e599]">
                   DELIVERY TARGET
                 </span>
                 <span className="font-semibold text-[#e1e6f0]">
@@ -921,7 +921,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               </>
             ) : (
               <>
-                <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#f4bd58]">
+                <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#f4bd58]">
                   SETUP REQUIRED
                 </span>
                 <span className="text-[#929bad]">
@@ -947,7 +947,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             <span
               data-testid="discord-mappings-count-badge"
               className={cn(
-                "rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium",
+                "rounded-full border px-2 py-0.5 font-mono text-[0.6875rem] font-medium",
                 mappings.length > 0
                   ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
                   : "border-[#293651] bg-[#182033] text-[#929bad]",
@@ -971,7 +971,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                   placeholder="Filter by GitHub or Discord user..."
                   aria-label="Filter mappings by GitHub or Discord user"
                   data-testid="discord-mappings-search-input"
-                  className="h-[32px] w-full rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-8 pr-3 text-[11.5px] text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599]/60 focus:outline-none focus:ring-0 sm:w-[220px]"
+                  className="h-[32px] w-full rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-8 pr-3 text-[0.71875rem] text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599]/60 focus:outline-none focus:ring-0 sm:w-[220px]"
                 />
               </div>
             )}
@@ -1002,7 +1002,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
           </div>
         ) : mappingsQuery.isError ? (
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <p className="text-[13px] font-semibold text-[#f87171]">
+            <p className="text-[0.8125rem] font-semibold text-[#f87171]">
               Failed to load GitHub-to-Discord mappings
             </p>
             <p className="mt-1 text-xs text-[#929bad]">
@@ -1065,7 +1065,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
             >
               <table className="w-full min-w-[660px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                  <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
                     <th className="px-5 py-3.5">GITHUB CONTRIBUTOR</th>
                     <th className="px-4 py-3.5">DISCORD MEMBER</th>
                     <th className="px-4 py-3.5">STATUS</th>
@@ -1102,10 +1102,10 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                           className="bg-[#191e2b]/65 transition-colors hover:bg-[#202636]"
                         >
                           <td className="px-5 py-3.5 align-middle">
-                            <div className="font-mono text-[12.5px] font-semibold text-[#e1e6f0]">
+                            <div className="font-mono text-[0.78125rem] font-semibold text-[#e1e6f0]">
                               @{mapping.github_login}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-[#929bad]">
+                            <div className="mt-0.5 text-[0.6875rem] text-[#929bad]">
                               Updated {formatMappingTimestamp(mapping.updated_at)}
                             </div>
                           </td>
@@ -1114,17 +1114,17 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                             <div className="flex items-center gap-3">
                               <div
                                 className={cn(
-                                  "flex size-[28px] shrink-0 items-center justify-center rounded-full border font-mono text-[10.5px] font-semibold",
+                                  "flex size-[28px] shrink-0 items-center justify-center rounded-full border font-mono text-[0.6875rem] font-semibold",
                                   tone,
                                 )}
                               >
                                 {initials}
                               </div>
                               <div className="min-w-0">
-                                <div className="truncate text-[12.5px] font-medium text-[#e1e6f0]">
+                                <div className="truncate text-[0.78125rem] font-medium text-[#e1e6f0]">
                                   {displayLabel}
                                 </div>
-                                <div className="truncate font-mono text-[10.5px] text-[#929bad]">
+                                <div className="truncate font-mono text-[0.6875rem] text-[#929bad]">
                                   {discordProfile?.username
                                     ? `@${discordProfile.username} · ${mapping.discord_user_id}`
                                     : mapping.discord_user_id}
@@ -1134,7 +1134,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                           </td>
 
                           <td className="px-4 py-3.5 align-middle">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#00e599]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#00e599]">
                               <span className="size-[5px] rounded-full bg-[#00e599]" />
                               Mapped
                             </span>
@@ -1153,7 +1153,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                                   })
                                 }
                                 data-testid={`edit-discord-mapping-${mapping.github_login}`}
-                                className="inline-flex h-[28px] items-center rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[11.5px] font-medium text-[#e2e8f0] transition-colors hover:border-[#3b455e] hover:text-white"
+                                className="inline-flex h-[28px] items-center rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[0.71875rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#3b455e] hover:text-white"
                               >
                                 Edit
                               </button>
@@ -1167,7 +1167,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
                                   })
                                 }
                                 data-testid={`remove-discord-mapping-${mapping.github_login}`}
-                                className="inline-flex h-[28px] items-center rounded-md border border-[#f87171]/40 bg-[#f87171]/10 px-2.5 text-[11.5px] font-medium text-[#fca5a5] transition-colors hover:bg-[#f87171]/20"
+                                className="inline-flex h-[28px] items-center rounded-md border border-[#f87171]/40 bg-[#f87171]/10 px-2.5 text-[0.71875rem] font-medium text-[#fca5a5] transition-colors hover:bg-[#f87171]/20"
                               >
                                 Remove
                               </button>
@@ -1181,7 +1181,7 @@ export function DiscordAlertsTab({ project }: { project: ProjectItem }) {
               </table>
             </div>
 
-            <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 text-[11px] text-[#929bad]">
+            <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-2 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 text-[0.6875rem] text-[#929bad]">
               <span>
                 Showing {filteredMappings.length} of {mappings.length} mapped{" "}
                 {mappings.length === 1 ? "member" : "members"}

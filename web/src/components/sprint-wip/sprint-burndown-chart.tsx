@@ -102,7 +102,7 @@ export function SprintBurndownChart({
               Sprint Burndown
             </h2>
 
-            <span className="rounded-sm bg-[#343b49] px-2 py-0.5 font-mono text-[9px] tracking-wider text-[#aab7c9]">
+            <span className="rounded-sm bg-[#343b49] px-2 py-0.5 font-mono text-[0.6875rem] tracking-wider text-[#aab7c9]">
               {totalPoints} SP TOTAL
             </span>
           </div>
@@ -115,7 +115,7 @@ export function SprintBurndownChart({
 
         <div className="flex flex-col items-end gap-2">
           <span
-            className={`rounded-sm border px-3 py-2 text-center font-mono text-[10px] leading-tight ${burndownStatus.className}`}
+            className={`rounded-sm border px-3 py-2 text-center font-mono text-[0.6875rem] leading-tight ${burndownStatus.className}`}
           >
             {burndownStatus.label}
           </span>
@@ -125,7 +125,7 @@ export function SprintBurndownChart({
       {/* Legend */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#29364a] pb-2">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-2 font-mono text-[10px] text-[#dce5f0]">
+          <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-[#dce5f0]">
             <span
               className="h-[3px] w-3 rounded-full"
               style={{ backgroundColor: accent }}
@@ -133,13 +133,13 @@ export function SprintBurndownChart({
             Actual Remaining Story Points
           </span>
 
-          <span className="flex items-center gap-2 font-mono text-[10px] text-[#aab7c9]">
+          <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-[#aab7c9]">
             <span className="w-3 border-t border-dashed border-[#8993a3]" />
             Ideal Burndown
           </span>
         </div>
 
-        <span className="font-mono text-[10px] text-[#dce5f0]">
+        <span className="font-mono text-[0.6875rem] text-[#dce5f0]">
           Target Velocity: {targetVelocity.toFixed(1)} SP / day
         </span>
       </div>

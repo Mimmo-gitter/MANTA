@@ -12,22 +12,22 @@ export const PRIVACY_FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d]";
 
 export const SECONDARY_BUTTON_CLASS = cn(
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#2b3344] bg-[#161b27] px-4 text-[13px] font-medium text-[#cbd5e1] transition-colors hover:border-[#475569] hover:text-white disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#2b3344] bg-[#161b27] px-4 text-[0.8125rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#475569] hover:text-white disabled:cursor-not-allowed disabled:opacity-50",
   PRIVACY_FOCUS_RING,
 );
 
 export const PRIMARY_BUTTON_CLASS = cn(
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#00e599] px-4 text-[13px] font-semibold text-[#06231a] transition-colors hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#00e599] px-4 text-[0.8125rem] font-semibold text-[#06231a] transition-colors hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:opacity-50",
   PRIVACY_FOCUS_RING,
 );
 
 export const DESTRUCTIVE_BUTTON_CLASS = cn(
-  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#ef4444]/60 bg-[#c81e1e] px-4 text-[13px] font-semibold text-white shadow-[0_0_0_1px_rgba(239,68,68,0.15)] transition-colors hover:bg-[#dc2626] disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#ef4444]/60 bg-[#c81e1e] px-4 text-[0.8125rem] font-semibold text-white shadow-[0_0_0_1px_rgba(239,68,68,0.15)] transition-colors hover:bg-[#dc2626] disabled:cursor-not-allowed disabled:opacity-50",
   PRIVACY_FOCUS_RING,
 );
 
 export const SECTION_LABEL_CLASS =
-  "text-[11px] font-medium uppercase tracking-[0.08em] text-[#94a3b8]";
+  "text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[#94a3b8]";
 
 /* ------------------------------------------------------------------------ */
 /* Badges                                                                    */
@@ -50,7 +50,7 @@ export function ContributorStatusBadge({
       data-testid="contributor-status-badge"
       data-status={status}
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-[3px] text-[11px] font-semibold uppercase tracking-[0.04em]",
+        "inline-flex items-center rounded-full px-2.5 py-[3px] text-[0.6875rem] font-semibold uppercase tracking-[0.04em]",
         CONTRIBUTOR_STATUS_STYLES[status],
         className,
       )}
@@ -84,7 +84,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded px-2 py-[3px] text-[11px] font-semibold uppercase tracking-[0.04em]",
+        "inline-flex shrink-0 items-center gap-1 rounded px-2 py-[3px] text-[0.6875rem] font-semibold uppercase tracking-[0.04em]",
         mono && "font-mono normal-case tracking-normal",
         PILL_TONES[tone],
         className,
@@ -166,7 +166,7 @@ export function MetaField({
   return (
     <div className={cn("min-w-0", className)}>
       <dt className={SECTION_LABEL_CLASS}>{label}</dt>
-      <dd className="mt-1 min-w-0 break-words text-[13px] text-[#e2e8f0]">
+      <dd className="mt-1 min-w-0 break-words text-[0.8125rem] text-[#e2e8f0]">
         {children}
       </dd>
     </div>

@@ -57,21 +57,21 @@ function ToastCard({
         <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
           <div className="flex flex-wrap items-center gap-[8px]">
             <RiskSeverityTag severity={toast.severity} withDot />
-            <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] uppercase tracking-[0.6px] text-[#7c839b]">
               New risk detected
             </span>
           </div>
-          <p className="truncate text-[13px] font-semibold text-[#e2e8f0]">
+          <p className="truncate text-[0.8125rem] font-semibold text-[#e2e8f0]">
             {formatRiskTypeLabel(toast.riskType)}
           </p>
-          <p className="truncate font-mono text-[11px] text-[#8b95a5]">
+          <p className="truncate font-mono text-[0.6875rem] text-[#8b95a5]">
             {projectName ?? "Unknown project"} ·{" "}
             {formatShortRiskId(toast.riskId)}
           </p>
           {detail && (
             <p
               data-testid="risk-toast-detail"
-              className="line-clamp-2 break-words text-[11.5px] leading-[16px] text-[#cbd5e1]"
+              className="line-clamp-2 break-words text-[0.71875rem] leading-[1rem] text-[#cbd5e1]"
             >
               {detail}
             </p>

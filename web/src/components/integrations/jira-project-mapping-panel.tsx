@@ -638,7 +638,7 @@ export function JiraProjectMappingPanel({
 
                     {confirmUnlinkId === mapping.id ? (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-red-300">
+                        <span className="text-[0.6875rem] text-red-300">
                           Unlink {mapping.jira_project_key}?
                         </span>
                         <button

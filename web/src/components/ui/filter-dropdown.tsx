@@ -290,7 +290,7 @@ export function FilterDropdown<T extends string = string>({
         }}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "flex h-[30px] items-center justify-between gap-[6px] rounded-[6px] border pl-[10px] pr-[9px] font-sans text-[12px] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-[30px] items-center justify-between gap-[6px] rounded-[6px] border pl-[10px] pr-[9px] font-sans text-[0.75rem] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-50",
           highlighted
             ? "border-[rgba(0,229,153,0.55)] bg-[rgba(0,229,153,0.1)] text-[#00e599]"
             : "border-[#262d3d] bg-[#0a0e18] text-[#cbd5e1] hover:border-[#64748b]/50",
@@ -342,7 +342,7 @@ export function FilterDropdown<T extends string = string>({
             )}
           >
           <div id={labelId} className="px-[8px] pb-[4px] pt-[2px]">
-            <span className="font-mono text-[9.5px] font-bold uppercase leading-[13px] tracking-[0.2px] text-[#64748b]">
+            <span className="font-mono text-[0.6875rem] font-bold uppercase leading-[13px] tracking-[0.2px] text-[#64748b]">
               {headerLabel}
             </span>
           </div>
@@ -400,7 +400,7 @@ export function FilterDropdown<T extends string = string>({
                   )}
                   <span
                     className={cn(
-                      "truncate font-sans text-[12px] leading-[15px]",
+                      "truncate font-sans text-[0.75rem] leading-[0.9375rem]",
                       isSelected
                         ? "font-semibold text-[#00e599]"
                         : "font-medium text-[#e2e8f0]",
@@ -411,7 +411,7 @@ export function FilterDropdown<T extends string = string>({
                 </div>
 
                 {typeof opt.count === "number" && (
-                  <span className="shrink-0 font-mono text-[11px] font-medium leading-[15px] text-[#64748b]">
+                  <span className="shrink-0 font-mono text-[0.6875rem] font-medium leading-[0.9375rem] text-[#64748b]">
                     {opt.count}
                   </span>
                 )}

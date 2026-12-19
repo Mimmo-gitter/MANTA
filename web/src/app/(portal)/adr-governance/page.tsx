@@ -56,23 +56,23 @@ function SanitizationStatusPanel({
           </h2>
         </div>
 
-        <span className="border border-[#30394b] bg-[#0d121c] px-2 py-1 font-mono text-[9px] font-bold text-[#9ba7ba]">
+        <span className="border border-[#30394b] bg-[#0d121c] px-2 py-1 font-mono text-[0.6875rem] font-bold text-[#9ba7ba]">
           PIPELINE INFO
         </span>
       </div>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#89978e]">Approved Records:</span>
-          <span className="font-mono text-[11px] font-medium text-[#e2e5ef]">
+          <span className="text-[0.6875rem] text-[#89978e]">Approved Records:</span>
+          <span className="font-mono text-[0.6875rem] font-medium text-[#e2e5ef]">
             {isLoading ? "…" : isError ? "Unavailable" : counts.approved}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#89978e]">Quarantined:</span>
+          <span className="text-[0.6875rem] text-[#89978e]">Quarantined:</span>
           <span
-            className={`font-mono text-[11px] font-medium ${
+            className={`font-mono text-[0.6875rem] font-medium ${
               !isLoading && !isError && counts.quarantined > 0
                 ? "text-[#f87171]"
                 : "text-[#e2e5ef]"
@@ -83,18 +83,18 @@ function SanitizationStatusPanel({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#89978e]">Total in Scope:</span>
-          <span className="font-mono text-[11px] font-medium text-[#e2e5ef]">
+          <span className="text-[0.6875rem] text-[#89978e]">Total in Scope:</span>
+          <span className="font-mono text-[0.6875rem] font-medium text-[#e2e5ef]">
             {isLoading ? "…" : isError ? "Unavailable" : totalTracked}
           </span>
         </div>
 
         <div>
-          <p className="mb-2 text-[11px] text-[#89978e]">Configured Engine:</p>
-          <div className="bg-[#0d121c] px-2 py-1.5 font-mono text-[10px] text-[#00d9e5]">
+          <p className="mb-2 text-[0.6875rem] text-[#89978e]">Configured Engine:</p>
+          <div className="bg-[#0d121c] px-2 py-1.5 font-mono text-[0.6875rem] text-[#00d9e5]">
             Microsoft Presidio
           </div>
-          <p className="mt-2 text-[10px] leading-[14px] text-[#8993a7]">
+          <p className="mt-2 text-[0.6875rem] leading-[0.875rem] text-[#8993a7]">
             Live scanner health telemetry is not reported by this endpoint.
           </p>
         </div>
@@ -132,7 +132,7 @@ function ReviewChecklistPanel() {
           </h2>
         </div>
 
-        <span className="whitespace-nowrap font-mono text-[10px] text-[#89978e]">
+        <span className="whitespace-nowrap font-mono text-[0.6875rem] text-[#89978e]">
           STANDARD OP
         </span>
       </div>
@@ -144,12 +144,12 @@ function ReviewChecklistPanel() {
             className="flex items-start gap-3 bg-[#1d222e] p-2.5"
           >
             <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center bg-[#0d121c] font-mono text-[10px] font-bold ${item.color}`}
+              className={`flex h-6 w-6 shrink-0 items-center justify-center bg-[#0d121c] font-mono text-[0.6875rem] font-bold ${item.color}`}
             >
               {item.number}
             </span>
 
-            <p className="pt-0.5 text-[11px] leading-[15px] text-[#c0c6d3]">
+            <p className="pt-0.5 text-[0.6875rem] leading-[0.9375rem] text-[#c0c6d3]">
               {item.text}
             </p>
           </div>

@@ -171,21 +171,21 @@ export function SlackMappingModal({
         <div className="flex items-start justify-between gap-3 border-b border-[#182032] px-[20px] pt-[18px] pb-[14px]">
           <div>
             {mode === "add" ? (
-              <span className="inline-flex items-center rounded-[5px] border border-[#00e599]/40 bg-[#062a1c] px-[7px] py-[2px] font-mono text-[9px] font-bold uppercase tracking-[0.05em] text-[#00e599]">
+              <span className="inline-flex items-center rounded-[5px] border border-[#00e599]/40 bg-[#062a1c] px-[7px] py-[2px] font-mono text-[0.6875rem] font-bold uppercase tracking-[0.05em] text-[#00e599]">
                 New Identity Mapping
               </span>
             ) : hasConflictBlocked ? (
-              <span className="inline-flex items-center rounded-[5px] border border-[#ef4444]/50 bg-[#2b1018] px-[7px] py-[2px] font-mono text-[9px] font-bold uppercase tracking-[0.05em] text-[#fca5a5]">
+              <span className="inline-flex items-center rounded-[5px] border border-[#ef4444]/50 bg-[#2b1018] px-[7px] py-[2px] font-mono text-[0.6875rem] font-bold uppercase tracking-[0.05em] text-[#fca5a5]">
                 Edit Mapping · Validation Blocked
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-[5px] border border-[#38bdf8]/40 bg-[#0c2233] px-[7px] py-[2px] font-mono text-[9px] font-bold uppercase tracking-[0.05em] text-[#7dd3fc]">
+              <span className="inline-flex items-center rounded-[5px] border border-[#38bdf8]/40 bg-[#0c2233] px-[7px] py-[2px] font-mono text-[0.6875rem] font-bold uppercase tracking-[0.05em] text-[#7dd3fc]">
                 Edit Mapping
               </span>
             )}
             <h2
               id={titleId}
-              className="mt-[6px] text-[17px] font-bold leading-[22px] text-[#f8fafc]"
+              className="mt-[6px] text-[1.0625rem] font-bold leading-[1.375rem] text-[#f8fafc]"
             >
               {mode === "add"
                 ? "Add GitHub-to-Slack Mapping"
@@ -201,7 +201,7 @@ export function SlackMappingModal({
           <div>
             <label
               htmlFor={githubInputId}
-              className="block font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
+              className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
             >
               GitHub Username
             </label>
@@ -209,15 +209,15 @@ export function SlackMappingModal({
             {mode === "edit" && initialMapping ? (
               <div className="mt-[5px]">
                 <div className="flex h-[36px] items-center justify-between rounded-[7px] border border-[#252f44] bg-[#080c15] px-[11px]">
-                  <span className="font-mono text-[12px] font-medium text-[#e2e8f0]">
+                  <span className="font-mono text-[0.75rem] font-medium text-[#e2e8f0]">
                     @{initialMapping.github_login}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#1e293b] bg-[#111622] px-[6px] py-[1.5px] font-mono text-[9px] font-semibold text-[#64748b]">
+                  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#1e293b] bg-[#111622] px-[6px] py-[1.5px] font-mono text-[0.6875rem] font-semibold text-[#64748b]">
                     <Lock className="size-[9px]" aria-hidden="true" />
                     <span>LOCKED</span>
                   </span>
                 </div>
-                <p className="mt-[5px] text-[11px] text-[#64748b]">
+                <p className="mt-[5px] text-[0.6875rem] text-[#64748b]">
                   Current mapping:{" "}
                   {previousSlackUser
                     ? `${previousSlackUser.display_name} (@${previousSlackUser.username} · ${initialMapping.slack_user_id})`
@@ -238,7 +238,7 @@ export function SlackMappingModal({
                   placeholder="@o_kovalenko"
                   data-testid="mapping-github-login-input"
                   className={cn(
-                    "mt-[5px] h-[36px] w-full rounded-[7px] border border-solid px-[11px] font-mono text-[12px] text-[#f8fafc] placeholder:text-[#475569] focus:outline-none",
+                    "mt-[5px] h-[36px] w-full rounded-[7px] border border-solid px-[11px] font-mono text-[0.75rem] text-[#f8fafc] placeholder:text-[#475569] focus:outline-none",
                     hasGithubError
                       ? "border-[#ef4444] bg-[#1c0d13]"
                       : "border-[#252f44] bg-[#080c15] focus:border-[#00e599]",
@@ -247,7 +247,7 @@ export function SlackMappingModal({
                 {hasGithubError && (
                   <p
                     data-testid="mapping-github-login-error"
-                    className="mt-[5px] text-[11px] text-[#fca5a5]"
+                    className="mt-[5px] text-[0.6875rem] text-[#fca5a5]"
                   >
                     {githubDuplicate
                       ? `GitHub user @${githubDuplicate.github_login} is already mapped to ${githubDuplicate.slack_user_id}.`
@@ -262,7 +262,7 @@ export function SlackMappingModal({
           <div>
             <div className="flex items-center justify-between gap-2">
               {!useManualSlackId && slackUsers.length > 0 ? (
-                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
+                <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
                   {mode === "edit"
                     ? "New Slack Workspace Member"
                     : "Slack Workspace Member"}
@@ -270,7 +270,7 @@ export function SlackMappingModal({
               ) : (
                 <label
                   htmlFor={manualSlackId}
-                  className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
+                  className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
                 >
                   {mode === "edit"
                     ? "New Slack Workspace Member"
@@ -282,7 +282,7 @@ export function SlackMappingModal({
                   type="button"
                   onClick={() => setUseManualSlackId((prev) => !prev)}
                   data-testid="mapping-toggle-manual-slack-id"
-                  className="font-mono text-[10px] text-[#94a3b8] hover:text-[#00e599]"
+                  className="font-mono text-[0.6875rem] text-[#94a3b8] hover:text-[#00e599]"
                 >
                   {useManualSlackId
                     ? "Pick from directory"
@@ -312,9 +312,9 @@ export function SlackMappingModal({
                     placeholder="Search Slack members by name, @handle, or ID..."
                     aria-label="Search Slack members"
                     data-testid="mapping-slack-user-search"
-                    className="min-w-0 flex-1 bg-transparent text-[12px] text-[#f8fafc] placeholder:text-[#475569] focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent text-[0.75rem] text-[#f8fafc] placeholder:text-[#475569] focus:outline-none"
                   />
-                  <span className="shrink-0 font-mono text-[10px] text-[#64748b]">
+                  <span className="shrink-0 font-mono text-[0.6875rem] text-[#64748b]">
                     {filteredUsers.length} matches
                   </span>
                   {slackSearch && (
@@ -335,7 +335,7 @@ export function SlackMappingModal({
                   className="max-h-[168px] space-y-[5px] overflow-y-auto rounded-[8px] border border-[#182032] bg-[#070a12] p-[6px]"
                 >
                   {filteredUsers.length === 0 ? (
-                    <p className="py-4 text-center text-[11.5px] text-[#64748b]">
+                    <p className="py-4 text-center text-[0.71875rem] text-[#64748b]">
                       No Slack members match &ldquo;{slackSearch}&rdquo;.
                     </p>
                   ) : (
@@ -369,7 +369,7 @@ export function SlackMappingModal({
                           <div className="flex min-w-0 items-center gap-[10px]">
                             <span
                               className={cn(
-                                "flex size-[28px] shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold",
+                                "flex size-[28px] shrink-0 items-center justify-center rounded-full font-mono text-[0.6875rem] font-bold",
                                 isSel
                                   ? "bg-[#00e599]/20 text-[#00e599]"
                                   : "bg-[#162033] text-[#94a3b8]",
@@ -380,10 +380,10 @@ export function SlackMappingModal({
                               )}
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate text-[12px] font-semibold text-[#f8fafc]">
+                              <p className="truncate text-[0.75rem] font-semibold text-[#f8fafc]">
                                 {user.display_name}
                               </p>
-                              <p className="truncate font-mono text-[10px] text-[#64748b]">
+                              <p className="truncate font-mono text-[0.6875rem] text-[#64748b]">
                                 @{user.username} · {user.id}
                                 {user.email ? ` · ${user.email}` : ""}
                               </p>
@@ -392,7 +392,7 @@ export function SlackMappingModal({
 
                           <div className="flex shrink-0 items-center gap-2">
                             {ownerConflict && (
-                              <span className="rounded-[4px] border border-[#ef4444]/40 bg-[#2b1018] px-[5px] py-[1px] font-mono text-[9px] text-[#fca5a5]">
+                              <span className="rounded-[4px] border border-[#ef4444]/40 bg-[#2b1018] px-[5px] py-[1px] font-mono text-[0.6875rem] text-[#fca5a5]">
                                 @{ownerConflict.github_login}
                               </span>
                             )}
@@ -417,7 +417,7 @@ export function SlackMappingModal({
             ) : (
               <div className="mt-[5px]">
                 {usersScopeWarning && (
-                  <p className="mb-[5px] text-[10.5px] text-[#fbbf24]">
+                  <p className="mb-[5px] text-[0.6875rem] text-[#fbbf24]">
                     Slack directory unavailable (
                     <code className="font-mono">{usersScopeWarning}</code>) —
                     enter Slack Member ID directly.
@@ -434,7 +434,7 @@ export function SlackMappingModal({
                   placeholder="U05L402TR"
                   data-testid="mapping-slack-user-id-input"
                   className={cn(
-                    "h-[36px] w-full rounded-[7px] border border-solid px-[11px] font-mono text-[12px] uppercase text-[#f8fafc] placeholder:normal-case placeholder:text-[#475569] focus:outline-none",
+                    "h-[36px] w-full rounded-[7px] border border-solid px-[11px] font-mono text-[0.75rem] uppercase text-[#f8fafc] placeholder:normal-case placeholder:text-[#475569] focus:outline-none",
                     hasSlackFormatError || hasConflictBlocked
                       ? "border-[#ef4444] bg-[#1c0d13]"
                       : "border-[#252f44] bg-[#080c15] focus:border-[#00e599]",
@@ -446,7 +446,7 @@ export function SlackMappingModal({
             {hasSlackFormatError && (
               <p
                 data-testid="mapping-slack-user-error"
-                className="mt-[5px] text-[11px] text-[#fca5a5]"
+                className="mt-[5px] text-[0.6875rem] text-[#fca5a5]"
               >
                 {slackFormatError}
               </p>
@@ -465,10 +465,10 @@ export function SlackMappingModal({
                 aria-hidden="true"
               />
               <div className="space-y-[2px]">
-                <p className="text-[12px] font-semibold text-[#fee2e2]">
+                <p className="text-[0.75rem] font-semibold text-[#fee2e2]">
                   Mapping conflict detected
                 </p>
-                <p className="text-[11px] leading-[15px] text-[#fecaca]">
+                <p className="text-[0.6875rem] leading-[0.9375rem] text-[#fecaca]">
                   Slack member {slackMemberPreviewLabel} is already mapped to
                   GitHub user{" "}
                   <code className="font-mono font-semibold">
@@ -488,9 +488,9 @@ export function SlackMappingModal({
             !slackFormatError && (
               <div
                 data-testid="mapping-preview-strip"
-                className="flex items-center gap-[8px] rounded-[7px] border border-[#182032] bg-[#070a12] px-[11px] py-[8px] font-mono text-[11px]"
+                className="flex items-center gap-[8px] rounded-[7px] border border-[#182032] bg-[#070a12] px-[11px] py-[8px] font-mono text-[0.6875rem]"
               >
-                <span className="text-[9.5px] uppercase tracking-[0.05em] text-[#64748b]">
+                <span className="text-[0.6875rem] uppercase tracking-[0.05em] text-[#64748b]">
                   Preview
                 </span>
                 <span className="truncate font-medium text-[#00e599]">
@@ -503,7 +503,7 @@ export function SlackMappingModal({
             <div
               role="alert"
               data-testid="mapping-modal-server-error"
-              className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[9px] text-[11.5px] text-[#fca5a5]"
+              className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[9px] text-[0.71875rem] text-[#fca5a5]"
             >
               {serverError}
             </div>
@@ -514,7 +514,7 @@ export function SlackMappingModal({
         <div className="flex items-center justify-between gap-3 border-t border-[#182032] bg-[#0c111d] px-[20px] py-[12px]">
           <span
             className={cn(
-              "font-mono text-[10.5px]",
+              "font-mono text-[0.6875rem]",
               hasConflictBlocked || (attemptedSubmit && validationIssueCount > 0)
                 ? "text-[#fca5a5]"
                 : "text-[#64748b]",
@@ -534,7 +534,7 @@ export function SlackMappingModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-[32px] rounded-[7px] border border-[#252f44] bg-[#131826] px-[12px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:opacity-50"
+              className="h-[32px] rounded-[7px] border border-[#252f44] bg-[#131826] px-[12px] text-[0.75rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -543,7 +543,7 @@ export function SlackMappingModal({
               disabled={isSubmitting || hasConflictBlocked}
               data-testid="mapping-modal-submit"
               className={cn(
-                "inline-flex h-[32px] items-center gap-1.5 rounded-[7px] px-[14px] text-[12px] font-semibold transition-colors",
+                "inline-flex h-[32px] items-center gap-1.5 rounded-[7px] px-[14px] text-[0.75rem] font-semibold transition-colors",
                 isSubmitting || hasConflictBlocked
                   ? "cursor-not-allowed border border-[#252f44] bg-[#1c2433] text-[#64748b]"
                   : "bg-[#00e599] text-[#05100c] hover:bg-[#2df0b0]",

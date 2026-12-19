@@ -131,7 +131,7 @@ export function ErasureReceipt({ response, tenantLabel }: ErasureReceiptProps) {
         className={cn("flex gap-3 rounded-xl border px-4 py-3.5", banner.box)}
       >
         <BannerIcon tone={receipt.tone} />
-        <div className="min-w-0 text-[13px] leading-5 text-[#cbd5e1]">
+        <div className="min-w-0 text-[0.8125rem] leading-5 text-[#cbd5e1]">
           <p className="font-semibold text-[#f1f5f9]">{banner.title}</p>
           <p className="mt-0.5">{bannerBody(receipt.tone, response.reembed_jobs_queued)}</p>
         </div>
@@ -140,21 +140,21 @@ export function ErasureReceipt({ response, tenantLabel }: ErasureReceiptProps) {
       <PanelCard>
         <dl className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
           <MetaField label="Contributor Pseudonym">
-            <span className="font-mono text-[12.5px]" title={response.pseudonym_id}>
+            <span className="font-mono text-[0.78125rem]" title={response.pseudonym_id}>
               #{getPseudonymShortRef(response.pseudonym_id)}
             </span>
           </MetaField>
           <MetaField label="Tenant">
-            <span className="font-mono text-[12.5px]">{tenantLabel}</span>
+            <span className="font-mono text-[0.78125rem]">{tenantLabel}</span>
           </MetaField>
           <MetaField label="Erased At">
-            <span className="font-mono text-[12.5px]">
+            <span className="font-mono text-[0.78125rem]">
               {formatAuditUtcTimestamp(response.erased_at)}
             </span>
           </MetaField>
           <MetaField label="Audit Event ID">
             {response.audit_log_id ? (
-              <span className="break-all font-mono text-[12px] text-[#00e599]">
+              <span className="break-all font-mono text-[0.75rem] text-[#00e599]">
                 {response.audit_log_id}
               </span>
             ) : (
@@ -171,7 +171,7 @@ export function ErasureReceipt({ response, tenantLabel }: ErasureReceiptProps) {
           title="Erasure Operation Status"
           testId="erasure-receipt-steps"
           trailing={
-            <span className="font-mono text-[12px]">
+            <span className="font-mono text-[0.75rem]">
               <span className="text-[#00e599]">{receipt.completedCount} completed</span>
               {receipt.queuedCount > 0 && (
                 <span className="text-[#fbbf24]"> · {receipt.queuedCount} queued</span>
@@ -196,13 +196,13 @@ export function ErasureReceipt({ response, tenantLabel }: ErasureReceiptProps) {
               >
                 <StepIcon step={step} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] text-[#e2e8f0]">{step.label}</p>
-                  <p className="text-[12px] leading-[17px] text-[#8a94a8]">{step.description}</p>
+                  <p className="text-[0.8125rem] text-[#e2e8f0]">{step.label}</p>
+                  <p className="text-[0.75rem] leading-[1.0625rem] text-[#8a94a8]">{step.description}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <StepStateBadge state={step.state} />
                   {step.meta && step.state !== "none_found" && (
-                    <span className="font-mono text-[11px] text-[#94a3b8]">{step.meta}</span>
+                    <span className="font-mono text-[0.6875rem] text-[#94a3b8]">{step.meta}</span>
                   )}
                 </div>
               </li>
@@ -211,7 +211,7 @@ export function ErasureReceipt({ response, tenantLabel }: ErasureReceiptProps) {
         </PanelCard>
       )}
 
-      <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-3.5 py-2.5 font-mono text-[11.5px] leading-[17px] text-[#94a3b8]">
+      <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-3.5 py-2.5 font-mono text-[0.71875rem] leading-[1.0625rem] text-[#94a3b8]">
         <span className="text-[#64748b]">Server detail: </span>
         {response.detail}
       </p>
@@ -232,10 +232,10 @@ export function ErasureErrorPanel({ error, verification }: ErasureErrorPanelProp
       className="flex gap-3 rounded-xl border border-[#f87171]/55 bg-[#2a1418] px-4 py-3.5"
     >
       <AlertCircle className="mt-0.5 size-5 shrink-0 text-[#f87171]" aria-hidden="true" />
-      <div className="min-w-0 text-[13px] leading-5 text-[#cbd5e1]">
+      <div className="min-w-0 text-[0.8125rem] leading-5 text-[#cbd5e1]">
         <p className="font-semibold text-[#f1f5f9]">{error.title}</p>
         <p className="mt-0.5">{error.message}</p>
-        <p className="mt-1.5 font-mono text-[11.5px] text-[#f87171]">
+        <p className="mt-1.5 font-mono text-[0.71875rem] text-[#f87171]">
           {typeof error.status === "number" ? `HTTP ${error.status}` : "No HTTP response"}
           {error.requestId ? ` · Request ID: ${error.requestId}` : ""}
           {" · "}The contributor was not marked as erased by this client.

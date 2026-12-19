@@ -123,7 +123,7 @@ export function RiskSummaryCards({
         const content = (
           <>
             <span className="flex items-start justify-between gap-[8px]">
-              <span className="font-mono text-[11px] uppercase leading-[16px] tracking-[1.6px] text-[#c3cad8]">
+              <span className="font-mono text-[0.6875rem] uppercase leading-[1rem] tracking-[1.6px] text-[#c3cad8]">
                 {card.label}
               </span>
               <Icon
@@ -142,7 +142,7 @@ export function RiskSummaryCards({
                 <span
                   data-testid={`risk-summary-${card.id}-count`}
                   className={cn(
-                    "text-[36px] font-medium leading-[40px]",
+                    "text-[2.25rem] font-medium leading-[2.5rem]",
                     card.numberClass,
                   )}
                 >
@@ -157,7 +157,7 @@ export function RiskSummaryCards({
                     : `risk-summary-${card.id}-chip`
                 }
                 className={cn(
-                  "mb-[4px] inline-flex items-center gap-[6px] rounded-[3px] bg-[#0d111a] px-[8px] py-[3px] font-mono text-[9.5px] font-semibold uppercase leading-[14px] tracking-[0.8px]",
+                  "mb-[4px] inline-flex items-center gap-[6px] rounded-[3px] bg-[#0d111a] px-[8px] py-[3px] font-mono text-[0.6875rem] font-semibold uppercase leading-[0.875rem] tracking-[0.8px]",
                   isActiveCard ? STREAM_TONE_TEXT[stream.tone] : card.chipClass,
                 )}
               >

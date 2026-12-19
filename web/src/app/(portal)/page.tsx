@@ -106,7 +106,7 @@ function MetricCard({
       </div>
       <p
         className={cn(
-          "mt-5 font-mono text-[32px] font-semibold leading-none tracking-tight",
+          "mt-5 font-mono text-[2rem] font-semibold leading-none tracking-tight",
           accentStyles[accent].value,
         )}
       >
@@ -132,7 +132,7 @@ function SectionHeading({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#10B981]">
+          <p className="mb-1 font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-[#10B981]">
             {eyebrow}
           </p>
         )}
@@ -303,7 +303,7 @@ export default function OverviewPage() {
               className="size-6"
             />
           </div>
-          <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-[#10B981]">
+          <p className="mt-6 font-mono text-[0.6875rem] uppercase tracking-[0.18em] text-[#10B981]">
             Workspace setup
           </p>
           <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#E6EDF3]">
@@ -382,7 +382,7 @@ export default function OverviewPage() {
       >
         <header className="flex flex-col justify-between gap-5 border-b border-[#26323D] pb-6 lg:flex-row lg:items-end">
           <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.04em] text-[#E6EDF3] md:text-[30px]">
+            <h1 className="text-2xl font-semibold tracking-[-0.04em] text-[#E6EDF3] md:text-[1.875rem]">
               Engineering Overview
             </h1>
             <p className="mt-2 text-sm text-[#8B949E]">
@@ -502,7 +502,7 @@ export default function OverviewPage() {
                     </div>
                     <span
                       className={cn(
-                        "rounded-md border px-2 py-1 font-mono text-[10px] tracking-wide",
+                        "rounded-md border px-2 py-1 font-mono text-[0.6875rem] tracking-wide",
                         query.isError
                           ? "border-[#5B3034] bg-[#351E22] text-[#FF8585]"
                           : query.isLoading
@@ -549,7 +549,7 @@ export default function OverviewPage() {
                         >
                           <p
                             className={cn(
-                              "text-[11px] font-medium",
+                              "text-[0.6875rem] font-medium",
                               metricIndex === 0
                                 ? "text-[#A7E6C7]"
                                 : metricIndex === 1
@@ -605,7 +605,7 @@ export default function OverviewPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-[#26323D] bg-[#171E26]">
-              <div className="hidden grid-cols-[minmax(0,1fr)_120px_130px] gap-4 border-b border-[#26323D] bg-[#1D2630] px-5 py-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#6E7681] sm:grid">
+              <div className="hidden grid-cols-[minmax(0,1fr)_120px_130px] gap-4 border-b border-[#26323D] bg-[#1D2630] px-5 py-3 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[#6E7681] sm:grid">
                 <span>Risk / project</span>
                 <span>Severity</span>
                 <span>Status</span>
@@ -648,18 +648,18 @@ export default function OverviewPage() {
                           <span className="px-1 text-[#536170]">/</span>{" "}
                           {risk.subject_type}: {risk.subject_id}
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-[#6E7681]">
+                        <p className="mt-1 font-mono text-[0.6875rem] text-[#6E7681]">
                           {formatRiskDate(risk.created_at)}
                         </p>
                       </div>
                     </div>
                     <div className="sm:pl-0">
-                      <span className="text-[9px] uppercase tracking-wider text-[#6E7681] sm:hidden">
+                      <span className="text-[0.6875rem] uppercase tracking-wider text-[#6E7681] sm:hidden">
                         Severity ·{" "}
                       </span>
                       <span
                         className={cn(
-                          "inline-flex rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wide",
+                          "inline-flex rounded-md border px-2.5 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide",
                           severityClass,
                         )}
                       >
@@ -667,10 +667,10 @@ export default function OverviewPage() {
                       </span>
                     </div>
                     <div>
-                      <span className="text-[9px] uppercase tracking-wider text-[#6E7681] sm:hidden">
+                      <span className="text-[0.6875rem] uppercase tracking-wider text-[#6E7681] sm:hidden">
                         Status ·{" "}
                       </span>
-                      <span className="inline-flex rounded-md border border-[#3B6170] bg-[#1D3540] px-2.5 py-1 font-mono text-[10px] font-medium text-[#B9DFF0]">
+                      <span className="inline-flex rounded-md border border-[#3B6170] bg-[#1D3540] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#B9DFF0]">
                         {risk.status}
                       </span>
                     </div>

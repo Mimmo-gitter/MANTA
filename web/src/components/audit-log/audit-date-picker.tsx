@@ -202,7 +202,7 @@ export function AuditDatePicker({
                   onChange={(event) => setViewMonth(Number(event.target.value))}
                   data-testid={`${testId}-month`}
                   style={{ backgroundImage: "none" }}
-                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-6 font-mono text-[11px] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
+                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-6 font-mono text-[0.6875rem] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
                 >
                   {ENGLISH_MONTH_NAMES.map((name, idx) => (
                     <option key={name} value={idx}>
@@ -223,7 +223,7 @@ export function AuditDatePicker({
                   onChange={(event) => setViewYear(Number(event.target.value))}
                   data-testid={`${testId}-year`}
                   style={{ backgroundImage: "none" }}
-                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-5 font-mono text-[11px] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
+                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-5 font-mono text-[0.6875rem] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -250,7 +250,7 @@ export function AuditDatePicker({
           </div>
 
           {/* Weekday Row */}
-          <div className="grid grid-cols-7 gap-1 pb-1.5 text-center font-mono text-[10px] font-semibold uppercase text-[#8998b0]">
+          <div className="grid grid-cols-7 gap-1 pb-1.5 text-center font-mono text-[0.6875rem] font-semibold uppercase text-[#8998b0]">
             {ENGLISH_WEEKDAY_SHORT.map((dayLabel) => (
               <span key={dayLabel}>{dayLabel}</span>
             ))}
@@ -297,7 +297,7 @@ export function AuditDatePicker({
               disabled={!value}
               onClick={() => selectDate("")}
               data-testid={`${testId}-clear`}
-              className="rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#9aa8bf] transition-colors hover:bg-[#1d2230] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#9aa8bf] transition-colors hover:bg-[#1d2230] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               Clear
             </button>
@@ -305,7 +305,7 @@ export function AuditDatePicker({
               type="button"
               onClick={() => selectDate(todayIso)}
               data-testid={`${testId}-today`}
-              className="rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#00e599] transition-colors hover:bg-[#103c32]/70"
+              className="rounded-md px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:bg-[#103c32]/70"
             >
               Today
             </button>

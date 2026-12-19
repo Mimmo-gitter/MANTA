@@ -35,7 +35,7 @@ export function MonoTag({
     <span
       data-testid={testId}
       className={cn(
-        "inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-[4px] px-[7px] font-mono text-[11px] font-medium uppercase leading-none tracking-[0.4px]",
+        "inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-[4px] px-[7px] font-mono text-[0.6875rem] font-medium uppercase leading-none tracking-[0.4px]",
         TONE[tone],
         outlined && "border border-current bg-transparent",
         className,
@@ -60,7 +60,7 @@ export function KpiTag({
   return (
     <span
       className={cn(
-        "inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-[5px] px-[7px] font-mono text-[10px] font-medium uppercase leading-none tracking-[0.35px]",
+        "inline-flex h-[20px] shrink-0 items-center whitespace-nowrap rounded-[5px] px-[7px] font-mono text-[0.6875rem] font-medium uppercase leading-none tracking-[0.35px]",
         TONE[tone],
       )}
     >
@@ -82,7 +82,7 @@ export function SeverityBadge({
         data-testid="scope-severity-badge"
         data-severity={severity}
         className={cn(
-          "inline-flex h-[20px] items-center rounded-full border border-[#2a3441] bg-[#181a25] px-[8px] text-[12px] font-semibold uppercase leading-none text-[#c9d1d9]",
+          "inline-flex h-[20px] items-center rounded-full border border-[#2a3441] bg-[#181a25] px-[8px] text-[0.75rem] font-semibold uppercase leading-none text-[#c9d1d9]",
           className,
         )}
       >
@@ -95,7 +95,7 @@ export function SeverityBadge({
       data-testid="scope-severity-badge"
       data-severity={severity}
       className={cn(
-        "inline-flex h-[20px] items-center rounded-full px-[8px] text-[12px] font-semibold uppercase leading-none",
+        "inline-flex h-[20px] items-center rounded-full px-[8px] text-[0.75rem] font-semibold uppercase leading-none",
         severity === "CRITICAL" ? TONE.red : TONE.yellow,
         className,
       )}
@@ -116,7 +116,7 @@ export function VerdictBadge({ verdict }: { verdict: ScopeVerdict }) {
     <span
       data-testid="scope-verdict-badge"
       className={cn(
-        "inline-flex h-[20px] items-center whitespace-nowrap rounded-[4px] px-[6px] font-mono text-[11px] font-semibold leading-none",
+        "inline-flex h-[20px] items-center whitespace-nowrap rounded-[4px] px-[6px] font-mono text-[0.6875rem] font-semibold leading-none",
         TONE[tone],
       )}
     >
@@ -143,7 +143,7 @@ export function ReviewBadge({
       data-testid="scope-review-badge"
       data-status={status}
       className={cn(
-        "inline-flex h-[20px] items-center whitespace-nowrap rounded-full px-[8px] text-[12px] font-semibold leading-none",
+        "inline-flex h-[20px] items-center whitespace-nowrap rounded-full px-[8px] text-[0.75rem] font-semibold leading-none",
         TONE[tone],
         className,
       )}

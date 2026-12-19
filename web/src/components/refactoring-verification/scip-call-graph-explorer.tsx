@@ -527,7 +527,7 @@ export function ScipCallGraphExplorer({
             testId="scip-explorer-repo-freshness"
           />
           {activeRepo.commit_sha && (
-            <span className="hidden rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[10px] text-[#929bad] sm:inline-flex">
+            <span className="hidden rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad] sm:inline-flex">
               {formatShortSha(activeRepo.commit_sha)} · {getProjectName(activeRepo.project_id)}
             </span>
           )}
@@ -535,11 +535,11 @@ export function ScipCallGraphExplorer({
 
         <div className="flex items-center gap-2">
           {isQueued && (
-            <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[10px] text-[#40dce5]">
+            <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[0.6875rem] text-[#40dce5]">
               Re-index Queued
             </span>
           )}
-          <span className="font-mono text-[10px] text-[#929bad]">
+          <span className="font-mono text-[0.6875rem] text-[#929bad]">
             {knownSymbols.size > 0 ? `${knownSymbols.size} symbols cached` : "RAM Symbol Graph"}
           </span>
         </div>
@@ -649,7 +649,7 @@ export function ScipCallGraphExplorer({
                 disabled={!canQueryGraph || !searchInput.trim() || isLookingUpSymbol}
                 onClick={() => void handleLookupSubmit()}
                 data-testid="scip-symbol-lookup-button"
-                className="inline-flex h-[24px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-[24px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {isLookingUpSymbol ? (
                   <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -689,13 +689,13 @@ export function ScipCallGraphExplorer({
                           <p className="truncate font-mono text-xs font-semibold text-[#e2e8f0]">
                             {node.display_name}
                           </p>
-                          <p className="truncate font-mono text-[10px] text-[#929bad]">
+                          <p className="truncate font-mono text-[0.6875rem] text-[#929bad]">
                             {node.file_path}:{node.line}
                           </p>
                         </div>
                         <span
                           className={cn(
-                            "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[8.5px] font-semibold uppercase",
+                            "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase",
                             style.badgeClass,
                           )}
                         >
@@ -722,7 +722,7 @@ export function ScipCallGraphExplorer({
             }
             className="inline-flex items-center rounded-lg border border-[#252d3d] bg-[#111522] p-0.5"
           >
-            <span className="px-2 font-mono text-[9.5px] uppercase text-[#929bad]">
+            <span className="px-2 font-mono text-[0.6875rem] uppercase text-[#929bad]">
               Depth
             </span>
             {([1, 2, 3] as const).map((d) => (
@@ -740,7 +740,7 @@ export function ScipCallGraphExplorer({
                       : "Search or select a symbol to traverse by depth"
                 }
                 className={cn(
-                  "rounded-md px-2 py-1 font-mono text-[10px] font-semibold transition-colors disabled:opacity-45",
+                  "rounded-md px-2 py-1 font-mono text-[0.6875rem] font-semibold transition-colors disabled:opacity-45",
                   depth === d
                     ? "bg-[#103c32] text-[#00e599]"
                     : "text-[#929bad] hover:text-[#e2e8f0]",
@@ -763,7 +763,7 @@ export function ScipCallGraphExplorer({
                   : `Hide ${isolatedCount} isolated (0 in · 0 out) symbols`
               }
               className={cn(
-                "inline-flex h-[32px] items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[10px] font-semibold transition-colors",
+                "inline-flex h-[32px] items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[0.6875rem] font-semibold transition-colors",
                 hideIsolated
                   ? "border-[#00e599]/45 bg-[#103c32] text-[#00e599]"
                   : "border-[#292e3d] bg-[#191e2b] text-[#929bad] hover:text-[#e2e8f0]",
@@ -826,7 +826,7 @@ export function ScipCallGraphExplorer({
               type="button"
               onClick={() => onOpenTriggerModal(activeRepo)}
               data-testid="scip-explorer-stale-reindex-btn"
-              className="inline-flex items-center gap-1 rounded border border-[#f4bd58]/50 bg-[#382d20] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#f4bd58] transition-colors hover:bg-[#4b3c2b]"
+              className="inline-flex items-center gap-1 rounded border border-[#f4bd58]/50 bg-[#382d20] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold text-[#f4bd58] transition-colors hover:bg-[#4b3c2b]"
             >
               <span>Re-index</span>
             </button>
@@ -860,7 +860,7 @@ export function ScipCallGraphExplorer({
           data-testid="scip-explorer-missing-state"
           className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center"
         >
-          <span className="rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#f87171]">
+          <span className="rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase text-[#f87171]">
             SCIP Index Missing
           </span>
           <h3 className="mt-3 text-base font-semibold text-[#e2e8f0]">
@@ -938,7 +938,7 @@ export function ScipCallGraphExplorer({
             <div
               role="status"
               data-testid="scip-explorer-refreshing"
-              className="pointer-events-none absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#39d5e0]/40 bg-[#111522]/95 px-2.5 py-1 font-mono text-[10px] text-[#39d5e0] shadow-md backdrop-blur-sm"
+              className="pointer-events-none absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#39d5e0]/40 bg-[#111522]/95 px-2.5 py-1 font-mono text-[0.6875rem] text-[#39d5e0] shadow-md backdrop-blur-sm"
             >
               <Loader2 className="size-3 animate-spin" aria-hidden="true" />
               <span>Updating slice...</span>
@@ -958,7 +958,7 @@ export function ScipCallGraphExplorer({
               <button
                 type="button"
                 onClick={() => void scipGraphQuery.refetch()}
-                className="shrink-0 rounded border border-[#f87171]/40 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fecaca] hover:bg-[#f87171]/20"
+                className="shrink-0 rounded border border-[#f87171]/40 px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#fecaca] hover:bg-[#f87171]/20"
               >
                 Retry
               </button>

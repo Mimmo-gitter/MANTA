@@ -157,7 +157,7 @@ function SecretField({
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <label
           htmlFor={id}
-          className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]"
+          className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]"
         >
           {label}
           <span className="text-[#ef4444]" aria-hidden="true">
@@ -167,7 +167,7 @@ function SecretField({
         </label>
         <span
           aria-hidden="true"
-          className="font-mono text-[10px] leading-[14px] text-[#7c839b]"
+          className="font-mono text-[0.6875rem] leading-[0.875rem] text-[#7c839b]"
         >
           {hint}
         </span>
@@ -186,7 +186,7 @@ function SecretField({
           autoCapitalize="off"
           spellCheck={false}
           className={cn(
-            "h-[38px] w-full rounded-[6px] border bg-[#0a0d14] pl-3.5 pr-10 font-mono text-[12px] text-[#e2e8f0] placeholder:text-[#4b5266] focus-visible:outline-none focus-visible:ring-2",
+            "h-[38px] w-full rounded-[6px] border bg-[#0a0d14] pl-3.5 pr-10 font-mono text-[0.75rem] text-[#e2e8f0] placeholder:text-[#4b5266] focus-visible:outline-none focus-visible:ring-2",
             error
               ? "border-[#ef4444]/60 focus-visible:ring-[#ef4444]/40"
               : "border-[#252b3b] focus-visible:border-[#00e599]/60 focus-visible:ring-[#00e599]/40",
@@ -208,7 +208,7 @@ function SecretField({
       </div>
       <p
         id={helperId}
-        className="mt-2 text-[11px] leading-[16px] text-[#7c839b]"
+        className="mt-2 text-[0.6875rem] leading-[1rem] text-[#7c839b]"
       >
         {helper}
       </p>
@@ -216,7 +216,7 @@ function SecretField({
         <p
           id={errorId}
           role="alert"
-          className="mt-1 text-[11px] leading-[16px] text-[#ef4444]"
+          className="mt-1 text-[0.6875rem] leading-[1rem] text-[#ef4444]"
         >
           {error}
         </p>
@@ -266,7 +266,7 @@ function IntroStep({
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 font-mono text-[10px] text-[#7c839b]">
+          <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-[#7c839b]">
             <Check
               className="size-3 shrink-0 text-[#00e599]"
               aria-hidden="true"
@@ -277,7 +277,7 @@ function IntroStep({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-[32px] items-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3.5 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+              className="inline-flex h-[32px] items-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3.5 text-[0.75rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
             >
               Cancel
             </button>
@@ -297,7 +297,7 @@ function IntroStep({
         }}
         className="flex flex-col gap-5 px-6 pb-6 pt-6"
       >
-        <p className="text-[13px] leading-[20px] text-[#a3acc2]">
+        <p className="text-[0.8125rem] leading-[1.25rem] text-[#a3acc2]">
           Connect your Slack workspace to monitor communication bottlenecks,
           track delivery anomalies, and receive project alerts.
         </p>
@@ -347,10 +347,10 @@ function IntroStep({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h3 className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]">
+            <h3 className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]">
               Secure Connection
             </h3>
-            <p className="mt-0.5 text-[11px] leading-[16px] text-[#7c839b]">
+            <p className="mt-0.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
               Your credentials are securely transmitted using TLS 1.3 and stored
               with AES-256 RLS encryption by the M.A.N.T.A. backend.
             </p>
@@ -368,7 +368,7 @@ function IntroStep({
             {PERMISSIONS.map((permission) => (
               <li
                 key={permission}
-                className="flex items-start gap-2.5 text-[12px] leading-[18px] text-[#a3acc2]"
+                className="flex items-start gap-2.5 text-[0.75rem] leading-[1.125rem] text-[#a3acc2]"
               >
                 <Check
                   className="mt-[3px] size-3.5 shrink-0 text-[#00e599]"
@@ -397,7 +397,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-[#1f2433] px-3.5 py-3 first:border-t-0">
-      <dt className="text-[11px] text-[#e2e8f0]">{label}</dt>
+      <dt className="text-[0.6875rem] text-[#e2e8f0]">{label}</dt>
       <dd className="m-0">{children}</dd>
     </div>
   );
@@ -424,7 +424,7 @@ function ConnectedStep({
       onClose={onClose}
       footer={
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 font-mono text-[10px] text-[#7c839b]">
+          <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-[#7c839b]">
             <ShieldCheck
               className="size-3 shrink-0 text-[#00e599]"
               aria-hidden="true"
@@ -445,10 +445,10 @@ function ConnectedStep({
         >
           <CheckCircle2 className="size-5 text-[#00e599]" />
         </div>
-        <h2 className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]">
+        <h2 className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]">
           Slack Connected Successfully
         </h2>
-        <p className="mt-0.5 max-w-[300px] text-center text-[11px] leading-[16px] text-[#7c839b]">
+        <p className="mt-0.5 max-w-[300px] text-center text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           Slack is connected for communication bottleneck analysis and alerts.
         </p>
 

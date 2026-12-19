@@ -96,10 +96,10 @@ export function ComplianceAuditPanel({
         <span className="flex size-12 items-center justify-center rounded-xl border border-[#ef4444]/40 bg-[#3b1418]">
           <ShieldAlert className="size-5 text-[#f87171]" aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-[16px] font-semibold text-[#e2e8f0]">
+        <h2 className="mt-4 text-[1rem] font-semibold text-[#e2e8f0]">
           Compliance Audit Restricted
         </h2>
-        <p className="mt-1.5 max-w-[460px] text-[13.5px] text-[#94a3b8]">
+        <p className="mt-1.5 max-w-[460px] text-[0.84375rem] text-[#94a3b8]">
           Viewing erasure audit events requires the{" "}
           <span className="font-mono">VIEW_AUDIT_LOG</span> permission.
         </p>
@@ -136,7 +136,7 @@ export function ComplianceAuditPanel({
             placeholder="Search actor (email or name)…"
             autoComplete="off"
             data-testid="compliance-audit-actor"
-            className="h-9 w-full rounded-lg border border-[#2b3344] bg-[#131824] pl-9 pr-3 text-[13px] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none focus:ring-1 focus:ring-[#00e599]"
+            className="h-9 w-full rounded-lg border border-[#2b3344] bg-[#131824] pl-9 pr-3 text-[0.8125rem] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none focus:ring-1 focus:ring-[#00e599]"
           />
         </div>
         <FilterDropdown<OutcomeFilter>
@@ -150,7 +150,7 @@ export function ComplianceAuditPanel({
           triggerLabel={`Result: ${outcomeOptions.find((o) => o.value === query.outcome)?.triggerText ?? "All"}`}
           isActive={Boolean(query.outcome)}
           align="left"
-          triggerClassName="h-9 rounded-lg border-[#2b3344] bg-[#161b27] text-[13px] text-[#cbd5e1]"
+          triggerClassName="h-9 rounded-lg border-[#2b3344] bg-[#161b27] text-[0.8125rem] text-[#cbd5e1]"
         />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
@@ -168,7 +168,7 @@ export function ComplianceAuditPanel({
               aria-hidden="true"
             />
           </button>
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#00e599]/45 bg-[#0d2a24] px-3 font-mono text-[11.5px] font-semibold uppercase text-[#00e599]">
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#00e599]/45 bg-[#0d2a24] px-3 font-mono text-[0.71875rem] font-semibold uppercase text-[#00e599]">
             <Lock className="size-3.5" aria-hidden="true" />
             Append-only
           </span>
@@ -190,10 +190,10 @@ export function ComplianceAuditPanel({
         </div>
       ) : error ? (
         <div role="alert" className="px-6 py-10 text-center">
-          <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+          <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
             Failed to load compliance audit events
           </h2>
-          <p className="mt-1.5 text-[13px] text-[#94a3b8]">{error.message}</p>
+          <p className="mt-1.5 text-[0.8125rem] text-[#94a3b8]">{error.message}</p>
           <button
             type="button"
             onClick={onRefresh}
@@ -207,10 +207,10 @@ export function ComplianceAuditPanel({
           data-testid="compliance-audit-empty"
           className="px-6 py-12 text-center"
         >
-          <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+          <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
             No Erasure Audit Events
           </h2>
-          <p className="mt-1.5 text-[13px] text-[#94a3b8]">
+          <p className="mt-1.5 text-[0.8125rem] text-[#94a3b8]">
             {query.actor || query.outcome
               ? "No events match the current filters."
               : "No contributor erasures have been recorded for this tenant."}
@@ -236,7 +236,7 @@ export function ComplianceAuditPanel({
                       key={col}
                       scope="col"
                       className={cn(
-                        "px-4 py-3 text-[12px] font-medium uppercase tracking-[0.05em] text-[#94a3b8]",
+                        "px-4 py-3 text-[0.75rem] font-medium uppercase tracking-[0.05em] text-[#94a3b8]",
                         col === "Result" && "text-right",
                       )}
                     >
@@ -256,27 +256,27 @@ export function ComplianceAuditPanel({
                       data-testid="compliance-audit-row"
                       className="border-b border-[#262d3d] last:border-b-0"
                     >
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[12px] text-[#94a3b8]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[0.75rem] text-[#94a3b8]">
                         {formatAuditUtcTimestamp(entry.occurred_at)}
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="font-mono text-[12.5px] font-medium text-[#e2e8f0]">
+                        <div className="font-mono text-[0.78125rem] font-medium text-[#e2e8f0]">
                           {humanizeOperation(entry.operation)}
                         </div>
                         {summary.length > 0 && (
-                          <div className="text-[11.5px] text-[#7c879b]">
+                          <div className="text-[0.71875rem] text-[#7c879b]">
                             {summary.join(" · ")}
                           </div>
                         )}
                       </td>
                       <td
-                        className="max-w-[220px] truncate px-4 py-3.5 font-mono text-[12px] text-[#94a3b8]"
+                        className="max-w-[220px] truncate px-4 py-3.5 font-mono text-[0.75rem] text-[#94a3b8]"
                         title={entry.actor}
                       >
                         {entry.actor_name || entry.actor || "system"}
                       </td>
                       <td
-                        className="px-4 py-3.5 font-mono text-[12px] text-[#38bdf8]"
+                        className="px-4 py-3.5 font-mono text-[0.75rem] text-[#38bdf8]"
                         title={entry.entity_id}
                       >
                         #{getPseudonymShortRef(entry.entity_id)}
@@ -291,7 +291,7 @@ export function ComplianceAuditPanel({
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-[#262d3d] px-4 py-3">
-            <span className="font-mono text-[12px] text-[#94a3b8]">
+            <span className="font-mono text-[0.75rem] text-[#94a3b8]">
               Showing {items.length} of {total} immutable audit{" "}
               {total === 1 ? "event" : "events"}
             </span>
@@ -299,7 +299,7 @@ export function ComplianceAuditPanel({
               <Link
                 href={`/audit-log?operation=${encodeURIComponent(CONTRIBUTOR_ERASURE_AUDIT_OPERATION)}`}
                 className={cn(
-                  "mr-2 inline-flex items-center gap-1 text-[12.5px] text-[#38bdf8] hover:underline",
+                  "mr-2 inline-flex items-center gap-1 text-[0.78125rem] text-[#38bdf8] hover:underline",
                   PRIVACY_FOCUS_RING,
                 )}
               >
@@ -316,7 +316,7 @@ export function ComplianceAuditPanel({
               >
                 Prev
               </button>
-              <span className="inline-flex h-8 items-center rounded-lg border border-[#2b3344] px-3 font-mono text-[12px] text-[#e2e8f0]">
+              <span className="inline-flex h-8 items-center rounded-lg border border-[#2b3344] px-3 font-mono text-[0.75rem] text-[#e2e8f0]">
                 {Math.min(query.page + 1, totalPages)} / {totalPages}
               </span>
               <button

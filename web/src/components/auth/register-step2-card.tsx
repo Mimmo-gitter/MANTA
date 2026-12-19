@@ -91,7 +91,7 @@ export function RegisterStep2Card({
             className="mb-2 bg-[#0A0E18] border border-[rgba(255,77,77,0.4)] rounded-[4px] px-[8px] py-[2px] flex items-center gap-[6px]"
           >
             <div className="bg-[#FF4D4D] rounded-full size-[6px] shrink-0" aria-hidden="true" />
-            <span className="font-mono font-medium text-[11px] leading-[16.5px] tracking-[0.55px] text-[#FF4D4D] uppercase">
+            <span className="font-mono font-medium text-[0.6875rem] leading-[1.03125rem] tracking-[0.55px] text-[#FF4D4D] uppercase">
               STEP 2 · VALIDATION ERROR
             </span>
           </div>
@@ -101,7 +101,7 @@ export function RegisterStep2Card({
             className="mb-2 bg-[#0A0E18] border border-[rgba(0,229,153,0.4)] rounded-[4px] px-[8px] py-[2px] flex items-center gap-[6px]"
           >
             <div className="bg-[#00E599] rounded-full size-[6px] shrink-0" aria-hidden="true" />
-            <span className="font-mono font-medium text-[11px] leading-[16.5px] tracking-[0.55px] text-[#00E599] uppercase">
+            <span className="font-mono font-medium text-[0.6875rem] leading-[1.03125rem] tracking-[0.55px] text-[#00E599] uppercase">
               STEP 2 OF 3 · ADMIN CREDENTIALS
             </span>
           </div>
@@ -109,11 +109,11 @@ export function RegisterStep2Card({
 
         <h1
           id="register-step2-heading"
-          className="text-[22px] sm:text-[24px] font-bold tracking-[-0.2px] text-[#DFE2F1] text-center leading-[30px] sm:leading-[32px]"
+          className="text-[1.375rem] sm:text-[1.5rem] font-bold tracking-[-0.2px] text-[#DFE2F1] text-center leading-[1.875rem] sm:leading-[2rem]"
         >
           Create Administrator Account
         </h1>
-        <p className="text-[12px] text-[#94A3B8] text-center mt-1 leading-[18px]">
+        <p className="text-[0.75rem] text-[#94A3B8] text-center mt-1 leading-[1.125rem]">
           This account receives root Tenant Administrator privileges for{" "}
           <span className="text-[#DFE2F1] font-semibold">{organizationName || "your workspace"}</span>.
         </p>
@@ -145,10 +145,10 @@ export function RegisterStep2Card({
             <AlertErrorIcon className="w-[16px] h-[16px]" />
           </div>
           <div className="flex flex-col gap-[2px] text-left">
-            <span className="text-[12px] font-semibold text-[#FF8080] leading-[15px]">
+            <span className="text-[0.75rem] font-semibold text-[#FF8080] leading-[0.9375rem]">
               Form validation error
             </span>
-            <span className="text-[11px] font-normal text-[#EBBEBE] leading-[15px]">
+            <span className="text-[0.6875rem] font-normal text-[#EBBEBE] leading-[0.9375rem]">
               Corporate business email required and password must satisfy complexity checklist.
             </span>
           </div>
@@ -175,8 +175,8 @@ export function RegisterStep2Card({
               htmlFor="admin-name"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">Administrator full name</span>
-              <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Administrator full name</span>
+              <span className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
               <span className="sr-only">(required)</span>
             </label>
             <input
@@ -192,11 +192,11 @@ export function RegisterStep2Card({
               aria-required="true"
               aria-invalid={nameTouched && !isNameValid}
               aria-describedby={nameTouched && !isNameValid ? "admin-name-error" : undefined}
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
             />
           </div>
           {nameTouched && !isNameValid && (
-            <span id="admin-name-error" role="alert" className="text-[11px] font-medium text-[#FF7878] leading-4">
+            <span id="admin-name-error" role="alert" className="text-[0.6875rem] font-medium text-[#FF7878] leading-4">
               Administrator name must be at least 2 characters.
             </span>
           )}
@@ -215,8 +215,8 @@ export function RegisterStep2Card({
               htmlFor="admin-email"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">Corporate work email</span>
-              <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Corporate work email</span>
+              <span className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
               <span className="sr-only">(required)</span>
             </label>
             <input
@@ -232,11 +232,11 @@ export function RegisterStep2Card({
               aria-required="true"
               aria-invalid={emailTouched && !isEmailValid}
               aria-describedby={emailTouched && !isEmailValid ? "admin-email-error" : undefined}
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
             />
           </div>
           {emailTouched && !isEmailValid && (
-            <span id="admin-email-error" role="alert" className="text-[11px] font-medium text-[#FF7878] leading-4">
+            <span id="admin-email-error" role="alert" className="text-[0.6875rem] font-medium text-[#FF7878] leading-4">
               Please enter a valid corporate email address.
             </span>
           )}
@@ -255,8 +255,8 @@ export function RegisterStep2Card({
               htmlFor="create-password"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">Create password</span>
-              <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Create password</span>
+              <span className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
               <span className="sr-only">(required)</span>
             </label>
             <input
@@ -272,7 +272,7 @@ export function RegisterStep2Card({
               aria-required="true"
               aria-invalid={passwordTouched && !isPasswordValid}
               aria-describedby="password-rules-checklist"
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 tracking-[2px] [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 tracking-[2px] [color-scheme:dark]"
             />
           </div>
         </div>
@@ -290,8 +290,8 @@ export function RegisterStep2Card({
               htmlFor="confirm-password"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">Confirm password</span>
-              <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Confirm password</span>
+              <span className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
               <span className="sr-only">(required)</span>
             </label>
             <input
@@ -307,11 +307,11 @@ export function RegisterStep2Card({
               aria-required="true"
               aria-invalid={confirmTouched && !doPasswordsMatch}
               aria-describedby={confirmTouched && !doPasswordsMatch ? "confirm-password-error" : undefined}
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 tracking-[2px] [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 tracking-[2px] [color-scheme:dark]"
             />
           </div>
           {confirmTouched && !doPasswordsMatch && (
-            <span id="confirm-password-error" role="alert" className="text-[11px] font-medium text-[#FF7878] leading-4">
+            <span id="confirm-password-error" role="alert" className="text-[0.6875rem] font-medium text-[#FF7878] leading-4">
               Passwords do not match.
             </span>
           )}
@@ -321,7 +321,7 @@ export function RegisterStep2Card({
         <div
           id="password-rules-checklist"
           data-testid="password-rules-checklist"
-          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] px-1 py-1 font-mono select-none"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[0.6875rem] px-1 py-1 font-mono select-none"
         >
           <span
             data-testid="rule-min-length"
@@ -386,7 +386,7 @@ export function RegisterStep2Card({
             type="submit"
             data-testid="step2-continue-button"
             disabled={!canContinue}
-            className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+            className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[0.875rem] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
           >
             <span>Continue to Team Invitation</span>
             <ArrowRightMintIcon className="w-4 h-4 shrink-0" />
@@ -396,7 +396,7 @@ export function RegisterStep2Card({
             type="button"
             data-testid="step2-back-button"
             onClick={onBack}
-            className="flex min-h-[42px] h-auto w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] px-3 py-2 text-center text-[13px] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00E599]"
+            className="flex min-h-[42px] h-auto w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] px-3 py-2 text-center text-[0.8125rem] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00E599]"
           >
             ← Back to Organization Details
           </button>

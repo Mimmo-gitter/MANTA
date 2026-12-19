@@ -119,23 +119,23 @@ export function ScipSymbolMetadataDrawer({
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.04em]",
+                "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.04em]",
                 kindStyle.badgeClass,
               )}
             >
               {kindStyle.label}
             </span>
             {isExpanding ? (
-              <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-[#39d5e0]">
+              <span className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-[#39d5e0]">
                 <Loader2 className="size-2.5 animate-spin" aria-hidden="true" />
                 <span>Expanding neighbors...</span>
               </span>
             ) : isExpanded ? (
-              <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-[#00e599]">
+              <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase text-[#00e599]">
                 Neighbors Expanded
               </span>
             ) : (
-              <span className="font-mono text-[9.5px] text-[#929bad]">
+              <span className="font-mono text-[0.6875rem] text-[#929bad]">
                 1-hop ready
               </span>
             )}
@@ -163,9 +163,9 @@ export function ScipSymbolMetadataDrawer({
       {/* Body */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {/* Metadata Card */}
-        <dl className="space-y-2.5 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3 text-[11px]">
+        <dl className="space-y-2.5 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3 text-[0.6875rem]">
           <div>
-            <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
+            <dt className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
               Location
             </dt>
             <dd
@@ -177,7 +177,7 @@ export function ScipSymbolMetadataDrawer({
           </div>
 
           <div>
-            <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
+            <dt className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
               Enclosing Scope
             </dt>
             <dd className="mt-0.5 truncate font-mono text-[#36d5df]" title={symbol.enclosing_symbol}>
@@ -187,13 +187,13 @@ export function ScipSymbolMetadataDrawer({
 
           <div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
+              <dt className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
                 SCIP Symbol ID
               </dt>
               <button
                 type="button"
                 onClick={() => void handleCopyId()}
-                className="inline-flex items-center gap-1 rounded border border-[#252d3d] bg-[#191e2b] px-1.5 py-0.5 font-mono text-[9px] text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
+                className="inline-flex items-center gap-1 rounded border border-[#252d3d] bg-[#191e2b] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
               >
                 {copiedId ? (
                   <>
@@ -210,7 +210,7 @@ export function ScipSymbolMetadataDrawer({
             </div>
             <dd
               data-testid="scip-symbol-drawer-id"
-              className="mt-0.5 break-all font-mono text-[10px] text-[#929bad]"
+              className="mt-0.5 break-all font-mono text-[0.6875rem] text-[#929bad]"
             >
               {symbol.id}
             </dd>
@@ -244,12 +244,12 @@ export function ScipSymbolMetadataDrawer({
 
         {/* Callers List */}
         <div>
-          <h4 className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
+          <h4 className="mb-1.5 flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
             <ArrowDownLeft className="size-3 text-[#39d5e0]" aria-hidden="true" />
             <span>Callers ({callers.length})</span>
           </h4>
           {callers.length === 0 ? (
-            <p className="rounded-lg border border-[#252d3d]/60 bg-[#0e121e] px-3 py-2 font-mono text-[10.5px] text-[#69778f]">
+            <p className="rounded-lg border border-[#252d3d]/60 bg-[#0e121e] px-3 py-2 font-mono text-[0.6875rem] text-[#69778f]">
               No callers in current slice
             </p>
           ) : (
@@ -263,10 +263,10 @@ export function ScipSymbolMetadataDrawer({
                     className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#252d3d] bg-[#191e2b] px-2.5 py-1.5 text-left transition-colors hover:border-[#39d5e0]/50 hover:bg-[#202636]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-mono text-[11px] font-medium text-[#e2e8f0]">
+                      <p className="truncate font-mono text-[0.6875rem] font-medium text-[#e2e8f0]">
                         {caller.display_name}
                       </p>
-                      <p className="truncate font-mono text-[9.5px] text-[#929bad]">
+                      <p className="truncate font-mono text-[0.6875rem] text-[#929bad]">
                         {caller.file_path}:{caller.line}
                       </p>
                     </div>
@@ -279,12 +279,12 @@ export function ScipSymbolMetadataDrawer({
 
         {/* Callees List */}
         <div>
-          <h4 className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
+          <h4 className="mb-1.5 flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#929bad]">
             <ArrowUpRight className="size-3 text-[#00e599]" aria-hidden="true" />
             <span>Callees ({callees.length})</span>
           </h4>
           {callees.length === 0 ? (
-            <p className="rounded-lg border border-[#252d3d]/60 bg-[#0e121e] px-3 py-2 font-mono text-[10.5px] text-[#69778f]">
+            <p className="rounded-lg border border-[#252d3d]/60 bg-[#0e121e] px-3 py-2 font-mono text-[0.6875rem] text-[#69778f]">
               No callees in current slice
             </p>
           ) : (
@@ -298,10 +298,10 @@ export function ScipSymbolMetadataDrawer({
                     className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#252d3d] bg-[#191e2b] px-2.5 py-1.5 text-left transition-colors hover:border-[#00e599]/50 hover:bg-[#202636]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-mono text-[11px] font-medium text-[#e2e8f0]">
+                      <p className="truncate font-mono text-[0.6875rem] font-medium text-[#e2e8f0]">
                         {callee.display_name}
                       </p>
-                      <p className="truncate font-mono text-[9.5px] text-[#929bad]">
+                      <p className="truncate font-mono text-[0.6875rem] text-[#929bad]">
                         {callee.file_path}:{callee.line}
                       </p>
                     </div>

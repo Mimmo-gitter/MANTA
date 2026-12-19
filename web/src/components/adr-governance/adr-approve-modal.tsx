@@ -72,7 +72,7 @@ export function ADRApproveModal({
                 Approve ADR
               </h2>
 
-              <span className="shrink-0 bg-[#252d3d] px-2 py-1 font-mono text-[10px] text-[#aeb8c9]">
+              <span className="shrink-0 bg-[#252d3d] px-2 py-1 font-mono text-[0.6875rem] text-[#aeb8c9]">
                 {`ADR-${adrId.slice(0, 8).toUpperCase()}`}
               </span>
             </div>
@@ -99,12 +99,12 @@ export function ADRApproveModal({
         <div className="space-y-1.5">
           <label
             htmlFor={`${titleId}-rationale`}
-            className="block font-mono text-[11px] font-semibold tracking-wider text-[#cbd5e1]"
+            className="block font-mono text-[0.6875rem] font-semibold tracking-wider text-[#cbd5e1]"
           >
             RATIONALE <span className="text-[#f87171]">*</span>
           </label>
 
-          <p className="text-[11px] text-[#737f94]">
+          <p className="text-[0.6875rem] text-[#737f94]">
             Mandatory rationale for architectural governance audit trail
           </p>
 
@@ -119,7 +119,7 @@ export function ADRApproveModal({
             disabled={isSubmitting}
           />
 
-          <p className="text-right font-mono text-[10px] text-[#737f94]">
+          <p className="text-right font-mono text-[0.6875rem] text-[#737f94]">
             {rationale.length}/2000
           </p>
         </div>

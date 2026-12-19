@@ -209,7 +209,7 @@ function PageHeading({ action }: { action?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
       <nav aria-label="Breadcrumb">
-        <ol className="flex items-center gap-1.5 font-mono text-[11px] leading-[16px] text-[#7c839b]">
+        <ol className="flex items-center gap-1.5 font-mono text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           <li>Administration</li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="text-[#00e599]">
@@ -220,10 +220,10 @@ function PageHeading({ action }: { action?: React.ReactNode }) {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[20px] font-semibold leading-[28px] text-[#e2e8f0]">
+          <h1 className="text-[1.25rem] font-semibold leading-[1.75rem] text-[#e2e8f0]">
             Integrations
           </h1>
-          <p className="mt-0.5 text-[12px] leading-[16px] text-[#7c839b]">
+          <p className="mt-0.5 text-[0.75rem] leading-[1rem] text-[#7c839b]">
             Manage connected tools and sync status.
           </p>
         </div>
@@ -243,7 +243,7 @@ function PrimaryButton({
       type="button"
       {...props}
       className={cn(
-        "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] bg-[#00e599] px-3.5 text-[12px] font-semibold text-[#0f131d] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d]",
+        "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] bg-[#00e599] px-3.5 text-[0.75rem] font-semibold text-[#0f131d] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d]",
         className,
       )}
     >
@@ -262,7 +262,7 @@ function SecondaryButton({
       type="button"
       {...props}
       className={cn(
-        "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#161b26] px-3.5 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 hover:bg-[#1a2030] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+        "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#161b26] px-3.5 text-[0.75rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 hover:bg-[#1a2030] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
         className,
       )}
     >
@@ -304,7 +304,7 @@ function SummaryStrip({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-[8px] border border-[#1f2433] bg-[#161b26] px-4 py-2.5 text-[12px] leading-[16px]"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-[8px] border border-[#1f2433] bg-[#161b26] px-4 py-2.5 text-[0.75rem] leading-[1rem]"
     >
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <span className="text-[#e2e8f0]">
@@ -315,7 +315,7 @@ function SummaryStrip({
           <span className="text-[#fbbf24]">{attention} needs attention</span>
         )}
       </p>
-      <span className="font-mono text-[11px] text-[#7c839b]">
+      <span className="font-mono text-[0.6875rem] text-[#7c839b]">
         {formatLastChecked(checkedAt, now)}
       </span>
     </div>
@@ -367,7 +367,7 @@ function StatusFilterMenu({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "inline-flex h-[28px] items-center gap-1.5 rounded-[6px] border px-2.5 text-[11px] text-[#e2e8f0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+          "inline-flex h-[28px] items-center gap-1.5 rounded-[6px] border px-2.5 text-[0.6875rem] text-[#e2e8f0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
           open
             ? "border-[#00e599]/60 bg-[#1a2030]"
             : "border-[#252b3b] bg-[#0f131d] hover:border-[#7c839b]/50",
@@ -375,7 +375,7 @@ function StatusFilterMenu({
       >
         <Filter className="size-3 text-[#7c839b]" aria-hidden="true" />
         <span>{current.label}</span>
-        <span className="rounded-[4px] bg-white/[0.06] px-1.5 font-mono text-[10px] leading-[16px] text-[#7c839b]">
+        <span className="rounded-[4px] bg-white/[0.06] px-1.5 font-mono text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           {counts[value]}
         </span>
         <ChevronDown
@@ -407,14 +407,14 @@ function StatusFilterMenu({
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-left text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                    "flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-left text-[0.75rem] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                     selected
                       ? "bg-[rgba(0,229,153,0.1)] text-[#e2e8f0]"
                       : "text-[#a3acc2] hover:bg-white/[0.04]",
                   )}
                 >
                   <span>{f.label}</span>
-                  <span className="font-mono text-[10px] text-[#7c839b]">
+                  <span className="font-mono text-[0.6875rem] text-[#7c839b]">
                     {counts[f.value]}
                   </span>
                 </button>
@@ -697,10 +697,10 @@ function EmptyState({ onConnect }: { onConnect: () => void }) {
       >
         <Puzzle className="size-[18px] text-[#7c839b]" />
       </div>
-      <h2 className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]">
+      <h2 className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]">
         No integrations connected
       </h2>
-      <p className="mt-1 max-w-[360px] text-[12px] leading-[18px] text-[#7c839b]">
+      <p className="mt-1 max-w-[360px] text-[0.75rem] leading-[1.125rem] text-[#7c839b]">
         Connect your development tools to sync project activity and monitor
         delivery health.
       </p>
@@ -738,11 +738,11 @@ function ErrorState({
           <AlertTriangle className="size-[20px] text-[#ef4444]" />
         </div>
 
-        <h2 className="text-[18px] font-semibold leading-[26px] text-[#e2e8f0]">
+        <h2 className="text-[1.125rem] font-semibold leading-[1.625rem] text-[#e2e8f0]">
           Unable to load integrations
         </h2>
 
-        <p className="mt-2 text-[13px] leading-[20px] text-[#7c839b]">
+        <p className="mt-2 text-[0.8125rem] leading-[1.25rem] text-[#7c839b]">
           We couldn’t load your integrations. Please try again.
         </p>
 
@@ -770,7 +770,7 @@ function ErrorState({
             <div
               id={tooltipId}
               role="tooltip"
-              className="invisible absolute left-1/2 top-[calc(100%+8px)] z-50 w-[min(288px,calc(100vw-24px))] -translate-x-1/2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] p-3 text-left text-[12px] leading-[18px] text-[#e2e8f0] opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+              className="invisible absolute left-1/2 top-[calc(100%+8px)] z-50 w-[min(288px,calc(100vw-24px))] -translate-x-1/2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] p-3 text-left text-[0.75rem] leading-[1.125rem] text-[#e2e8f0] opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
             >
               The integrations could not be loaded. Retry the request. If the
               problem persists, contact your administrator.
@@ -781,7 +781,7 @@ function ErrorState({
         {showDetails && (
           <pre
             id={detailsId}
-            className="mt-3 w-full max-w-[440px] whitespace-pre-wrap break-words rounded-[8px] border border-[#1f2433] bg-[#0f131d] p-3 text-left font-mono text-[11px] leading-[17px] text-[#a3acc2]"
+            className="mt-3 w-full max-w-[440px] whitespace-pre-wrap break-words rounded-[8px] border border-[#1f2433] bg-[#0f131d] p-3 text-left font-mono text-[0.6875rem] leading-[1.0625rem] text-[#a3acc2]"
           >
             {message}
           </pre>
@@ -867,13 +867,13 @@ function ConnectDialog({
           <div>
             <h2
               id={titleId}
-              className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]"
+              className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]"
             >
               Connect an integration
             </h2>
             <p
               id={descId}
-              className="mt-0.5 text-[12px] leading-[16px] text-[#7c839b]"
+              className="mt-0.5 text-[0.75rem] leading-[1rem] text-[#7c839b]"
             >
               Choose a provider to connect your development tools to M.A.N.T.A.
             </p>
@@ -912,10 +912,10 @@ function ConnectDialog({
                 <ProviderLogo provider={provider.id} className="size-[18px]" />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]">
+                <h3 className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]">
                   {provider.name}
                 </h3>
-                <p className="text-[11px] leading-[15px] text-[#7c839b]">
+                <p className="text-[0.6875rem] leading-[0.9375rem] text-[#7c839b]">
                   {provider.description}
                 </p>
               </div>
@@ -923,7 +923,7 @@ function ConnectDialog({
                 type="button"
                 onClick={() => onSelect(provider)}
                 aria-label={`Configure ${provider.name}`}
-                className="inline-flex h-[28px] shrink-0 items-center gap-1 rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599] hover:bg-[#00e599] hover:text-[#0f131d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                className="inline-flex h-[28px] shrink-0 items-center gap-1 rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[0.6875rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599] hover:bg-[#00e599] hover:text-[#0f131d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
               >
                 Configure
                 <ChevronRight className="size-3" aria-hidden="true" />
@@ -1031,11 +1031,11 @@ function ConfigureIntegrationDialog({
           <div>
             <h2
               id="configure-title"
-              className="text-[16px] font-semibold text-[#e2e8f0]"
+              className="text-[1rem] font-semibold text-[#e2e8f0]"
             >
               {providerName} Settings
             </h2>
-            <p className="mt-1 text-[12px] text-[#7c839b]">
+            <p className="mt-1 text-[0.75rem] text-[#7c839b]">
               Manage your connected integration.
             </p>
           </div>
@@ -1056,13 +1056,13 @@ function ConfigureIntegrationDialog({
           <ProviderLogo provider={integration.provider} className="size-7" />
 
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-[#e2e8f0]">
+            <p className="truncate text-[0.8125rem] font-medium text-[#e2e8f0]">
               {integration.name}
             </p>
-            <p className="text-[11px] text-[#7c839b]">Connected account</p>
+            <p className="text-[0.6875rem] text-[#7c839b]">Connected account</p>
           </div>
 
-          <span className="rounded-[5px] border border-[#00e599]/30 bg-[#00e599]/10 px-2 py-1 text-[10px] font-medium text-[#00e599]">
+          <span className="rounded-[5px] border border-[#00e599]/30 bg-[#00e599]/10 px-2 py-1 text-[0.6875rem] font-medium text-[#00e599]">
             Active
           </span>
         </div>
@@ -1084,11 +1084,11 @@ function ConfigureIntegrationDialog({
         </div>
 
         <div className="mt-6 rounded-[8px] border border-[#7f1d1d]/60 bg-[#7f1d1d]/[0.08] p-4">
-          <h3 className="text-[13px] font-semibold text-[#fca5a5]">
+          <h3 className="text-[0.8125rem] font-semibold text-[#fca5a5]">
             Danger Zone
           </h3>
 
-          <p className="mt-1 text-[11px] leading-[17px] text-[#a3acc2]">
+          <p className="mt-1 text-[0.6875rem] leading-[1.0625rem] text-[#a3acc2]">
             Disconnect this account from M.A.N.T.A. Data already collected may
             remain in your workspace.
           </p>
@@ -1097,13 +1097,13 @@ function ConfigureIntegrationDialog({
             <button
               type="button"
               onClick={() => onConfirmChange(true)}
-              className="mt-3 inline-flex h-[32px] items-center justify-center rounded-[6px] border border-[#ef4444]/50 bg-[#ef4444]/10 px-3 text-[11px] font-semibold text-[#fca5a5] transition-colors hover:bg-[#ef4444]/20"
+              className="mt-3 inline-flex h-[32px] items-center justify-center rounded-[6px] border border-[#ef4444]/50 bg-[#ef4444]/10 px-3 text-[0.6875rem] font-semibold text-[#fca5a5] transition-colors hover:bg-[#ef4444]/20"
             >
               Disconnect {providerName}
             </button>
           ) : (
             <div className="mt-4">
-              <p className="text-[12px] font-medium text-[#fca5a5]">
+              <p className="text-[0.75rem] font-medium text-[#fca5a5]">
                 Are you sure you want to disconnect {providerName}?
               </p>
 
@@ -1112,7 +1112,7 @@ function ConfigureIntegrationDialog({
                   type="button"
                   onClick={onDisconnect}
                   disabled={disconnecting}
-                  className="inline-flex h-[32px] items-center justify-center rounded-[6px] bg-[#dc2626] px-3 text-[11px] font-semibold text-white hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-[32px] items-center justify-center rounded-[6px] bg-[#dc2626] px-3 text-[0.6875rem] font-semibold text-white hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {disconnecting ? "Disconnecting..." : "Yes, disconnect"}
                 </button>
@@ -1121,7 +1121,7 @@ function ConfigureIntegrationDialog({
                   type="button"
                   onClick={() => onConfirmChange(false)}
                   disabled={disconnecting}
-                  className="inline-flex h-[32px] items-center justify-center rounded-[6px] border border-[#252b3b] px-3 text-[11px] text-[#e2e8f0] hover:bg-white/[0.05]"
+                  className="inline-flex h-[32px] items-center justify-center rounded-[6px] border border-[#252b3b] px-3 text-[0.6875rem] text-[#e2e8f0] hover:bg-white/[0.05]"
                 >
                   Cancel
                 </button>
@@ -1130,7 +1130,7 @@ function ConfigureIntegrationDialog({
           )}
 
           {error && (
-            <p role="alert" className="mt-3 text-[11px] text-[#fca5a5]">
+            <p role="alert" className="mt-3 text-[0.6875rem] text-[#fca5a5]">
               {error}
             </p>
           )}

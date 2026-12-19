@@ -145,7 +145,7 @@ function WorkspaceSettingsForbiddenState({ roleLabel }: { roleLabel: string }) {
         <Lock className="size-[22px]" aria-hidden="true" />
       </div>
 
-      <span className="mt-4 inline-flex items-center rounded-full border border-[#f87171]/40 bg-[#2a1216] px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.06em] text-[#f87171]">
+      <span className="mt-4 inline-flex items-center rounded-full border border-[#f87171]/40 bg-[#2a1216] px-3 py-1 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-[#f87171]">
         HTTP 403 · ACCESS RESTRICTED
       </span>
 
@@ -156,13 +156,13 @@ function WorkspaceSettingsForbiddenState({ roleLabel }: { roleLabel: string }) {
         Administrator access required
       </h2>
 
-      <p className="mt-2 max-w-[480px] text-xs leading-[18px] text-[#8998b0]">
+      <p className="mt-2 max-w-[480px] text-xs leading-[1.125rem] text-[#8998b0]">
         Only Tenant Administrators can view or modify workspace AI compliance
         modes, trigger ADR vector re-indexing, or update tenant retention
         policies. Contact your workspace Tenant Administrator for access.
       </p>
 
-      <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-1.5 font-mono text-[11px]">
+      <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-1.5 font-mono text-[0.6875rem]">
         <span className="text-[#929bad]">Current workspace role:</span>
         <span className="font-semibold text-[#e2e8f0]">{roleLabel}</span>
       </div>
@@ -494,13 +494,13 @@ export function WorkspaceSettingsView() {
       <div className="flex flex-wrap items-center gap-2.5">
         <span
           data-testid="workspace-tier-badge"
-          className="rounded-lg border border-[#1e293b] bg-[#0c111b] px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#d0d5df]"
+          className="rounded-lg border border-[#1e293b] bg-[#0c111b] px-3 py-2 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#d0d5df]"
         >
           Tier: {settings.tier}
         </span>
         <span
           data-testid="workspace-updated-at"
-          className="rounded-lg border border-[#1e293b] bg-[#0c111b] px-3 py-2 font-mono text-[10.5px] text-[#89978e]"
+          className="rounded-lg border border-[#1e293b] bg-[#0c111b] px-3 py-2 font-mono text-[0.6875rem] text-[#89978e]"
         >
           Synced {formatRelativeTime(settings.updated_at)}
         </span>
@@ -641,10 +641,10 @@ export function WorkspaceSettingsView() {
                 aria-hidden="true"
               />
               <div>
-                <h2 className="text-[15px] font-semibold text-[#fef2f2]">
+                <h2 className="text-[0.9375rem] font-semibold text-[#fef2f2]">
                   Unable to load workspace settings
                 </h2>
-                <p className="mt-1 text-xs leading-[18px] text-[#fecaca]">
+                <p className="mt-1 text-xs leading-[1.125rem] text-[#fecaca]">
                   {settingsQuery.error instanceof Error
                     ? settingsQuery.error.message
                     : "The workspace settings service could not be reached."}
@@ -770,7 +770,7 @@ export function WorkspaceSettingsView() {
                   </div>
 
                   {isWanPolicyError ? (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
                       <span
                         className="size-[5px] rounded-full bg-[#f87171]"
                         aria-hidden="true"
@@ -778,7 +778,7 @@ export function WorkspaceSettingsView() {
                       <span>Blocked · HTTP 400</span>
                     </span>
                   ) : modeWillChange ? (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f4bd58]">
                       <span
                         className="size-[5px] rounded-full bg-[#f4bd58]"
                         aria-hidden="true"
@@ -786,7 +786,7 @@ export function WorkspaceSettingsView() {
                       <span>Switching → {draft.ai_processing_mode}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]">
                       <span
                         className="size-[5px] rounded-full bg-[#00e599]"
                         aria-hidden="true"
@@ -846,7 +846,7 @@ export function WorkspaceSettingsView() {
                           </div>
 
                           {settings.ai_processing_mode === "cloud_zdr" ? (
-                            <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                            <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]">
                               <span
                                 className="size-[5px] rounded-full bg-[#00e599]"
                                 aria-hidden="true"
@@ -854,7 +854,7 @@ export function WorkspaceSettingsView() {
                               <span>Live Mode</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#40dce5]">
+                            <span className="inline-flex items-center rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#40dce5]">
                               1536d ZDR
                             </span>
                           )}
@@ -862,20 +862,20 @@ export function WorkspaceSettingsView() {
 
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[14px] font-semibold leading-[18px] text-[#e1e6f0]">
+                            <span className="text-[0.875rem] font-semibold leading-[1.125rem] text-[#e1e6f0]">
                               Cloud ZDR
                             </span>
-                            <code className="rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#36d5df]">
+                            <code className="rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#36d5df]">
                               cloud_zdr
                             </code>
                           </div>
-                          <p className="mt-1.5 text-xs leading-[17px] text-[#929bad]">
+                          <p className="mt-1.5 text-xs leading-[1.0625rem] text-[#929bad]">
                             Zero-retention cloud inference.
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 border-t border-[#252d3d]/70 pt-3 font-mono text-[10px] text-[#929bad]">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[#252d3d]/70 pt-3 font-mono text-[0.6875rem] text-[#929bad]">
                         <span>1536d vectors</span>
                         <span aria-hidden="true">·</span>
                         <span className="text-[#00e599]">No training</span>
@@ -936,7 +936,7 @@ export function WorkspaceSettingsView() {
                           </div>
 
                           {isWanPolicyError ? (
-                            <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/50 bg-[#38131d] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                            <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/50 bg-[#38131d] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
                               <span
                                 className="size-[5px] rounded-full bg-[#f87171]"
                                 aria-hidden="true"
@@ -944,7 +944,7 @@ export function WorkspaceSettingsView() {
                               <span>WAN Blocked</span>
                             </span>
                           ) : settings.ai_processing_mode === "local_only" ? (
-                            <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                            <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]">
                               <span
                                 className="size-[5px] rounded-full bg-[#00e599]"
                                 aria-hidden="true"
@@ -952,7 +952,7 @@ export function WorkspaceSettingsView() {
                               <span>Live Mode</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]">
+                            <span className="inline-flex items-center rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f4bd58]">
                               Zero WAN
                             </span>
                           )}
@@ -960,11 +960,11 @@ export function WorkspaceSettingsView() {
 
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[14px] font-semibold leading-[18px] text-[#e1e6f0]">
+                            <span className="text-[0.875rem] font-semibold leading-[1.125rem] text-[#e1e6f0]">
                               Local-Only Sovereign
                             </span>
                             <code
-                              className={`rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[9px] font-medium ${
+                              className={`rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium ${
                                 isWanPolicyError
                                   ? "text-[#fca5a5]"
                                   : "text-[#00e599]"
@@ -973,13 +973,13 @@ export function WorkspaceSettingsView() {
                               local_only
                             </code>
                           </div>
-                          <p className="mt-1.5 text-xs leading-[17px] text-[#929bad]">
+                          <p className="mt-1.5 text-xs leading-[1.0625rem] text-[#929bad]">
                             Private network inference only.
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 border-t border-[#252d3d]/70 pt-3 font-mono text-[10px] text-[#929bad]">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[#252d3d]/70 pt-3 font-mono text-[0.6875rem] text-[#929bad]">
                         <span>384d vectors</span>
                         <span aria-hidden="true">·</span>
                         <span
@@ -1008,7 +1008,7 @@ export function WorkspaceSettingsView() {
                         <p className="text-xs font-semibold leading-4 text-[#fee2e2]">
                           HTTP 400 · Fail-Closed Local-Only Policy Violation
                         </p>
-                        <p className="text-[11px] leading-4 text-[#fecaca]">
+                        <p className="text-[0.6875rem] leading-4 text-[#fecaca]">
                           {submitError}
                         </p>
                       </div>
@@ -1022,7 +1022,7 @@ export function WorkspaceSettingsView() {
                         className="mt-0.5 size-4 shrink-0 text-[#f4bd58]"
                         aria-hidden="true"
                       />
-                      <p className="text-xs leading-[17px] text-[#fde68a]">
+                      <p className="text-xs leading-[1.0625rem] text-[#fde68a]">
                         Saving immediately starts background ADR re-indexing into the{" "}
                         {draft.ai_processing_mode === "local_only"
                           ? "384d local"
@@ -1061,7 +1061,7 @@ export function WorkspaceSettingsView() {
 
                     <span
                       data-testid="retention-duration-preview"
-                      className={`shrink-0 rounded border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.03em] ${
+                      className={`shrink-0 rounded border px-2 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.03em] ${
                         retentionValid && parsedRetentionDays !== null
                           ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
                           : "border-[#f87171]/50 bg-[#2b1018] text-[#fca5a5]"
@@ -1108,20 +1108,20 @@ export function WorkspaceSettingsView() {
                               : retentionHintId
                           }
                           data-testid="retention-days-input"
-                          className={`h-[34px] w-[108px] rounded-lg border border-solid px-3 font-mono text-[13.5px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                          className={`h-[34px] w-[108px] rounded-lg border border-solid px-3 font-mono text-[0.84375rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             retentionHasError
                               ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
                               : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
                           }`}
                         />
-                        <span className="font-mono text-[11px] text-[#929bad]">
+                        <span className="font-mono text-[0.6875rem] text-[#929bad]">
                           days
                         </span>
                       </div>
 
                       <span
                         id={retentionHintId}
-                        className={`font-mono text-[9.5px] ${
+                        className={`font-mono text-[0.6875rem] ${
                           retentionHasError ? "text-[#f87171]" : "text-[#929bad]"
                         }`}
                       >
@@ -1139,7 +1139,7 @@ export function WorkspaceSettingsView() {
                         <p
                           id={retentionErrorId}
                           data-testid="retention-days-error"
-                          className="text-[11px] font-medium leading-[14px] text-[#fca5a5]"
+                          className="text-[0.6875rem] font-medium leading-[0.875rem] text-[#fca5a5]"
                         >
                           {allValidationErrors.retention_days}
                         </p>
@@ -1162,7 +1162,7 @@ export function WorkspaceSettingsView() {
                         />
                       </div>
                       <div
-                        className="flex items-center justify-between font-mono text-[8.5px] leading-[11px] text-[#69778f]"
+                        className="flex items-center justify-between font-mono text-[0.6875rem] leading-[11px] text-[#69778f]"
                         aria-hidden="true"
                       >
                         {RETENTION_SCALE_TICKS.map((tick) => (
@@ -1185,7 +1185,7 @@ export function WorkspaceSettingsView() {
                             aria-pressed={isSelected}
                             aria-label={`Set retention to ${preset.label}`}
                             data-testid={`retention-preset-${preset.days}`}
-                            className={`flex h-[28px] items-center justify-center rounded-md border font-mono text-[10.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] ${
+                            className={`flex h-[28px] items-center justify-center rounded-md border font-mono text-[0.6875rem] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] ${
                               isSelected
                                 ? "border-[#00e599] bg-[#103c32] font-bold text-[#00e599]"
                                 : "border-[#252d3d] bg-[#191e2b] font-medium text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:text-white"
@@ -1221,15 +1221,15 @@ export function WorkspaceSettingsView() {
                     </div>
 
                     {domainHasError ? (
-                      <span className="inline-flex shrink-0 items-center rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                      <span className="inline-flex shrink-0 items-center rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
                         Invalid Domain
                       </span>
                     ) : orgCardHasError ? (
-                      <span className="inline-flex shrink-0 items-center rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
+                      <span className="inline-flex shrink-0 items-center rounded border border-[#f87171]/45 bg-[#2b1018] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#fca5a5]">
                         Check Fields
                       </span>
                     ) : (
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.04em] text-[#00e599]">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]">
                         <span
                           className="size-[5px] rounded-full bg-[#00e599]"
                           aria-hidden="true"
@@ -1245,7 +1245,7 @@ export function WorkspaceSettingsView() {
                       <div>
                         <label
                           htmlFor={nameId}
-                          className="block font-mono text-[9px] tracking-[0.08em] text-[#929bad]"
+                          className="block font-mono text-[0.6875rem] tracking-[0.08em] text-[#929bad]"
                         >
                           ORGANIZATION NAME{" "}
                           <span className="text-[#f87171]" aria-hidden="true">
@@ -1294,7 +1294,7 @@ export function WorkspaceSettingsView() {
                           <p
                             id={nameErrorId}
                             data-testid="workspace-name-error"
-                            className="mt-1 text-[10.5px] font-medium text-[#fca5a5]"
+                            className="mt-1 text-[0.6875rem] font-medium text-[#fca5a5]"
                           >
                             {allValidationErrors.name}
                           </p>
@@ -1306,7 +1306,7 @@ export function WorkspaceSettingsView() {
                         <div>
                           <label
                             htmlFor={domainId}
-                            className={`block font-mono text-[9px] tracking-[0.06em] ${
+                            className={`block font-mono text-[0.6875rem] tracking-[0.06em] ${
                               domainHasError ? "text-[#fca5a5]" : "text-[#929bad]"
                             }`}
                           >
@@ -1346,7 +1346,7 @@ export function WorkspaceSettingsView() {
                                 : domainHintId
                             }
                             data-testid="workspace-domain-input"
-                            className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-2.5 font-mono text-[11px] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                            className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-2.5 font-mono text-[0.6875rem] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                               domainHasError
                                 ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
                                 : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
@@ -1356,7 +1356,7 @@ export function WorkspaceSettingsView() {
                             <p
                               id={domainErrorId}
                               data-testid="workspace-domain-error"
-                              className="mt-1 text-[10px] font-medium leading-[13px] text-[#f87171]"
+                              className="mt-1 text-[0.6875rem] font-medium leading-[13px] text-[#f87171]"
                             >
                               {allValidationErrors.allowed_domain}
                             </p>
@@ -1366,7 +1366,7 @@ export function WorkspaceSettingsView() {
                         <div>
                           <label
                             htmlFor={industryId}
-                            className="block font-mono text-[9px] tracking-[0.06em] text-[#929bad]"
+                            className="block font-mono text-[0.6875rem] tracking-[0.06em] text-[#929bad]"
                           >
                             INDUSTRY
                           </label>
@@ -1397,7 +1397,7 @@ export function WorkspaceSettingsView() {
                                 : undefined
                             }
                             data-testid="workspace-industry-input"
-                            className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-2.5 text-[11.5px] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                            className={`mt-1 h-[34px] w-full rounded-lg border border-solid px-2.5 text-[0.71875rem] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                               isFieldErrorVisible("industry")
                                 ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
                                 : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
@@ -1407,7 +1407,7 @@ export function WorkspaceSettingsView() {
                             <p
                               id={industryErrorId}
                               data-testid="workspace-industry-error"
-                              className="mt-1 text-[10px] font-medium text-[#fca5a5]"
+                              className="mt-1 text-[0.6875rem] font-medium text-[#fca5a5]"
                             >
                               {allValidationErrors.industry}
                             </p>
@@ -1419,24 +1419,24 @@ export function WorkspaceSettingsView() {
                     {/* Inset Tenant Metadata Strip */}
                     <dl className="space-y-1.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2.5 font-mono">
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[9px] uppercase tracking-[0.04em] text-[#929bad]">
+                        <dt className="text-[0.6875rem] uppercase tracking-[0.04em] text-[#929bad]">
                           Tenant Slug
                         </dt>
                         <dd
                           data-testid="workspace-slug-value"
-                          className="truncate text-[10px] font-medium text-[#cbd5e1]"
+                          className="truncate text-[0.6875rem] font-medium text-[#cbd5e1]"
                           title={settings.slug}
                         >
                           {settings.slug}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[9px] uppercase tracking-[0.04em] text-[#929bad]">
+                        <dt className="text-[0.6875rem] uppercase tracking-[0.04em] text-[#929bad]">
                           Project Quota
                         </dt>
                         <dd
                           data-testid="workspace-max-projects-value"
-                          className="text-[10px] font-medium text-[#00e599]"
+                          className="text-[0.6875rem] font-medium text-[#00e599]"
                         >
                           max {settings.max_projects} projects
                         </dd>
@@ -1480,7 +1480,7 @@ export function WorkspaceSettingsView() {
             {/* Unified Bottom Action Footer Bar */}
             <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-3 rounded-xl border border-[#292e3d] bg-[#0e121e] px-5 py-3">
               <div
-                className={`flex items-center gap-2 font-mono text-[11px] ${footerStatus.textClass}`}
+                className={`flex items-center gap-2 font-mono text-[0.6875rem] ${footerStatus.textClass}`}
               >
                 <span
                   className={`size-[6px] shrink-0 rounded-full ${footerStatus.dotClass}`}
@@ -1549,10 +1549,10 @@ export function WorkspaceSettingsView() {
                 aria-hidden="true"
               />
               <div>
-                <p className="text-[11.5px] font-semibold leading-[15px] text-[#f8fafc]">
+                <p className="text-[0.71875rem] font-semibold leading-[0.9375rem] text-[#f8fafc]">
                   {toast.title}
                 </p>
-                <p className="mt-[2px] text-[10.5px] leading-[14px] text-[#94a3b8]">
+                <p className="mt-[2px] text-[0.6875rem] leading-[0.875rem] text-[#94a3b8]">
                   {toast.description}
                 </p>
               </div>

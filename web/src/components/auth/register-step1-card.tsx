@@ -97,7 +97,7 @@ export function RegisterStep1Card({
             className="mb-2 bg-[#0A0E18] border border-[rgba(255,77,77,0.4)] rounded-[4px] px-[8px] py-[2px] flex items-center gap-[6px]"
           >
             <div className="bg-[#FF4D4D] rounded-full size-[6px] shrink-0" aria-hidden="true" />
-            <span className="font-mono font-medium text-[11px] leading-[16.5px] tracking-[0.55px] text-[#FF4D4D] uppercase">
+            <span className="font-mono font-medium text-[0.6875rem] leading-[1.03125rem] tracking-[0.55px] text-[#FF4D4D] uppercase">
               STEP 1 · DUPLICATE DETECTED
             </span>
           </div>
@@ -107,7 +107,7 @@ export function RegisterStep1Card({
             className="mb-2 bg-[#0A0E18] border border-[rgba(0,229,153,0.4)] rounded-[4px] px-[8px] py-[2px] flex items-center gap-[6px]"
           >
             <div className="bg-[#00E599] rounded-full size-[6px] shrink-0" aria-hidden="true" />
-            <span className="font-mono font-medium text-[11px] leading-[16.5px] tracking-[0.55px] text-[#00E599] uppercase">
+            <span className="font-mono font-medium text-[0.6875rem] leading-[1.03125rem] tracking-[0.55px] text-[#00E599] uppercase">
               STEP 1 OF 3 · TENANT PROFILE
             </span>
           </div>
@@ -116,7 +116,7 @@ export function RegisterStep1Card({
         {/* Heading */}
         <h1
           id="register-step1-heading"
-          className="text-[24px] font-bold tracking-[-0.2px] text-[#DFE2F1] text-center leading-[32px]"
+          className="text-[1.5rem] font-bold tracking-[-0.2px] text-[#DFE2F1] text-center leading-[2rem]"
         >
           Register Your Organization
         </h1>
@@ -148,10 +148,10 @@ export function RegisterStep1Card({
             <AlertErrorIcon className="w-[18px] h-[18px]" />
           </div>
           <div className="flex flex-col gap-[2px] text-left">
-            <span className="text-[12px] font-semibold text-[#FF8080] leading-[16px]">
+            <span className="text-[0.75rem] font-semibold text-[#FF8080] leading-[1rem]">
               Organization already registered
             </span>
-            <span className="text-[11px] font-normal text-[#EBBEBE] leading-[15.5px]">
+            <span className="text-[0.6875rem] font-normal text-[#EBBEBE] leading-[0.96875rem]">
               {duplicateError}
             </span>
           </div>
@@ -178,8 +178,8 @@ export function RegisterStep1Card({
               htmlFor="org-name"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">Organization name</span>
-              <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Organization name</span>
+              <span className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
               <span className="sr-only">(required)</span>
             </label>
             <input
@@ -195,11 +195,11 @@ export function RegisterStep1Card({
               aria-required="true"
               aria-invalid={nameTouched && !isNameValid}
               aria-describedby={nameTouched && !isNameValid ? "org-name-error" : undefined}
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
             />
           </div>
           {nameTouched && !isNameValid && (
-            <span id="org-name-error" role="alert" className="text-[11px] font-medium text-[#FF7878] leading-4">
+            <span id="org-name-error" role="alert" className="text-[0.6875rem] font-medium text-[#FF7878] leading-4">
               Organization name must be at least 2 characters.
             </span>
           )}
@@ -219,11 +219,11 @@ export function RegisterStep1Card({
                 htmlFor="org-slug"
                 className="flex items-center gap-[3px] cursor-pointer"
               >
-                <span className="text-[10px] font-medium text-[#94A3B8]">Workspace URL / Tenant slug</span>
-                <span className="text-[12px] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
+                <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Workspace URL / Tenant slug</span>
+                <span className="text-[0.75rem] font-bold text-[#FF4D4D] leading-none" aria-hidden="true">*</span>
                 <span className="sr-only">(required)</span>
               </label>
-              <span className="font-mono text-[11px] text-[#00C2CB] select-none" aria-hidden="true">
+              <span className="font-mono text-[0.6875rem] text-[#00C2CB] select-none" aria-hidden="true">
                 manta.ai/app/
               </span>
             </div>
@@ -246,18 +246,18 @@ export function RegisterStep1Card({
                   ? "org-slug-duplicate-desc"
                   : undefined
               }
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
             />
           </div>
           {slugTouched && !isSlugValid && (
-            <span id="org-slug-error" role="alert" className="text-[11px] font-medium text-[#FF7878] leading-4">
+            <span id="org-slug-error" role="alert" className="text-[0.6875rem] font-medium text-[#FF7878] leading-4">
               Slug must contain only lowercase letters, numbers, and hyphens (min 3 chars).
             </span>
           )}
           {duplicateError && (
             <span
               id="org-slug-duplicate-desc"
-              className="text-[11px] font-normal text-[#FF8080] leading-[15px]"
+              className="text-[0.6875rem] font-normal text-[#FF8080] leading-[0.9375rem]"
             >
               This workspace identifier is already taken. Please choose a unique tenant slug.
             </span>
@@ -271,8 +271,8 @@ export function RegisterStep1Card({
               htmlFor="org-industry"
               className="flex items-center gap-[3px] h-[12px] leading-3 cursor-pointer"
             >
-              <span className="text-[10px] font-medium text-[#94A3B8]">Industry / Primary domain</span>
-              <span className="text-[10px] text-[#7C839B] font-mono ml-auto">Optional</span>
+              <span className="text-[0.6875rem] font-medium text-[#94A3B8]">Industry / Primary domain</span>
+              <span className="text-[0.6875rem] text-[#7C839B] font-mono ml-auto">Optional</span>
             </label>
             <input
               id="org-industry"
@@ -281,7 +281,7 @@ export function RegisterStep1Card({
               value={data.industry}
               onChange={(e) => onChange({ industry: e.target.value })}
               placeholder="Financial Services / FinTech"
-              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[14px] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
+              className="w-full bg-transparent p-0 m-0 border-0 outline-none ring-0 shadow-none focus:ring-0 focus:outline-none focus:border-0 text-[0.875rem] leading-5 font-medium text-[#DFE2F1] placeholder-[#94A3B8]/40 [color-scheme:dark]"
             />
           </div>
         </div>
@@ -291,7 +291,7 @@ export function RegisterStep1Card({
           type="submit"
           data-testid="step1-continue-button"
           disabled={!canContinue}
-          className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] mt-2 shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+          className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[0.875rem] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] mt-2 shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
         >
           <span>Continue to Administrator Account</span>
           <ArrowRightMintIcon className="w-4 h-4 shrink-0" />
@@ -303,7 +303,7 @@ export function RegisterStep1Card({
             <Link
               href={`/login?workspace=${encodeURIComponent(data.tenantSlug)}`}
               data-testid="sign-in-existing-account-button"
-              className="flex h-[40px] w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] text-[13px] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors"
+              className="flex h-[40px] w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] text-[0.8125rem] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors"
             >
               Sign In with Existing Account
             </Link>
@@ -311,7 +311,7 @@ export function RegisterStep1Card({
         )}
 
         {/* Footer Link (Figma 491:1046) */}
-        <div className="flex flex-wrap items-center justify-center gap-x-[5px] gap-y-1 pt-3 text-center text-[12px] leading-tight">
+        <div className="flex flex-wrap items-center justify-center gap-x-[5px] gap-y-1 pt-3 text-center text-[0.75rem] leading-tight">
           <span className="text-[#94A3B8]">Already part of an organization?</span>
           <Link
             href="/login"

@@ -33,13 +33,13 @@ function renderHighlightedDecisionText(text: string) {
     return (
       <p
         key={pIdx}
-        className="whitespace-pre-line text-[12.5px] leading-[19px] text-[#cbd5e1]"
+        className="whitespace-pre-line text-[0.78125rem] leading-[1.1875rem] text-[#cbd5e1]"
       >
         {parts.map((part, idx) =>
           REDACTED_TOKEN_EXACT_REGEX.test(part) ? (
             <mark
               key={idx}
-              className="mx-0.5 inline-block rounded border border-[#00e599]/35 bg-[#00e599]/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#00e599]"
+              className="mx-0.5 inline-block rounded border border-[#00e599]/35 bg-[#00e599]/10 px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium text-[#00e599]"
             >
               {part}
             </mark>
@@ -143,16 +143,16 @@ export function ADRDetailDrawer({
                 {similarityLabel && (
                   <span
                     data-testid="adr-drawer-similarity"
-                    className="rounded border border-[#00e599]/45 bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
+                    className="rounded border border-[#00e599]/45 bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]"
                   >
                     {similarityLabel} similarity
                   </span>
                 )}
-                <span className="rounded border border-[#a78bfa]/35 bg-[#a78bfa]/15 px-2 py-0.5 font-mono text-[10px] font-medium text-[#a78bfa]">
+                <span className="rounded border border-[#a78bfa]/35 bg-[#a78bfa]/15 px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#a78bfa]">
                   {item.visibility}
                 </span>
                 {item.sanitization_verified && (
-                  <span className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-medium text-[#00e599]">
+                  <span className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#00e599]">
                     <ShieldCheck className="size-3" aria-hidden="true" />
                     <span>SANITIZATION VERIFIED</span>
                   </span>
@@ -173,12 +173,12 @@ export function ADRDetailDrawer({
             <h2
               id={titleId}
               data-testid="adr-drawer-title"
-              className="mt-3 text-[17px] font-semibold leading-[23px] text-[#e2e4ef]"
+              className="mt-3 text-[1.0625rem] font-semibold leading-[1.4375rem] text-[#e2e4ef]"
             >
               {item.title}
             </h2>
 
-            <p className="mt-1.5 font-mono text-[11px] font-medium text-[#36d5df]">
+            <p className="mt-1.5 font-mono text-[0.6875rem] font-medium text-[#36d5df]">
               {formatShortAdrId(item.id)} · Pattern:{" "}
               {item.architecture_pattern ?? "General"} · {item.redaction_count}{" "}
               {item.redaction_count === 1 ? "Redaction" : "Redactions"}
@@ -191,7 +191,7 @@ export function ADRDetailDrawer({
               aria-label="Anonymized architectural decision summary"
               className="space-y-3 rounded-lg border border-[#252d3d] bg-[#0e121e] p-4"
             >
-              <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#00e599]">
+              <h3 className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-[#00e599]">
                 Anonymized Decision Record
               </h3>
 
@@ -216,7 +216,7 @@ export function ADRDetailDrawer({
             <section aria-label="ADR provenance metadata">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Project Scope
                   </p>
                   <p className="mt-1 truncate text-xs font-semibold text-[#e1e6f0]">
@@ -225,20 +225,20 @@ export function ADRDetailDrawer({
                 </div>
 
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Governance Status
                   </p>
-                  <p className="mt-1 font-mono text-[11.5px] font-semibold text-[#00e599]">
+                  <p className="mt-1 font-mono text-[0.71875rem] font-semibold text-[#00e599]">
                     {item.status.toUpperCase()} ·{" "}
                     {item.sanitization_verified ? "Verified" : "Unverified"}
                   </p>
                 </div>
 
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Source Commit SHA
                   </p>
-                  <p className="mt-1 truncate font-mono text-[11.5px] font-semibold text-[#e1e6f0]">
+                  <p className="mt-1 truncate font-mono text-[0.71875rem] font-semibold text-[#e1e6f0]">
                     {item.source_commit_sha
                       ? item.source_commit_sha.slice(0, 12)
                       : "Not linked"}
@@ -246,10 +246,10 @@ export function ADRDetailDrawer({
                 </div>
 
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Approved At
                   </p>
-                  <p className="mt-1 font-mono text-[11.5px] font-semibold text-[#e1e6f0]">
+                  <p className="mt-1 font-mono text-[0.71875rem] font-semibold text-[#e1e6f0]">
                     {formatUtcTimestamp(item.approved_at)}
                   </p>
                 </div>
@@ -259,7 +259,7 @@ export function ADRDetailDrawer({
             {/* Redaction Audit Strip */}
             <div
               data-testid="adr-drawer-redaction-strip"
-              className="rounded-lg border border-[#00e599]/30 bg-[#103c32]/70 px-3.5 py-2.5 font-mono text-[11px] font-medium text-[#00e599]"
+              className="rounded-lg border border-[#00e599]/30 bg-[#103c32]/70 px-3.5 py-2.5 font-mono text-[0.6875rem] font-medium text-[#00e599]"
             >
               {redactedTokens.length > 0 ? (
                 <span>Scrubbed Tokens: {redactedTokens.join(", ")}</span>

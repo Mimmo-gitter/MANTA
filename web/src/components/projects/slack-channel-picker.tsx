@@ -217,10 +217,10 @@ export function SlackChannelPicker({
 
           {selectedChannel ? (
             <span className="flex min-w-0 items-baseline gap-[8px]">
-              <span className="truncate font-mono text-[12.5px] font-semibold text-[#f8fafc]">
+              <span className="truncate font-mono text-[0.78125rem] font-semibold text-[#f8fafc]">
                 {selectedChannel.name}
               </span>
-              <span className="hidden truncate font-mono text-[10.5px] text-[#64748b] sm:inline">
+              <span className="hidden truncate font-mono text-[0.6875rem] text-[#64748b] sm:inline">
                 {selectedChannel.is_private ? "Private" : "Public"}
                 {typeof selectedChannel.num_members === "number"
                   ? ` · ${selectedChannel.num_members} members`
@@ -229,15 +229,15 @@ export function SlackChannelPicker({
             </span>
           ) : selectedChannelId ? (
             <span className="flex min-w-0 items-baseline gap-[8px]">
-              <span className="truncate font-mono text-[12.5px] font-semibold text-[#f8fafc]">
+              <span className="truncate font-mono text-[0.78125rem] font-semibold text-[#f8fafc]">
                 {selectedChannelId}
               </span>
-              <span className="hidden truncate font-mono text-[10.5px] text-[#64748b] sm:inline">
+              <span className="hidden truncate font-mono text-[0.6875rem] text-[#64748b] sm:inline">
                 Channel ID
               </span>
             </span>
           ) : (
-            <span className="truncate text-[12px] text-[#94a3b8]">
+            <span className="truncate text-[0.75rem] text-[#94a3b8]">
               Select a Slack channel for project alerts...
             </span>
           )}
@@ -283,9 +283,9 @@ export function SlackChannelPicker({
                 placeholder="Search Slack channels..."
                 aria-label="Search Slack channels"
                 data-testid="slack-channel-search-input"
-                className="min-w-0 flex-1 bg-transparent font-mono text-[11.5px] text-[#f8fafc] placeholder:text-[#475569] focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent font-mono text-[0.71875rem] text-[#f8fafc] placeholder:text-[#475569] focus:outline-none"
               />
-              <kbd className="rounded-[4px] border border-[#1e2636] bg-[#0f1422] px-[5px] py-[1px] font-mono text-[9px] text-[#64748b]">
+              <kbd className="rounded-[4px] border border-[#1e2636] bg-[#0f1422] px-[5px] py-[1px] font-mono text-[0.6875rem] text-[#64748b]">
                 ESC
               </kbd>
             </div>
@@ -293,7 +293,7 @@ export function SlackChannelPicker({
 
           {channels.length > 0 && (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="px-[12px] pt-[8px] pb-[4px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
+              <div className="px-[12px] pt-[8px] pb-[4px] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
                 Synced Slack Channels ({filteredChannels.length})
               </div>
 
@@ -304,12 +304,12 @@ export function SlackChannelPicker({
                 className="max-h-[210px] space-y-[3px] overflow-y-auto px-[8px] py-[4px]"
               >
                 {isLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-5 text-[11.5px] text-[#94a3b8]">
+                  <div className="flex items-center justify-center gap-2 py-5 text-[0.71875rem] text-[#94a3b8]">
                     <Loader2 className="size-[13px] animate-spin" />
                     <span>Loading Slack channels...</span>
                   </div>
                 ) : filteredChannels.length === 0 ? (
-                  <p className="px-2 py-4 text-center text-[11.5px] text-[#64748b]">
+                  <p className="px-2 py-4 text-center text-[0.71875rem] text-[#64748b]">
                     No channels match &ldquo;{searchQuery}&rdquo;.
                   </p>
                 ) : (
@@ -350,13 +350,13 @@ export function SlackChannelPicker({
                           )}
                           <span
                             className={cn(
-                              "truncate font-mono text-[12px] font-semibold",
+                              "truncate font-mono text-[0.75rem] font-semibold",
                               isSelected ? "text-[#00e599]" : "text-[#e2e8f0]",
                             )}
                           >
                             {ch.name}
                           </span>
-                          <span className="truncate font-mono text-[10.5px] text-[#64748b]">
+                          <span className="truncate font-mono text-[0.6875rem] text-[#64748b]">
                             {ch.is_private ? "Private" : "Public"}
                             {typeof ch.num_members === "number"
                               ? ` · ${ch.num_members} members`
@@ -367,7 +367,7 @@ export function SlackChannelPicker({
 
                         <div className="flex shrink-0 items-center gap-2">
                           {ch.is_private && (
-                            <span className="rounded-[4px] border border-[#f59e0b]/45 bg-[#261a08] px-[5px] py-[1px] font-mono text-[8.5px] font-bold uppercase text-[#fbbf24]">
+                            <span className="rounded-[4px] border border-[#f59e0b]/45 bg-[#261a08] px-[5px] py-[1px] font-mono text-[0.6875rem] font-bold uppercase text-[#fbbf24]">
                               Private
                             </span>
                           )}
@@ -389,7 +389,7 @@ export function SlackChannelPicker({
           {(showManualEntry || shouldDefaultToManual) && (
             <div className="border-t border-[#182032] bg-[#080c16] p-[10px]">
               {scopeWarning && (
-                <p className="mb-[6px] text-[10.5px] leading-[14px] text-[#fbbf24]">
+                <p className="mb-[6px] text-[0.6875rem] leading-[0.875rem] text-[#fbbf24]">
                   Bot token lacks{" "}
                   <code className="font-mono">{scopeWarning}</code> — enter a
                   Slack Channel ID directly.
@@ -412,13 +412,13 @@ export function SlackChannelPicker({
                   placeholder="C07PAY91K2 or G01SECINC..."
                   aria-label="Slack Channel ID"
                   data-testid="slack-channel-manual-input"
-                  className="h-[30px] min-w-0 flex-1 rounded-[6px] border border-[#252f44] border-solid bg-[#070a12] px-[9px] font-mono text-[11px] uppercase text-[#f8fafc] placeholder:normal-case placeholder:text-[#475569] focus:border-[#00e599] focus:outline-none"
+                  className="h-[30px] min-w-0 flex-1 rounded-[6px] border border-[#252f44] border-solid bg-[#070a12] px-[9px] font-mono text-[0.6875rem] uppercase text-[#f8fafc] placeholder:normal-case placeholder:text-[#475569] focus:border-[#00e599] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleApplyManual}
                   data-testid="slack-channel-manual-apply"
-                  className="inline-flex h-[30px] shrink-0 items-center rounded-[6px] bg-[#00e599] px-[10px] text-[11px] font-semibold text-[#062a1c] hover:bg-[#2df0b0]"
+                  className="inline-flex h-[30px] shrink-0 items-center rounded-[6px] bg-[#00e599] px-[10px] text-[0.6875rem] font-semibold text-[#062a1c] hover:bg-[#2df0b0]"
                 >
                   Apply ID
                 </button>
@@ -426,7 +426,7 @@ export function SlackChannelPicker({
               {manualError && (
                 <p
                   data-testid="slack-channel-manual-error"
-                  className="mt-[4px] text-[10.5px] text-[#fca5a5]"
+                  className="mt-[4px] text-[0.6875rem] text-[#fca5a5]"
                 >
                   {manualError}
                 </p>
@@ -435,7 +435,7 @@ export function SlackChannelPicker({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#182032] px-[12px] py-[8px]">
-            <span className="truncate text-[10.5px] text-[#64748b]">
+            <span className="truncate text-[0.6875rem] text-[#64748b]">
               Invite <span className="font-mono">@manta-bot</span> to private
               channels to list them
             </span>
@@ -445,7 +445,7 @@ export function SlackChannelPicker({
                   type="button"
                   onClick={() => setShowManualEntry((prev) => !prev)}
                   data-testid="slack-channel-toggle-manual"
-                  className="font-mono text-[10.5px] font-medium text-[#94a3b8] hover:text-[#f8fafc]"
+                  className="font-mono text-[0.6875rem] font-medium text-[#94a3b8] hover:text-[#f8fafc]"
                 >
                   {showManualEntry ? "Hide ID" : "Enter ID manually"}
                 </button>
@@ -453,7 +453,7 @@ export function SlackChannelPicker({
               <button
                 type="button"
                 onClick={onRefreshChannels}
-                className="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold text-[#00e599] hover:text-[#34f5b2]"
+                className="inline-flex items-center gap-1 font-mono text-[0.6875rem] font-semibold text-[#00e599] hover:text-[#34f5b2]"
               >
                 <RefreshCw className="size-[10px]" aria-hidden="true" />
                 <span>Refresh</span>

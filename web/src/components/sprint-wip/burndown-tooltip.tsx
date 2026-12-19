@@ -43,12 +43,12 @@ export function BurndownTooltip({
     <div className="min-w-[210px] overflow-hidden rounded-xl border border-[#344156] bg-[#151c29] shadow-xl">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#29364a] bg-[#1d2737] px-3 py-2">
-        <span className="font-mono text-[11px] font-semibold text-[#e2e8f0]">
+        <span className="font-mono text-[0.6875rem] font-semibold text-[#e2e8f0]">
           {label}
         </span>
 
         {sprintDay && (
-          <span className="rounded bg-[#145b49] px-2 py-1 font-mono text-[9px] font-bold text-[#42e6b2]">
+          <span className="rounded bg-[#145b49] px-2 py-1 font-mono text-[0.6875rem] font-bold text-[#42e6b2]">
             DAY {sprintDay}
           </span>
         )}
@@ -57,12 +57,12 @@ export function BurndownTooltip({
       {/* Values */}
       <div className="space-y-2 px-3 py-2.5">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-[10px] text-[#aab7c9]">
+          <span className="text-[0.6875rem] text-[#aab7c9]">
             Actual Remaining:
           </span>
 
           <span
-            className={`font-mono text-[11px] font-semibold ${
+            className={`font-mono text-[0.6875rem] font-semibold ${
               hasActual ? "text-[#42e6b2]" : "text-[#8290a6]"
             }`}
           >
@@ -71,23 +71,23 @@ export function BurndownTooltip({
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <span className="text-[10px] text-[#aab7c9]">
+          <span className="text-[0.6875rem] text-[#aab7c9]">
             Ideal Target:
           </span>
 
-          <span className="font-mono text-[11px] text-[#dce5f0]">
+          <span className="font-mono text-[0.6875rem] text-[#dce5f0]">
             {ideal} SP
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-4 border-t border-[#29364a] pt-2">
-          <span className="text-[10px] font-semibold text-[#aab7c9]">
+          <span className="text-[0.6875rem] font-semibold text-[#aab7c9]">
             Variance:
           </span>
 
           {variance !== null ? (
             <span
-              className={`font-mono text-[10px] font-bold ${
+              className={`font-mono text-[0.6875rem] font-bold ${
                 isBehind ? "text-[#fb7185]" : "text-[#42e6b2]"
               }`}
             >
@@ -98,7 +98,7 @@ export function BurndownTooltip({
                 : ""}
             </span>
           ) : (
-            <span className="font-mono text-[10px] text-[#8290a6]">
+            <span className="font-mono text-[0.6875rem] text-[#8290a6]">
               Not recorded
             </span>
           )}

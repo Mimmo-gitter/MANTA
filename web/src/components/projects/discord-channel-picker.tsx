@@ -216,22 +216,22 @@ export function DiscordChannelPicker({
 
           {selectedChannel ? (
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[13px] font-medium text-[#f8fafc]">
+              <span className="truncate text-[0.8125rem] font-medium text-[#f8fafc]">
                 {selectedChannel.name}
               </span>
-              <span className="shrink-0 rounded border border-[#1e293b] bg-[#111622] px-1.5 py-0.5 font-mono text-[9.5px] text-[#94a3b8]">
+              <span className="shrink-0 rounded border border-[#1e293b] bg-[#111622] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#94a3b8]">
                 {selectedChannel.type === 5 ? "NEWS" : "TEXT"}
               </span>
-              <span className="hidden shrink-0 font-mono text-[10.5px] text-[#64748b] sm:inline">
+              <span className="hidden shrink-0 font-mono text-[0.6875rem] text-[#64748b] sm:inline">
                 {selectedChannel.id}
               </span>
             </span>
           ) : selectedChannelId ? (
-            <span className="truncate font-mono text-[12px] text-[#e2e8f0]">
+            <span className="truncate font-mono text-[0.75rem] text-[#e2e8f0]">
               {selectedChannelId}
             </span>
           ) : (
-            <span className="truncate text-[12.5px] text-[#64748b]">
+            <span className="truncate text-[0.78125rem] text-[#64748b]">
               Select a Discord text or announcement channel…
             </span>
           )}
@@ -280,7 +280,7 @@ export function DiscordChannelPicker({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search Discord channels or IDs..."
                 data-testid="discord-channel-search-input"
-                className="h-[32px] w-full rounded-[6px] border border-[#1e293b] bg-[#070a12] pl-8 pr-2.5 text-[12px] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none"
+                className="h-[32px] w-full rounded-[6px] border border-[#1e293b] bg-[#070a12] pl-8 pr-2.5 text-[0.75rem] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none"
               />
             </div>
             <button
@@ -289,7 +289,7 @@ export function DiscordChannelPicker({
               disabled={isLoading}
               aria-label="Refresh Discord channels"
               data-testid="discord-channel-refresh-button"
-              className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#1e293b] bg-[#111622] px-2.5 text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#334155] hover:text-[#f8fafc] disabled:opacity-50"
+              className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#1e293b] bg-[#111622] px-2.5 text-[0.6875rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#334155] hover:text-[#f8fafc] disabled:opacity-50"
             >
               <RefreshCw
                 className={cn("size-3", isLoading && "animate-spin")}
@@ -302,7 +302,7 @@ export function DiscordChannelPicker({
           {permissionWarning && (
             <div
               data-testid="discord-channel-permission-warning"
-              className="flex items-start gap-2 border-b border-[#f59e0b]/25 bg-[#f59e0b]/[0.08] px-3 py-2 text-[11px] leading-[15px] text-[#fde68a]"
+              className="flex items-start gap-2 border-b border-[#f59e0b]/25 bg-[#f59e0b]/[0.08] px-3 py-2 text-[0.6875rem] leading-[0.9375rem] text-[#fde68a]"
             >
               <AlertTriangle
                 className="mt-0.5 size-3.5 shrink-0 text-[#fbbf24]"
@@ -323,12 +323,12 @@ export function DiscordChannelPicker({
           {/* Channel Options */}
           <div className="min-h-0 max-h-[220px] flex-1 overflow-y-auto p-1.5">
             {isLoading && channels.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-6 text-[12px] text-[#94a3b8]">
+              <div className="flex items-center justify-center gap-2 py-6 text-[0.75rem] text-[#94a3b8]">
                 <Loader2 className="size-3.5 animate-spin text-[#00e599]" />
                 <span>Loading Discord Guild channels…</span>
               </div>
             ) : filteredChannels.length === 0 ? (
-              <div className="px-3 py-5 text-center text-[12px] text-[#94a3b8]">
+              <div className="px-3 py-5 text-center text-[0.75rem] text-[#94a3b8]">
                 {channels.length === 0
                   ? "No accessible text channels found in the connected Guild."
                   : "No channels match your search."}
@@ -366,15 +366,15 @@ export function DiscordChannelPicker({
                           aria-hidden="true"
                         />
                       )}
-                      <span className="truncate text-[12.5px] font-medium">
+                      <span className="truncate text-[0.78125rem] font-medium">
                         {ch.name}
                       </span>
-                      <span className="shrink-0 rounded border border-[#1e293b] bg-[#070a12] px-1.5 py-0.5 font-mono text-[9px] text-[#94a3b8]">
+                      <span className="shrink-0 rounded border border-[#1e293b] bg-[#070a12] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#94a3b8]">
                         {ch.type === 5 ? "ANNOUNCEMENT" : "TEXT"}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono text-[10px] text-[#64748b]">
+                      <span className="font-mono text-[0.6875rem] text-[#64748b]">
                         {ch.id}
                       </span>
                       {isSelected && (
@@ -397,21 +397,21 @@ export function DiscordChannelPicker({
                 type="button"
                 onClick={() => setShowManualEntry(true)}
                 data-testid="discord-channel-manual-toggle"
-                className="text-[11px] font-medium text-[#67e8f9] hover:underline"
+                className="text-[0.6875rem] font-medium text-[#67e8f9] hover:underline"
               >
                 Or enter Discord Snowflake Channel ID manually
               </button>
             ) : (
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.05em] text-[#94a3b8]">
+                  <label className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.05em] text-[#94a3b8]">
                     Manual Snowflake Channel ID (17-20 digits)
                   </label>
                   {channels.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setShowManualEntry(false)}
-                      className="text-[10.5px] text-[#64748b] hover:text-[#e2e8f0]"
+                      className="text-[0.6875rem] text-[#64748b] hover:text-[#e2e8f0]"
                     >
                       Hide
                     </button>
@@ -428,19 +428,19 @@ export function DiscordChannelPicker({
                     }}
                     placeholder="e.g. 100000000000000003"
                     data-testid="discord-channel-manual-input"
-                    className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[#252f44] bg-[#05080f] px-2.5 font-mono text-[11.5px] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none"
+                    className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[#252f44] bg-[#05080f] px-2.5 font-mono text-[0.71875rem] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleApplyManual}
                     data-testid="discord-channel-manual-apply"
-                    className="inline-flex h-[32px] shrink-0 items-center rounded-[6px] bg-[#00e599] px-3 text-[11px] font-semibold text-[#05080f] hover:bg-[#2df0b0]"
+                    className="inline-flex h-[32px] shrink-0 items-center rounded-[6px] bg-[#00e599] px-3 text-[0.6875rem] font-semibold text-[#05080f] hover:bg-[#2df0b0]"
                   >
                     Apply
                   </button>
                 </div>
                 {manualError && (
-                  <p className="text-[11px] text-[#f87171]">{manualError}</p>
+                  <p className="text-[0.6875rem] text-[#f87171]">{manualError}</p>
                 )}
               </div>
             )}

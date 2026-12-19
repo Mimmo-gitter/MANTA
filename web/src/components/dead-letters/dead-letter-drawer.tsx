@@ -32,7 +32,7 @@ function renderJsonHighlighted(jsonText: string) {
       if (strOnlyMatch) {
         const [, indent, strVal, comma] = strOnlyMatch;
         return (
-          <div key={idx} className="leading-[19px]">
+          <div key={idx} className="leading-[1.1875rem]">
             <span>{indent}</span>
             <span className="text-[#00e599]">&quot;{strVal}&quot;</span>
             <span className="text-[#94a3b8]">{comma}</span>
@@ -40,7 +40,7 @@ function renderJsonHighlighted(jsonText: string) {
         );
       }
       return (
-        <div key={idx} className="leading-[19px] text-[#cbd5e1]">
+        <div key={idx} className="leading-[1.1875rem] text-[#cbd5e1]">
           {line}
         </div>
       );
@@ -61,7 +61,7 @@ function renderJsonHighlighted(jsonText: string) {
     }
 
     return (
-      <div key={idx} className="leading-[19px]">
+      <div key={idx} className="leading-[1.1875rem]">
         <span>{indent}</span>
         <span className="text-[#93c5fd]">&quot;{key}&quot;</span>
         <span className="text-[#94a3b8]">{colon}</span>
@@ -213,28 +213,28 @@ export function DeadLetterDrawer({
             <div className="flex flex-wrap items-center gap-[8px]">
               <h2
                 id={titleId}
-                className="truncate text-[15px] font-bold leading-normal text-[#f8fafc]"
+                className="truncate text-[0.9375rem] font-bold leading-normal text-[#f8fafc]"
               >
                 {meta.eventType}
               </h2>
               {isRedriving ? (
-                <span className="inline-flex items-center gap-[6px] rounded-full border border-[#06b6d4]/45 bg-[#06b6d4]/15 px-[9px] py-[3px] text-[11px] font-semibold leading-[14px] text-[#67e8f9]">
+                <span className="inline-flex items-center gap-[6px] rounded-full border border-[#06b6d4]/45 bg-[#06b6d4]/15 px-[9px] py-[3px] text-[0.6875rem] font-semibold leading-[0.875rem] text-[#67e8f9]">
                   <span className="size-[6px] rounded-full bg-[#22d3ee]" aria-hidden="true" />
                   <span>Re-driving</span>
                 </span>
               ) : item.is_resolved ? (
-                <span className="inline-flex items-center gap-[6px] rounded-full border border-[#00e599]/35 bg-[#00e599]/12 px-[9px] py-[3px] text-[11px] font-semibold leading-[14px] text-[#00e599]">
+                <span className="inline-flex items-center gap-[6px] rounded-full border border-[#00e599]/35 bg-[#00e599]/12 px-[9px] py-[3px] text-[0.6875rem] font-semibold leading-[0.875rem] text-[#00e599]">
                   <span className="size-[6px] rounded-full bg-[#00e599]" aria-hidden="true" />
                   <span>Re-driven</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-[6px] rounded-full border border-[#ff4d4d]/35 bg-[#ff4d4d]/10 px-[9px] py-[3px] text-[11px] font-semibold leading-[14px] text-[#fca5a5]">
+                <span className="inline-flex items-center gap-[6px] rounded-full border border-[#ff4d4d]/35 bg-[#ff4d4d]/10 px-[9px] py-[3px] text-[0.6875rem] font-semibold leading-[0.875rem] text-[#fca5a5]">
                   <span className="size-[6px] rounded-full bg-[#ff4d4d]" aria-hidden="true" />
                   <span>Quarantined</span>
                 </span>
               )}
             </div>
-            <p className="truncate font-mono text-[11px] text-[#64748b]">
+            <p className="truncate font-mono text-[0.6875rem] text-[#64748b]">
               {meta.deliveryShortId} · {meta.contextTarget}
             </p>
           </div>
@@ -257,30 +257,30 @@ export function DeadLetterDrawer({
         {/* Metadata 2x2 Grid */}
         <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-2">
           <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
-            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+            <div className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               PROVIDER
             </div>
-            <div className="mt-[3px] truncate text-[12px] font-medium text-[#e2e8f0]">
+            <div className="mt-[3px] truncate text-[0.75rem] font-medium text-[#e2e8f0]">
               {meta.providerWebhookLabel}
             </div>
           </div>
 
           <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
-            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+            <div className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               ERROR CLASS
             </div>
-            <div className="mt-[3px] truncate font-mono text-[12px] font-medium text-[#fca5a5]">
+            <div className="mt-[3px] truncate font-mono text-[0.75rem] font-medium text-[#fca5a5]">
               {meta.shortErrorClass}
             </div>
           </div>
 
           <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
-            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+            <div className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               TOTAL ATTEMPTS
             </div>
             <div
               className={cn(
-                "mt-[3px] font-mono text-[12px] font-medium",
+                "mt-[3px] font-mono text-[0.75rem] font-medium",
                 item.is_resolved
                   ? "text-[#00e599]"
                   : hasFailedRetry
@@ -295,10 +295,10 @@ export function DeadLetterDrawer({
           </div>
 
           <div className="rounded-lg border border-[#292e3d] bg-[#191e2b] px-[12px] py-[9px]">
-            <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+            <div className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               QUARANTINED AT
             </div>
-            <div className="mt-[3px] truncate font-mono text-[12px] font-medium text-[#cbd5e1]">
+            <div className="mt-[3px] truncate font-mono text-[0.75rem] font-medium text-[#cbd5e1]">
               {formatQuarantinedDrawerTime(item.quarantined_at)}
             </div>
           </div>
@@ -318,7 +318,7 @@ export function DeadLetterDrawer({
                 setCopied(false);
               }}
               className={cn(
-                "flex h-[32px] items-center justify-center rounded-[6px] border px-[12px] text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                "flex h-[32px] items-center justify-center rounded-[6px] border px-[12px] text-[0.75rem] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                 activeTab === "stack-trace"
                   ? "border-[#00e599]/40 bg-[#00e599]/10 font-semibold text-[#00e599]"
                   : "border-[#292e3d] bg-[#191e2b] font-medium text-[#929bad] hover:text-[#e2e8f0]",
@@ -337,7 +337,7 @@ export function DeadLetterDrawer({
                 setCopied(false);
               }}
               className={cn(
-                "flex h-[32px] items-center justify-center rounded-[6px] border px-[12px] text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                "flex h-[32px] items-center justify-center rounded-[6px] border px-[12px] text-[0.75rem] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                 activeTab === "json-payload"
                   ? "border-[#00e599]/40 bg-[#00e599]/10 font-semibold text-[#00e599]"
                   : "border-[#292e3d] bg-[#191e2b] font-medium text-[#929bad] hover:text-[#e2e8f0]",
@@ -347,7 +347,7 @@ export function DeadLetterDrawer({
             </button>
           </div>
 
-          <span className="font-mono text-[10.5px] text-[#929bad]">
+          <span className="font-mono text-[0.6875rem] text-[#929bad]">
             {activeTab === "stack-trace"
               ? `${meta.stackFrameCount} ${meta.stackFrameCount === 1 ? "frame" : "frames"}`
               : `${meta.payloadBytes} bytes`}
@@ -357,7 +357,7 @@ export function DeadLetterDrawer({
         {/* Code Viewer Panel */}
         <div className="mt-[8px] flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-[#292e3d] bg-[#0e121e]">
           <div className="flex min-h-[38px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#1d2230] px-[14px] py-1.5">
-            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+            <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
               {activeTab === "stack-trace"
                 ? "ERROR TRACEBACK"
                 : "WEBHOOK PAYLOAD · APPLICATION/JSON"}
@@ -367,7 +367,7 @@ export function DeadLetterDrawer({
               onClick={() => void handleCopy()}
               data-testid="drawer-copy-button"
               className={cn(
-                "inline-flex h-[24px] items-center gap-[5px] rounded-[5px] border px-[8px] text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                "inline-flex h-[24px] items-center gap-[5px] rounded-[5px] border px-[8px] text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                 copied
                   ? "border-[#00e599]/45 bg-[#0b1917] text-[#00e599]"
                   : "border-[#262d3d] bg-[#161b26] text-[#cbd5e1] hover:border-[#64748b]",
@@ -395,17 +395,17 @@ export function DeadLetterDrawer({
               className="flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto p-[14px]"
             >
               <div className="rounded-[6px] border border-[#ff4d4d]/35 bg-[#221014] px-[12px] py-[10px]">
-                <div className="font-mono text-[11.5px] font-bold text-[#fca5a5]">
+                <div className="font-mono text-[0.71875rem] font-bold text-[#fca5a5]">
                   {meta.shortErrorClass}
                 </div>
-                <p className="mt-[3px] break-words font-mono text-[11px] leading-[16px] text-[#f8fafc]">
+                <p className="mt-[3px] break-words font-mono text-[0.6875rem] leading-[1rem] text-[#f8fafc]">
                   {meta.errorSummaryMessage}
                 </p>
               </div>
 
               <pre
                 tabIndex={0}
-                className="m-0 overflow-x-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-[18px] text-[#cbd5e1] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+                className="m-0 overflow-x-auto whitespace-pre-wrap break-words font-mono text-[0.6875rem] leading-[1.125rem] text-[#cbd5e1] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
               >
                 <code>
                   {(() => {
@@ -430,7 +430,7 @@ export function DeadLetterDrawer({
             >
               <pre
                 tabIndex={0}
-                className="m-0 font-mono text-[11.5px] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+                className="m-0 font-mono text-[0.71875rem] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
               >
                 <code>{renderJsonHighlighted(meta.payloadJson)}</code>
               </pre>
@@ -441,7 +441,7 @@ export function DeadLetterDrawer({
 
       {/* Footer */}
       <div className="flex min-h-[65px] shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#1d2230] px-[20px] py-3">
-        <span className="text-[11.5px] text-[#929bad]">
+        <span className="text-[0.71875rem] text-[#929bad]">
           {item.is_resolved
             ? "Event has been re-driven into the ingestion queue"
             : canRedrive
@@ -453,7 +453,7 @@ export function DeadLetterDrawer({
             type="button"
             onClick={onClose}
             disabled={isRedriving}
-            className="flex h-[34px] items-center justify-center rounded-lg border border-[#292e3d] bg-[#191e2b] px-[14px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 cursor-pointer"
+            className="flex h-[34px] items-center justify-center rounded-lg border border-[#292e3d] bg-[#191e2b] px-[14px] text-[0.75rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b] hover:text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 cursor-pointer"
           >
             Close
           </button>
@@ -464,7 +464,7 @@ export function DeadLetterDrawer({
               disabled={isRedriving || item.is_resolved}
               data-testid="drawer-redrive-button"
               className={cn(
-                "inline-flex h-[34px] items-center justify-center gap-[7px] rounded-lg pl-[14px] pr-[16px] text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2230] cursor-pointer",
+                "inline-flex h-[34px] items-center justify-center gap-[7px] rounded-lg pl-[14px] pr-[16px] text-[0.78125rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1d2230] cursor-pointer",
                 item.is_resolved
                   ? "cursor-not-allowed border border-[#292e3d] bg-[#0e121e] text-[#929bad]"
                   : isRedriving

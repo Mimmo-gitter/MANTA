@@ -39,11 +39,11 @@ export function ADRRebuildingBanner({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#40dce5]">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#40dce5]">
             <Loader2 className="size-3 animate-spin" aria-hidden="true" />
             <span>Index is being rebuilt</span>
           </span>
-          <span className="break-words rounded border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[11px] font-medium text-[#e2e8f0]">
+          <span className="break-words rounded border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#e2e8f0]">
             {data.ai_processing_mode} ({data.active_embedding_dimensions}d) ·{" "}
             {data.active_embedding_model}
           </span>
@@ -64,7 +64,7 @@ export function ADRRebuildingBanner({
         </button>
       </div>
 
-      <p className="mt-2.5 text-xs leading-[18px] text-[#b3bdce]">
+      <p className="mt-2.5 text-xs leading-[1.125rem] text-[#b3bdce]">
         Background vector re-embedding is active after an AI compliance mode
         transition. Semantic queries continue serving completed tenant records
         until re-indexing finishes.
@@ -88,7 +88,7 @@ export function ADRRebuildingBanner({
         />
         <span
           data-testid="adr-rebuild-progress-text"
-          className="shrink-0 break-words font-mono text-[11px] font-medium text-[#39d5e0]"
+          className="shrink-0 break-words font-mono text-[0.6875rem] font-medium text-[#39d5e0]"
         >
           {hasTotal
             ? `${clampedDone} / ${data.reindex_total_count} approved ADRs re-embedded (${progressPercent ?? 0}%)`

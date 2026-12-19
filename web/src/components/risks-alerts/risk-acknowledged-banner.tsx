@@ -60,7 +60,7 @@ function BannerBody({
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[12px] gap-y-[4px]">
         <span
           data-testid="risk-ack-banner-title"
-          className="shrink-0 font-mono text-[12px] font-medium leading-[16px] text-[#00e599]"
+          className="shrink-0 font-mono text-[0.75rem] font-medium leading-[1rem] text-[#00e599]"
         >
           Alert {banner.reference} Acknowledged
         </span>
@@ -68,7 +68,7 @@ function BannerBody({
         {banner.auditReference && (
           <span
             data-testid="risk-ack-banner-hash"
-            className="shrink-0 rounded-[2px] bg-[#16262a] px-[6px] py-[3px] font-mono text-[9.5px] uppercase leading-[12px] tracking-[0.6px] text-[#aab4c3]"
+            className="shrink-0 rounded-[2px] bg-[#16262a] px-[6px] py-[3px] font-mono text-[0.6875rem] uppercase leading-[12px] tracking-[0.6px] text-[#aab4c3]"
           >
             Hash: #{banner.auditReference}
           </span>
@@ -82,7 +82,7 @@ function BannerBody({
             />
             <span
               data-testid="risk-ack-banner-actor"
-              className="min-w-0 truncate text-[12px] leading-[16px] text-[#d5dbe6]"
+              className="min-w-0 truncate text-[0.75rem] leading-[1rem] text-[#d5dbe6]"
             >
               Authenticated via SSO as {banner.actorName}
             </span>
@@ -92,7 +92,7 @@ function BannerBody({
 
       <span
         data-testid="risk-ack-banner-countdown"
-        className="shrink-0 font-mono text-[10px] uppercase leading-[14px] tracking-[1.2px] text-[#7b8597]"
+        className="shrink-0 font-mono text-[0.6875rem] uppercase leading-[0.875rem] tracking-[1.2px] text-[#7b8597]"
       >
         Auto-dismiss in {secondsLeft}s
       </span>

@@ -50,10 +50,10 @@ function NoAccess() {
       className="flex min-h-[320px] flex-col items-center justify-center gap-[8px] rounded-[12px] border border-[#262f3b] bg-[#171e26] px-[24px] text-center"
     >
       <Lock className="size-[22px] text-[#8b949e]" aria-hidden="true" />
-      <h2 className="text-[18px] font-semibold text-[#e6edf3]">
+      <h2 className="text-[1.125rem] font-semibold text-[#e6edf3]">
         Access restricted
       </h2>
-      <p className="max-w-[420px] text-[13px] text-[#8b949e]">
+      <p className="max-w-[420px] text-[0.8125rem] text-[#8b949e]">
         Scope creep alerts are available to Project Managers, Delivery Directors
         and Tenant Admins.
       </p>

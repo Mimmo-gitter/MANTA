@@ -249,7 +249,7 @@ export function AdrDenyListPanel({
         <div className="flex flex-wrap items-center gap-2">
           <span
             data-testid="deny-list-counts-badge"
-            className="inline-flex items-center rounded border border-[#293651] bg-[#182033] px-2 py-1 font-mono text-[9.5px] font-semibold text-[#cbd5e1]"
+            className="inline-flex items-center rounded border border-[#293651] bg-[#182033] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#cbd5e1]"
           >
             {value.terms.length} {value.terms.length === 1 ? "term" : "terms"} ·{" "}
             {value.entries.length}{" "}
@@ -259,7 +259,7 @@ export function AdrDenyListPanel({
           {isPanelDirty ? (
             <span
               data-testid="deny-list-status-pill"
-              className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/45 bg-[#382d20] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]"
+              className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/45 bg-[#382d20] px-2 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f4bd58]"
             >
               <span
                 className="size-[5px] rounded-full bg-[#f4bd58]"
@@ -270,7 +270,7 @@ export function AdrDenyListPanel({
           ) : (
             <span
               data-testid="deny-list-status-pill"
-              className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
+              className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]"
             >
               <span
                 className="size-[5px] rounded-full bg-[#00e599]"
@@ -289,24 +289,24 @@ export function AdrDenyListPanel({
             <div className="flex flex-wrap items-center gap-2">
               <label
                 htmlFor={autoSwitchId}
-                className="cursor-pointer text-[12.5px] font-semibold text-[#e1e6f0]"
+                className="cursor-pointer text-[0.78125rem] font-semibold text-[#e1e6f0]"
               >
                 Auto-redact organization identity
               </label>
-              <code className="rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[9px] text-[#36d5df]">
+              <code className="rounded border border-[#293651] bg-[#182033] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#36d5df]">
                 [REDACTED_COMPANY_NAME]
               </code>
             </div>
             {value.auto_include_tenant_identity &&
               identityPreviewTokens.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.04em] text-[#929bad]">
+                  <span className="font-mono text-[0.6875rem] uppercase tracking-[0.04em] text-[#929bad]">
                     Active tokens:
                   </span>
                   {identityPreviewTokens.map((token) => (
                     <code
                       key={token}
-                      className="rounded border border-[#103c32] bg-[#103c32]/80 px-1.5 py-0.5 font-mono text-[9.5px] text-[#00e599]"
+                      className="rounded border border-[#103c32] bg-[#103c32]/80 px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#00e599]"
                     >
                       {token}
                     </code>
@@ -328,7 +328,7 @@ export function AdrDenyListPanel({
               className="manta-switch"
             />
             <span
-              className={`font-mono text-[10px] font-semibold uppercase tracking-[0.04em] ${
+              className={`font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.04em] ${
                 value.auto_include_tenant_identity
                   ? "text-[#00e599]"
                   : "text-[#929bad]"
@@ -344,7 +344,7 @@ export function AdrDenyListPanel({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <label
               htmlFor={termInputId}
-              className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#e1e6f0]"
+              className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#e1e6f0]"
             >
               CUSTOM COMPANY / PRODUCT TERMS ({value.terms.length}/
               {ADR_DENY_LIST_MAX_TERMS})
@@ -407,7 +407,7 @@ export function AdrDenyListPanel({
               <p
                 id={termErrorId}
                 data-testid="deny-list-term-error"
-                className="text-[11px] font-medium text-[#fca5a5]"
+                className="text-[0.6875rem] font-medium text-[#fca5a5]"
               >
                 {termError}
               </p>
@@ -432,7 +432,7 @@ export function AdrDenyListPanel({
                     onChange={(e) => setTermSearch(e.target.value)}
                     placeholder="Filter configured terms..."
                     data-testid="deny-list-search-input"
-                    className="h-[30px] w-full rounded-md border border-[#252d3d] bg-[#0e121e] pl-7 pr-2.5 text-[11px] text-[#e2e8f0] placeholder:text-[#69778f] focus-visible:border-[#00e599] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#00e599]"
+                    className="h-[30px] w-full rounded-md border border-[#252d3d] bg-[#0e121e] pl-7 pr-2.5 text-[0.6875rem] text-[#e2e8f0] placeholder:text-[#69778f] focus-visible:border-[#00e599] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#00e599]"
                   />
                 </div>
 
@@ -441,7 +441,7 @@ export function AdrDenyListPanel({
                   disabled={disabled}
                   onClick={handleClearAllTerms}
                   data-testid="deny-list-clear-terms-button"
-                  className="inline-flex h-[28px] items-center gap-1.5 rounded-md border border-[#2a1a20] bg-[#190e13] px-2.5 text-[11px] font-medium text-[#fca5a5] transition-colors hover:border-[#f87171]/60 hover:bg-[#2a1218] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] disabled:opacity-50"
+                  className="inline-flex h-[28px] items-center gap-1.5 rounded-md border border-[#2a1a20] bg-[#190e13] px-2.5 text-[0.6875rem] font-medium text-[#fca5a5] transition-colors hover:border-[#f87171]/60 hover:bg-[#2a1218] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] disabled:opacity-50"
                 >
                   <Trash2 className="size-3" aria-hidden="true" />
                   <span>Clear all</span>
@@ -451,7 +451,7 @@ export function AdrDenyListPanel({
               {filteredTerms.length === 0 ? (
                 <p
                   data-testid="deny-list-search-empty"
-                  className="rounded-lg border border-dashed border-[#252d3d] bg-[#0e121e] px-3 py-2.5 text-[11px] text-[#929bad]"
+                  className="rounded-lg border border-dashed border-[#252d3d] bg-[#0e121e] px-3 py-2.5 text-[0.6875rem] text-[#929bad]"
                 >
                   No deny-list terms match &ldquo;{termSearch.trim()}&rdquo;.
                 </p>
@@ -465,9 +465,9 @@ export function AdrDenyListPanel({
                     <li
                       key={term}
                       data-testid="deny-list-term-chip"
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#293651] bg-[#0e121e] py-1 pl-2.5 pr-1.5 text-[11.5px] text-[#e2e8f0]"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#293651] bg-[#0e121e] py-1 pl-2.5 pr-1.5 text-[0.71875rem] text-[#e2e8f0]"
                     >
-                      <span className="truncate font-mono text-[11px]">
+                      <span className="truncate font-mono text-[0.6875rem]">
                         {term}
                       </span>
                       <button
@@ -494,7 +494,7 @@ export function AdrDenyListPanel({
                 className="size-3.5 shrink-0 text-[#929bad]"
                 aria-hidden="true"
               />
-              <p className="text-[11px] text-[#929bad]">
+              <p className="text-[0.6875rem] text-[#929bad]">
                 No custom deny-list terms added yet. Add confidential project
                 names, internal service codenames, or vendor aliases above and
                 click <strong className="text-[#e2e8f0]">Save Changes</strong>.
@@ -522,7 +522,7 @@ export function AdrDenyListPanel({
               Advanced Pattern &amp; Regex Rules ({value.entries.length}/
               {ADR_DENY_LIST_MAX_ENTRIES})
             </span>
-            <span className="ml-auto font-mono text-[9.5px] font-normal text-[#929bad]">
+            <span className="ml-auto font-mono text-[0.6875rem] font-normal text-[#929bad]">
               Typed literal / ReDoS-checked regex redaction
             </span>
           </summary>
@@ -531,13 +531,13 @@ export function AdrDenyListPanel({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <label
                 htmlFor={entryPatternId}
-                className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
               >
                 ADD TYPED SCRUBBING RULE
               </label>
               <span
                 id={entryHintId}
-                className="font-mono text-[9.5px] text-[#69778f]"
+                className="font-mono text-[0.6875rem] text-[#69778f]"
               >
                 Nested quantifiers like (a+)+ and empty-match regexes are blocked
               </span>
@@ -571,7 +571,7 @@ export function AdrDenyListPanel({
                   entryError ? `${entryHintId} ${entryErrorId}` : entryHintId
                 }
                 data-testid="deny-list-entry-pattern-input"
-                className={`h-[34px] min-w-0 rounded-lg border border-solid px-2.5 py-0 font-mono text-[11.5px] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                className={`h-[34px] min-w-0 rounded-lg border border-solid px-2.5 py-0 font-mono text-[0.71875rem] placeholder:text-[#69778f] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                   entryError
                     ? "border-[#f87171] bg-[#1c0d13] text-[#fca5a5] focus-visible:outline-[#f87171]"
                     : "border-[#252d3d] bg-[#0e121e] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline-[#00e599]"
@@ -593,7 +593,7 @@ export function AdrDenyListPanel({
                     if (entryError) setEntryError(null);
                   }}
                   data-testid="deny-list-entry-mode-select"
-                  className="h-[34px] w-full rounded-lg border border-[#252d3d] bg-[#0e121e] py-0 pl-2.5 pr-7 font-mono text-[11.5px] leading-[32px] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#00e599]"
+                  className="h-[34px] w-full rounded-lg border border-[#252d3d] bg-[#0e121e] py-0 pl-2.5 pr-7 font-mono text-[0.71875rem] leading-[2rem] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#00e599]"
                 >
                   <option value="literal">literal</option>
                   <option value="regex">regex</option>
@@ -612,7 +612,7 @@ export function AdrDenyListPanel({
                     setEntryClass(e.target.value as ADRRedactionClass)
                   }
                   data-testid="deny-list-entry-class-select"
-                  className="h-[34px] w-full rounded-lg border border-[#252d3d] bg-[#0e121e] py-0 pl-2.5 pr-7 font-mono text-[11px] leading-[32px] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#00e599]"
+                  className="h-[34px] w-full rounded-lg border border-[#252d3d] bg-[#0e121e] py-0 pl-2.5 pr-7 font-mono text-[0.6875rem] leading-[2rem] text-[#e2e8f0] focus-visible:border-[#00e599] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#00e599]"
                 >
                   {ADR_REDACTION_CLASS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -624,7 +624,7 @@ export function AdrDenyListPanel({
 
               <label
                 htmlFor={entryCaseId}
-                className="inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 text-[11px] text-[#cbd5e1] select-none hover:border-[#39d5e0]/40"
+                className="inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 text-[0.6875rem] text-[#cbd5e1] select-none hover:border-[#39d5e0]/40"
               >
                 <input
                   id={entryCaseId}
@@ -643,7 +643,7 @@ export function AdrDenyListPanel({
                 disabled={disabled}
                 onClick={handleAddEntry}
                 data-testid="deny-list-add-entry-button"
-                className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 text-[11px] font-semibold text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:opacity-50"
+                className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 text-[0.6875rem] font-semibold text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00e599] disabled:opacity-50"
               >
                 <Plus className="size-3" aria-hidden="true" />
                 <span>Add Rule</span>
@@ -659,7 +659,7 @@ export function AdrDenyListPanel({
                 <p
                   id={entryErrorId}
                   data-testid="deny-list-entry-error"
-                  className="text-[11px] font-medium text-[#fca5a5]"
+                  className="text-[0.6875rem] font-medium text-[#fca5a5]"
                 >
                   {entryError}
                 </p>
@@ -678,7 +678,7 @@ export function AdrDenyListPanel({
                   className="w-full min-w-[560px] border-collapse text-left"
                 >
                   <thead>
-                    <tr className="border-b border-[#252d3d] font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#929bad]">
+                    <tr className="border-b border-[#252d3d] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#929bad]">
                       <th className="px-3 py-2.5">PATTERN</th>
                       <th className="px-2.5 py-2.5">MODE</th>
                       <th className="px-2.5 py-2.5">REPLACEMENT</th>
@@ -693,12 +693,12 @@ export function AdrDenyListPanel({
                         data-testid="deny-list-entry-row"
                         className="hover:bg-[#191e2b]"
                       >
-                        <td className="px-3 py-2.5 font-mono text-[11px] font-medium text-[#e1e6f0]">
+                        <td className="px-3 py-2.5 font-mono text-[0.6875rem] font-medium text-[#e1e6f0]">
                           {entry.pattern}
                         </td>
                         <td className="px-2.5 py-2.5">
                           <span
-                            className={`inline-flex rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold ${
+                            className={`inline-flex rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold ${
                               entry.match_mode === "regex"
                                 ? "border-[#16444c] bg-[#12313a] text-[#40dce5]"
                                 : "border-[#293651] bg-[#182033] text-[#cbd5e1]"
@@ -707,10 +707,10 @@ export function AdrDenyListPanel({
                             {entry.match_mode}
                           </span>
                         </td>
-                        <td className="px-2.5 py-2.5 font-mono text-[10.5px] text-[#00e599]">
+                        <td className="px-2.5 py-2.5 font-mono text-[0.6875rem] text-[#00e599]">
                           {getRedactionPlaceholder(entry.redaction_class)}
                         </td>
-                        <td className="px-2.5 py-2.5 font-mono text-[10px] text-[#929bad]">
+                        <td className="px-2.5 py-2.5 font-mono text-[0.6875rem] text-[#929bad]">
                           {entry.case_sensitive ? "Sensitive" : "Insensitive"}
                         </td>
                         <td className="px-3 py-2.5 text-right">
@@ -719,7 +719,7 @@ export function AdrDenyListPanel({
                             disabled={disabled}
                             onClick={() => handleRemoveEntry(idx)}
                             data-testid={`remove-deny-list-entry-${idx}`}
-                            className="inline-flex h-[26px] items-center rounded-md border border-[#f87171]/35 bg-[#f87171]/10 px-2.5 text-[10.5px] font-medium text-[#fca5a5] transition-colors hover:bg-[#f87171]/20 disabled:opacity-50"
+                            className="inline-flex h-[26px] items-center rounded-md border border-[#f87171]/35 bg-[#f87171]/10 px-2.5 text-[0.6875rem] font-medium text-[#fca5a5] transition-colors hover:bg-[#f87171]/20 disabled:opacity-50"
                           >
                             Remove
                           </button>

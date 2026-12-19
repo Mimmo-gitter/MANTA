@@ -227,7 +227,7 @@ function IntroStep({
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[11px] text-[#7c839b]">
+          <p className="text-[0.6875rem] text-[#7c839b]">
             Webhook security: HMAC-SHA256 verified
           </p>
           <PrimaryButton onClick={submit}>
@@ -239,11 +239,11 @@ function IntroStep({
     >
       <div className="flex flex-col gap-3 p-4">
         <section className="rounded-[8px] border border-[#1f2433] bg-[#0f131d] p-3.5">
-          <h3 className="flex items-center gap-2 text-[12px] font-medium text-[#e2e8f0]">
+          <h3 className="flex items-center gap-2 text-[0.75rem] font-medium text-[#e2e8f0]">
             <Info className="size-3.5 text-[#00e599]" aria-hidden="true" />
             Jira Integration
           </h3>
-          <p className="mt-2 text-[11px] leading-[17px] text-[#a3acc2]">
+          <p className="mt-2 text-[0.6875rem] leading-[1.0625rem] text-[#a3acc2]">
             M.A.N.T.A. receives Jira issue and project events through
             authenticated webhooks to keep sprint metrics and delivery tracking
             in continuous sync.
@@ -254,7 +254,7 @@ function IntroStep({
         <div>
           <label
             htmlFor={inputId}
-            className="text-[11px] font-medium text-[#e2e8f0]"
+            className="text-[0.6875rem] font-medium text-[#e2e8f0]"
           >
             Jira Site URL{" "}
             <span className="text-[#ef4444]" aria-hidden="true">
@@ -296,21 +296,21 @@ function IntroStep({
               aria-required="true"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-              className="w-full min-w-0 border-0 bg-transparent font-mono text-[11px] text-[#e2e8f0] outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 placeholder:text-[#64748b]"
+              className="w-full min-w-0 border-0 bg-transparent font-mono text-[0.6875rem] text-[#e2e8f0] outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 placeholder:text-[#64748b]"
             />
           </div>
           {error && (
             <p
               id={errorId}
               role="alert"
-              className="mt-1.5 text-[10px] leading-[14px] text-[#ef4444]"
+              className="mt-1.5 text-[0.6875rem] leading-[0.875rem] text-[#ef4444]"
             >
               {error}
             </p>
           )}
           <p
             id={helpId}
-            className="mt-1.5 text-[10px] leading-[14px] text-[#7c839b]"
+            className="mt-1.5 text-[0.6875rem] leading-[0.875rem] text-[#7c839b]"
           >
             Enter your Atlassian Cloud organization URL (e.g.,
             https://instance.atlassian.net)
@@ -321,7 +321,7 @@ function IntroStep({
 
         {/* Jira Email */}
         <div>
-          <label className="text-[11px] font-medium text-[#e2e8f0]">
+          <label className="text-[0.6875rem] font-medium text-[#e2e8f0]">
             Atlassian Account Email
             <span className="text-[#ef4444]"> *</span>
           </label>
@@ -332,13 +332,13 @@ function IntroStep({
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             placeholder="admin@company.com"
-            className="mt-1.5 h-[36px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-2.5 font-mono text-[11px] text-[#e2e8f0] outline-none focus:border-[#00e599] focus:ring-1 focus:ring-[#00e599]"
+            className="mt-1.5 h-[36px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-2.5 font-mono text-[0.6875rem] text-[#e2e8f0] outline-none focus:border-[#00e599] focus:ring-1 focus:ring-[#00e599]"
           />
         </div>
 
         {/* Jira API Token */}
         <div>
-          <label className="text-[11px] font-medium text-[#e2e8f0]">
+          <label className="text-[0.6875rem] font-medium text-[#e2e8f0]">
             API Token
             <span className="text-[#ef4444]"> *</span>
           </label>
@@ -350,7 +350,7 @@ function IntroStep({
               value={apiToken}
               onChange={(e) => onApiTokenChange(e.target.value)}
               placeholder="Enter your Atlassian API token"
-              className="h-[36px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] py-2 pl-2.5 pr-9 font-mono text-[11px] text-[#e2e8f0] outline-none focus:border-[#00e599] focus:ring-1 focus:ring-[#00e599]"
+              className="h-[36px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] py-2 pl-2.5 pr-9 font-mono text-[0.6875rem] text-[#e2e8f0] outline-none focus:border-[#00e599] focus:ring-1 focus:ring-[#00e599]"
             />
 
             <button
@@ -367,14 +367,14 @@ function IntroStep({
             </button>
           </div>
 
-          <p className="mt-1.5 text-[10px] text-[#7c839b]">
+          <p className="mt-1.5 text-[0.6875rem] text-[#7c839b]">
             Generate an API token in your Atlassian account security settings.
           </p>
 
           {credentialsError && (
             <p
               role="alert"
-              className="mt-1.5 text-[10px] leading-[14px] text-[#ef4444]"
+              className="mt-1.5 text-[0.6875rem] leading-[0.875rem] text-[#ef4444]"
             >
               {credentialsError}
             </p>
@@ -383,7 +383,7 @@ function IntroStep({
 
         {/* Optional Webhook Secret */}
         <div>
-          <label className="text-[11px] font-medium text-[#e2e8f0]">
+          <label className="text-[0.6875rem] font-medium text-[#e2e8f0]">
             Webhook Secret
             <span className="ml-1 text-[#7c839b]">(Optional)</span>
           </label>
@@ -395,7 +395,7 @@ function IntroStep({
               value={webhookSecret}
               onChange={(e) => onWebhookSecretChange(e.target.value)}
               placeholder="Enter webhook secret"
-              className="h-[36px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] py-2 pl-2.5 pr-9 font-mono text-[11px] text-[#e2e8f0] outline-none focus:border-[#00e599] focus:ring-1 focus:ring-[#00e599]"
+              className="h-[36px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] py-2 pl-2.5 pr-9 font-mono text-[0.6875rem] text-[#e2e8f0] outline-none focus:border-[#00e599] focus:ring-1 focus:ring-[#00e599]"
             />
 
             <button
@@ -435,10 +435,10 @@ function IntroStep({
                 className="flex items-start justify-between gap-3 border-t border-[#1f2433] py-2.5 first:border-t-0"
               >
                 <div className="min-w-0">
-                  <p className="text-[12px] font-medium leading-[16px] text-[#e2e8f0]">
+                  <p className="text-[0.75rem] font-medium leading-[1rem] text-[#e2e8f0]">
                     {p.title}
                   </p>
-                  <p className="mt-0.5 text-[10px] leading-[15px] text-[#7c839b]">
+                  <p className="mt-0.5 text-[0.6875rem] leading-[0.9375rem] text-[#7c839b]">
                     {p.description}
                   </p>
                 </div>
@@ -455,7 +455,7 @@ function IntroStep({
             className="mt-0.5 size-3.5 shrink-0 text-[#00e599]"
             aria-hidden="true"
           />
-          <p className="text-[10px] leading-[15px] text-[#7c839b]">
+          <p className="text-[0.6875rem] leading-[0.9375rem] text-[#7c839b]">
             Incoming webhook events are verified using HMAC-SHA256 signatures.
             Webhook secrets are stored encrypted.
           </p>
@@ -490,7 +490,7 @@ function ConnectedStep({
       onClose={onClose}
       footer={
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 font-mono text-[10px] text-[#7c839b]">
+          <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-[#7c839b]">
             <ShieldCheck
               className="size-3 shrink-0 text-[#00e599]"
               aria-hidden="true"
@@ -511,16 +511,16 @@ function ConnectedStep({
         >
           <CheckCircle2 className="size-5 text-[#00e599]" />
         </div>
-        <h2 className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]">
+        <h2 className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]">
           Jira Connected Successfully
         </h2>
-        <p className="mt-0.5 text-[11px] leading-[16px] text-[#7c839b]">
+        <p className="mt-0.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           Your Jira integration is ready.
         </p>
 
         <dl className="mt-6 w-full overflow-hidden rounded-[8px] border border-[#1f2433] bg-[#0f131d]">
           <Row label="Jira Site">
-            <span className="max-w-full truncate rounded-[4px] bg-[#0a0d14] px-2 py-1 font-mono text-[11px] text-[#e2e8f0]">
+            <span className="max-w-full truncate rounded-[4px] bg-[#0a0d14] px-2 py-1 font-mono text-[0.6875rem] text-[#e2e8f0]">
               {connection.siteUrl}
             </span>
           </Row>
@@ -572,7 +572,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-[#1f2433] px-3.5 py-3 first:border-t-0">
-      <dt className="text-[11px] text-[#e2e8f0]">{label}</dt>
+      <dt className="text-[0.6875rem] text-[#e2e8f0]">{label}</dt>
       <dd className="m-0 min-w-0">{children}</dd>
     </div>
   );

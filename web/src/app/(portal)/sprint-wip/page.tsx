@@ -40,7 +40,7 @@ import type {
 
 const PANEL = "rounded-[10px] border border-[#202738] bg-[#151b27]";
 const LABEL =
-  "font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8997ad]";
+  "font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#8997ad]";
 
 const BUTTON =
   "inline-flex h-9 items-center justify-center gap-2 rounded-md border border-[#2a3447] bg-[#1b2432] px-3 text-xs font-semibold text-[#cbd5e1] transition hover:border-[#00d9a0]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d9a0]";
@@ -56,7 +56,7 @@ function UpcomingEmpty({ projectName }: { projectName: string }) {
         <h2 className="mt-2 text-lg font-semibold text-[#e5ebf4]">
           Your next sprint starts here
         </h2>
-        <p className="mt-2 text-[11px] leading-5 text-[#8b9ab0]">
+        <p className="mt-2 text-[0.6875rem] leading-5 text-[#8b9ab0]">
           There is no active sprint data available for {projectName}. Connect
           your Jira workspace and configure sprint scope to start tracking
           burndown and workflow congestion.
@@ -530,14 +530,14 @@ export default function SprintWipPage() {
               Sprint &amp; WIP Monitoring
             </h1>
           </div>
-          <p className="max-w-2xl text-[13px] leading-6 text-[#94a1b5]">
+          <p className="max-w-2xl text-[0.8125rem] leading-6 text-[#94a1b5]">
             Monitor sprint delivery progress and identify workflow congestion
             across your engineering team.
           </p>
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <label className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#8997ad]">
+          <label className="font-mono text-[0.6875rem] font-semibold tracking-[0.12em] text-[#8997ad]">
             PROJECT
           </label>
 
@@ -561,7 +561,7 @@ export default function SprintWipPage() {
                 {selectedProject.name}
               </span>
 
-              <span className="shrink-0 rounded-md bg-[#1c2b38] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#22d3ee]">
+              <span className="shrink-0 rounded-md bg-[#1c2b38] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#22d3ee]">
                 {selectedProject.repositories?.length ?? 0} repos
               </span>
 
@@ -609,7 +609,7 @@ export default function SprintWipPage() {
                         {project.name}
                       </span>
 
-                      <span className="font-mono text-[10px] font-semibold text-[#22d3ee]">
+                      <span className="font-mono text-[0.6875rem] font-semibold text-[#22d3ee]">
                         {project.repositoryCount} repos
                       </span>
 
@@ -644,7 +644,7 @@ export default function SprintWipPage() {
             <Rocket className="size-4 shrink-0 text-[#38d9a7]" />
 
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#84958d]">
+              <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[#84958d]">
                 Active Sprint
               </p>
 
@@ -662,7 +662,7 @@ export default function SprintWipPage() {
               aria-label="Available sprints"
               className="absolute left-0 top-[calc(100%+8px)] z-50 max-h-72 w-full overflow-y-auto rounded-xl border border-[#293448] bg-[#111925] p-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.45)]"
             >
-              <p className="px-3 py-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#8290a6]">
+              <p className="px-3 py-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-[#8290a6]">
                 Select Sprint
               </p>
 
@@ -718,7 +718,7 @@ export default function SprintWipPage() {
                       <p className="truncate text-xs font-medium">
                         {item.name}
                       </p>
-                      <p className="mt-1 font-mono text-[9px] uppercase text-[#8290a6]">
+                      <p className="mt-1 font-mono text-[0.6875rem] uppercase text-[#8290a6]">
                         {item.state}
                       </p>
                     </div>
@@ -734,7 +734,7 @@ export default function SprintWipPage() {
         </div>
 
         {/* Sprint Dates and Progress */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-[11px] text-[#cbd5e1]">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-[0.6875rem] text-[#cbd5e1]">
           <CalendarDays className="size-4 shrink-0 text-[#9aa9bd]" />
 
           <span>{sprintDatesLabel}</span>
@@ -746,13 +746,13 @@ export default function SprintWipPage() {
 
         {/* Sprint Status */}
         <div className="flex flex-wrap items-center gap-2 lg:justify-self-end">
-          <span className="inline-flex h-7 items-center gap-2 rounded-full bg-[#203a37] px-3 font-mono text-[10px] font-semibold tracking-wider text-[#42e6b2]">
+          <span className="inline-flex h-7 items-center gap-2 rounded-full bg-[#203a37] px-3 font-mono text-[0.6875rem] font-semibold tracking-wider text-[#42e6b2]">
             <span className="size-2 rounded-full bg-[#42e6b2]" />
             {sprintStateLabel}
           </span>
 
           <span
-            className={`inline-flex h-7 items-center gap-2 rounded-full px-3 font-mono text-[10px] font-semibold tracking-wider ${
+            className={`inline-flex h-7 items-center gap-2 rounded-full px-3 font-mono text-[0.6875rem] font-semibold tracking-wider ${
               !latestActualPoint
                 ? "bg-[#263244] text-[#aab7c9]"
                 : isOnTrack
@@ -785,7 +785,7 @@ export default function SprintWipPage() {
       )}
 
       {sprintQuery.isError && (
-        <div className="flex items-start gap-2 rounded-lg border border-[#71333a] bg-[#321e27] p-3 text-[10px] text-[#ff9aa1]">
+        <div className="flex items-start gap-2 rounded-lg border border-[#71333a] bg-[#321e27] p-3 text-[0.6875rem] text-[#ff9aa1]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
 
           <div>
@@ -814,11 +814,11 @@ export default function SprintWipPage() {
               </div>
 
               <div>
-                <p className="text-[11px] font-semibold text-[#dce5f0]">
+                <p className="text-[0.6875rem] font-semibold text-[#dce5f0]">
                   Sprint initialization guide
                 </p>
 
-                <p className="text-[9px] text-[#8290a6]">
+                <p className="text-[0.6875rem] text-[#8290a6]">
                   Connect Jira and establish sprint scope to start tracking
                   delivery.
                 </p>

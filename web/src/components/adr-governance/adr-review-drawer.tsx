@@ -72,7 +72,7 @@ function SectionTitle({
 }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h3 className="font-mono text-[10px] font-semibold tracking-[0.13em] text-[#929bad]">
+      <h3 className="font-mono text-[0.6875rem] font-semibold tracking-[0.13em] text-[#929bad]">
         {children}
       </h3>
       {right}
@@ -91,9 +91,9 @@ function StatusRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-[#292d3e] py-3 last:border-0 last:pb-0">
-      <span className="text-[11px] text-[#929bad]">{label}</span>
+      <span className="text-[0.6875rem] text-[#929bad]">{label}</span>
 
-      <span className="text-[11px] font-medium" style={{ color }}>
+      <span className="text-[0.6875rem] font-medium" style={{ color }}>
         {value}
       </span>
     </div>
@@ -281,19 +281,19 @@ export function ADRReviewDrawer({
 
             <div className="min-w-0">
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[9px] font-semibold tracking-[0.15em] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] text-[#929bad]">
                   ADR GOVERNANCE REVIEW
                 </span>
 
                 <span
-                  className="px-2 py-1 font-mono text-[9px] font-semibold"
+                  className="px-2 py-1 font-mono text-[0.6875rem] font-semibold"
                   style={badgeStyle}
                 >
                   {item.status.replaceAll("_", " ").toUpperCase()}
                 </span>
               </div>
 
-              <h2 className="truncate text-[17px] font-semibold leading-tight">
+              <h2 className="truncate text-[1.0625rem] font-semibold leading-tight">
                 ADR Review
               </h2>
             </div>
@@ -318,14 +318,14 @@ export function ADRReviewDrawer({
           <SectionCard>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span
-                className="font-mono text-[10px] font-semibold tracking-wide"
+                className="font-mono text-[0.6875rem] font-semibold tracking-wide"
                 style={{ color: colors.cyan }}
               >
                 ADR-{item.id.slice(0, 8).toUpperCase()}
               </span>
 
               <span
-                className="shrink-0 px-3 py-1.5 font-mono text-[10px]"
+                className="shrink-0 px-3 py-1.5 font-mono text-[0.6875rem]"
                 style={{
                   color: colors.cyan,
                   backgroundColor: "#12313a",
@@ -335,34 +335,34 @@ export function ADRReviewDrawer({
               </span>
             </div>
 
-            <h3 className="break-words text-[17px] font-semibold leading-6">
+            <h3 className="break-words text-[1.0625rem] font-semibold leading-6">
               {item.title}
             </h3>
 
             {item.architecture_pattern && (
-              <p className="mt-1 text-[11px] text-[#b3bac9]">
+              <p className="mt-1 text-[0.6875rem] text-[#b3bac9]">
                 {item.architecture_pattern}
               </p>
             )}
 
             <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#292d3e] pt-3 sm:grid-cols-2">
               <div className="min-w-0">
-                <p className="mb-1 font-mono text-[9px] tracking-[0.12em] text-[#8992a7]">
+                <p className="mb-1 font-mono text-[0.6875rem] tracking-[0.12em] text-[#8992a7]">
                   REPOSITORY
                 </p>
 
-                <p className="flex items-start gap-2 break-all text-[11px] leading-4 text-[#d0d5e0]">
+                <p className="flex items-start gap-2 break-all text-[0.6875rem] leading-4 text-[#d0d5e0]">
                   <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8992a7]" />
                   {item.repository_name || "Not specified"}
                 </p>
               </div>
 
               <div className="min-w-0">
-                <p className="mb-1 font-mono text-[9px] tracking-[0.12em] text-[#8992a7]">
+                <p className="mb-1 font-mono text-[0.6875rem] tracking-[0.12em] text-[#8992a7]">
                   SOURCE FILE
                 </p>
 
-                <p className="break-all text-[11px] leading-4 text-[#d0d5e0]">
+                <p className="break-all text-[0.6875rem] leading-4 text-[#d0d5e0]">
                   {item.file_path || "Not specified"}
                 </p>
               </div>
@@ -383,7 +383,7 @@ export function ADRReviewDrawer({
               color={banner.iconColor}
             />
 
-            <p className="text-[11px] leading-5 text-[#b3bac9]">
+            <p className="text-[0.6875rem] leading-5 text-[#b3bac9]">
               {banner.text}
             </p>
           </div>
@@ -393,7 +393,7 @@ export function ADRReviewDrawer({
           <SectionCard>
             <SectionTitle
               right={
-                <span className="bg-[#10382e] px-3 py-1.5 text-[10px] font-semibold text-[#65e6b6]">
+                <span className="bg-[#10382e] px-3 py-1.5 text-[0.6875rem] font-semibold text-[#65e6b6]">
                   Microsoft Presidio
                 </span>
               }
@@ -401,7 +401,7 @@ export function ADRReviewDrawer({
               SANITIZATION
             </SectionTitle>
 
-            <p className="mb-3 font-mono text-[9px] tracking-[0.1em] text-[#929bad]">
+            <p className="mb-3 font-mono text-[0.6875rem] tracking-[0.1em] text-[#929bad]">
               DETECTED &amp; SANITIZED CATEGORIES ({categories.length})
             </p>
 
@@ -416,12 +416,12 @@ export function ADRReviewDrawer({
                       borderColor: "#30364a",
                     }}
                   >
-                    <span className="text-[10px] text-[#d0d5e0]">
+                    <span className="text-[0.6875rem] text-[#d0d5e0]">
                       {category.replaceAll("_", " ")}
                     </span>
 
                     <span
-                      className="shrink-0 font-mono text-[10px]"
+                      className="shrink-0 font-mono text-[0.6875rem]"
                       style={{ color: colors.cyan }}
                     >
                       {count} detected
@@ -430,7 +430,7 @@ export function ADRReviewDrawer({
                 ))}
               </div>
             ) : (
-              <div className="border border-[#30364a] bg-[#0d101b] px-3 py-3 text-[10px] text-[#8992a7]">
+              <div className="border border-[#30364a] bg-[#0d101b] px-3 py-3 text-[0.6875rem] text-[#8992a7]">
                 No redaction categories reported.
               </div>
             )}
@@ -474,7 +474,7 @@ export function ADRReviewDrawer({
             />
 
             {item.sanitization_verified && (
-              <div className="mt-3 flex items-center gap-2 border-t border-[#292d3e] pt-3 text-[10px] text-[#65e6b6]">
+              <div className="mt-3 flex items-center gap-2 border-t border-[#292d3e] pt-3 text-[0.6875rem] text-[#65e6b6]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Sanitization verified
               </div>
@@ -486,7 +486,7 @@ export function ADRReviewDrawer({
           <SectionCard>
             <SectionTitle
               right={
-                <span className="font-mono text-[9px] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] text-[#929bad]">
                   3 CHECKS
                 </span>
               }
@@ -514,7 +514,7 @@ export function ADRReviewDrawer({
               ].map((check) => (
                 <div key={check.number} className="flex items-start gap-3">
                   <span
-                    className="shrink-0 border px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                    className="shrink-0 border px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold"
                     style={{
                       color: check.color,
                       backgroundColor: colors.cardDark,
@@ -524,7 +524,7 @@ export function ADRReviewDrawer({
                     {check.number}
                   </span>
 
-                  <p className="text-[11px] leading-5 text-[#c3c9d5]">
+                  <p className="text-[0.6875rem] leading-5 text-[#c3c9d5]">
                     {check.text}
                   </p>
                 </div>
@@ -545,7 +545,7 @@ export function ADRReviewDrawer({
           <button
             type="button"
             onClick={onOpenDiff}
-            className="flex h-[46px] min-w-[160px] flex-1 items-center justify-center gap-2 bg-[#00dfa0] px-3 text-[11px] font-semibold text-[#071b17] shadow-[0_0_20px_rgba(0,223,160,0.12)] transition hover:bg-[#20efb0]"
+            className="flex h-[46px] min-w-[160px] flex-1 items-center justify-center gap-2 bg-[#00dfa0] px-3 text-[0.6875rem] font-semibold text-[#071b17] shadow-[0_0_20px_rgba(0,223,160,0.12)] transition hover:bg-[#20efb0]"
           >
             <FileCode2 className="h-4 w-4 shrink-0" />
 
@@ -559,7 +559,7 @@ export function ADRReviewDrawer({
               type="button"
               onClick={() => setIsGlobalPublishModalOpen(true)}
               disabled={isSubmitting || isPublishing}
-              className="flex h-[46px] shrink-0 items-center justify-center gap-2 border border-[#a78bfa]/40 bg-[#29213f] px-4 text-[11px] font-semibold text-[#c4b5fd] transition hover:bg-[#392b56] disabled:opacity-40"
+              className="flex h-[46px] shrink-0 items-center justify-center gap-2 border border-[#a78bfa]/40 bg-[#29213f] px-4 text-[0.6875rem] font-semibold text-[#c4b5fd] transition hover:bg-[#392b56] disabled:opacity-40"
             >
               {isPublishing ? (
                 <>
@@ -579,7 +579,7 @@ export function ADRReviewDrawer({
             type="button"
             onClick={closeDrawer}
             disabled={isSubmitting || isPublishing}
-            className="shrink-0 px-1 text-[11px] text-[#b0b7c6] transition hover:text-white disabled:opacity-40"
+            className="shrink-0 px-1 text-[0.6875rem] text-[#b0b7c6] transition hover:text-white disabled:opacity-40"
           >
             Close
           </button>

@@ -165,7 +165,7 @@ function UnchangedGroup({
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="flex w-full items-center justify-between border-y border-[#252d3d] bg-[#0d121c] px-3 py-2.5 text-left font-mono text-[11px] text-[#8993a7] hover:bg-[#151c29]"
+          className="flex w-full items-center justify-between border-y border-[#252d3d] bg-[#0d121c] px-3 py-2.5 text-left font-mono text-[0.6875rem] text-[#8993a7] hover:bg-[#151c29]"
         >
           <span>
             {expanded
@@ -212,7 +212,7 @@ function DiffLine({
         {isRemoved ? "−" : isAdded ? "+" : ""}
       </span>
       <code
-        className={`min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-[21px] ${
+        className={`min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[0.8125rem] leading-[1.3125rem] ${
           isRemoved
             ? "text-[#fca5a5]"
             : isAdded
@@ -224,7 +224,7 @@ function DiffLine({
       </code>
       {line.line_type !== "equal" && (
         <span
-          className={`shrink-0 rounded px-1.5 py-1 font-mono text-[10px] ${
+          className={`shrink-0 rounded px-1.5 py-1 font-mono text-[0.6875rem] ${
             isRemoved
               ? "bg-[#30232c] text-[#e9a1a5]"
               : "bg-[#12382e] text-[#65e6b6]"
@@ -717,7 +717,7 @@ export default function ADRDiffPage() {
       <header className="border-b border-[#263449] bg-[#111827] px-4 py-3 shadow-lg shadow-black/10 sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[11px] tracking-[0.1em] text-[#8993a7]">
+            <span className="font-mono text-[0.6875rem] tracking-[0.1em] text-[#8993a7]">
               GOVERNANCE ENGINE / ADR COMPLIANCE &amp; REVIEW /{" "}
               <span className="text-[#22D3EE]">DIFF VIEWER</span>
             </span>
@@ -738,7 +738,7 @@ export default function ADRDiffPage() {
             </h1>
 
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span className="max-w-full break-all rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-2 font-mono text-[11px] text-[#b8c2d2]">
+              <span className="max-w-full break-all rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-2 font-mono text-[0.6875rem] text-[#b8c2d2]">
                 ▣ {item.repository_name ?? "Repository unavailable"}
                 {item.file_path ? ` / ${item.file_path}` : ""}
               </span>
@@ -842,7 +842,7 @@ export default function ADRDiffPage() {
                       : [...current, type],
                   )
                 }
-                className={`inline-flex h-10 min-w-[76px] items-center justify-center rounded-lg border px-3 text-[11px] font-medium capitalize transition-colors ${
+                className={`inline-flex h-10 min-w-[76px] items-center justify-center rounded-lg border px-3 text-[0.6875rem] font-medium capitalize transition-colors ${
                   typeFilters.includes(type)
                     ? type === "added"
                       ? "border-emerald-900 bg-emerald-950/50 text-emerald-200"
@@ -869,7 +869,7 @@ export default function ADRDiffPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                 Document sections
               </p>
-              <p className="mt-1 font-mono text-[11px] text-[#22D3EE]">
+              <p className="mt-1 font-mono text-[0.6875rem] text-[#22D3EE]">
                 Section {sections.length ? activeSection + 1 : 0} of{" "}
                 {sections.length}
               </p>
@@ -916,21 +916,21 @@ export default function ADRDiffPage() {
                       {index + 1}. {section.title}
                     </span>
                   </span>
-                  <span className="rounded bg-[#0B1120] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#94A3B8]">
+                  <span className="rounded bg-[#0B1120] px-1.5 py-0.5 font-mono text-[0.6875rem] tabular-nums text-[#94A3B8]">
                     {count}
                   </span>
                 </button>
               );
             })}
           </nav>
-          <div className="mt-auto border-t border-[#263449] pt-3 text-[10px] text-[#94A3B8]">
+          <div className="mt-auto border-t border-[#263449] pt-3 text-[0.6875rem] text-[#94A3B8]">
             ● Added　● Removed　● Modified
           </div>
         </aside>
 
         <div className="min-w-0 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
-            <span className="font-mono text-[11px] text-[#22D3EE]">
+            <span className="font-mono text-[0.6875rem] text-[#22D3EE]">
               Section {sections.length ? activeSection + 1 : 0} of{" "}
               {sections.length}
             </span>
@@ -945,7 +945,7 @@ export default function ADRDiffPage() {
                   type="button"
                   aria-pressed={mobileView === view}
                   onClick={() => setMobileView(view)}
-                  className={`rounded-md px-2.5 py-1.5 text-[11px] capitalize ${mobileView === view ? "bg-[#182235] text-white" : "text-[#94A3B8]"}`}
+                  className={`rounded-md px-2.5 py-1.5 text-[0.6875rem] capitalize ${mobileView === view ? "bg-[#182235] text-white" : "text-[#94A3B8]"}`}
                 >
                   {view === "raw"
                     ? "Original"
@@ -962,11 +962,11 @@ export default function ADRDiffPage() {
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#FF8984]" />
-                <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+                <h2 className="text-[0.9375rem] font-semibold text-[#F1F5F9]">
                   Original ADR
                 </h2>
               </div>
-              <span className="rounded border border-[#4E222A] bg-[#241318] px-2 py-1 font-mono text-[10px] uppercase text-[#FFDAD7]">
+              <span className="rounded border border-[#4E222A] bg-[#241318] px-2 py-1 font-mono text-[0.6875rem] uppercase text-[#FFDAD7]">
                 Unsanitized Input
               </span>
             </div>
@@ -975,11 +975,11 @@ export default function ADRDiffPage() {
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+                <h2 className="text-[0.9375rem] font-semibold text-[#F1F5F9]">
                   Sanitized ADR
                 </h2>
               </div>
-              <span className="rounded border border-[#144938] bg-[#0B241E] px-2 py-1 font-mono text-[10px] uppercase text-[#BEFFDB]">
+              <span className="rounded border border-[#144938] bg-[#0B241E] px-2 py-1 font-mono text-[0.6875rem] uppercase text-[#BEFFDB]">
                 Sanitized Version
               </span>
             </div>
@@ -1003,20 +1003,20 @@ export default function ADRDiffPage() {
 
           <section className="rounded-xl border border-[#263449] bg-[#111827] p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-2 font-mono text-[11px] font-semibold text-[#8993a7]">
+              <span className="mr-2 font-mono text-[0.6875rem] font-semibold text-[#8993a7]">
                 ☷ MASKING SUMMARY:
               </span>
               {redactionCategories.map(([category, count]) => (
                 <span
                   key={category}
-                  className="flex items-center gap-1.5 bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]"
+                  className="flex items-center gap-1.5 bg-[#0d121c] px-2 py-1.5 font-mono text-[0.6875rem] text-[#b8c2d2]"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#00d99a]" />
                   {category.replace(/_/g, " ")}:{" "}
                   <span className="font-semibold text-[#65e6b6]">{count}</span>
                 </span>
               ))}
-              <span className="bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]">
+              <span className="bg-[#0d121c] px-2 py-1.5 font-mono text-[0.6875rem] text-[#b8c2d2]">
                 Total: {item.redaction_count} detected categories
               </span>
             </div>
@@ -1074,7 +1074,7 @@ export default function ADRDiffPage() {
               Published Globally
             </span>
           ) : (
-            <span className="text-[10px] text-[#8993a7]">
+            <span className="text-[0.6875rem] text-[#8993a7]">
               No actions available for this ADR.
             </span>
           )}

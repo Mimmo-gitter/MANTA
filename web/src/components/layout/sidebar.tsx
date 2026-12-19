@@ -289,10 +289,10 @@ export function Sidebar({
                 </button>
 
                 <div className="flex flex-1 flex-col items-start justify-center max-w-[160px] min-w-0 overflow-clip relative">
-                  <span className="font-mono font-semibold text-[#d0d2f1] text-[13px] leading-[13px] tracking-[0.65px] whitespace-nowrap">
+                  <span className="font-mono font-semibold text-[#d0d2f1] text-[0.8125rem] leading-[13px] tracking-[0.65px] whitespace-nowrap">
                     M.A.N.T.A.
                   </span>
-                  <span className="font-sans font-normal text-[#a4a8b8] text-[10px] leading-[10px] pt-[4px]">
+                  <span className="font-sans font-normal text-[#a4a8b8] text-[0.6875rem] leading-[10px] pt-[4px]">
                     v3.0.0
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export function Sidebar({
                     )}
                     <div className="flex flex-col items-start max-h-[30px] pb-[2px] pt-[4px] relative shrink-0 w-full">
                       <div className="flex flex-col items-start max-h-[24px] px-[8px] relative shrink-0 w-full">
-                        <span className="font-mono font-semibold text-[10px] leading-[15px] text-[rgba(164,168,184,0.6)] tracking-[0.5px] uppercase w-full">
+                        <span className="font-mono font-semibold text-[0.6875rem] leading-[0.9375rem] text-[rgba(164,168,184,0.6)] tracking-[0.5px] uppercase w-full">
                           {section.title}
                         </span>
                       </div>
@@ -348,7 +348,7 @@ export function Sidebar({
                               />
                               <span
                                 className={cn(
-                                  "font-sans font-medium text-[12px] leading-[18px] whitespace-nowrap",
+                                  "font-sans font-medium text-[0.75rem] leading-[1.125rem] whitespace-nowrap",
                                   active ? "text-[#00e599]" : "text-[#a4a8b8]",
                                 )}
                               >
@@ -359,7 +359,7 @@ export function Sidebar({
                             <div className="flex items-center gap-[6px] shrink-0">
                               {item.id === "projects" && (
                                 <div className="bg-[#0a0e18] border border-[#1c2433] border-solid flex flex-col items-start px-[5px] py-[3px] relative rounded-[4px] shrink-0">
-                                  <span className="font-mono font-medium text-[#94a3b8] text-[9px] leading-[9px] whitespace-nowrap">
+                                  <span className="font-mono font-medium text-[#94a3b8] text-[0.6875rem] leading-[9px] whitespace-nowrap">
                                     {projectsBadge}
                                   </span>
                                 </div>
@@ -370,7 +370,7 @@ export function Sidebar({
                                     data-testid="nav-dead-letters-badge"
                                     className="bg-[#0a0e18] border border-[#252b3b] border-solid flex items-center justify-center px-[5px] py-[2px] relative rounded-[4px] shrink-0"
                                   >
-                                    <span className="font-mono font-bold text-[#94a3b8] text-[9px] leading-[9px] whitespace-nowrap">
+                                    <span className="font-mono font-bold text-[#94a3b8] text-[0.6875rem] leading-[9px] whitespace-nowrap">
                                       ...
                                     </span>
                                   </div>
@@ -379,7 +379,7 @@ export function Sidebar({
                                     data-testid="nav-dead-letters-badge"
                                     className="bg-[rgba(245,158,11,0.16)] border border-[rgba(245,158,11,0.45)] border-solid flex items-center justify-center px-[5px] py-[2px] relative rounded-[4px] shrink-0"
                                   >
-                                    <span className="font-mono font-bold text-[#fbbf24] text-[9px] leading-[9px] whitespace-nowrap">
+                                    <span className="font-mono font-bold text-[#fbbf24] text-[0.6875rem] leading-[9px] whitespace-nowrap">
                                       {deadLettersUnresolvedCount}
                                     </span>
                                   </div>
@@ -460,10 +460,10 @@ export function Sidebar({
               onClick={onMobileClose}
               className="flex flex-col gap-px items-start relative shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
             >
-              <span className="font-sans font-bold text-[#dfe2f1] text-[13px] leading-[13px] tracking-[0.65px] whitespace-nowrap">
+              <span className="font-sans font-bold text-[#dfe2f1] text-[0.8125rem] leading-[13px] tracking-[0.65px] whitespace-nowrap">
                 M.A.N.T.A.
               </span>
-              <span className="font-mono font-normal text-[#64748b] text-[9px] leading-[11.25px] tracking-[-0.225px] whitespace-nowrap">
+              <span className="font-mono font-normal text-[#64748b] text-[0.6875rem] leading-[11.25px] tracking-[-0.225px] whitespace-nowrap">
                 v3.0.0
               </span>
             </Link>
@@ -493,7 +493,7 @@ export function Sidebar({
                 <div className="flex flex-col items-start px-[8px] relative shrink-0 w-full">
                   <span
                     id={`nav-section-${section.id}`}
-                    className="font-mono font-semibold text-[#64748b] text-[9px] leading-[13.5px] tracking-[0.45px] uppercase w-full"
+                    className="font-mono font-semibold text-[#64748b] text-[0.6875rem] leading-[13.5px] tracking-[0.45px] uppercase w-full"
                   >
                     {section.title}
                   </span>
@@ -540,7 +540,7 @@ export function Sidebar({
                           />
                           <span
                             className={cn(
-                              "font-sans font-medium text-[12px] leading-[18px] whitespace-nowrap",
+                              "font-sans font-medium text-[0.75rem] leading-[1.125rem] whitespace-nowrap",
                               active ? "text-[#00e599]" : "text-[#94a3b8]",
                             )}
                           >
@@ -551,7 +551,7 @@ export function Sidebar({
                         <div className="flex items-center gap-[6px] shrink-0">
                           {item.id === "projects" && (
                             <div className="bg-[#0a0e18] border border-[#252b3b] border-solid flex flex-col items-start px-[5px] py-[3px] relative rounded-[4px] shrink-0">
-                              <span className="font-mono font-medium text-[#94a3b8] text-[9px] leading-[9px] whitespace-nowrap">
+                              <span className="font-mono font-medium text-[#94a3b8] text-[0.6875rem] leading-[9px] whitespace-nowrap">
                                 {projectsBadge}
                               </span>
                             </div>
@@ -563,7 +563,7 @@ export function Sidebar({
                                 data-testid="nav-dead-letters-badge"
                                 className="bg-[#0a0e18] border border-[#252b3b] border-solid flex items-center justify-center px-[5px] py-[2px] relative rounded-[4px] shrink-0"
                               >
-                                <span className="font-mono font-bold text-[#94a3b8] text-[9px] leading-[9px] whitespace-nowrap">
+                                <span className="font-mono font-bold text-[#94a3b8] text-[0.6875rem] leading-[9px] whitespace-nowrap">
                                   ...
                                 </span>
                               </div>
@@ -572,7 +572,7 @@ export function Sidebar({
                                 data-testid="nav-dead-letters-badge"
                                 className="bg-[rgba(245,158,11,0.16)] border border-[rgba(245,158,11,0.45)] border-solid flex items-center justify-center px-[5px] py-[2px] relative rounded-[4px] shrink-0"
                               >
-                                <span className="font-mono font-bold text-[#fbbf24] text-[9px] leading-[9px] whitespace-nowrap">
+                                <span className="font-mono font-bold text-[#fbbf24] text-[0.6875rem] leading-[9px] whitespace-nowrap">
                                   {deadLettersUnresolvedCount}
                                 </span>
                               </div>

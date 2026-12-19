@@ -103,7 +103,7 @@ export function DoraPageHeader({
   return (
     <header className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-[24px] font-semibold leading-[32px] tracking-[-0.4px] text-[#e2e8f0]">
+        <h1 className="text-[1.5rem] font-semibold leading-[2rem] tracking-[-0.4px] text-[#e2e8f0]">
           Delivery Analytics
         </h1>
 
@@ -113,7 +113,7 @@ export function DoraPageHeader({
             data-status={verification.status}
             title={verification.detail ?? undefined}
             className={cn(
-              "inline-flex items-center gap-[6px] rounded-full border px-[10px] py-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.06em]",
+              "inline-flex items-center gap-[6px] rounded-full border px-[10px] py-[3px] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em]",
               ui.className,
             )}
           >
@@ -126,7 +126,7 @@ export function DoraPageHeader({
         )}
       </div>
 
-      <p className="text-[13px] text-[#7c839b]">
+      <p className="text-[0.8125rem] text-[#7c839b]">
         Engineering delivery performance, architectural velocity, and DORA
         telemetry benchmarks.
       </p>
@@ -162,7 +162,7 @@ interface DoraFiltersProps {
 }
 
 const LABEL =
-  "font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#7c839b]";
+  "font-mono text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[#7c839b]";
 
 export function DoraFilters({
   projects,
@@ -229,11 +229,11 @@ export function DoraFilters({
               aria-hidden="true"
             />
 
-            <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#e2e8f0]">
+            <span className="min-w-0 flex-1 truncate text-[0.75rem] font-medium text-[#e2e8f0]">
               {selected?.name ?? "Select project"}
             </span>
 
-            <span className="shrink-0 rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[10px] font-semibold text-[#22d3ee]">
+            <span className="shrink-0 rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#22d3ee]">
               {selected?.repoCount ?? 0} repos
             </span>
 
@@ -272,11 +272,11 @@ export function DoraFilters({
                         : "hover:bg-[#1f2433]",
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#e2e8f0]">
+                    <span className="min-w-0 flex-1 truncate text-[0.75rem] font-medium text-[#e2e8f0]">
                       {project.name}
                     </span>
 
-                    <span className="shrink-0 rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[10px] text-[#22d3ee]">
+                    <span className="shrink-0 rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[0.6875rem] text-[#22d3ee]">
                       {project.repoCount} repos
                     </span>
 
@@ -310,7 +310,7 @@ export function DoraFilters({
                 aria-pressed={active}
                 onClick={() => onTimeframeChange(days)}
                 className={cn(
-                  "h-[28px] rounded-[6px] px-3 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                  "h-[28px] rounded-[6px] px-3 font-mono text-[0.6875rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                   active
                     ? "bg-[#00e599] text-[#0f131d]"
                     : "text-[#a4a8b8] hover:text-[#e2e8f0]",
@@ -329,7 +329,7 @@ export function DoraFilters({
           data-testid="dora-data-status"
           role="status"
           className={cn(
-            "inline-flex h-[34px] items-center gap-2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-3 font-mono text-[11px]",
+            "inline-flex h-[34px] items-center gap-2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-3 font-mono text-[0.6875rem]",
             STATUS_TONE[dataStatus.tone],
           )}
         >
@@ -365,7 +365,7 @@ export function TierBadge({ tier }: { tier: DoraTier }) {
     <span
       data-testid="dora-tier-badge"
       className={cn(
-        "inline-flex shrink-0 items-center rounded-[4px] px-[7px] py-[3px] font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.06em]",
+        "inline-flex shrink-0 items-center rounded-[4px] px-[7px] py-[3px] font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.06em]",
         TIER_CLASSES[tier],
       )}
     >
@@ -468,14 +468,14 @@ export function DoraGaugeChart({
         <div className="pointer-events-none absolute inset-x-0 top-[40px] flex flex-col items-center gap-[2px]">
           {gauge.label && (
             <span
-              className="font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.05em]"
+              className="font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.05em]"
               style={{ color }}
             >
               {gauge.label}
             </span>
           )}
           {gauge.caption && (
-            <span className="font-mono text-[9px] leading-none text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] leading-none text-[#7c839b]">
               {gauge.caption}
             </span>
           )}
@@ -518,7 +518,7 @@ function Comparison({ metric }: { metric: DoraMetricViewModel }) {
     <div
       data-testid="dora-comparison"
       className={cn(
-        "flex shrink-0 items-start gap-1 font-mono text-[11px] font-semibold leading-[14px]",
+        "flex shrink-0 items-start gap-1 font-mono text-[0.6875rem] font-semibold leading-[0.875rem]",
         color,
       )}
     >
@@ -561,7 +561,7 @@ export function MetricCard({
       className="flex min-w-0 flex-col gap-4 rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5 shadow-[0px_1px_2px_rgba(0,0,0,0.2)]"
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 className="max-w-[140px] text-[13px] font-medium leading-[18px] text-[#cbd5e1]">
+        <h3 className="max-w-[140px] text-[0.8125rem] font-medium leading-[1.125rem] text-[#cbd5e1]">
           {metric.id === "change_failure_rate" ? (
             <>
               Change Failure
@@ -575,7 +575,7 @@ export function MetricCard({
         {hasValue && metric.tier ? (
           <TierBadge tier={metric.tier} />
         ) : !hasValue && metric.unavailableLabel ? (
-          <span className="inline-flex shrink-0 items-center rounded-[4px] border border-[#252b3b] px-[7px] py-[3px] font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7c839b]">
+          <span className="inline-flex shrink-0 items-center rounded-[4px] border border-[#252b3b] px-[7px] py-[3px] font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.06em] text-[#7c839b]">
             {metric.unavailableLabel}
           </span>
         ) : null}
@@ -587,14 +587,14 @@ export function MetricCard({
             <div className="flex min-w-0 items-baseline gap-2">
               <span
                 data-testid="dora-metric-value"
-                className="font-mono text-[36px] font-medium leading-[40px] tracking-[-0.02em] text-[#e2e8f0]"
+                className="font-mono text-[2.25rem] font-medium leading-[2.5rem] tracking-[-0.02em] text-[#e2e8f0]"
               >
                 {formatNumber(
                   metric.value as number,
                   metric.id === "mttr" ? 2 : 1,
                 )}
               </span>
-              <span className="text-[13px] text-[#7c839b]">
+              <span className="text-[0.8125rem] text-[#7c839b]">
                 {unitLabel(metric.unit)}
               </span>
             </div>
@@ -612,10 +612,10 @@ export function MetricCard({
         </>
       ) : (
         <div data-testid="dora-metric-no-data" className="flex flex-col gap-2">
-          <span className="font-mono text-[28px] font-medium leading-[40px] text-[#405748]">
+          <span className="font-mono text-[1.75rem] font-medium leading-[2.5rem] text-[#405748]">
             No data
           </span>
-          <div className="flex items-start gap-3 rounded-[8px] border border-dashed border-[#29372f] bg-[#171d25] px-3 py-2 text-[11px] leading-[16px] text-[#aebdb3]">
+          <div className="flex items-start gap-3 rounded-[8px] border border-dashed border-[#29372f] bg-[#171d25] px-3 py-2 text-[0.6875rem] leading-[1rem] text-[#aebdb3]">
             <Info
               className="mt-0.5 size-4 shrink-0 text-[#84968a]"
               aria-hidden="true"
@@ -638,7 +638,7 @@ export function MetricCard({
 
       <p
         className={cn(
-          "mt-auto text-[12px] leading-[17px]",
+          "mt-auto text-[0.75rem] leading-[1.0625rem]",
           hasValue ? "text-[#a4a8b8]" : "text-[#657468]",
         )}
       >
@@ -675,14 +675,14 @@ function TrendTooltip({ active, payload, unit }: TooltipContentProps) {
   if (!row) return null;
   return (
     <div className="rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-3 py-2 shadow-lg">
-      <p className="font-mono text-[10px] text-[#7c839b]">
+      <p className="font-mono text-[0.6875rem] text-[#7c839b]">
         {formatLongDate(row.date)}
       </p>
-      <p className="font-mono text-[12px] font-semibold text-[#e2e8f0]">
+      <p className="font-mono text-[0.75rem] font-semibold text-[#e2e8f0]">
         {row.value === null ? "No data" : formatValueWithUnit(row.value, unit)}
       </p>
       {row.note && (
-        <p className="mt-0.5 font-mono text-[10px] text-[#7c839b]">
+        <p className="mt-0.5 font-mono text-[0.6875rem] text-[#7c839b]">
           {row.note}
         </p>
       )}
@@ -817,10 +817,10 @@ export function TrendChartCard({
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-medium leading-[20px] text-[#e2e8f0]">
+          <h3 className="text-[0.9375rem] font-medium leading-[1.25rem] text-[#e2e8f0]">
             {meta.chartTitle}
           </h3>
-          <p className="mt-0.5 font-mono text-[10px] leading-[14px] text-[#7c839b]">
+          <p className="mt-0.5 font-mono text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
             {hasData
               ? (trend.subtitle ?? "Daily trend")
               : trend.id === "lead_time"
@@ -831,11 +831,11 @@ export function TrendChartCard({
           </p>
         </div>
         {hasData && trend.targetLabel ? (
-          <span className="shrink-0 rounded-[4px] border border-[#252b3b] bg-[#131822] px-2 py-[3px] font-mono text-[10px] uppercase text-[#22d3ee]">
+          <span className="shrink-0 rounded-[4px] border border-[#252b3b] bg-[#131822] px-2 py-[3px] font-mono text-[0.6875rem] uppercase text-[#22d3ee]">
             {trend.targetLabel}
           </span>
         ) : !hasData ? (
-          <span className="shrink-0 rounded-[4px] border border-[#29372f] bg-[#1b241f] px-2 py-[3px] font-mono text-[10px] uppercase tracking-[0.05em] text-[#84968a]">
+          <span className="shrink-0 rounded-[4px] border border-[#29372f] bg-[#1b241f] px-2 py-[3px] font-mono text-[0.6875rem] uppercase tracking-[0.05em] text-[#84968a]">
             {EMPTY_COPY[emptyVariant].badge}
           </span>
         ) : null}
@@ -915,14 +915,14 @@ export function TrendChartCard({
               aria-hidden="true"
             />
           </div>
-          <p className="max-w-[360px] text-[12px] leading-[18px] text-[#c0c6d2]">
+          <p className="max-w-[360px] text-[0.75rem] leading-[1.125rem] text-[#c0c6d2]">
             {emptyVariant === "not_configured"
               ? "No telemetry data available yet."
               : trend.id === "mttr"
                 ? "Insufficient incident or restoration data for the selected timeframe."
                 : (trend.emptyReason ?? EMPTY_COPY[emptyVariant].message)}
           </p>
-          <p className="max-w-[420px] text-[11px] leading-[16px] text-[#87918b]">
+          <p className="max-w-[420px] text-[0.6875rem] leading-[1rem] text-[#87918b]">
             {emptyVariant === "not_configured"
               ? "DORA metrics will appear once a verified production deployment signal is configured and events are received."
               : trend.id === "mttr"
@@ -983,16 +983,16 @@ export function DeploymentSignalCard({
         <div className="flex min-w-0 items-center gap-3">
           <ShieldAlert className="size-5 text-[#ff6b6b]" aria-hidden="true" />
           <div>
-            <p className="font-mono text-[13px] font-semibold text-[#e2e8f0]">
+            <p className="font-mono text-[0.8125rem] font-semibold text-[#e2e8f0]">
               Unable to load deployment signal
             </p>
-            <p className="text-[12px] text-[#7c839b]">{state.message}</p>
+            <p className="text-[0.75rem] text-[#7c839b]">{state.message}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onRetry}
-          className="h-[32px] rounded-[6px] border border-[#252b3b] bg-[#1f2433] px-3 text-[12px] font-medium text-[#e2e8f0] hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+          className="h-[32px] rounded-[6px] border border-[#252b3b] bg-[#1f2433] px-3 text-[0.75rem] font-medium text-[#e2e8f0] hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
         >
           Retry
         </button>
@@ -1026,7 +1026,7 @@ export function DeploymentSignalCard({
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "rounded-[4px] px-[7px] py-[3px] font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.06em]",
+                "rounded-[4px] px-[7px] py-[3px] font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.06em]",
                 signal.configured
                   ? "bg-[#00e599] text-[#0f131d]"
                   : "border border-[#4a4a36] bg-[#27271f] text-[#d6b84f]",
@@ -1034,13 +1034,13 @@ export function DeploymentSignalCard({
             >
               {signal.configured ? "Configured" : "Pending configuration"}
             </span>
-            <h3 className="font-mono text-[14px] font-semibold text-[#e2e8f0]">
+            <h3 className="font-mono text-[0.875rem] font-semibold text-[#e2e8f0]">
               {signal.configured
                 ? `${signalLabel(signal.type)} - Configured`
                 : "Awaiting Deployment Integration"}
             </h3>
           </div>
-          <p className="mt-1 max-w-[560px] text-[10px] leading-[15px] text-[#a4a8b8]">
+          <p className="mt-1 max-w-[560px] text-[0.6875rem] leading-[0.9375rem] text-[#a4a8b8]">
             {signal.configured
               ? "Production deployments are verified using the project's authoritative deployment signal. Merges to main alone are not counted as deployments."
               : "No verified production deployment signal has been bound to this project. Connect GitHub Deployments, ArgoCD, or the Direct Deployment API to initiate zero-trust DORA telemetry calculation."}
@@ -1056,7 +1056,7 @@ export function DeploymentSignalCard({
               className="flex flex-col items-end gap-1"
             >
               {syncMeta && (
-                <span className="flex items-center gap-2 font-mono text-[11px] text-[#cbd5e1]">
+                <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-[#cbd5e1]">
                   <span
                     className={cn("size-[6px] rounded-full", syncMeta.dot)}
                     aria-hidden="true"
@@ -1065,12 +1065,12 @@ export function DeploymentSignalCard({
                 </span>
               )}
               {lastSynced && (
-                <span className="font-mono text-[10px] text-[#7c839b]">
+                <span className="font-mono text-[0.6875rem] text-[#7c839b]">
                   Last sync {lastSynced}
                 </span>
               )}
               {sync?.detail && (
-                <span className="font-mono text-[10px] text-[#7c839b]">
+                <span className="font-mono text-[0.6875rem] text-[#7c839b]">
                   {sync.detail}
                 </span>
               )}
@@ -1081,14 +1081,14 @@ export function DeploymentSignalCard({
             data-testid="dora-signal-sync"
             className="flex flex-col gap-1 md:items-end"
           >
-            <span className="flex items-center gap-2 font-mono text-[11px] text-[#d6b84f]">
+            <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-[#d6b84f]">
               <span
                 className="size-[6px] rounded-full bg-[#d6b84f]"
                 aria-hidden="true"
               />
               Awaiting Webhook Handshake
             </span>
-            <span className="font-mono text-[10px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] text-[#7c839b]">
               Zero-Trust Attestation Pending
             </span>
           </div>
@@ -1097,12 +1097,12 @@ export function DeploymentSignalCard({
           <Link
             href={`/projects/${encodeURIComponent(projectSlug)}/settings?tab=deployment-signal`}
             data-testid="dora-configure-signals"
-            className="inline-flex h-[32px] shrink-0 items-center whitespace-nowrap rounded-[6px] bg-[#00e599] px-3 text-[11px] font-semibold text-[#0f131d] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+            className="inline-flex h-[32px] shrink-0 items-center whitespace-nowrap rounded-[6px] bg-[#00e599] px-3 text-[0.6875rem] font-semibold text-[#0f131d] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
           >
             Configure signals
           </Link>
         ) : (
-          <p className="max-w-[240px] text-[11px] leading-[16px] text-[#7c839b] md:text-right">
+          <p className="max-w-[240px] text-[0.6875rem] leading-[1rem] text-[#7c839b] md:text-right">
             Ask a workspace administrator to configure the deployment signal.
           </p>
         )}
@@ -1154,8 +1154,8 @@ export function DoraStatePanel({
         >
           {icon}
         </div>
-        <h2 className="text-[16px] font-semibold text-[#e2e8f0]">{title}</h2>
-        <p className="text-[13px] leading-[20px] text-[#7c839b]">{message}</p>
+        <h2 className="text-[1rem] font-semibold text-[#e2e8f0]">{title}</h2>
+        <p className="text-[0.8125rem] leading-[1.25rem] text-[#7c839b]">{message}</p>
         {children}
       </div>
     </section>
