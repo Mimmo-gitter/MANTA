@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ProjectDashboardState(
@@ -43,6 +44,9 @@ class DashboardSyncRepository(
 ) {
     private val _dashboardState = MutableStateFlow(ProjectDashboardState())
     val dashboardState: StateFlow<ProjectDashboardState> = _dashboardState.asStateFlow()
+
+    private val _projectRiskCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val projectRiskCounts: StateFlow<Map<String, Int>> = _projectRiskCounts.asStateFlow()
 
     private val _syncResult = MutableSharedFlow<Result<DashboardStateResponse>>()
     val syncResult: SharedFlow<Result<DashboardStateResponse>> = _syncResult.asSharedFlow()
@@ -99,6 +103,8 @@ class DashboardSyncRepository(
 
                 if (response.isSuccessful && body != null) {
                     if (activeProjectId != projectId) return@launch
+
+                    _projectRiskCounts.update { it + (projectId to body.activeRisks.size) }
 
                     Log.d(
                         TAG,
@@ -165,9 +171,7 @@ class DashboardSyncRepository(
                             )
                         }
 
-                    val baseDeployments = if (body.recentDeployments.isNotEmpty()) {
-                        body.recentDeployments
-                    } else {
+                    val baseDeployments = body.recentDeployments.ifEmpty {
                         trendDeployments
                     }
 

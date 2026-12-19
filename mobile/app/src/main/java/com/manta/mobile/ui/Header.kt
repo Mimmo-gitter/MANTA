@@ -61,6 +61,7 @@ fun AppHeader(
     authRepository: AuthRepository? = null,
     selectedProjectName: String = "Select Project",
     onProjectSelected: (ProjectItemResponse) -> Unit = {},
+    projectRiskCounts: Map<String, Int> = emptyMap(),
     notificationCount: Int = 0,
     onNotificationClick: () -> Unit = {}
 ) {
@@ -217,6 +218,8 @@ fun AppHeader(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
+                                        val riskCount =
+                                            projectRiskCounts[proj.id] ?: proj.alertCount
                                         Box(
                                             modifier = Modifier
                                                 .background(
@@ -227,7 +230,7 @@ fun AppHeader(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = "${proj.alertCount} risks",
+                                                text = "$riskCount risks",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = TextLight,
                                                 fontSize = 10.sp,

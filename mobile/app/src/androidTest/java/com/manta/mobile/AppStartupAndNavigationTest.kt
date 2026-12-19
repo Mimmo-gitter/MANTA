@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manta.mobile.core.theme.ui.MobileTheme
 import com.manta.mobile.features.actions.ActionsScreen
@@ -40,16 +39,10 @@ class AppStartupAndNavigationTest {
             }
         }
 
-        composeTestRule.onNodeWithText("M.A.N.T.A.").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sign In with Credentials")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sign In with Organization SSO")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Quick Biometric Sign-In")
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("M.A.N.T.A.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sign In with Credentials").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sign In with Organization SSO").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Quick Biometric Sign-In").assertIsDisplayed()
     }
 
     @Test
@@ -97,9 +90,7 @@ class AppStartupAndNavigationTest {
         composeTestRule.onNodeWithText("Blocked (>48h)", substring = true).assertIsDisplayed()
 
         // Switch to ADR Governance tab
-        composeTestRule.onNodeWithText("ADR Governance", substring = true)
-            .performScrollTo()
-            .performClick()
+        composeTestRule.onNodeWithText("ADR Governance", substring = true).performClick()
 
         composeTestRule.onNodeWithText("ADR Governance", substring = true).assertIsDisplayed()
     }

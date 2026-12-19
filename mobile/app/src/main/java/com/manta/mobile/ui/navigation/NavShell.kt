@@ -221,6 +221,11 @@ fun NavShell(
             ?: remember { mutableStateOf(true) }
         )
 
+    val projectRiskCounts by (
+        sharedDashboardSyncRepository?.projectRiskCounts?.collectAsState()
+            ?: remember { mutableStateOf(emptyMap()) }
+        )
+
     val notificationCount = remember(liveAlerts, fcmAlerts, removedPrIds) {
         val activeAlerts = (liveAlerts + fcmAlerts).distinctBy { it.id.removePrefix("#") }
         activeAlerts.count { alert ->
@@ -297,6 +302,7 @@ fun NavShell(
                 onProjectSelected = { proj ->
                     selectedProject = proj
                 },
+                projectRiskCounts = projectRiskCounts,
                 notificationCount = notificationCount,
                 onNotificationClick = {
                     navController.navigate(NavItem.Alerts.route) {
