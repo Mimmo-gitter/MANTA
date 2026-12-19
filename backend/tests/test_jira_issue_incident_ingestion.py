@@ -913,8 +913,6 @@ class TestJiraIssueIncidentIngestionLiveDB:
             assert versions[1].version == 2 and versions[1].content_hash == ac_v2_hash
             assert "Enforce CAPTCHA" in versions[1].raw_criteria_text
 
-
-    
     @skip_without_live_db
     @pytest.mark.asyncio
     async def test_live_db_issue_ownership_conflict_between_jira_integrations(self):
@@ -961,30 +959,34 @@ class TestJiraIssueIncidentIngestionLiveDB:
                 is_active=True,
             )
 
-            session.add_all([
-                project_a,
-                project_b,
-                integration_a,
-                integration_b,
-            ])
+            session.add_all(
+                [
+                    project_a,
+                    project_b,
+                    integration_a,
+                    integration_b,
+                ]
+            )
             await session.flush()
 
-            session.add_all([
-                ProjectLink(
-                    tenant_id=tenant_id,
-                    project_id=project_a_id,
-                    integration_id=integration_a_id,
-                    link_type="jira_project",
-                    external_id="MANTA",
-                ),
-                ProjectLink(
-                    tenant_id=tenant_id,
-                    project_id=project_b_id,
-                    integration_id=integration_b_id,
-                    link_type="jira_project",
-                    external_id="MANTA",
-                ),
-            ])
+            session.add_all(
+                [
+                    ProjectLink(
+                        tenant_id=tenant_id,
+                        project_id=project_a_id,
+                        integration_id=integration_a_id,
+                        link_type="jira_project",
+                        external_id="MANTA",
+                    ),
+                    ProjectLink(
+                        tenant_id=tenant_id,
+                        project_id=project_b_id,
+                        integration_id=integration_b_id,
+                        link_type="jira_project",
+                        external_id="MANTA",
+                    ),
+                ]
+            )
             await session.flush()
 
         # First integration creates the issue.
@@ -1056,7 +1058,6 @@ class TestJiraIssueIncidentIngestionLiveDB:
             assert issue.title == "Original issue from integration A"
             assert issue.status == "To Do"
             assert issue.changelog_id == 1001
-
 
     @skip_without_live_db
     @pytest.mark.asyncio

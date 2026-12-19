@@ -189,7 +189,6 @@ def _build_queue_item(
     )
 
 
-
 async def list_tenant_adrs(
     tenant_id: uuid.UUID,
     *,
@@ -223,11 +222,7 @@ async def list_tenant_adrs(
                 select(AnonymizedADR.status, func.count())
                 .where(
                     AnonymizedADR.tenant_id == tenant_id,
-                    *(
-                        [AnonymizedADR.project_id == project_id]
-                        if project_id is not None
-                        else []
-                    ),
+                    *([AnonymizedADR.project_id == project_id] if project_id is not None else []),
                     *(
                         [AnonymizedADR.source_repository_id == repository_id]
                         if repository_id is not None
@@ -249,13 +244,7 @@ async def list_tenant_adrs(
         )
 
         total = int(
-            (
-                await db.scalar(
-                    select(func.count())
-                    .select_from(AnonymizedADR)
-                    .where(*filters)
-                )
-            ) or 0
+            (await db.scalar(select(func.count()).select_from(AnonymizedADR).where(*filters))) or 0
         )
 
         adrs = list(
@@ -279,11 +268,7 @@ async def list_tenant_adrs(
         adr_ids = [a.id for a in adrs]
 
         repo_ids = list(
-            {
-                a.source_repository_id
-                for a in adrs
-                if a.source_repository_id is not None
-            }
+            {a.source_repository_id for a in adrs if a.source_repository_id is not None}
         )
 
         sources_map: dict[uuid.UUID, ADRSource] = {}

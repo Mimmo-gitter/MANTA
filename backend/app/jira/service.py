@@ -228,10 +228,7 @@ async def upsert_issue(
     ).scalar_one_or_none()
 
     if issue is not None and integration_id is not None:
-        if (
-            issue.integration_id != integration_id
-            or issue.project_id != project_id
-        ):
+        if issue.integration_id != integration_id or issue.project_id != project_id:
             logger.error(
                 "JIRA_ISSUE_OWNERSHIP_CONFLICT tenant_id=%s issue_id=%s "
                 "key=%s stored_integration_id=%s incoming_integration_id=%s "
@@ -372,10 +369,7 @@ async def upsert_issue(
             ownership_conditions.append(Issue.integration_id.is_(None))
 
         upd_stmt = (
-            update(Issue)
-            .where(*ownership_conditions)
-            .values(**update_values)
-            .returning(Issue.id)
+            update(Issue).where(*ownership_conditions).values(**update_values).returning(Issue.id)
         )
         updated_id = (await db.execute(upd_stmt)).scalar_one_or_none()
         if updated_id is None:
