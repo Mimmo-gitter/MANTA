@@ -58,12 +58,12 @@ export function RemoveDiscordMappingModal({
           <div className="flex size-[32px] shrink-0 items-center justify-center rounded-[8px] border border-[#ef4444]/45 bg-[#2a1216] text-[#f87171]">
             <AlertTriangle className="size-[16px]" aria-hidden="true" />
           </div>
-          <h1
+          <h2
             id={titleId}
             className="text-[16px] font-bold leading-[22px] text-[#f8fafc]"
           >
             Remove GitHub-to-Discord Mapping?
-          </h1>
+          </h2>
         </div>
         <ModalCloseButton onClick={onClose} disabled={isSubmitting} />
       </div>

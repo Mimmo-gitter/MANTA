@@ -117,7 +117,7 @@ function SlackAlertsToast({
         }
       }}
       data-testid="slack-alerts-toast"
-      className="fixed right-6 top-6 z-50 w-[min(390px,calc(100vw-32px))]"
+      className="fixed right-3 top-[60px] z-[80] w-[min(390px,calc(100vw-24px))] sm:right-6"
     >
       <div
         role={toast.kind === "error" ? "alert" : "status"}
@@ -610,11 +610,12 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
   // State 7G: Workspace Slack integration is not connected
   if (!isWorkspaceConnected) {
     return (
-      <div className="space-y-4" data-testid="slack-alerts-not-connected">
+      <>
         <SlackAlertsToast toast={toast} onDismiss={() => setToast(null)} />
         <div className="sr-only" aria-live="polite">
           {liveAnnouncement}
         </div>
+        <div className="space-y-4" data-testid="slack-alerts-not-connected">
 
         <section className="rounded-[10px] border border-[#182032] bg-[#0c101b] p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -723,6 +724,7 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
           </div>
         </section>
       </div>
+      </>
     );
   }
 
@@ -734,16 +736,17 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
     channelsQuery.data?.scope_warning || usersQuery.data?.scope_warning || null;
 
   return (
-    <div className="space-y-4" data-testid="slack-alerts-configured">
+    <>
       <SlackAlertsToast toast={toast} onDismiss={() => setToast(null)} />
       <div className="sr-only" aria-live="polite">
         {liveAnnouncement}
       </div>
+      <div className="space-y-4" data-testid="slack-alerts-configured">
 
       {/* Card 1: Slack Alert Channel */}
-      <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
-        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-4 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
-          <div className="flex items-center gap-2.5">
+      <section className="relative z-20 overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-4 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Hash className="h-5 w-5 text-[#39d5e0]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-[#e2e8f0]">
               Slack Alert Channel
@@ -817,7 +820,7 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
                 />
               </div>
 
-              <div className="flex shrink-0 items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0 sm:flex-nowrap">
                 <button
                   type="button"
                   onClick={() => {
@@ -936,9 +939,9 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
             {mappings.length > 0 && (
-              <div className="relative">
+              <div className="relative w-full sm:w-auto">
                 <Search
                   className="pointer-events-none absolute left-2.5 top-1/2 size-[13px] -translate-y-1/2 text-[#929bad]"
                   aria-hidden="true"
@@ -950,7 +953,7 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
                   placeholder="Filter by GitHub or Slack user..."
                   aria-label="Filter mappings by GitHub or Slack user"
                   data-testid="slack-mappings-search-input"
-                  className="h-[32px] w-[220px] rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-8 pr-3 text-[11.5px] text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599]/60 focus:outline-none focus:ring-0"
+                  className="h-[32px] w-full rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-8 pr-3 text-[11.5px] text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599]/60 focus:outline-none focus:ring-0 sm:w-[220px]"
                 />
               </div>
             )}
@@ -1219,6 +1222,7 @@ export function SlackAlertsTab({ project }: { project: ProjectItem }) {
           void handleConfirmRemove();
         }}
       />
-    </div>
+      </div>
+    </>
   );
 }

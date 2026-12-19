@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -63,6 +63,32 @@ export function LinkedRepositoriesTab({
 
   const [repoSearch, setRepoSearch] = useState("");
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const orgMenuRef = useRef<HTMLDivElement>(null);
+  const orgTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!orgMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        orgMenuRef.current &&
+        !orgMenuRef.current.contains(event.target as Node)
+      ) {
+        setOrgMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOrgMenuOpen(false);
+        orgTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [orgMenuOpen]);
   const [selectedIntegrationId, setSelectedIntegrationId] = useState("");
   const [page, setPage] = useState(1);
   const [unlinkTarget, setUnlinkTarget] = useState<RepositoryItem | null>(null);
@@ -233,8 +259,8 @@ export function LinkedRepositoriesTab({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="relative w-full sm:w-auto">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 size-[13px] -translate-y-1/2 text-[#929bad]"
                 aria-hidden="true"
@@ -251,28 +277,29 @@ export function LinkedRepositoriesTab({
                   setPage(1);
                 }}
                 placeholder="Filter linked repositories..."
-                className="h-[32px] w-[210px] rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-[30px] pr-2.5 text-xs text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-0"
+                className="h-[32px] w-full rounded-lg border border-[#252d3d] border-solid bg-[#0e121e] pl-[30px] pr-2.5 text-xs text-[#e1e6f0] shadow-none placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-0 sm:w-[210px]"
                 data-testid="filter-linked-repos-input"
               />
             </div>
 
             {isTenantAdmin && (
-              <div className="relative">
+              <div ref={orgMenuRef} className="relative">
                 <button
+                  ref={orgTriggerRef}
                   type="button"
                   onClick={() => setOrgMenuOpen((prev) => !prev)}
                   aria-expanded={orgMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex h-[32px] items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 font-mono text-[11px] text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50"
+                  className="inline-flex h-[32px] max-w-full items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 font-mono text-[11px] text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50"
                   data-testid="github-org-filter-trigger"
                 >
-                  <span>{activeOrgLabel}</span>
-                  <ChevronDown className="size-[12px]" aria-hidden="true" />
+                  <span className="truncate">{activeOrgLabel}</span>
+                  <ChevronDown className="size-[12px] shrink-0" aria-hidden="true" />
                 </button>
                 {orgMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-[calc(100%+6px)] z-30 w-[260px] rounded-xl border border-[#292e3d] bg-[#1d2230] p-1.5 shadow-xl"
+                    className="absolute left-0 top-[calc(100%+6px)] z-30 w-[min(260px,calc(100vw-24px))] rounded-xl border border-[#292e3d] bg-[#1d2230] p-1.5 shadow-xl sm:left-auto sm:right-0"
                   >
                     <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-[0.6px] text-[#929bad]">
                       GitHub Integration (Org)

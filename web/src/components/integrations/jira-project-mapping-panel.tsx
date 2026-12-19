@@ -64,6 +64,7 @@ export function JiraProjectMappingPanel({
   const [loadingJira, setLoadingJira] = useState(false);
   const [saving, setSaving] = useState(false);
   const [unlinkingId, setUnlinkingId] = useState("");
+  const [confirmUnlinkId, setConfirmUnlinkId] = useState("");
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -188,7 +189,7 @@ export function JiraProjectMappingPanel({
     return () => {
       cancelled = true;
     };
-  }, [integrationId, connected, mappedKeys]);
+  }, [integrationId, connected]);
 
   const switchIntegration = (direction: "previous" | "next") => {
     const nextIndex =
@@ -261,12 +262,7 @@ export function JiraProjectMappingPanel({
   };
 
   const unlink = async (mapping: JiraProjectMapping) => {
-    const confirmed = window.confirm(
-      `Unlink Jira project ${mapping.jira_project_key} from ${mapping.project_name}? Existing Jira data will be kept.`,
-    );
-
-    if (!confirmed) return;
-
+    setConfirmUnlinkId("");
     setUnlinkingId(mapping.id);
     setError("");
     setNotice("");
@@ -581,7 +577,7 @@ export function JiraProjectMappingPanel({
                   className="group flex flex-wrap items-center gap-3 rounded-xl border border-[#30384a] bg-[#111722]/60 px-4 py-3 transition-colors hover:border-[#46516a] hover:bg-[#1a2230]"
                 >
                   {/* Jira project */}
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex min-w-[140px] flex-1 items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-sky-400/15 bg-sky-400/10">
                       <span className="font-mono text-xs font-semibold text-sky-300">
                         {mapping.jira_project_key}
@@ -604,7 +600,7 @@ export function JiraProjectMappingPanel({
                   </div>
 
                   {/* MANTA project */}
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex min-w-[140px] flex-1 items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-emerald-400/15 bg-emerald-400/10">
                       <span className="text-sm font-bold text-emerald-400">
                         M
@@ -622,7 +618,7 @@ export function JiraProjectMappingPanel({
                   </div>
 
                   {/* Status and action */}
-                  <div className="ml-auto flex shrink-0 items-center gap-3">
+                  <div className="ml-auto flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
                     <span
                       className={`inline-flex items-center gap-1.5 text-xs ${
                         mapping.integration_active
@@ -640,20 +636,47 @@ export function JiraProjectMappingPanel({
                       {mapping.integration_active ? "Active" : "Inactive"}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={() => void unlink(mapping)}
-                      disabled={unlinkingId === mapping.id}
-                      aria-label={`Unlink ${mapping.jira_project_key}`}
-                      className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#30384a] px-3 text-xs font-medium text-[#a3aabd] transition-colors hover:border-red-400/40 hover:bg-red-400/5 hover:text-red-300 disabled:opacity-50"
-                    >
-                      {unlinkingId === mapping.id ? (
-                        <LoaderCircle className="size-3.5 animate-spin" />
-                      ) : (
-                        <Unlink className="size-3.5" />
-                      )}
-                      Unlink
-                    </button>
+                    {confirmUnlinkId === mapping.id ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-red-300">
+                          Unlink {mapping.jira_project_key}?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void unlink(mapping)}
+                          disabled={unlinkingId === mapping.id}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#dc2626] px-2.5 text-xs font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-50"
+                        >
+                          {unlinkingId === mapping.id && (
+                            <LoaderCircle className="size-3 animate-spin" />
+                          )}
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmUnlinkId("")}
+                          disabled={unlinkingId === mapping.id}
+                          className="inline-flex h-8 items-center rounded-lg border border-[#30384a] px-2.5 text-xs text-[#cbd5e1] hover:bg-white/[0.05] disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmUnlinkId(mapping.id)}
+                        disabled={unlinkingId === mapping.id}
+                        aria-label={`Unlink ${mapping.jira_project_key}`}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#30384a] px-3 text-xs font-medium text-[#a3aabd] transition-colors hover:border-red-400/40 hover:bg-red-400/5 hover:text-red-300 disabled:opacity-50"
+                      >
+                        {unlinkingId === mapping.id ? (
+                          <LoaderCircle className="size-3.5 animate-spin" />
+                        ) : (
+                          <Unlink className="size-3.5" />
+                        )}
+                        Unlink
+                      </button>
+                    )}
                   </div>
                 </div>
               ))

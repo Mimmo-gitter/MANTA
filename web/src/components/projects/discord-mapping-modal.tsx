@@ -180,14 +180,14 @@ export function DiscordMappingModal({
                 Edit Mapping
               </span>
             )}
-            <h1
+            <h2
               id={titleId}
               className="mt-[6px] text-[17px] font-bold leading-[22px] text-[#f8fafc]"
             >
               {mode === "add"
                 ? "Add GitHub-to-Discord Mapping"
                 : "Edit GitHub-to-Discord Mapping"}
-            </h1>
+            </h2>
           </div>
 
           <ModalCloseButton onClick={onClose} disabled={isSubmitting} />

@@ -183,14 +183,14 @@ export function SlackMappingModal({
                 Edit Mapping
               </span>
             )}
-            <h1
+            <h2
               id={titleId}
               className="mt-[6px] text-[17px] font-bold leading-[22px] text-[#f8fafc]"
             >
               {mode === "add"
                 ? "Add GitHub-to-Slack Mapping"
                 : "Edit GitHub-to-Slack Mapping"}
-            </h1>
+            </h2>
           </div>
 
           <ModalCloseButton onClick={onClose} disabled={isSubmitting} />
@@ -261,14 +261,22 @@ export function SlackMappingModal({
           {/* Slack Workspace Member */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor={manualSlackId}
-                className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
-              >
-                {mode === "edit"
-                  ? "New Slack Workspace Member"
-                  : "Slack Workspace Member"}
-              </label>
+              {!useManualSlackId && slackUsers.length > 0 ? (
+                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
+                  {mode === "edit"
+                    ? "New Slack Workspace Member"
+                    : "Slack Workspace Member"}
+                </span>
+              ) : (
+                <label
+                  htmlFor={manualSlackId}
+                  className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
+                >
+                  {mode === "edit"
+                    ? "New Slack Workspace Member"
+                    : "Slack Workspace Member"}
+                </label>
+              )}
               {slackUsers.length > 0 && (
                 <button
                   type="button"

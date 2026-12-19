@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -45,8 +46,12 @@ export function SlackChannelPicker({
   const [manualError, setManualError] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
+  const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties | null>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   const selectedChannel = useMemo(
     () =>
@@ -70,6 +75,51 @@ export function SlackChannelPicker({
     Boolean(scopeWarning && channels.length === 0) ||
     (!isLoading && channels.length === 0);
 
+  const updatePopoverPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const margin = 12;
+    const gap = 6;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(Math.max(rect.width, Math.min(480, vw - margin * 2)), vw - margin * 2);
+    const left = Math.min(Math.max(rect.left, margin), vw - width - margin);
+    const spaceBelow = vh - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const estimatedHeight = popoverRef.current?.offsetHeight || 360;
+    const flipUp = spaceBelow < Math.min(estimatedHeight, 260) && spaceAbove > spaceBelow;
+
+    if (flipUp) {
+      setPopoverStyle({
+        position: "fixed",
+        left,
+        width,
+        bottom: Math.max(margin, vh - rect.top + gap),
+        maxHeight: Math.max(180, Math.min(440, spaceAbove)),
+      });
+    } else {
+      setPopoverStyle({
+        position: "fixed",
+        left,
+        width,
+        top: Math.max(margin, rect.bottom + gap),
+        maxHeight: Math.max(180, Math.min(440, spaceBelow)),
+      });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPopoverStyle(null);
+      setPortalTarget(null);
+      return;
+    }
+    const dialog = triggerRef.current?.closest("dialog");
+    setPortalTarget(dialog instanceof HTMLElement ? dialog : document.body);
+    updatePopoverPosition();
+  }, [open, updatePopoverPosition, channels.length, showManualEntry, scopeWarning]);
+
   useEffect(() => {
     if (!open) return;
     setManualInput(selectedChannelId ?? "");
@@ -81,10 +131,13 @@ export function SlackChannelPicker({
       searchInputRef.current?.focus();
     }, 10);
 
-    const handlePointerDown = (event: MouseEvent) => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
       if (
         containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        !containerRef.current.contains(target) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(target)
       ) {
         setOpen(false);
       }
@@ -97,14 +150,18 @@ export function SlackChannelPicker({
       }
     };
 
-    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("resize", updatePopoverPosition);
+    window.addEventListener("scroll", updatePopoverPosition, true);
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
-      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("resize", updatePopoverPosition);
+      window.removeEventListener("scroll", updatePopoverPosition, true);
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, selectedChannelId, shouldDefaultToManual]);
+  }, [open, selectedChannelId, shouldDefaultToManual, updatePopoverPosition]);
 
   const handleApplyManual = () => {
     const err = validateSlackChannelId(manualInput);
@@ -123,6 +180,7 @@ export function SlackChannelPicker({
   return (
     <div ref={containerRef} className="relative min-w-0 flex-1">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
@@ -202,11 +260,15 @@ export function SlackChannelPicker({
         </span>
       </button>
 
-      {open && (
-        <div
-          data-testid="slack-channel-picker-popover"
-          className="absolute left-0 top-[44px] z-40 w-[min(480px,calc(100vw-32px))] rounded-[10px] border border-[#263248] bg-[#0b101c] shadow-[0_20px_48px_rgba(0,0,0,0.75)]"
-        >
+      {open &&
+        portalTarget &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            data-testid="slack-channel-picker-popover"
+            style={popoverStyle ?? { position: "fixed", visibility: "hidden" }}
+            className="z-[75] flex flex-col overflow-hidden rounded-[10px] border border-[#263248] bg-[#0b101c] shadow-[0_20px_48px_rgba(0,0,0,0.75)]"
+          >
           <div className="border-b border-[#182032] p-[10px]">
             <div className="flex items-center gap-[8px] rounded-[7px] border border-[#00e599]/60 bg-[#070a12] px-[10px] py-[7px]">
               <Search
@@ -230,7 +292,7 @@ export function SlackChannelPicker({
           </div>
 
           {channels.length > 0 && (
-            <div>
+            <div className="flex min-h-0 flex-1 flex-col">
               <div className="px-[12px] pt-[8px] pb-[4px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
                 Synced Slack Channels ({filteredChannels.length})
               </div>
@@ -372,7 +434,7 @@ export function SlackChannelPicker({
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2 border-t border-[#182032] px-[12px] py-[8px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#182032] px-[12px] py-[8px]">
             <span className="truncate text-[10.5px] text-[#64748b]">
               Invite <span className="font-mono">@manta-bot</span> to private
               channels to list them
@@ -398,8 +460,9 @@ export function SlackChannelPicker({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          portalTarget,
+        )}
     </div>
   );
 }

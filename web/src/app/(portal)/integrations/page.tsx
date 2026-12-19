@@ -544,10 +544,10 @@ function ConnectedToolsPanel({
   return (
     <section
       aria-labelledby="connected-tools-heading"
-      className="overflow-hidden rounded-xl border border-[#252b3b] bg-[#161b26]"
+      className="overflow-visible rounded-xl border border-[#252b3b] bg-[#161b26]"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252b3b] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#252b3b] px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-3">
           <h2
             id="connected-tools-heading"
@@ -723,6 +723,7 @@ function ErrorState({
 }) {
   const [showDetails, setShowDetails] = useState(false);
   const detailsId = useId();
+  const tooltipId = useId();
 
   return (
     <div className="flex min-h-[420px] items-center justify-center px-4 py-8">
@@ -756,17 +757,20 @@ function ErrorState({
 
           <div className="group relative">
             <SecondaryButton
+              onClick={() => setShowDetails((prev) => !prev)}
+              aria-expanded={showDetails}
+              aria-controls={detailsId}
+              aria-describedby={tooltipId}
               className="border-transparent bg-transparent text-[#a3acc2] hover:border-transparent hover:bg-white/[0.04] hover:text-[#e2e8f0]"
-              aria-describedby={detailsId}
             >
               <Info className="size-3" aria-hidden="true" />
               Error details
             </SecondaryButton>
 
             <div
-              id={detailsId}
+              id={tooltipId}
               role="tooltip"
-              className="invisible absolute left-1/2 top-[calc(100%+8px)] z-50 w-[288px] -translate-x-1/2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] p-3 text-left text-[12px] leading-[18px] text-[#e2e8f0] opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+              className="invisible absolute left-1/2 top-[calc(100%+8px)] z-50 w-[min(288px,calc(100vw-24px))] -translate-x-1/2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] p-3 text-left text-[12px] leading-[18px] text-[#e2e8f0] opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
             >
               The integrations could not be loaded. Retry the request. If the
               problem persists, contact your administrator.
@@ -820,7 +824,7 @@ function ConnectDialog({
       if (e.key !== "Tab" || !dialogRef.current) return;
 
       const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (focusable.length === 0) return;
       const first = focusable[0];
@@ -846,7 +850,7 @@ function ConnectDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#05070b]/80 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] !mt-0 flex items-start justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[2px] sm:items-center"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -857,7 +861,7 @@ function ConnectDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="w-full max-w-[520px] rounded-[12px] border border-[#252b3b] bg-[#161b26] p-5 shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)]"
+        className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-[520px] flex-col overflow-hidden rounded-[12px] border border-[#252b3b] bg-[#161b26] p-5 shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)]"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -885,7 +889,7 @@ function ConnectDialog({
           </button>
         </div>
 
-        <ul className="mt-4 flex flex-col gap-2.5">
+        <ul className="mt-4 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
           {PROVIDERS.map((provider) => (
             <li
               key={provider.id}
@@ -953,6 +957,48 @@ function ConfigureIntegrationDialog({
   confirmDisconnect: boolean;
   onConfirmChange: (value: boolean) => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!integration) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (!disconnecting) {
+          e.preventDefault();
+          onClose();
+        }
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previouslyFocused?.focus?.();
+    };
+  }, [integration, disconnecting, onClose]);
+
   if (!integration) return null;
 
   const providerName =
@@ -967,7 +1013,7 @@ function ConfigureIntegrationDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#05070b]/80 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100] !mt-0 flex items-start justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[2px] sm:items-center"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !disconnecting) {
           onClose();
@@ -975,10 +1021,11 @@ function ConfigureIntegrationDialog({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="configure-title"
-        className="w-full max-w-[520px] rounded-[12px] border border-[#252b3b] bg-[#161b26] p-5 shadow-2xl"
+        className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-[520px] flex-col overflow-y-auto rounded-[12px] border border-[#252b3b] bg-[#161b26] p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between">
           <div>
@@ -994,6 +1041,7 @@ function ConfigureIntegrationDialog({
           </div>
 
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             disabled={disconnecting}

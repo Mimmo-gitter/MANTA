@@ -700,13 +700,32 @@ function ProjectSettingsContent() {
                 <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#929bad]">
                   Lead Time First-Commit Strategy
                 </span>
-                <input
-                  type="text"
+                <select
                   value={formLeadTimeStrategy}
                   onChange={(e) => setFormLeadTimeStrategy(e.target.value)}
                   disabled={!isTenantAdmin}
                   className="mt-1.5 w-full rounded-md border border-[#252d3d] border-solid bg-[#0e121e] px-2.5 py-1.5 font-mono text-xs text-[#e2e8f0] shadow-none outline-none focus:border-[#00e599] focus:ring-0 disabled:opacity-60"
-                />
+                >
+                  <option value="feature_branch_root">
+                    feature_branch_root (Feature branch root)
+                  </option>
+                  <option value="earliest_commit">
+                    earliest_commit (Earliest commit in PR)
+                  </option>
+                  <option value="pr_created_at">
+                    pr_created_at (PR created timestamp)
+                  </option>
+                  {formLeadTimeStrategy &&
+                    ![
+                      "feature_branch_root",
+                      "earliest_commit",
+                      "pr_created_at",
+                    ].includes(formLeadTimeStrategy) && (
+                      <option value={formLeadTimeStrategy}>
+                        {formLeadTimeStrategy}
+                      </option>
+                    )}
+                </select>
               </label>
 
               <label className="block rounded-lg border border-[#252d3d] bg-[#191e2b] p-3.5 sm:col-span-2 lg:col-span-3">

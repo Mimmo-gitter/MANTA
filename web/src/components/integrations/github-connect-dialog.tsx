@@ -421,6 +421,7 @@ export function GitHubConnectDialog({
 }: GitHubConnectDialogProps) {
   const [step, setStep] = useState<Step>("intro");
   const [progress, setProgress] = useState(0);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [token, setToken] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
   const [connection, setConnection] = useState<GitHubConnection | null>(null);
@@ -431,6 +432,7 @@ export function GitHubConnectDialog({
     if (open) {
       setStep("intro");
       setProgress(0);
+      setErrorDetail(null);
       setToken("");
       setWebhookSecret("");
       setConnection(null);
@@ -452,6 +454,7 @@ export function GitHubConnectDialog({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    setErrorDetail(null);
     setProgress(8);
     setStep("connecting");
 
@@ -468,8 +471,13 @@ export function GitHubConnectDialog({
       setConnection(result);
       setProgress(100);
       setStep("connected");
-    } catch {
+    } catch (reason) {
       if (controller.signal.aborted) return;
+      setErrorDetail(
+        reason instanceof Error && reason.message.trim().length > 0
+          ? reason.message
+          : null,
+      );
       setStep("failed");
     }
   }, [token, webhookSecret]);
@@ -526,8 +534,13 @@ export function GitHubConnectDialog({
         <FailedStep
           icon={<GitHubMark className="size-[20px]" />}
           providerName="GitHub"
+          errorDetail={errorDetail}
           onClose={close}
-          onRetry={start}
+          onRetry={() => {
+            setErrorDetail(null);
+            setProgress(0);
+            setStep("intro");
+          }}
         />
       );
   }

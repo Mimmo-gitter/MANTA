@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -156,7 +156,6 @@ export function ProjectsDirectory() {
   const searchInputId = useId();
   const statusSelectId = useId();
   const repoSelectId = useId();
-  const menuContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSearchTerm(searchParams.get("q") ?? "");
@@ -164,24 +163,23 @@ export function ProjectsDirectory() {
   }, [searchParams]);
 
   useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (
-        openMenuId &&
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(event.target as Node)
-      ) {
-        setOpenMenuId(null);
+    if (!openMenuId) return;
+    function handleOutsideClick(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-project-card-menu]")) {
+        return;
       }
+      setOpenMenuId(null);
     }
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && openMenuId) {
+      if (event.key === "Escape") {
         setOpenMenuId(null);
       }
     }
-    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("pointerdown", handleOutsideClick);
     document.addEventListener("keydown", handleEscape);
     return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("pointerdown", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
     };
   }, [openMenuId]);
@@ -377,7 +375,6 @@ export function ProjectsDirectory() {
 
   return (
     <div
-      ref={menuContainerRef}
       className="min-h-full w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8"
     >
       <GovernancePageHeader
@@ -605,8 +602,8 @@ export function ProjectsDirectory() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex h-[32px] w-[236px] shrink-0 items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 transition-colors focus-within:border-[#00e599]">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div className="relative flex h-[32px] w-full items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 transition-colors focus-within:border-[#00e599] sm:w-[236px] sm:shrink-0">
                   <Search
                     className="size-[14px] shrink-0 text-[#929bad]"
                     aria-hidden="true"
@@ -663,7 +660,7 @@ export function ProjectsDirectory() {
                       activeStatusOption.triggerText ?? activeStatusOption.label
                     }
                     isActive={statusFilter !== "all"}
-                    popoverWidthClassName="w-[236px]"
+                    popoverWidthClassName="w-[min(236px,calc(100vw-24px))]"
                   />
                 </div>
 
@@ -688,7 +685,7 @@ export function ProjectsDirectory() {
                       activeRepoOption.triggerText ?? activeRepoOption.label
                     }
                     isActive={repoFilter !== "all"}
-                    popoverWidthClassName="w-[236px]"
+                    popoverWidthClassName="w-[min(236px,calc(100vw-24px))]"
                   />
                 </div>
               </div>
@@ -904,7 +901,10 @@ export function ProjectsDirectory() {
                               </div>
                             </Link>
 
-                            <div className="relative shrink-0">
+                            <div
+                              className="relative shrink-0"
+                              data-project-card-menu
+                            >
                               <button
                                 type="button"
                                 onClick={() =>

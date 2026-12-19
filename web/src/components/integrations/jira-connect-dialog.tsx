@@ -9,7 +9,6 @@ import {
   Link2,
   Eye,
   EyeOff,
-  Lock,
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -117,12 +116,15 @@ async function connectJira(
     throw new DOMException("Aborted", "AbortError");
   }
 
-  const data = await connectJiraApi({
-    base_url: siteUrl,
-    email: email.trim(),
-    api_token: apiToken,
-    ...(webhookSecret.trim() ? { webhook_secret: webhookSecret.trim() } : {}),
-  });
+  const data = await connectJiraApi(
+    {
+      base_url: siteUrl,
+      email: email.trim(),
+      api_token: apiToken,
+      ...(webhookSecret.trim() ? { webhook_secret: webhookSecret.trim() } : {}),
+    },
+    { signal },
+  );
 
   if (signal.aborted) {
     throw new DOMException("Aborted", "AbortError");
@@ -446,23 +448,6 @@ function IntroStep({
               </li>
             ))}
           </ul>
-
-          <div className="mt-1 flex items-start gap-2.5 rounded-[6px] bg-[#1a2030] p-3">
-            <Lock
-              className="mt-0.5 size-3 shrink-0 text-[#00e599]"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="text-[12px] font-medium leading-[16px] text-[#e2e8f0]">
-                Create Pull Requests
-              </p>
-              <p className="mt-0.5 text-[10px] leading-[15px] text-[#7c839b]">
-                Strictly gated and enabled only after automated refactoring
-                verification passes. M.A.N.T.A. will never push directly to
-                branches or merge code without human sign-off.
-              </p>
-            </div>
-          </div>
         </section>
 
         <section className="flex items-start gap-2.5 rounded-[8px] border border-[#252b3b] bg-[#1a2030]/70 p-3.5">
@@ -610,10 +595,9 @@ export function JiraConnectDialog({
   const [showApiToken, setShowApiToken] = useState(false);
   const [showWebhookSecret, setShowWebhookSecret] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [connection, setConnection] = useState<JiraConnection | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  // The validated URL is kept so Retry reuses it without re-typing
-  const validatedUrlRef = useRef("");
 
   useEffect(() => {
     if (open) {
@@ -624,6 +608,7 @@ export function JiraConnectDialog({
       setShowApiToken(false);
       setWebhookSecret("");
       setProgress(0);
+      setErrorDetail(null);
       setConnection(null);
     }
     return () => abortRef.current?.abort();
@@ -639,11 +624,11 @@ export function JiraConnectDialog({
 
   const start = useCallback(
     async (url: string) => {
-      validatedUrlRef.current = url;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
+      setErrorDetail(null);
       setProgress(8);
       setStep("connecting");
 
@@ -659,8 +644,13 @@ export function JiraConnectDialog({
         setConnection(result);
         setProgress(100);
         setStep("connected");
-      } catch {
+      } catch (reason) {
         if (controller.signal.aborted) return;
+        setErrorDetail(
+          reason instanceof Error && reason.message.trim().length > 0
+            ? reason.message
+            : null,
+        );
         setStep("failed");
       }
     },
@@ -726,8 +716,13 @@ export function JiraConnectDialog({
         <FailedStep
           icon={ICON}
           providerName="Jira"
+          errorDetail={errorDetail}
           onClose={close}
-          onRetry={() => void start(validatedUrlRef.current)}
+          onRetry={() => {
+            setErrorDetail(null);
+            setProgress(0);
+            setStep("intro");
+          }}
         />
       );
   }

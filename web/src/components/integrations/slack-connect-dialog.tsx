@@ -52,10 +52,13 @@ async function connectSlack(
     throw new DOMException("Aborted", "AbortError");
   }
 
-  const result = await connectSlackApi({
-    bot_token: botToken,
-    signing_secret: signingSecret,
-  });
+  const result = await connectSlackApi(
+    {
+      bot_token: botToken,
+      signing_secret: signingSecret,
+    },
+    { signal },
+  );
 
   if (signal.aborted) {
     throw new DOMException("Aborted", "AbortError");
@@ -491,6 +494,7 @@ export function SlackConnectDialog({
 }: SlackConnectDialogProps) {
   const [step, setStep] = useState<Step>("intro");
   const [progress, setProgress] = useState(0);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [botToken, setBotToken] = useState("");
   const [signingSecret, setSigningSecret] = useState("");
   const [connection, setConnection] = useState<SlackConnection | null>(null);
@@ -500,6 +504,7 @@ export function SlackConnectDialog({
     if (open) {
       setStep("intro");
       setProgress(0);
+      setErrorDetail(null);
       setBotToken("");
       setSigningSecret("");
       setConnection(null);
@@ -520,6 +525,7 @@ export function SlackConnectDialog({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    setErrorDetail(null);
     setProgress(8);
     setStep("connecting");
 
@@ -536,8 +542,13 @@ export function SlackConnectDialog({
       setConnection(result);
       setProgress(100);
       setStep("connected");
-    } catch {
+    } catch (reason) {
       if (controller.signal.aborted) return;
+      setErrorDetail(
+        reason instanceof Error && reason.message.trim().length > 0
+          ? reason.message
+          : null,
+      );
       setStep("failed");
     }
   }, [botToken, signingSecret]);
@@ -595,8 +606,13 @@ export function SlackConnectDialog({
         <FailedStep
           icon={ICON}
           providerName="Slack"
+          errorDetail={errorDetail}
           onClose={close}
-          onRetry={start}
+          onRetry={() => {
+            setErrorDetail(null);
+            setProgress(0);
+            setStep("intro");
+          }}
         />
       );
   }

@@ -532,12 +532,12 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
         data-testid="health-webhook-card"
         aria-labelledby="health-webhook-heading"
         className={cn(
-          "min-w-0 overflow-hidden rounded-xl border bg-[#111522] transition-colors",
+          "relative z-20 min-w-0 overflow-visible rounded-xl border bg-[#111522] transition-colors",
           isFailing ? "border-[#f87171]/45" : "border-[#292e3d]",
         )}
       >
         {/* Header Row */}
-        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
           <div className="flex items-center gap-2.5">
             <ShieldCheck
               className={cn(

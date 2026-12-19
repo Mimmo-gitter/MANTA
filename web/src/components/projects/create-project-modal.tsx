@@ -444,7 +444,7 @@ export function CreateProjectModal({
                   </button>
                 )}
               </div>
-              <div className="mt-[6px] flex items-center font-mono text-[13px]">
+              <div className="mt-[6px] flex flex-wrap items-center font-mono text-[12px] sm:flex-nowrap sm:text-[13px]">
                 {trimmedSlug && !isSlugConflict && !isInvalidSlug && (
                   <span
                     className="mr-[8px] size-[6px] shrink-0 rounded-full bg-[#00e599]"
@@ -453,7 +453,7 @@ export function CreateProjectModal({
                 )}
                 <span
                   className={cn(
-                    "shrink-0",
+                    "shrink-0 break-all sm:break-normal",
                     trimmedSlug && !isSlugConflict && !isInvalidSlug
                       ? "text-[#00e599]"
                       : "text-[#64748b]",

@@ -118,7 +118,7 @@ export function ModalShell({
       }
       if (e.key !== "Tab" || !dialogRef.current) return;
       const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (focusable.length === 0) {
         e.preventDefault();
@@ -151,7 +151,7 @@ export function ModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] !mt-0 flex items-start justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[2px] sm:items-center"
       onMouseDown={(e) => {
         if (dismissOnBackdrop && e.target === e.currentTarget) onClose();
       }}
@@ -163,7 +163,7 @@ export function ModalShell({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-[12px] border border-[#252b3b] bg-[#171b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)] outline-none",
+          "my-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-[12px] border border-[#252b3b] bg-[#171b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)] outline-none",
           size === "lg"
             ? "h-[580px] max-w-[610px]"
             : size === "xl"
@@ -431,13 +431,13 @@ export function ConnectedWebhookCredentials({
               {urlDescription}
             </p>
           )}
-          <div className="mt-2 flex items-stretch gap-2">
+          <div className="mt-2 flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
             <input
               readOnly
               aria-label="Webhook payload URL"
               value={webhookUrl}
               onFocus={(e) => e.currentTarget.select()}
-              className="h-[36px] min-w-0 flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[11px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
+              className="h-[36px] min-w-[140px] flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[11px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
             />
             <button
               type="button"
@@ -460,7 +460,7 @@ export function ConnectedWebhookCredentials({
 
       {(webhookSecret || webhookSecretMasked) && (
         <section>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionLabel>{secretLabel}</SectionLabel>
             <Badge tone={webhookSecret ? "amber" : "muted"}>
               {webhookSecret ? "Shown once — store securely" : "Configured"}
@@ -473,14 +473,14 @@ export function ConnectedWebhookCredentials({
                 {secretDescription ??
                   "Save this HMAC-SHA256 signing secret now. For security, the plaintext secret cannot be viewed again after closing this dialog."}
               </p>
-              <div className="mt-2 flex items-stretch gap-2">
+              <div className="mt-2 flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
                 <input
                   readOnly
                   type={secretVisible ? "text" : "password"}
                   aria-label="Webhook signing secret"
                   value={webhookSecret}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-[36px] min-w-0 flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[11px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
+                  className="h-[36px] min-w-[140px] flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[11px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
                 />
                 <button
                   type="button"
