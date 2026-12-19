@@ -220,9 +220,31 @@ async def upsert_issue(
     """Returns (issue, applied). applied=False means a stale/duplicate changelog was ignored."""
     issue = (
         await db.execute(
-            select(Issue).where(Issue.tenant_id == tenant_id, Issue.external_key == n.key)
+            select(Issue).where(
+                Issue.tenant_id == tenant_id,
+                Issue.external_key == n.key,
+            )
         )
     ).scalar_one_or_none()
+
+    if issue is not None and integration_id is not None:
+        if (
+            issue.integration_id != integration_id
+            or issue.project_id != project_id
+        ):
+            logger.error(
+                "JIRA_ISSUE_OWNERSHIP_CONFLICT tenant_id=%s issue_id=%s "
+                "key=%s stored_integration_id=%s incoming_integration_id=%s "
+                "stored_project_id=%s incoming_project_id=%s",
+                tenant_id,
+                issue.id,
+                n.key,
+                issue.integration_id,
+                integration_id,
+                issue.project_id,
+                project_id,
+            )
+            return issue, False
 
     incoming = _to_int(n.changelog_id)
     if (
@@ -337,23 +359,34 @@ async def upsert_issue(
                 Issue.entity_version < incoming_ver,
             )
 
+        ownership_conditions = [
+            Issue.id == issue.id,
+            Issue.tenant_id == tenant_id,
+            Issue.project_id == project_id,
+            version_guard,
+        ]
+
+        if integration_id is not None:
+            ownership_conditions.append(Issue.integration_id == integration_id)
+        else:
+            ownership_conditions.append(Issue.integration_id.is_(None))
+
         upd_stmt = (
             update(Issue)
-            .where(
-                Issue.id == issue.id,
-                Issue.tenant_id == tenant_id,
-                version_guard,
-            )
+            .where(*ownership_conditions)
             .values(**update_values)
             .returning(Issue.id)
         )
         updated_id = (await db.execute(upd_stmt)).scalar_one_or_none()
         if updated_id is None:
-            record_dropped_stale_event("jira")
             logger.warning(
-                "STALE_OUT_OF_ORDER_REJECTED provider=jira table=issues record_id=%s key=%s incoming_version=%s",
+                "JIRA_ISSUE_UPDATE_GUARD_REJECTED tenant_id=%s issue_id=%s "
+                "key=%s integration_id=%s project_id=%s incoming_version=%s",
+                tenant_id,
                 issue.id,
                 n.key,
+                integration_id,
+                project_id,
                 incoming_ver,
             )
             return issue, False
