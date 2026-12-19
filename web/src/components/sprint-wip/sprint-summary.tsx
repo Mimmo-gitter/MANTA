@@ -10,6 +10,7 @@ import {
 
 interface SprintSummaryProps {
   variance: string;
+  varianceValue?: number | null;
   completionDetail: string;
   blocked: number;
   completion: string;
@@ -19,6 +20,7 @@ interface SprintSummaryProps {
 
 export function SprintSummary({
   variance,
+  varianceValue,
   blocked,
   completion,
   completionNote,
@@ -27,6 +29,7 @@ export function SprintSummary({
 }: SprintSummaryProps) {
   const isHealthy = status === "healthy";
   const isCritical = status === "critical";
+  const isAheadOfPace = typeof varianceValue === "number" && varianceValue < -8;
 
   const varianceIcon = isHealthy
     ? TrendingDown
@@ -46,9 +49,17 @@ export function SprintSummary({
     {
       label: "Backlog delta",
       value: variance,
-      badge: isHealthy ? "Nominal" : isCritical ? "Critical" : "At risk",
+      badge: isHealthy
+        ? isAheadOfPace
+          ? "Ahead of pace"
+          : "Nominal"
+        : isCritical
+          ? "Critical"
+          : "At risk",
       note: isHealthy
-        ? "Current pace within ±8 SP tolerance."
+        ? isAheadOfPace
+          ? "Ahead of the ideal burndown trajectory."
+          : "Current pace within ±8 SP tolerance."
         : "Remaining work compared with ideal trajectory.",
       tone: varianceColor,
       badgeTone: isHealthy
