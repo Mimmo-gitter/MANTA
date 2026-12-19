@@ -17,6 +17,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.Response
 
 class PullRequestRepository(
@@ -200,17 +202,28 @@ class PullRequestRepository(
         val errorBodyStr = response.errorBody()?.string() ?: ""
         Log.d(TAG, "HTTP $code raw error body: '$errorBodyStr'")
 
-        if (code == 422 && errorBodyStr.isNotBlank()) {
-            val parsed = runCatching {
-                json.decodeFromString<UnmappedHandleErrorResponse>(errorBodyStr)
+        if (errorBodyStr.isNotBlank()) {
+            val parsedDetail = runCatching {
+                val element = json.parseToJsonElement(errorBodyStr).jsonObject["detail"]
+                element?.jsonPrimitive?.content
             }.getOrNull()
-            val detail = parsed?.detail
-            if (detail?.message != null) {
-                return detail.message
+
+            if (!parsedDetail.isNullOrBlank()) {
+                return parsedDetail
             }
-            if (detail?.githubLogin != null) {
-                return "GitHub handle '${detail.githubLogin}' has no integration mapping. " +
-                    "Ask a Tenant Admin to add it under Slack/Discord mappings."
+
+            if (code == 422) {
+                val parsed = runCatching {
+                    json.decodeFromString<UnmappedHandleErrorResponse>(errorBodyStr)
+                }.getOrNull()
+                val detail = parsed?.detail
+                if (detail?.message != null) {
+                    return detail.message
+                }
+                if (detail?.githubLogin != null) {
+                    return "GitHub handle '${detail.githubLogin}' has no integration mapping. " +
+                        "Ask a Tenant Admin to add it under Slack/Discord mappings."
+                }
             }
         }
 
