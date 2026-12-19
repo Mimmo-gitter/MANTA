@@ -271,12 +271,13 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
     activeThresholdNumber > 0;
 
   return (
-    <div
-      data-testid={
-        mode === "search" ? "semantic-search-view" : "adr-knowledge-base-view"
-      }
-      className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8"
-    >
+    <>
+      <div
+        data-testid={
+          mode === "search" ? "semantic-search-view" : "adr-knowledge-base-view"
+        }
+        className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8"
+      >
       <GovernancePageHeader
         breadcrumbs={[
           { label: "Governance & Audit" },
@@ -870,6 +871,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
           ))}
         </section>
       )}
+      </div>
 
       {/* Anonymized ADR Detail Drawer */}
       <ADRDetailDrawer
@@ -881,6 +883,6 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
         canAccessGovernance={canAccessGovernance}
         onClose={() => setSelectedAdr(null)}
       />
-    </div>
+    </>
   );
 }

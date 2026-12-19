@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   CheckCircle2,
   Globe2,
@@ -23,6 +23,7 @@ import {
   type BackendUserClaims,
 } from "@/lib/auth";
 import { getPrimaryRoleLabel } from "@/lib/permissions";
+import { ProjectModalShell } from "@/components/projects/project-modal-shell";
 
 interface ADRGlobalPublishModalProps {
   open: boolean;
@@ -81,11 +82,16 @@ export function ADRGlobalPublishModal({
   onDone,
   onConfirm,
 }: ADRGlobalPublishModalProps) {
+  const titleId = useId();
   const [confirmed, setConfirmed] = useState(false);
-  const [stage, setStage] = useState<ModalStage>("confirm");
+  const [stage, setStage] = useState<ModalStage>(() =>
+    item.visibility === "GLOBAL" ? "already-published" : "confirm",
+  );
   const [result, setResult] = useState<ADRDecisionResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
+  const prevOpenRef = useRef(false);
+  const prevItemIdRef = useRef(item.id);
 
   const projectsQuery = useProjectsQuery(open);
 
@@ -161,7 +167,12 @@ export function ADRGlobalPublishModal({
     : "Role unavailable";
 
   useEffect(() => {
-    if (open) {
+    const justOpened = open && !prevOpenRef.current;
+    const itemChanged = open && prevItemIdRef.current !== item.id;
+    prevOpenRef.current = open;
+    prevItemIdRef.current = item.id;
+
+    if (justOpened || itemChanged) {
       setConfirmed(false);
       setStage(item.visibility === "GLOBAL" ? "already-published" : "confirm");
       setResult(null);
@@ -249,25 +260,27 @@ export function ADRGlobalPublishModal({
     }
   }
 
+  const handleModalClose =
+    stage === "success" || stage === "already-published" ? onDone : onClose;
+
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#080d14]/90 p-4 backdrop-blur-[2px]"
-      role="presentation"
+    <ProjectModalShell
+      open={open}
+      onClose={handleModalClose}
+      titleId={titleId}
+      accentTone={stage === "error" ? "danger" : "emerald"}
+      maxWidthClassName="max-w-[672px]"
+      dismissLocked={isPublishing}
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="global-publish-title"
-        className="flex max-h-[92vh] w-full max-w-[672px] flex-col overflow-hidden rounded-[16px] border border-[#303b49] bg-[#1c2732] text-[#dce4ec] shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
-      >
+      <div className="flex max-h-[calc(100dvh-24px)] w-full flex-col overflow-hidden bg-[#1c2732] text-[#dce4ec]">
         {/* Header */}
-        <header className="flex shrink-0 items-center justify-between border-b border-[#303b49] bg-[#1b2530] px-6 py-5">
+        <header className="flex shrink-0 items-center justify-between border-b border-[#303b49] bg-[#1b2530] px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex min-w-0 items-start gap-3">
             <Globe2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#42bce9]" />
 
             <div className="min-w-0">
               <h2
-                id="global-publish-title"
+                id={titleId}
                 className="text-[17px] font-semibold tracking-[-0.3px] text-[#e5ebf2]"
               >
                 {stage === "success"
@@ -304,7 +317,7 @@ export function ADRGlobalPublishModal({
 
         {/* Success state */}
         {stage === "success" && result ? (
-          <div className="overflow-y-auto p-6">
+          <div className="overflow-y-auto p-4 sm:p-6">
             <div className="flex flex-col items-center py-5 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#087c61] bg-[#10382f]">
                 <CheckCircle2 className="h-7 w-7 text-[#00dfa0]" />
@@ -320,8 +333,8 @@ export function ADRGlobalPublishModal({
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#303b49] bg-[#17212b] p-5">
-              <div className="grid grid-cols-2 gap-5">
+            <div className="rounded-xl border border-[#303b49] bg-[#17212b] p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
                     ADR ID
@@ -374,7 +387,7 @@ export function ADRGlobalPublishModal({
             </div>
           </div>
         ) : stage === "already-published" ? (
-          <div className="overflow-y-auto p-6">
+          <div className="overflow-y-auto p-4 sm:p-6">
             <div className="flex flex-col items-center py-5 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#285c75] bg-[#172d3a]">
                 <Globe2 className="h-7 w-7 text-[#42bce9]" />
@@ -388,8 +401,8 @@ export function ADRGlobalPublishModal({
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#303b49] bg-[#17212b] p-5">
-              <div className="grid grid-cols-2 gap-5">
+            <div className="rounded-xl border border-[#303b49] bg-[#17212b] p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <p className="text-[9px] uppercase tracking-wider text-[#81909f]">
                     ADR ID
@@ -435,7 +448,7 @@ export function ADRGlobalPublishModal({
           </div>
         ) : (
           <>
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
               {/* Error */}
               {stage === "error" && (
                 <div
@@ -620,8 +633,8 @@ export function ADRGlobalPublishModal({
             </div>
 
             {/* Footer */}
-            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#303b49] bg-[#1b2530] px-6 py-4">
-              <div className="flex items-center gap-3">
+            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#303b49] bg-[#1b2530] px-4 py-3.5 sm:px-6 sm:py-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={onClose}
@@ -659,7 +672,7 @@ export function ADRGlobalPublishModal({
             </footer>
           </>
         )}
-      </section>
-    </div>
+      </div>
+    </ProjectModalShell>
   );
 }

@@ -129,7 +129,7 @@ export function ADRDetailDrawer({
           onClose();
         }
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-[#f8fafc] backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:justify-end"
+      className="fixed inset-0 !m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-[#f8fafc] outline-none backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:justify-end"
     >
       {item && (
         <div
@@ -137,7 +137,7 @@ export function ADRDetailDrawer({
           className="flex h-full w-full max-w-[560px] flex-col overflow-hidden border-l border-[#292e3d] bg-[#111522] shadow-2xl"
         >
           {/* Drawer Header */}
-          <header className="shrink-0 border-b border-[#292e3d] bg-[#1d2230] px-6 py-5">
+          <header className="shrink-0 border-b border-[#292e3d] bg-[#1d2230] px-4 py-4 sm:px-6 sm:py-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {similarityLabel && (
@@ -170,13 +170,13 @@ export function ADRDetailDrawer({
               </button>
             </div>
 
-            <h1
+            <h2
               id={titleId}
               data-testid="adr-drawer-title"
               className="mt-3 text-[17px] font-semibold leading-[23px] text-[#e2e4ef]"
             >
               {item.title}
-            </h1>
+            </h2>
 
             <p className="mt-1.5 font-mono text-[11px] font-medium text-[#36d5df]">
               {formatShortAdrId(item.id)} · Pattern:{" "}
@@ -186,14 +186,14 @@ export function ADRDetailDrawer({
           </header>
 
           {/* Scrollable Decision Body */}
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
             <section
               aria-label="Anonymized architectural decision summary"
               className="space-y-3 rounded-lg border border-[#252d3d] bg-[#0e121e] p-4"
             >
-              <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#00e599]">
+              <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#00e599]">
                 Anonymized Decision Record
-              </h2>
+              </h3>
 
               {item.decision_summary && item.decision_summary.trim() ? (
                 <div
@@ -278,11 +278,11 @@ export function ADRDetailDrawer({
           </div>
 
           {/* Drawer Footer */}
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-6 py-3.5">
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#292e3d] bg-[#0e121e] px-4 py-3.5 sm:gap-3 sm:px-6">
             <div>
               {canAccessGovernance && (
                 <Link
-                  href="/adr-governance"
+                  href={`/adr-governance/${encodeURIComponent(item.id)}/diff`}
                   data-testid="adr-drawer-governance-link"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[#00e599]/40 bg-[#103c32] px-3.5 py-2 text-xs font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                 >

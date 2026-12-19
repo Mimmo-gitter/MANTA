@@ -14,6 +14,7 @@ interface ADRRejectModalProps {
   adrTitle: string;
   adrId: string;
   isSubmitting?: boolean;
+  error?: string | null;
   onClose: () => void;
   onConfirm: (rationale: string) => void;
 }
@@ -23,6 +24,7 @@ export function ADRRejectModal({
   adrTitle,
   adrId,
   isSubmitting = false,
+  error = null,
   onClose,
   onConfirm,
 }: ADRRejectModalProps) {
@@ -55,11 +57,11 @@ export function ADRRejectModal({
       maxWidthClassName="max-w-[680px]"
       dismissLocked={isSubmitting}
     >
-      <div className="w-full space-y-4 p-6 sm:p-7">
+      <div className="w-full space-y-4 p-4 sm:p-7">
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#3b2028] text-[#f87171]">
                 <XCircle className="h-4 w-4" />
               </div>
@@ -137,8 +139,21 @@ export function ADRRejectModal({
           </p>
         </div>
 
+        {/* Inline Error */}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 border border-[#71343c] bg-[#2b1c25] p-3"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#f87171]" />
+            <p className="min-w-0 break-words text-xs leading-5 text-[#fca5a5]">
+              {error}
+            </p>
+          </div>
+        )}
+
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-[#293344] pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#293344] pt-4">
           <button
             type="button"
             onClick={handleClose}

@@ -105,7 +105,7 @@ export function ADRGovernanceHeader({
             aria-expanded={isOpen}
             aria-haspopup="true"
             className={`
-              flex min-w-[260px] items-center gap-3
+              flex min-w-0 max-w-full items-center gap-3 sm:min-w-[260px]
               rounded-md border px-4 py-3
               transition-colors duration-150
               ${
@@ -136,7 +136,7 @@ export function ADRGovernanceHeader({
             <div
               role="menu"
               className="
-                absolute right-0 top-full z-20 mt-2
+                absolute left-0 top-full z-20 mt-2 lg:left-auto lg:right-0
                 max-h-[360px] w-[320px] max-w-[calc(100vw-32px)]
                 overflow-y-auto
                 rounded-lg border border-[#30394b]

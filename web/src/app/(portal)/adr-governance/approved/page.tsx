@@ -108,7 +108,7 @@ export default function ApprovedADRsPage() {
 
   if (!canSearch) {
     return (
-      <main className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <ShieldAlert className="mb-4 h-8 w-8 text-[#f87171]" />
 
         <h1 className="text-lg font-semibold text-[#e2e8f0]">
@@ -118,12 +118,12 @@ export default function ApprovedADRsPage() {
         <p className="mt-2 max-w-md text-sm text-[#8993a7]">
           You do not have permission to view approved ADRs.
         </p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-full space-y-5 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-full space-y-5 p-4 sm:p-6 lg:p-8">
       <button
         type="button"
         onClick={() => router.push("/adr-governance")}
@@ -384,6 +384,6 @@ export default function ApprovedADRsPage() {
         onApprove={() => {}}
         onReject={() => {}}
       />
-    </main>
+    </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   type ADRListParams,
 } from "@/lib/adr-governance-api";
 
+import { adrSearchQueryKeys } from "@/hooks/use-adr-search";
 import type {
   ADRApproveRequest,
   ADRDecisionResponse,
@@ -56,6 +57,9 @@ async function invalidateADRQueries(
     }),
     queryClient.invalidateQueries({
       queryKey: adrGovernanceQueryKeys.diff(adrId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: adrSearchQueryKeys.all,
     }),
   ]);
 }

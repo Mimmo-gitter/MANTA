@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
-  Activity,
   AlertTriangle,
   ArrowLeft,
   Ban,
@@ -68,7 +67,7 @@ function Panel({
 }) {
   return (
     <section className="overflow-hidden border border-[#293142] bg-[#171b27]">
-      <div className="flex min-h-[50px] items-center justify-between gap-3 border-b border-[#293142] bg-[#151a26] px-4 py-3">
+      <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#293142] bg-[#151a26] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon className="h-4 w-4 shrink-0 text-[#9ba7ba]" />
 
@@ -152,11 +151,11 @@ function MetadataRow({
   };
 
   return (
-    <div className="grid grid-cols-[minmax(105px,0.8fr)_minmax(0,1.2fr)] items-center gap-3 border-b border-[#252d3b] py-3 last:border-b-0">
+    <div className="grid grid-cols-1 items-start gap-1 border-b border-[#252d3b] py-3 last:border-b-0 sm:grid-cols-[minmax(105px,0.8fr)_minmax(0,1.2fr)] sm:items-center sm:gap-3">
       <span className="text-xs text-[#929bad]">{label}</span>
 
       <span
-        className={`break-words text-right text-xs font-medium ${colors[tone]}`}
+        className={`break-words text-xs font-medium sm:text-right ${colors[tone]}`}
       >
         {value}
       </span>
@@ -259,7 +258,7 @@ export default function QuarantinedADRDetailPage() {
 
   if (!canSearch) {
     return (
-      <main className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <ShieldAlert className="mb-4 h-9 w-9 text-[#f87171]" />
 
         <h1 className="text-xl font-semibold text-[#e2e8f0]">
@@ -269,23 +268,23 @@ export default function QuarantinedADRDetailPage() {
         <p className="mt-2 text-sm text-[#8993a7]">
           You do not have permission to inspect quarantined ADRs.
         </p>
-      </main>
+      </div>
     );
   }
 
   if (isLoading) {
     return (
-      <main className="space-y-4 p-6">
+      <div className="space-y-4 p-6">
         <div className="h-9 w-56 animate-pulse rounded bg-[#202838]" />
         <div className="h-48 animate-pulse rounded bg-[#1b2230]" />
         <div className="h-64 animate-pulse rounded bg-[#1b2230]" />
-      </main>
+      </div>
     );
   }
 
   if (isError || !adr) {
     return (
-      <main className="p-6">
+      <div className="p-6">
         <button
           type="button"
           onClick={() => router.push("/adr-governance")}
@@ -314,7 +313,7 @@ export default function QuarantinedADRDetailPage() {
             Try again
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -355,8 +354,12 @@ export default function QuarantinedADRDetailPage() {
 
   const entityCategories = ["EMAIL", "API_TOKEN", "IP_ADDRESS", "COMPANY_NAME"];
 
+  const haltedStageLabel = stage
+    ? `${stage.replaceAll("_", " ").toUpperCase()} HALTED`
+    : "PIPELINE HALTED";
+
   return (
-    <main className="min-h-full bg-[#10131e] px-4 py-5 text-[#e2e8f0] sm:px-5 lg:px-6 lg:py-6">
+    <div className="min-h-full bg-[#10131e] px-4 py-5 text-[#e2e8f0] sm:px-5 lg:px-6 lg:py-6">
       {/* Breadcrumb and top navigation */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#8b96a9]">
@@ -426,7 +429,7 @@ export default function QuarantinedADRDetailPage() {
         </div>
 
         {/* Five metric cards */}
-        <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
           <MetricCard
             label="Component"
             value="Microsoft Presidio"
@@ -545,7 +548,7 @@ export default function QuarantinedADRDetailPage() {
             icon={Workflow}
             action={
               <span className="border border-[#71343c] bg-[#351f29] px-2 py-1 font-mono text-[10px] font-semibold text-[#f87171]">
-                STAGE 2 HALTED
+                {haltedStageLabel}
               </span>
             }
           >
@@ -606,7 +609,7 @@ export default function QuarantinedADRDetailPage() {
           {/* Security protocol and actions */}
           <Panel title="SECURITY PROTOCOL & ACTIONS" icon={ShieldAlert}>
             <div className="space-y-3 p-4">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <MetricCard
                   label="Document Storage"
                   value="QUARANTINED"
@@ -630,57 +633,20 @@ export default function QuarantinedADRDetailPage() {
                 </p>
               </div>
 
-              {/* QUARANTINE RECOVERY ACTIONS */}
+              {/* QUARANTINE RECOVERY GUIDANCE */}
               <div className="space-y-2 border-t border-[#293142] pt-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-mono text-[10px] font-semibold tracking-wider text-[#929bad]">
-                    RECOVERY ACTIONS
-                  </h3>
+                <h3 className="font-mono text-[10px] font-semibold tracking-wider text-[#929bad]">
+                  RECOVERY GUIDANCE
+                </h3>
 
-                  <span className="border border-[#66502d] bg-[#392e20] px-2 py-1 text-[9px] font-semibold text-[#f2bd62]">
-                    COMING SOON
-                  </span>
+                <div className="border border-[#30394b] bg-[#111620] p-3">
+                  <p className="text-xs leading-[18px] text-[#aeb9ca]">
+                    In-portal editing and automated retry are not currently
+                    exposed for quarantined ADRs. Inspect the diagnostic log
+                    below, remediate the issue in the source Git repository, and
+                    trigger a fresh ingestion.
+                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  disabled
-                  title="Coming soon"
-                  className="flex w-full cursor-not-allowed items-center justify-between border border-[#30394b] bg-[#171d29] px-3 py-3 text-left opacity-50"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-[#c0c9d7]">
-                      Edit & Resubmit
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#929bad]">
-                      Edit the ADR and submit it for sanitization again.
-                    </p>
-                  </div>
-
-                  <span className="ml-3 shrink-0 text-[9px] font-semibold text-[#929bad]">
-                    SOON
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled
-                  title="Coming soon"
-                  className="flex w-full cursor-not-allowed items-center justify-between border border-[#30394b] bg-[#171d29] px-3 py-3 text-left opacity-50"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-[#c0c9d7]">
-                      Retry Sanitization
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#929bad]">
-                      Run the security scanning and sanitization process again.
-                    </p>
-                  </div>
-
-                  <span className="ml-3 shrink-0 text-[9px] font-semibold text-[#929bad]">
-                    SOON
-                  </span>
-                </button>
               </div>
 
               <button
@@ -743,7 +709,7 @@ export default function QuarantinedADRDetailPage() {
                           PRESIDIO ENTITIES SCRUBBED
                         </p>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {entityCategories.map((category) => {
                             const value =
                               nestedCounts[category] ?? counts[category];
@@ -751,7 +717,7 @@ export default function QuarantinedADRDetailPage() {
                             return (
                               <div
                                 key={category}
-                                className="flex justify-between gap-2 border border-[#293142] bg-[#171d29] px-2 py-2"
+                                className="flex flex-wrap items-center justify-between gap-2 border border-[#293142] bg-[#171d29] px-2 py-2"
                               >
                                 <span className="text-[#929bad]">
                                   {category}
@@ -777,6 +743,6 @@ export default function QuarantinedADRDetailPage() {
           </Panel>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

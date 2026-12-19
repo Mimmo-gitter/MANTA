@@ -38,26 +38,29 @@ export function ADRReviewQueue({
         </h2>
       </div>
 
-      {/* Column headings */}
-      <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)_minmax(112px,0.85fr)_minmax(90px,0.65fr)_minmax(104px,0.7fr)] items-center gap-5 border-b border-[#292e3d] bg-[#0e121e] px-5 py-4">
-        {[
-          "ADR TITLE & ID",
-          "REPOSITORY",
-          "SANITIZATION",
-          "STATUS",
-          "ACTION",
-        ].map((heading) => (
-          <span
-            key={heading}
-            className="truncate font-mono text-[9px] font-semibold tracking-[0.14em] text-[#929bad]"
-          >
-            {heading}
-          </span>
-        ))}
-      </div>
+      {/* Column headings & content wrapper for horizontal scroll on narrow screens */}
+      <div className="overflow-x-auto">
+        <div className="min-w-[680px]">
+          {/* Column headings */}
+          <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)_minmax(112px,0.85fr)_minmax(90px,0.65fr)_minmax(104px,0.7fr)] items-center gap-5 border-b border-[#292e3d] bg-[#0e121e] px-5 py-4">
+            {[
+              "ADR TITLE & ID",
+              "REPOSITORY",
+              "SANITIZATION",
+              "STATUS",
+              "ACTION",
+            ].map((heading) => (
+              <span
+                key={heading}
+                className="truncate font-mono text-[9px] font-semibold tracking-[0.14em] text-[#929bad]"
+              >
+                {heading}
+              </span>
+            ))}
+          </div>
 
-      {/* Content */}
-      {isLoading ? (
+          {/* Content */}
+          {isLoading ? (
         <div className="space-y-2 p-3">
           {[1, 2, 3].map((item) => (
             <div
@@ -186,6 +189,8 @@ export function ADRReviewQueue({
           })}
         </div>
       )}
+        </div>
+      </div>
 
       {/* Footer */}
       <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
