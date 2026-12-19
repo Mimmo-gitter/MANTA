@@ -288,6 +288,17 @@ class AlertsViewModel(
                 null
             }
 
+        val subjectType = d.str("subject_type", rawFallback)
+            ?: extractField(rawString, "subject_type")
+        val pullRequestId = d.str("pull_request_id", rawFallback)
+            ?: extractField(rawString, "pull_request_id")
+            ?: (d.str("subject_id", rawFallback) ?: extractField(rawString, "subject_id"))
+                ?.takeIf {
+                    subjectType.equals("pull_request", ignoreCase = true) ||
+                        subjectType.equals("PULL_REQUEST", ignoreCase = true) ||
+                        effectiveRiskType.equals("STALE_PR", ignoreCase = true)
+                }
+
         return AlertItem(
             id = alertId,
             seq = frame.seq ?: alertId,
@@ -298,6 +309,8 @@ class AlertsViewModel(
             projectId = resolvedProjectId,
             tenantId = frame.tenantId ?: d.str("tenant_id", rawFallback) ?: "",
             occurredAt = frame.occurredAt ?: d.str("occurred_at", rawFallback) ?: "",
+            eventId = alertId,
+            pullRequestId = pullRequestId,
             description = summary,
             serviceTag = serviceTag,
             badgeText = badgeText,
@@ -338,8 +351,10 @@ class AlertsViewModel(
             list.filterNot { item ->
                 val itemIdClean = item.id.trim().removePrefix("#")
                 val itemEventIdClean = item.eventId.trim().removePrefix("#")
+                val itemPrIdClean = item.pullRequestId?.trim()?.removePrefix("#")
                 itemIdClean.equals(cleanId, ignoreCase = true) ||
-                    itemEventIdClean.equals(cleanId, ignoreCase = true)
+                    itemEventIdClean.equals(cleanId, ignoreCase = true) ||
+                    itemPrIdClean?.equals(cleanId, ignoreCase = true) == true
             }
         }
     }

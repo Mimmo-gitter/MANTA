@@ -24,6 +24,7 @@ data class NotificationDeepLink(
 object MessageRepository {
     private const val PREFS_NAME = "manta_fcm_alerts_prefs"
     private const val KEY_ALERTS_JSON = "saved_alerts_json"
+    private const val KEY_REMOVED_IDS = "saved_removed_ids"
     private const val TAG = "MessageRepository"
 
     private val json = Json {
@@ -35,6 +36,7 @@ object MessageRepository {
     private var appContext: Context? = null
     private var isInitialized = false
     private val alertMap = mutableMapOf<String, AlertItem>()
+    private val removedIdsSet = mutableSetOf<String>()
     private val _alertsFlow = MutableStateFlow<List<AlertItem>>(emptyList())
     val alertsFlow: StateFlow<List<AlertItem>> = _alertsFlow.asStateFlow()
 
@@ -50,14 +52,25 @@ object MessageRepository {
         if (isInitialized) return
         try {
             val prefs = appContext!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val removedJson = prefs.getString(KEY_REMOVED_IDS, null)
+            if (!removedJson.isNullOrBlank()) {
+                val set = json.decodeFromString<Set<String>>(removedJson)
+                removedIdsSet.addAll(set)
+            }
             val jsonStr = prefs.getString(KEY_ALERTS_JSON, null)
             if (!jsonStr.isNullOrBlank()) {
                 val savedList = json.decodeFromString<List<AlertItem>>(jsonStr)
                 savedList.forEach { item ->
-                    alertMap.putIfAbsent(item.id, item)
+                    val cleanId = item.id.trim().removePrefix("#")
+                    val cleanPrId = item.pullRequestId?.trim()?.removePrefix("#")
+                    if (!removedIdsSet.contains(cleanId) &&
+                        (cleanPrId == null || !removedIdsSet.contains(cleanPrId))
+                    ) {
+                        alertMap.putIfAbsent(item.id, item)
+                    }
                 }
                 _alertsFlow.value = alertMap.values.toList()
-                Log.d(TAG, "Loaded ${savedList.size} alerts from persistent storage")
+                Log.d(TAG, "Loaded ${alertMap.size} alerts from persistent storage")
             }
             isInitialized = true
         } catch (e: Exception) {
@@ -174,6 +187,13 @@ object MessageRepository {
             val isPr = riskType.equals("STALE_PR", ignoreCase = true) ||
                 risk.subjectType.equals("PULL_REQUEST", ignoreCase = true)
 
+            val prIdVal = if (isPr) risk.subjectId.takeIf { it.isNotBlank() } else null
+            if (removedIdsSet.contains(alertId.removePrefix("#")) ||
+                (prIdVal != null && removedIdsSet.contains(prIdVal.removePrefix("#")))
+            ) {
+                continue
+            }
+
             val title = when {
                 isPr -> {
                     val displayNum =
@@ -187,8 +207,6 @@ object MessageRepository {
 
             val body = "Active ${riskType.replace("_", " ")} on " +
                 "${risk.subjectType.ifBlank { "Subject" }} ${risk.subjectId} (${risk.status})"
-
-            val pullRequestId = if (isPr) risk.subjectId.takeIf { it.isNotBlank() } else null
 
             saveAlert(
                 context = context,
@@ -206,7 +224,7 @@ object MessageRepository {
                 projectId = defaultProjectId,
                 tenantId = "",
                 occurredAt = risk.createdAt.ifBlank { "Just now" },
-                pullRequestId = pullRequestId
+                pullRequestId = prIdVal
             )
         }
     }
@@ -229,7 +247,8 @@ object MessageRepository {
         val subjectType = d.str("subject_type")
         val pullRequestId = d.str("pull_request_id")
             ?: d.str("subject_id")?.takeIf {
-                subjectType.equals("PULL_REQUEST", ignoreCase = true) ||
+                subjectType.equals("pull_request", ignoreCase = true) ||
+                    subjectType.equals("PULL_REQUEST", ignoreCase = true) ||
                     riskType.equals("STALE_PR", ignoreCase = true)
             }
 
@@ -429,8 +448,18 @@ object MessageRepository {
         }.keys.toList()
 
         if (keysToRemove.isNotEmpty()) {
-            keysToRemove.forEach { alertMap.remove(it) }
+            keysToRemove.forEach { key ->
+                val item = alertMap[key]
+                alertMap.remove(key)
+                item?.id?.let { removedIdsSet.add(it.removePrefix("#")) }
+                item?.pullRequestId?.let { removedIdsSet.add(it.removePrefix("#")) }
+            }
             _alertsFlow.value = alertMap.values.toList()
+            try {
+                val prefs = effectiveContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val removedJson = json.encodeToString(removedIdsSet)
+                prefs?.edit { putString(KEY_REMOVED_IDS, removedJson) }
+            } catch (_: Exception) {}
             persist(effectiveContext)
             Log.d(TAG, "Removed alert(s) $keysToRemove for id=$alertId")
         }
