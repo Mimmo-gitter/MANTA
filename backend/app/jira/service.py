@@ -373,6 +373,7 @@ async def upsert_issue(
         )
         updated_id = (await db.execute(upd_stmt)).scalar_one_or_none()
         if updated_id is None:
+            record_dropped_stale_event("jira")
             logger.warning(
                 "JIRA_ISSUE_UPDATE_GUARD_REJECTED tenant_id=%s issue_id=%s "
                 "key=%s integration_id=%s project_id=%s incoming_version=%s",
