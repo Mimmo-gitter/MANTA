@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
+  ChevronRight,
   Code2,
   GitBranch,
   RefreshCw,
@@ -52,6 +53,7 @@ interface QueuedJobEntry {
   job: TriggerScipIndexResponse;
   repoName: string;
   baselineIndexedAt: string | null;
+  baselineFreshness: ScipFreshness;
 }
 
 export function ScipIndexWorkspace() {
@@ -162,13 +164,17 @@ export function ScipIndexWorkspace() {
 
     for (const [repoId, entry] of Object.entries(queuedByRepo)) {
       const live = repoMap.get(repoId);
-      const completed =
-        live &&
-        ((entry.baselineIndexedAt !== live.indexed_at &&
-          live.indexed_at !== null) ||
-          (live.freshness === "FRESH" &&
-            live.commit_sha !== null &&
-            live.commit_sha.startsWith(entry.job.commit_sha.slice(0, 7))));
+      const indexedAtChanged =
+        live !== undefined &&
+        entry.baselineIndexedAt !== live.indexed_at &&
+        live.indexed_at !== null;
+      const becameFreshMatchingSha =
+        live !== undefined &&
+        entry.baselineFreshness !== "FRESH" &&
+        live.freshness === "FRESH" &&
+        live.commit_sha !== null &&
+        live.commit_sha.startsWith(entry.job.commit_sha.slice(0, 7));
+      const completed = indexedAtChanged || becameFreshMatchingSha;
       if (completed) {
         changed = true;
       } else {
@@ -263,6 +269,7 @@ export function ScipIndexWorkspace() {
           job: response,
           repoName: triggerTarget.full_name,
           baselineIndexedAt: triggerTarget.indexed_at,
+          baselineFreshness: triggerTarget.freshness,
         },
       }));
       setBannerJobKey(response.job_id);
@@ -309,6 +316,7 @@ export function ScipIndexWorkspace() {
   })();
 
   return (
+    <>
     <div
       data-testid="refactoring-verification-view"
       className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8"
@@ -722,6 +730,7 @@ export function ScipIndexWorkspace() {
                         },
                         repoName: repoItem?.full_name ?? job.repository_id,
                         baselineIndexedAt: repoItem?.indexed_at ?? null,
+                        baselineFreshness: repoItem?.freshness ?? "STALE",
                       };
                     }
                     setQueuedByRepo((prev) => ({ ...prev, ...nextQueued }));
@@ -918,19 +927,25 @@ export function ScipIndexWorkspace() {
                           <tr
                             key={repo.repository_id}
                             data-testid={`scip-repo-row-${repo.repository_id}`}
-                            className="bg-[#191e2b]/65 transition-colors hover:bg-[#202636]"
+                            onClick={() => setDrawerRepoId(repo.repository_id)}
+                            className="cursor-pointer bg-[#191e2b]/65 transition-colors hover:bg-[#202636]"
                           >
                             <th scope="row" className="px-5 py-3.5 font-normal">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setDrawerRepoId(repo.repository_id)
-                                }
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setDrawerRepoId(repo.repository_id);
+                                }}
                                 data-testid={`scip-repo-inspect-${repo.repository_id}`}
                                 className="group block text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
                               >
-                                <span className="block text-[13px] font-medium text-[#e1e6f0] transition-colors group-hover:text-[#00e599]">
-                                  {repo.full_name}
+                                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#e1e6f0] underline decoration-[#293651] underline-offset-4 transition-colors group-hover:text-[#00e599] group-hover:decoration-[#00e599]/70">
+                                  <span>{repo.full_name}</span>
+                                  <ChevronRight
+                                    className="size-3.5 shrink-0 text-[#69778f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#00e599]"
+                                    aria-hidden="true"
+                                  />
                                 </span>
                                 <span className="mt-0.5 block font-mono text-[10px] text-[#929bad]">
                                   {repo.default_branch} ·{" "}
@@ -991,12 +1006,25 @@ export function ScipIndexWorkspace() {
                               className="px-5 py-3.5 text-right align-middle"
                             >
                               <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setDrawerRepoId(repo.repository_id);
+                                  }}
+                                  data-testid={`scip-details-button-${repo.repository_id}`}
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#292e3d] bg-[#191e2b] px-2.5 py-1.5 text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                                >
+                                  <span>Details</span>
+                                </button>
+
                                 {repo.freshness !== "MISSING" && (
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      switchView("explorer", repo.repository_id)
-                                    }
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      switchView("explorer", repo.repository_id);
+                                    }}
                                     data-testid={`scip-explore-graph-button-${repo.repository_id}`}
                                     className="inline-flex items-center gap-1 rounded-md border border-[#293651] bg-[#182033] px-2.5 py-1.5 text-[11px] font-medium text-[#39d5e0] transition-colors hover:border-[#39d5e0]/60 hover:bg-[#12313a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                                   >
@@ -1018,7 +1046,10 @@ export function ScipIndexWorkspace() {
                                 ) : canTrigger ? (
                                   <button
                                     type="button"
-                                    onClick={() => openTriggerModal(repo)}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      openTriggerModal(repo);
+                                    }}
                                     data-testid={`scip-reindex-button-${repo.repository_id}`}
                                     className={cn(
                                       "rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
@@ -1075,6 +1106,7 @@ export function ScipIndexWorkspace() {
           )}
         </>
       )}
+    </div>
 
       {/* Detail Slide-Over Drawer (10D) */}
       <ScipDetailDrawer
@@ -1116,6 +1148,6 @@ export function ScipIndexWorkspace() {
           void handleConfirmTrigger(payload);
         }}
       />
-    </div>
+    </>
   );
 }

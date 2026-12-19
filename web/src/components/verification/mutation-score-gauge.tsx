@@ -50,7 +50,7 @@ export function MutationScoreGauge({ mutation }: MutationScoreGaugeProps) {
       aria-label="Tier 4 AST mutation score vs baseline"
       className="flex flex-col justify-between rounded-xl border border-[#292e3d] bg-[#0c111b] p-5"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
             TIER 4 · DIFF-TARGETED MUTATION
@@ -68,7 +68,7 @@ export function MutationScoreGauge({ mutation }: MutationScoreGaugeProps) {
           viewBox="0 0 220 126"
           role="img"
           aria-label={`Mutation score ${scoreDisplay}, baseline ${formatMutationPercent(baseline)}`}
-          className="h-[136px] w-[236px] overflow-visible"
+          className="h-auto w-full max-w-[236px] overflow-visible"
         >
           {/* Background Track */}
           <path
@@ -123,7 +123,7 @@ export function MutationScoreGauge({ mutation }: MutationScoreGaugeProps) {
         <span
           data-testid="mutation-delta-pill"
           className={cn(
-            "mt-1 rounded border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold",
+            "mt-1 max-w-full rounded border px-2.5 py-0.5 text-center font-mono text-[10.5px] font-semibold",
             isSkipped
               ? "border-[#293651] bg-[#182033] text-[#8998b0]"
               : delta.meetsBaseline
@@ -136,7 +136,7 @@ export function MutationScoreGauge({ mutation }: MutationScoreGaugeProps) {
       </div>
 
       {/* Mutant Breakdown Counters */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
         {[
           { label: "TOTAL", value: mutation.total_mutants, color: "text-[#e2e8f0]" },
           { label: "KILLED", value: mutation.killed_mutants, color: "text-[#00e599]" },

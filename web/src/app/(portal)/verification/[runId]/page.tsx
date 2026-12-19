@@ -8,5 +8,11 @@ export default async function VerificationRunDetailPage({
   params,
 }: VerificationRunDetailPageProps) {
   const { runId } = await params;
-  return <VerificationEvidenceMatrix runId={decodeURIComponent(runId)} />;
+  let decodedRunId = runId;
+  try {
+    decodedRunId = decodeURIComponent(runId);
+  } catch {
+    decodedRunId = runId;
+  }
+  return <VerificationEvidenceMatrix runId={decodedRunId} />;
 }

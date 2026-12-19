@@ -21,10 +21,10 @@ export function ProposalVerdictBadge({
     return (
       <span
         data-testid={testId}
-        className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32]/85 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
+        className="inline-flex max-w-full items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32]/85 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
       >
         <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
-        <span>VERIFIED_AGAINST_DEFINED_CHECKS</span>
+        <span className="min-w-0 break-all">VERIFIED_AGAINST_DEFINED_CHECKS</span>
       </span>
     );
   }
@@ -33,10 +33,10 @@ export function ProposalVerdictBadge({
     return (
       <span
         data-testid={testId}
-        className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f87171]"
+        className="inline-flex max-w-full items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f87171]"
       >
         <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
-        <span>VERIFICATION_FAILED</span>
+        <span className="min-w-0 break-all">VERIFICATION_FAILED</span>
       </span>
     );
   }
@@ -45,13 +45,13 @@ export function ProposalVerdictBadge({
     return (
       <span
         data-testid={testId}
-        className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#39d5e0]"
+        className="inline-flex max-w-full items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#39d5e0]"
       >
         <Loader2
           className={cn("size-3 shrink-0", verdict === "RUNNING" && "animate-spin")}
           aria-hidden="true"
         />
-        <span>{verdict}</span>
+        <span className="min-w-0 break-words">{verdict}</span>
       </span>
     );
   }
@@ -59,10 +59,10 @@ export function ProposalVerdictBadge({
   return (
     <span
       data-testid={testId}
-      className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]"
+      className="inline-flex max-w-full items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f4bd58]"
     >
       <Clock className="size-3 shrink-0" aria-hidden="true" />
-      <span>UNVERIFIED</span>
+      <span className="min-w-0 break-words">UNVERIFIED</span>
     </span>
   );
 }

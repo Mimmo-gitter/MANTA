@@ -180,6 +180,12 @@ export function VerificationEvidenceMatrix({
             You do not have permission or project membership to inspect this
             verification evidence report.
           </p>
+          <Link
+            href="/"
+            className="mt-5 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
+          >
+            Back to Overview →
+          </Link>
         </section>
       ) : runQuery.isPending && !detail ? (
         <div
@@ -206,7 +212,7 @@ export function VerificationEvidenceMatrix({
           <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#f4bd58]">
             HTTP 404 · Run Not Found
           </span>
-          <h2 className="mt-3 text-base font-semibold text-[#e2e8f0]">
+          <h2 className="mt-3 break-all text-base font-semibold text-[#e2e8f0]">
             Verification run {runId} could not be found
           </h2>
           <p className="mt-1 text-xs text-[#8998b0]">
@@ -257,7 +263,7 @@ export function VerificationEvidenceMatrix({
               }}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f87171]">
                       <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -300,7 +306,7 @@ export function VerificationEvidenceMatrix({
                   </p>
                   <ul className="space-y-1 font-mono text-[11px] text-[#cbd5e1]">
                     {diagnostics.failedChecks.map((check) => (
-                      <li key={check.id}>
+                      <li key={check.id} className="break-words">
                         <span className="text-[#f87171]">{check.test_name}</span>
                         {check.failure_message ? `: ${check.failure_message}` : ""}
                       </li>
@@ -356,7 +362,11 @@ export function VerificationEvidenceMatrix({
               badge={detail.kind.toUpperCase()}
               compactValue
               valueTestId="matrix-kpi-verdict"
-              value={verdict}
+              value={
+                <span title={verdict} className="block break-all">
+                  {verdict}
+                </span>
+              }
               valueColor={
                 verdict === "VERIFIED_AGAINST_DEFINED_CHECKS"
                   ? "#00e599"
@@ -395,12 +405,13 @@ export function VerificationEvidenceMatrix({
 
             <GovernanceKpiCard
               tone={
-                mutationSummary && mutationSummary.passed
-                  ? "mint"
-                  : mutationSummary &&
-                      mutationSummary.status.toUpperCase() === "SKIPPED"
-                    ? "slate"
-                    : "red"
+                !mutationSummary
+                  ? "slate"
+                  : mutationSummary.passed
+                    ? "mint"
+                    : mutationSummary.status.toUpperCase() === "SKIPPED"
+                      ? "slate"
+                      : "red"
               }
               label="MUTATION SCORE"
               badge={
@@ -615,28 +626,41 @@ export function VerificationEvidenceMatrix({
                       </div>
 
                       {summary.selected_tests.length > 0 && (
-                        <div className="mt-3 rounded border border-[#1e293b] bg-[#111522] p-2">
-                          <p className="font-mono text-[9.5px] uppercase text-[#69778f]">
+                        <details className="mt-3 rounded border border-[#1e293b] bg-[#111522] p-2">
+                          <summary
+                            title={summary.selected_tests.join(", ")}
+                            className="cursor-pointer font-mono text-[9.5px] uppercase text-[#69778f] hover:text-[#cbd5e1]"
+                          >
                             Selected Targets ({summary.selected_tests.length})
-                          </p>
-                          <p className="mt-1 truncate font-mono text-[10.5px] text-[#cbd5e1]">
+                          </summary>
+                          <p
+                            title={summary.selected_tests.join(", ")}
+                            className="mt-1 break-all font-mono text-[10.5px] text-[#cbd5e1]"
+                          >
                             {summary.selected_tests.join(", ")}
                           </p>
-                        </div>
+                        </details>
                       )}
 
                       {summary.flaky_quarantined.length > 0 && (
-                        <div
+                        <details
+                          open
                           data-testid={`tier-quarantined-${key}`}
                           className="mt-2.5 rounded border border-[#f4bd58]/35 bg-[#382d20]/60 p-2"
                         >
-                          <p className="font-mono text-[9.5px] font-bold uppercase text-[#f4bd58]">
+                          <summary
+                            title={summary.flaky_quarantined.join(", ")}
+                            className="cursor-pointer font-mono text-[9.5px] font-bold uppercase text-[#f4bd58]"
+                          >
                             Flaky Quarantined ({summary.flaky_quarantined.length})
-                          </p>
-                          <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#fde68a]">
+                          </summary>
+                          <p
+                            title={summary.flaky_quarantined.join(", ")}
+                            className="mt-0.5 break-all font-mono text-[10.5px] text-[#fde68a]"
+                          >
                             {summary.flaky_quarantined.join(", ")}
                           </p>
-                        </div>
+                        </details>
                       )}
 
                       {failureMessage && (
@@ -784,7 +808,7 @@ export function VerificationEvidenceMatrix({
                   Sandbox Confinement &amp; Per-Stage Check Ledger
                 </h2>
               </div>
-              <span className="truncate font-mono text-[10.5px] text-[#8998b0]">
+              <span className="max-w-full break-all font-mono text-[10.5px] text-[#8998b0] sm:truncate sm:break-normal">
                 runtime: {detail.sandbox_runtime ?? "runsc"} · image:{" "}
                 {detail.sandbox_image_digest ?? "digest-pinned"}
               </span>
@@ -836,8 +860,22 @@ export function VerificationEvidenceMatrix({
                         <td className="border-b border-[#1e293b] px-4 py-2.5 font-mono text-xs text-[#9aa8bf]">
                           {formatVerificationDuration(row.duration_ms)}
                         </td>
-                        <td className="max-w-[420px] truncate border-b border-[#1e293b] px-4 py-2.5 font-mono text-[11px] text-[#9aa8bf]">
-                          {row.failure_message ?? "—"}
+                        <td className="max-w-[420px] border-b border-[#1e293b] px-4 py-2.5 font-mono text-[11px] text-[#9aa8bf]">
+                          {row.failure_message ? (
+                            <details>
+                              <summary
+                                title={row.failure_message}
+                                className="max-w-[380px] cursor-pointer truncate hover:text-[#cbd5e1]"
+                              >
+                                {row.failure_message}
+                              </summary>
+                              <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded border border-[#292e3d] bg-[#0c111b] p-2 text-[10.5px] text-[#fecaca]">
+                                {row.failure_message}
+                              </pre>
+                            </details>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                       </tr>
                     ))}

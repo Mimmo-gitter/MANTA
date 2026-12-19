@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -45,7 +45,16 @@ export function ScipSymbolMetadataDrawer({
   onClose,
 }: ScipSymbolMetadataDrawerProps) {
   const [copiedId, setCopiedId] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const kindStyle = resolveSymbolKindStyle(symbol.kind);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const { callers, callees } = useMemo(() => {
     const nodeById = new Map<string, ScipGraphNode>();
@@ -89,7 +98,10 @@ export function ScipSymbolMetadataDrawer({
     try {
       await navigator.clipboard.writeText(symbol.id);
       setCopiedId(true);
-      window.setTimeout(() => setCopiedId(false), 1600);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedId(false), 1600);
     } catch {
       setCopiedId(false);
     }
@@ -99,7 +111,7 @@ export function ScipSymbolMetadataDrawer({
     <aside
       aria-label="Symbol metadata drawer"
       data-testid="scip-symbol-drawer"
-      className="flex w-full shrink-0 flex-col border-t border-[#292e3d] bg-[#111522] lg:w-[340px] lg:border-l lg:border-t-0"
+      className="flex max-h-[420px] w-full shrink-0 flex-col overflow-hidden border-t border-[#292e3d] bg-[#111522] lg:h-full lg:max-h-none lg:w-[300px] lg:border-l lg:border-t-0 xl:w-[340px]"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2.5 border-b border-[#292e3d] bg-[#1d2230] px-4 py-3.5">
@@ -149,7 +161,7 @@ export function ScipSymbolMetadataDrawer({
       </div>
 
       {/* Body */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {/* Metadata Card */}
         <dl className="space-y-2.5 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3 text-[11px]">
           <div>

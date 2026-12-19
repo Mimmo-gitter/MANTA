@@ -100,13 +100,13 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
           data-testid={`proposal-diff-file-${fileIdx}`}
           className="overflow-hidden rounded-lg border border-[#292e3d] bg-[#0c111b]"
         >
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#151a28] px-3.5 py-2">
-            <span className="inline-flex min-w-0 items-center gap-2 font-mono text-xs font-semibold text-[#e2e8f0]">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#151a28] px-3 py-2 sm:px-3.5">
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2 font-mono text-xs font-semibold text-[#e2e8f0]">
               <FileCode2
                 className="size-3.5 shrink-0 text-[#39d5e0]"
                 aria-hidden="true"
               />
-              <span className="truncate">{file.path}</span>
+              <span className="min-w-0 break-all sm:truncate sm:break-normal">{file.path}</span>
             </span>
 
             <div className="flex items-center gap-2 font-mono text-[10px]">
@@ -115,7 +115,12 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
             </div>
           </header>
 
-          <div className="max-h-[420px] overflow-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={`Unified diff for ${file.path}`}
+            className="max-h-[420px] overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+          >
             <table className="w-full border-collapse font-mono text-[11.5px] leading-[19px]">
               <tbody>
                 {file.lines.map((line, lineIdx) => {
@@ -132,10 +137,10 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
 
                   return (
                     <tr key={lineIdx} className={rowBg}>
-                      <td className="w-10 select-none border-r border-[#1e293b] px-2 py-0.5 text-right text-[10px] text-[#69778f]">
+                      <td className="w-8 select-none border-r border-[#1e293b] px-1.5 py-0.5 text-right text-[10px] text-[#69778f] sm:w-10 sm:px-2">
                         {line.oldLine ?? ""}
                       </td>
-                      <td className="w-10 select-none border-r border-[#1e293b] px-2 py-0.5 text-right text-[10px] text-[#69778f]">
+                      <td className="w-8 select-none border-r border-[#1e293b] px-1.5 py-0.5 text-right text-[10px] text-[#69778f] sm:w-10 sm:px-2">
                         {line.newLine ?? ""}
                       </td>
                       <td className="px-3 py-0.5 whitespace-pre">
@@ -213,7 +218,12 @@ export function GeneratedUnitTestsViewer({
         </button>
       </div>
 
-      <div className="max-h-[440px] overflow-auto rounded-lg border border-[#292e3d] bg-[#0c111b]">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Generated regression unit tests code"
+        className="max-h-[440px] overflow-auto rounded-lg border border-[#292e3d] bg-[#0c111b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+      >
         <table className="w-full border-collapse font-mono text-[11.5px] leading-[19px]">
           <tbody>
             {lines.map((line, idx) => (

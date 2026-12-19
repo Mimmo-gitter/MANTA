@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Code2,
   FlaskConical,
@@ -75,6 +77,13 @@ export function RefactoringProposalsPanel({
   const symbolInputId = useId();
   const diffTabPanelId = useId();
   const testsTabPanelId = useId();
+  const verifyDialogRef = useRef<HTMLDialogElement>(null);
+  const verifyPanelRef = useRef<HTMLDivElement>(null);
+  const verifyTitleId = useId();
+  const workspacePathInputId = useId();
+  const verifyShaInputId = useId();
+  const mutationScoreInputId = useId();
+  const skipMutationInputId = useId();
 
   const activeRepo = useMemo(() => {
     if (repositories.length === 0) return null;
@@ -105,10 +114,20 @@ export function RefactoringProposalsPanel({
   const [verifyFeedback, setVerifyFeedback] = useState<{
     kind: "success" | "info" | "error";
     message: string;
+    runId?: string | null;
   } | null>(null);
   const [localStatusOverrides, setLocalStatusOverrides] = useState<
-    Record<string, string>
+    Record<string, { status: string; setAtDataUpdatedAt: number }>
   >({});
+
+  // Trigger Verification Modal state
+  const [verifyTargetProposal, setVerifyTargetProposal] =
+    useState<RefactoringSuggestionItem | null>(null);
+  const [workspacePath, setWorkspacePath] = useState("");
+  const [verifyCommitSha, setVerifyCommitSha] = useState("");
+  const [baselineMutationScore, setBaselineMutationScore] = useState("0.85");
+  const [skipMutation, setSkipMutation] = useState(false);
+  const [verifyModalError, setVerifyModalError] = useState<string | null>(null);
 
   const suggestionsQuery = useRefactoringSuggestionsQuery(
     {
@@ -139,17 +158,82 @@ export function RefactoringProposalsPanel({
     [repositories],
   );
 
+  // Clear temporary optimistic status overrides once a fresh server refetch arrives
+  useEffect(() => {
+    const updatedAt = suggestionsQuery.dataUpdatedAt;
+    if (!updatedAt) return;
+    setLocalStatusOverrides((prev) => {
+      const entries = Object.entries(prev);
+      if (entries.length === 0) return prev;
+      const next: Record<string, { status: string; setAtDataUpdatedAt: number }> = {};
+      let changed = false;
+      for (const [id, entry] of entries) {
+        if (updatedAt > entry.setAtDataUpdatedAt) {
+          changed = true;
+        } else {
+          next[id] = entry;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [suggestionsQuery.dataUpdatedAt]);
+
+  // Sync native <dialog> for Trigger Verification modal
+  useEffect(() => {
+    const dialog = verifyDialogRef.current;
+    if (!dialog) return;
+    if (verifyTargetProposal) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [verifyTargetProposal]);
+
+  // Backdrop click-outside fallback for browsers without native closedby="any"
+  useEffect(() => {
+    const dialog = verifyDialogRef.current;
+    if (!dialog || !verifyTargetProposal) return;
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+
+    let pressedOutside = false;
+    const isOutside = (event: PointerEvent) => {
+      const rect = verifyPanelRef.current?.getBoundingClientRect();
+      if (!rect) return false;
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      );
+    };
+    const onDown = (event: PointerEvent) => {
+      pressedOutside = isOutside(event);
+    };
+    const onUp = (event: PointerEvent) => {
+      if (!verifyMutation.isPending && pressedOutside && isOutside(event)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
+    dialog.addEventListener("pointerdown", onDown);
+    dialog.addEventListener("pointerup", onUp);
+    return () => {
+      dialog.removeEventListener("pointerdown", onDown);
+      dialog.removeEventListener("pointerup", onUp);
+    };
+  }, [verifyTargetProposal, verifyMutation.isPending]);
+
   // Combine server-returned proposals with freshly synthesized ones so the UI stays responsive
   const allSuggestions = useMemo(() => {
     const merged = new Map<string, RefactoringSuggestionItem>();
     for (const item of suggestionsQuery.data?.suggestions ?? []) {
       const override = localStatusOverrides[item.id];
-      merged.set(item.id, override ? { ...item, status: override } : item);
+      merged.set(item.id, override ? { ...item, status: override.status } : item);
     }
     for (const item of analysisSuccess?.suggestions ?? []) {
       if (!merged.has(item.id)) {
         const override = localStatusOverrides[item.id];
-        merged.set(item.id, override ? { ...item, status: override } : item);
+        merged.set(item.id, override ? { ...item, status: override.status } : item);
       }
     }
     return Array.from(merged.values()).sort(
@@ -248,45 +332,87 @@ export function RefactoringProposalsPanel({
     }
   };
 
-  const handleTriggerVerification = async (
-    proposal: RefactoringSuggestionItem,
-  ) => {
+  const openVerifyModal = (proposal: RefactoringSuggestionItem) => {
     if (!canTrigger || verifyMutation.isPending) return;
     setVerifyFeedback(null);
+    setVerifyModalError(null);
+    setVerifyCommitSha(proposal.commit_sha ?? "");
+    setBaselineMutationScore("0.85");
+    setSkipMutation(false);
+    setVerifyTargetProposal(proposal);
+  };
+
+  const handleSubmitVerification = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    if (!verifyTargetProposal || !canTrigger || verifyMutation.isPending) return;
+
+    const trimmedPath = workspacePath.trim();
+    if (!trimmedPath) {
+      setVerifyModalError("workspace_path is required to execute sandbox verification.");
+      return;
+    }
+
+    let parsedBaseline: number | undefined;
+    const rawScore = baselineMutationScore.trim();
+    if (rawScore) {
+      const num = Number(rawScore);
+      if (!Number.isFinite(num) || num < 0 || num > 1) {
+        setVerifyModalError("Baseline mutation score must be a number between 0.0 and 1.0.");
+        return;
+      }
+      parsedBaseline = num;
+    }
+
+    setVerifyModalError(null);
+    const proposal = verifyTargetProposal;
 
     try {
-      const response = await verifyMutation.mutateAsync(proposal.id);
+      const response = await verifyMutation.mutateAsync({
+        suggestionId: proposal.id,
+        payload: {
+          workspace_path: trimmedPath,
+          commit_sha: verifyCommitSha.trim() || undefined,
+          baseline_mutation_score: parsedBaseline,
+          skip_mutation: skipMutation,
+        },
+      });
       const nextStatus =
         response.verdict ?? response.status ?? "PENDING";
       setLocalStatusOverrides((prev) => ({
         ...prev,
-        [proposal.id]: String(nextStatus),
+        [proposal.id]: {
+          status: String(nextStatus),
+          setAtDataUpdatedAt: suggestionsQuery.dataUpdatedAt,
+        },
       }));
-      const runRef = response.run_id ?? response.id ?? response.job_id;
+      const runRef = response.run_id ?? response.id ?? null;
+      setVerifyTargetProposal(null);
       setVerifyFeedback({
         kind: "success",
+        runId: runRef,
         message: response.message
           ? response.message
           : runRef
-            ? `Verification run ${runRef.slice(0, 12)} triggered (${nextStatus}).`
+            ? `Verification run ${runRef.slice(0, 12)} completed (${nextStatus}).`
             : `Verification triggered with status ${nextStatus}.`,
       });
     } catch (error) {
       if (isVerificationEndpointPendingError(error)) {
+        setVerifyTargetProposal(null);
         setVerifyFeedback({
           kind: "info",
           message:
-            "Verification pipeline endpoint (POST /api/v1/verification/suggestions/{id}/verify) is awaiting SCRUM-637 backend rollout.",
+            "Verification pipeline endpoint (POST /api/v1/verification/suggestions/{id}/verify) is unavailable on this deployment (HTTP 405/501).",
         });
         return;
       }
-      setVerifyFeedback({
-        kind: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to trigger sandbox verification.",
-      });
+      setVerifyModalError(
+        error instanceof Error
+          ? error.message
+          : "Failed to trigger sandbox verification.",
+      );
     }
   };
 
@@ -307,6 +433,7 @@ export function RefactoringProposalsPanel({
   }
 
   return (
+    <>
     <section
       data-testid="refactoring-proposals-panel"
       className="w-full overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]"
@@ -363,7 +490,7 @@ export function RefactoringProposalsPanel({
             triggerTestId="refactoring-repo-trigger"
             popoverTestId="refactoring-repo-popover"
             align="left"
-            popoverWidthClassName="w-[310px]"
+            popoverWidthClassName="w-[min(310px,calc(100vw-3rem))]"
             isActive
           />
 
@@ -615,7 +742,7 @@ export function RefactoringProposalsPanel({
           <div
             data-testid="refactoring-proposals-loading"
             aria-busy="true"
-            className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]"
+            className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]"
           >
             <div className="h-72 animate-pulse rounded-lg border border-[#292e3d] bg-[#0c111b]" />
             <div className="h-72 animate-pulse rounded-lg border border-[#292e3d] bg-[#0c111b]" />
@@ -777,7 +904,7 @@ export function RefactoringProposalsPanel({
                       {extractDiffFilePaths(activeProposal.proposed_diff)[0] ??
                         `Proposal ${activeProposal.id.slice(0, 8)}`}
                     </h3>
-                    <p className="font-mono text-[10.5px] text-[#8998b0]">
+                    <p className="break-all font-mono text-[10.5px] text-[#8998b0]">
                       id: {activeProposal.id} ·{" "}
                       {repoNameMap.get(activeProposal.repository_id) ??
                         activeProposal.repository_id}
@@ -786,9 +913,7 @@ export function RefactoringProposalsPanel({
 
                   <button
                     type="button"
-                    onClick={() =>
-                      void handleTriggerVerification(activeProposal)
-                    }
+                    onClick={() => openVerifyModal(activeProposal)}
                     disabled={!canTrigger || verifyMutation.isPending}
                     data-testid="refactoring-trigger-verify-btn"
                     className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-[#00e599]/45 bg-[#103c32] px-3.5 text-xs font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-50"
@@ -815,7 +940,7 @@ export function RefactoringProposalsPanel({
                     role="status"
                     data-testid="refactoring-verify-feedback"
                     className={cn(
-                      "flex items-center justify-between gap-3 border-b px-5 py-2.5 text-xs",
+                      "flex flex-wrap items-center justify-between gap-3 border-b px-5 py-2.5 text-xs",
                       verifyFeedback.kind === "success"
                         ? "border-[#00e599]/30 bg-[#103c32]/40 text-[#cbd5e1]"
                         : verifyFeedback.kind === "info"
@@ -823,7 +948,19 @@ export function RefactoringProposalsPanel({
                           : "border-[#f87171]/35 bg-[#241015] text-[#fecaca]",
                     )}
                   >
-                    <span>{verifyFeedback.message}</span>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span>{verifyFeedback.message}</span>
+                      {verifyFeedback.kind === "success" && verifyFeedback.runId && (
+                        <Link
+                          href={`/verification/${encodeURIComponent(verifyFeedback.runId)}`}
+                          data-testid="refactoring-view-evidence-link"
+                          className="inline-flex items-center gap-1 rounded border border-[#00e599]/45 bg-[#103c32] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d]"
+                        >
+                          <span>View Evidence Matrix</span>
+                          <ArrowRight className="size-3" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => setVerifyFeedback(null)}
@@ -840,7 +977,7 @@ export function RefactoringProposalsPanel({
                   <div
                     role="tablist"
                     aria-label="Proposal artifact viewers"
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#292e3d] bg-[#0c111b] p-1"
+                    className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[#292e3d] bg-[#0c111b] p-1"
                   >
                     <button
                       type="button"
@@ -900,5 +1037,199 @@ export function RefactoringProposalsPanel({
         )}
       </div>
     </section>
+
+    {/* Trigger Sandbox Verification Modal */}
+    <dialog
+      ref={verifyDialogRef}
+      data-testid="refactoring-verify-modal"
+      aria-labelledby={verifyTitleId}
+      {...({ closedby: verifyMutation.isPending ? "none" : "any" } as Record<string, string>)}
+      onCancel={(event) => {
+        if (verifyMutation.isPending) {
+          event.preventDefault();
+        }
+      }}
+      onClose={() => {
+        if (verifyTargetProposal && !verifyMutation.isPending) {
+          setVerifyTargetProposal(null);
+        }
+      }}
+      className="fixed inset-0 !m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden border-0 bg-transparent p-4 text-[#f8fafc] outline-none backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:items-center open:justify-center"
+    >
+      {verifyTargetProposal && (
+        <div
+          ref={verifyPanelRef}
+          className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[520px] flex-col overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522] shadow-2xl"
+        >
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-6 py-4">
+            <div>
+              <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
+                Ephemeral Sandbox Verification
+              </p>
+              <h2
+                id={verifyTitleId}
+                className="mt-1 text-[17px] font-semibold text-[#e2e4ef]"
+              >
+                Trigger Verification Run
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setVerifyTargetProposal(null)}
+              disabled={verifyMutation.isPending}
+              aria-label="Close trigger verification modal"
+              data-testid="refactoring-verify-modal-close"
+              className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[#293651] bg-[#111522] text-[#929bad] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-40"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </header>
+
+          <form
+            onSubmit={(e) => void handleSubmitVerification(e)}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+              <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] px-4 py-3 text-xs">
+                <p className="truncate font-mono font-semibold text-[#e1e6f0]">
+                  {extractDiffFilePaths(verifyTargetProposal.proposed_diff)[0] ??
+                    `Proposal ${verifyTargetProposal.id.slice(0, 8)}`}
+                </p>
+                <p className="mt-0.5 break-all font-mono text-[10px] text-[#929bad]">
+                  suggestion:{verifyTargetProposal.id}
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor={workspacePathInputId}
+                  className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                >
+                  Workspace Path <span className="text-[#f87171]">*</span>
+                </label>
+                <input
+                  id={workspacePathInputId}
+                  type="text"
+                  required
+                  value={workspacePath}
+                  onChange={(e) => {
+                    setWorkspacePath(e.target.value);
+                    if (verifyModalError) setVerifyModalError(null);
+                  }}
+                  placeholder="/workspaces/my-repo"
+                  data-testid="verify-workspace-path-input"
+                  className="mt-1.5 w-full rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2 font-mono text-xs text-[#e1e6f0] placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-1 focus:ring-[#00e599]/40"
+                />
+                <p className="mt-1 text-[11px] text-[#929bad]">
+                  Absolute path to the checked-out repository workspace mounted into the sandbox.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor={verifyShaInputId}
+                    className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                  >
+                    Commit SHA (Optional)
+                  </label>
+                  <input
+                    id={verifyShaInputId}
+                    type="text"
+                    maxLength={40}
+                    value={verifyCommitSha}
+                    onChange={(e) => setVerifyCommitSha(e.target.value)}
+                    placeholder="HEAD commit SHA"
+                    data-testid="verify-commit-sha-input"
+                    className="mt-1.5 w-full rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2 font-mono text-xs text-[#e1e6f0] placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-1 focus:ring-[#00e599]/40"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={mutationScoreInputId}
+                    className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                  >
+                    Baseline Mutation (0–1)
+                  </label>
+                  <input
+                    id={mutationScoreInputId}
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={baselineMutationScore}
+                    onChange={(e) => {
+                      setBaselineMutationScore(e.target.value);
+                      if (verifyModalError) setVerifyModalError(null);
+                    }}
+                    data-testid="verify-baseline-mutation-input"
+                    className="mt-1.5 w-full rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2 font-mono text-xs text-[#e1e6f0] placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-1 focus:ring-[#00e599]/40"
+                  />
+                </div>
+              </div>
+
+              <label
+                htmlFor={skipMutationInputId}
+                className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2.5 text-xs text-[#cbd5e1]"
+              >
+                <input
+                  id={skipMutationInputId}
+                  type="checkbox"
+                  checked={skipMutation}
+                  onChange={(e) => setSkipMutation(e.target.checked)}
+                  data-testid="verify-skip-mutation-checkbox"
+                  className="mt-0.5 size-4 rounded border-[#293651] bg-[#111522] text-[#00e599] focus:ring-[#00e599]"
+                />
+                <span>
+                  <span className="block font-medium text-[#e2e8f0]">
+                    Skip Tier-4 AST mutation testing
+                  </span>
+                  <span className="block text-[11px] text-[#8998b0]">
+                    Run only Stage-0 static gates and Tiers 1–3 tests for a faster verification pass.
+                  </span>
+                </span>
+              </label>
+
+              {verifyModalError && (
+                <div
+                  role="alert"
+                  data-testid="verify-modal-error"
+                  className="rounded-lg border border-[#f87171]/45 bg-[#f87171]/10 px-3 py-2 text-[11.5px] font-medium text-[#fecaca]"
+                >
+                  {verifyModalError}
+                </div>
+              )}
+            </div>
+
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#292e3d] bg-[#0e121e] px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setVerifyTargetProposal(null)}
+                disabled={verifyMutation.isPending}
+                data-testid="verify-modal-cancel"
+                className="rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 py-2 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white disabled:opacity-40"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={verifyMutation.isPending}
+                data-testid="verify-modal-submit"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60"
+              >
+                {verifyMutation.isPending ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Play className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{verifyMutation.isPending ? "Running..." : "Start Verification"}</span>
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+    </dialog>
+    </>
   );
 }

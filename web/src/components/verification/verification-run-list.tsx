@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -78,17 +78,24 @@ export function VerificationRunList() {
   const projectsQuery = useProjectsQuery(canView);
 
   const rawVerdict = searchParams.get("verdict") ?? "";
-  const [selectedProjectId, setSelectedProjectId] = useState(
-    searchParams.get("project") ?? "",
-  );
-  const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>(
-    isVerdictFilter(rawVerdict) ? rawVerdict : "",
-  );
+  const urlProjectId = searchParams.get("project") ?? "";
+  const urlVerdict: VerdictFilter = isVerdictFilter(rawVerdict) ? rawVerdict : "";
+  const urlPage = parsePage(searchParams.get("page"));
+  const urlPageSize = parsePageSize(searchParams.get("limit"));
+
+  const [selectedProjectId, setSelectedProjectId] = useState(urlProjectId);
+  const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>(urlVerdict);
   const [searchTerm, setSearchTerm] = useState("");
-  const [page, setPage] = useState(parsePage(searchParams.get("page")));
-  const [pageSize, setPageSize] = useState(
-    parsePageSize(searchParams.get("limit")),
-  );
+  const [page, setPage] = useState(urlPage);
+  const [pageSize, setPageSize] = useState(urlPageSize);
+
+  // Sync local filter/pagination state when navigating via browser Back/Forward
+  useEffect(() => {
+    setSelectedProjectId(urlProjectId);
+    setVerdictFilter(urlVerdict);
+    setPage(urlPage);
+    setPageSize(urlPageSize);
+  }, [urlProjectId, urlVerdict, urlPage, urlPageSize]);
 
   const syncUrlParams = (next: {
     projectId: string;
@@ -580,8 +587,11 @@ export function VerificationRunList() {
                         <tr
                           key={run.id}
                           data-testid={`verification-run-row-${run.id}`}
+                          onClick={() =>
+                            router.push(`/verification/${encodeURIComponent(run.id)}`)
+                          }
                           className={cn(
-                            "transition-colors",
+                            "cursor-pointer transition-colors",
                             isFailed
                               ? "bg-[#f87171]/[0.04] hover:bg-[#f87171]/[0.09]"
                               : "hover:bg-[#191e2b]",
@@ -638,6 +648,7 @@ export function VerificationRunList() {
                           <td className="border-b border-[#1e293b] px-4 py-3.5 text-right align-top whitespace-nowrap">
                             <Link
                               href={`/verification/${encodeURIComponent(run.id)}`}
+                              onClick={(event) => event.stopPropagation()}
                               data-testid={`verification-open-matrix-${run.id}`}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[11px] font-semibold text-[#00e599] transition-colors hover:border-[#00e599]/50 hover:bg-[#103c32]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                             >
@@ -661,8 +672,9 @@ export function VerificationRunList() {
                 className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#151a28] px-4 py-3"
               >
                 <p className="font-mono text-[11px] text-[#9aa8bf]">
-                  Showing {rangeStart}–{rangeEnd} of {totalCount}{" "}
-                  {totalCount === 1 ? "run" : "runs"}
+                  {searchTerm.trim()
+                    ? `Showing ${visibleRuns.length} matching of ${runs.length} runs on page (${totalCount} total)`
+                    : `Showing ${rangeStart}–${rangeEnd} of ${totalCount} ${totalCount === 1 ? "run" : "runs"}`}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">

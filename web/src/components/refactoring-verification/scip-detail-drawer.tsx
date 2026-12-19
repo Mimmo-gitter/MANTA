@@ -100,7 +100,7 @@ export function ScipDetailDrawer({
           onClose();
         }
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-[#f8fafc] backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:justify-end"
+      className="fixed inset-0 !m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-[#f8fafc] outline-none backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:justify-end"
     >
       {item && (
         <div
@@ -140,13 +140,13 @@ export function ScipDetailDrawer({
               </button>
             </div>
 
-            <h1
+            <h2
               id={titleId}
               data-testid="scip-drawer-title"
               className="mt-3 truncate text-[18px] font-semibold leading-[24px] text-[#e2e4ef]"
             >
               {item.full_name}
-            </h1>
+            </h2>
             <p className="mt-1 font-mono text-[11px] font-medium text-[#36d5df]">
               {projectName} · branch: {item.default_branch} ·{" "}
               {item.indexer_version ?? "Indexer not recorded"}
@@ -280,29 +280,29 @@ export function ScipDetailDrawer({
                 Protobuf Artifact &amp; RAM Call-Graph Cache
               </h2>
 
-              <div className="flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex flex-col gap-0.5 text-[11px] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="shrink-0 font-mono text-[#929bad]">
                   STORAGE URI
                 </span>
                 <span
                   data-testid="scip-drawer-storage-uri"
-                  className="truncate font-mono text-[#b3bdce]"
+                  className="min-w-0 break-all font-mono text-[#b3bdce] sm:truncate sm:break-normal"
                   title={item.scip_protobuf_storage_uri ?? undefined}
                 >
                   {item.scip_protobuf_storage_uri ?? "No artifact persisted"}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex flex-col gap-0.5 text-[11px] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="shrink-0 font-mono text-[#929bad]">
                   LAST INDEXED
                 </span>
-                <span className="font-mono text-[#b3bdce]">
+                <span className="min-w-0 break-words font-mono text-[#b3bdce]">
                   {formatUtcTimestamp(item.indexed_at)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex flex-col gap-0.5 text-[11px] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="shrink-0 font-mono text-[#929bad]">
                   RAM SYMBOL GRAPH
                 </span>

@@ -26,7 +26,7 @@ const STAGE0_GATE_METADATA: Record<string, { label: string; category: string }> 
 const TIER_METADATA: Record<string, { label: string; subtitle: string }> = {
   tier_1: {
     label: "Tier 1 · Diff-Targeted Unit",
-    subtitle: "Ast-diff & coverage-mapped unit specs",
+    subtitle: "AST-diff & coverage-mapped unit specs",
   },
   tier_2: {
     label: "Tier 2 · SCIP Callers & Integration",
