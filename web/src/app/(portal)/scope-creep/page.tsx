@@ -117,22 +117,6 @@ function ScopeCreepContent() {
     return () => window.clearTimeout(handle);
   }, [searchInput]);
 
-  const updateFilters = useCallback((patch: Partial<ScopeAlertFilters>) => {
-    setFilters((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  const clearTableFilters = useCallback(() => {
-    setSearchInput("");
-    setFilters((prev) => ({
-      ...prev,
-      search: "",
-      severity: "ALL",
-      reviewStatus: "ALL",
-      stage2Status: "ALL",
-      page: 1,
-    }));
-  }, []);
-
   const setSelected = useCallback(
     (id: string | null, projectId?: string) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -151,6 +135,38 @@ function ScopeCreepContent() {
     [pathname, router, searchParams],
   );
 
+  const closeDrawer = useCallback(() => {
+    setReviewOpen(false);
+    setView("details");
+    setSelected(null);
+  }, [setSelected]);
+
+  const updateFilters = useCallback(
+    (patch: Partial<ScopeAlertFilters>) => {
+      if (
+        "projectId" in patch &&
+        patch.projectId !== filters.projectId &&
+        selectedId
+      ) {
+        closeDrawer();
+      }
+      setFilters((prev) => ({ ...prev, ...patch }));
+    },
+    [closeDrawer, filters.projectId, selectedId],
+  );
+
+  const clearTableFilters = useCallback(() => {
+    setSearchInput("");
+    setFilters((prev) => ({
+      ...prev,
+      search: "",
+      severity: "ALL",
+      reviewStatus: "ALL",
+      stage2Status: "ALL",
+      page: 1,
+    }));
+  }, []);
+
   const openAlert = useCallback(
     (item: ScopeAlertListItem) => {
       setView("details");
@@ -159,12 +175,6 @@ function ScopeCreepContent() {
     },
     [setSelected],
   );
-
-  const closeDrawer = useCallback(() => {
-    setReviewOpen(false);
-    setView("details");
-    setSelected(null);
-  }, [setSelected]);
 
   const confirmReview = useCallback(() => {
     if (!selectedId || !selectedProjectId || review.isPending) return;

@@ -23,7 +23,7 @@ import type {
 } from "@/types/scope-creep";
 
 const CHIP =
-  "h-[32px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-normal text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB]";
+  "h-[32px] max-w-full rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-normal text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB]";
 
 const PERIOD_OPTIONS: FilterDropdownOption<ScopePeriod>[] = [
   { value: "7d", label: "Last 7 days" },
@@ -200,7 +200,7 @@ export function ScopeFilterBar({
         testId="scope-filter-status"
         align="left"
         disabled={disabled}
-        triggerClassName={cn(CHIP, "min-w-[132px]")}
+        triggerClassName={cn(CHIP, "min-w-0 sm:min-w-[132px]")}
         isActive={filters.reviewStatus !== "ALL"}
       />
 

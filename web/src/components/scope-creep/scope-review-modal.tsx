@@ -73,13 +73,23 @@ export function ScopeReviewModal({
         event.preventDefault();
         if (!isSubmitting) onCancel();
       }}
-      className="m-auto w-[calc(100%-32px)] max-w-[440px] overflow-hidden rounded-[14px] border border-[#293241] bg-[#151C28] p-0 text-[#E5E7EB] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop:bg-[rgba(5,10,18,0.75)] focus:outline-none"
+      onClick={(event) => {
+        if (isSubmitting || event.target !== dialogRef.current) return;
+        const rect = dialogRef.current.getBoundingClientRect();
+        const inside =
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom;
+        if (!inside) onCancel();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-32px)] max-w-[440px] overflow-y-auto rounded-[14px] border border-[#293241] bg-[#151C28] p-0 text-[#E5E7EB] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop:bg-[rgba(5,10,18,0.75)] focus:outline-none"
     >
-      <header className="flex items-center justify-between px-6 pb-4 pt-5">
-        <div className="flex items-center gap-3">
+      <header className="flex items-start justify-between gap-3 px-4 pb-4 pt-5 sm:items-center sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
-              "flex size-8 items-center justify-center rounded-full",
+              "flex size-8 shrink-0 items-center justify-center rounded-full",
               isConfirm
                 ? "bg-[rgba(0,214,155,0.12)] text-[#00D69B]"
                 : "bg-[rgba(255,77,77,0.12)] text-[#FF6B6B]",
@@ -109,7 +119,7 @@ export function ScopeReviewModal({
         </button>
       </header>
 
-      <div className="px-6 pb-5">
+      <div className="px-4 pb-5 sm:px-6">
         <p className="text-[13.5px] leading-[22px] text-[#A7B0C0]">
           {isConfirm
             ? "You are about to mark this scope creep alert as reviewed. This confirms that the detected acceptance criteria changes have been examined."
@@ -124,7 +134,7 @@ export function ScopeReviewModal({
           </Row>
 
           <Row label="Title">
-            <span className="block max-w-[230px] truncate text-[13px] text-[#E5E7EB]">
+            <span className="block max-w-full truncate text-[13px] text-[#E5E7EB] sm:max-w-[230px]">
               {alert.issue_title}
             </span>
           </Row>
@@ -140,9 +150,11 @@ export function ScopeReviewModal({
             <span
               className={cn(
                 "text-[12px] font-medium",
-                severity === "NONE"
-                  ? "text-[#8B93A7]"
-                  : "text-[#F5C45E]",
+                severity === "CRITICAL"
+                  ? "text-[#ff4d4d]"
+                  : severity === "NONE"
+                    ? "text-[#8B93A7]"
+                    : "text-[#F5C45E]",
               )}
             >
               {severityText}
@@ -161,7 +173,7 @@ export function ScopeReviewModal({
         )}
       </div>
 
-      <footer className="flex items-center justify-end gap-3 border-t border-[#293241] px-6 py-4">
+      <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-[#293241] px-4 py-4 sm:px-6">
         <button
           type="button"
           onClick={onCancel}

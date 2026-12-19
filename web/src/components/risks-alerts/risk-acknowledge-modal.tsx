@@ -112,6 +112,12 @@ export function RiskAcknowledgeModal({
   const [showNoteError, setShowNoteError] = useState(false);
 
   useEffect(() => {
+    setNote("");
+    setSilenceEscalation(true);
+    setShowNoteError(false);
+  }, [open, summary?.reference]);
+
+  useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && summary && !dialog.open) {
@@ -440,7 +446,7 @@ export function RiskAcknowledgeModal({
             <FileText className="size-[11px] shrink-0" aria-hidden="true" />
             Policy: {ACKNOWLEDGE_POLICY_REFERENCE}
           </span>
-          <div className="flex items-center gap-[8px]">
+          <div className="flex flex-wrap items-center gap-[8px]">
             <button
               type="button"
               onClick={handleCancel}
@@ -456,7 +462,7 @@ export function RiskAcknowledgeModal({
               disabled={isSubmitting}
               aria-busy={isSubmitting}
               data-testid="risk-acknowledge-confirm"
-              className="inline-flex h-[40px] min-w-[204px] items-center justify-center gap-[8px] rounded-[4px] bg-[#1de9a0] px-[16px] text-[12px] font-semibold text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171b25] disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex h-[40px] min-w-0 items-center justify-center gap-[8px] rounded-[4px] bg-[#1de9a0] px-[16px] text-[12px] font-semibold text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171b25] disabled:cursor-not-allowed disabled:opacity-70 sm:min-w-[204px]"
             >
               {isSubmitting ? (
                 <Loader2

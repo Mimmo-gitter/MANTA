@@ -30,13 +30,14 @@ export function BurndownTooltip({
 
   const sprintDay = payload[0]?.payload?.sprintDay;
 
-  if (actual == null || ideal == null) return null;
+  if (ideal == null) return null;
 
-  const variance = actual - ideal;
+  const hasActual = actual != null;
+  const variance = hasActual ? actual - ideal : null;
   const variancePercent =
-    ideal !== 0 ? (variance / ideal) * 100 : 0;
+    variance !== null && ideal !== 0 ? (variance / ideal) * 100 : null;
 
-  const isBehind = variance > 0;
+  const isBehind = variance !== null && variance > 0;
 
   return (
     <div className="min-w-[210px] overflow-hidden rounded-xl border border-[#344156] bg-[#151c29] shadow-xl">
@@ -60,8 +61,12 @@ export function BurndownTooltip({
             Actual Remaining:
           </span>
 
-          <span className="font-mono text-[11px] font-semibold text-[#42e6b2]">
-            {actual} SP
+          <span
+            className={`font-mono text-[11px] font-semibold ${
+              hasActual ? "text-[#42e6b2]" : "text-[#8290a6]"
+            }`}
+          >
+            {hasActual ? `${actual} SP` : "Not recorded"}
           </span>
         </div>
 
@@ -80,15 +85,23 @@ export function BurndownTooltip({
             Variance:
           </span>
 
-          <span
-            className={`font-mono text-[10px] font-bold ${
-              isBehind ? "text-[#42e6b2]" : "text-[#42e6b2]"
-            }`}
-          >
-            {variance > 0 ? "+" : ""}
-            {variance} SP ({variance > 0 ? "+" : ""}
-            {variancePercent.toFixed(1)}%)
-          </span>
+          {variance !== null ? (
+            <span
+              className={`font-mono text-[10px] font-bold ${
+                isBehind ? "text-[#fb7185]" : "text-[#42e6b2]"
+              }`}
+            >
+              {variance > 0 ? "+" : ""}
+              {variance} SP
+              {variancePercent !== null
+                ? ` (${variance > 0 ? "+" : ""}${variancePercent.toFixed(1)}%)`
+                : ""}
+            </span>
+          ) : (
+            <span className="font-mono text-[10px] text-[#8290a6]">
+              Not recorded
+            </span>
+          )}
         </div>
       </div>
     </div>

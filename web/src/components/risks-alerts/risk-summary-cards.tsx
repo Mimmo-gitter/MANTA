@@ -132,7 +132,7 @@ export function RiskSummaryCards({
               />
             </span>
 
-            <span className="mt-[10px] flex items-end justify-between gap-[8px]">
+            <span className="mt-[10px] flex flex-wrap items-end justify-between gap-[8px]">
               {isLoading ? (
                 <span
                   aria-hidden="true"

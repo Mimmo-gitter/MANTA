@@ -6,7 +6,7 @@
  * (Recharts), deployment signal card, state panels, and loading skeleton.
  * Props only; no data fetching in this file.
  */
-import React, { useId, useState, type ReactNode } from "react";
+import React, { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -174,17 +174,47 @@ export function DoraFilters({
 }: DoraFiltersProps) {
   const selected = projects.find((p) => p.id === selectedProjectId) ?? null;
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const projectMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!projectMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        projectMenuRef.current &&
+        !projectMenuRef.current.contains(event.target as Node)
+      ) {
+        setProjectMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProjectMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [projectMenuOpen]);
 
   return (
     <div
       data-testid="dora-filters"
       className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-[12px] border border-[#1f2433] bg-[#131822] px-4 py-3"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 sm:flex-initial">
         <label htmlFor="dora-project-select" className={LABEL}>
           Project
         </label>
-        <div className="relative">
+        <div
+          ref={projectMenuRef}
+          className="relative min-w-0 flex-1 sm:w-[300px] sm:flex-initial"
+        >
           <button
             type="button"
             id="dora-project-select"
@@ -192,10 +222,7 @@ export function DoraFilters({
             aria-haspopup="listbox"
             aria-expanded={projectMenuOpen}
             onClick={() => setProjectMenuOpen((open) => !open)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setProjectMenuOpen(false);
-            }}
-            className="flex h-[44px] min-w-[300px] items-center gap-3 rounded-[10px] border border-[#252b3b] bg-[#131822] px-3 text-left transition-colors hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22d3ee]"
+            className="flex h-[44px] w-full min-w-0 items-center gap-3 rounded-[10px] border border-[#252b3b] bg-[#131822] px-3 text-left transition-colors hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22d3ee]"
           >
             <Network
               className="size-[16px] shrink-0 text-[#22d3ee]"
@@ -223,7 +250,7 @@ export function DoraFilters({
             <div
               role="listbox"
               aria-labelledby="dora-project-select"
-              className="absolute left-0 top-[calc(100%+6px)] z-50 w-full overflow-hidden rounded-[10px] border border-[#252b3b] bg-[#161b26] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+              className="absolute left-0 top-[calc(100%+6px)] z-50 max-h-72 w-full overflow-y-auto rounded-[10px] border border-[#252b3b] bg-[#161b26] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
             >
               {projects.map((project) => {
                 const isSelected = project.id === selectedProjectId;
@@ -556,7 +583,7 @@ export function MetricCard({
 
       {hasValue ? (
         <>
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
               <span
                 data-testid="dora-metric-value"
@@ -788,7 +815,7 @@ export function TrendChartCard({
       aria-label={`${meta.chartTitle} daily trend`}
       className="flex min-w-0 flex-col gap-4 rounded-[12px] border border-[#1f2433] bg-[#161b26] p-5"
     >
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[15px] font-medium leading-[20px] text-[#e2e8f0]">
             {meta.chartTitle}
@@ -798,7 +825,9 @@ export function TrendChartCard({
               ? (trend.subtitle ?? "Daily trend")
               : trend.id === "lead_time"
                 ? "Daily Average Trend"
-                : "No incident data received"}
+                : trend.id === "deployment_frequency"
+                  ? "No production deployment events received"
+                  : "No incident data received"}
           </p>
         </div>
         {hasData && trend.targetLabel ? (
@@ -816,7 +845,7 @@ export function TrendChartCard({
         <div
           role="img"
           aria-label={`${meta.chartTitle} chart over ${trend.points.length} days`}
-          className="h-[220px] w-full min-w-0"
+          className="h-[240px] w-full min-w-0 2xl:h-[300px] 4xl:h-[360px]"
         >
           <ResponsiveContainer width="100%" height="100%">
             {meta.chartKind === "bar" ? (
@@ -877,7 +906,7 @@ export function TrendChartCard({
         <div
           data-testid="dora-trend-empty"
           className={cn(
-            "flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-[10px] border border-dashed border-[#29372f] bg-[#10141e] px-6 text-center",
+            "flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-[10px] border border-dashed border-[#29372f] bg-[#10141e] px-6 text-center 2xl:min-h-[300px] 4xl:min-h-[360px]",
           )}
         >
           <div className="flex size-[36px] items-center justify-center rounded-full bg-[#1b202b]">
@@ -950,8 +979,8 @@ export function DeploymentSignalCard({
 
   if (state.status === "error") {
     return (
-      <section data-testid="dora-signal-error" className={SHELL}>
-        <div className="flex items-center gap-3">
+      <section data-testid="dora-signal-error" className={cn(SHELL, "flex-wrap")}>
+        <div className="flex min-w-0 items-center gap-3">
           <ShieldAlert className="size-5 text-[#ff6b6b]" aria-hidden="true" />
           <div>
             <p className="font-mono text-[13px] font-semibold text-[#e2e8f0]">
@@ -1019,7 +1048,7 @@ export function DeploymentSignalCard({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-row items-center justify-end gap-5">
+      <div className="flex flex-wrap items-center justify-end gap-4 sm:shrink-0 sm:gap-5">
         {signal.configured ? (
           (syncMeta || lastSynced || sync?.detail) && (
             <div

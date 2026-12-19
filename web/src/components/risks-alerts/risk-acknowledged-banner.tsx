@@ -48,7 +48,7 @@ function BannerBody({
       role="status"
       aria-live="polite"
       data-testid="risk-ack-banner"
-      className="mb-[16px] flex h-[50px] w-full items-center gap-[12px] rounded-[4px] border border-solid border-[rgba(0,229,153,0.38)] bg-[#0f1b1e] px-[16px]"
+      className="mb-[16px] flex min-h-[50px] w-full flex-wrap items-center gap-x-[12px] gap-y-[8px] rounded-[4px] border border-solid border-[rgba(0,229,153,0.38)] bg-[#0f1b1e] px-[16px] py-[8px]"
     >
       <span className="flex size-[32px] shrink-0 items-center justify-center rounded-[6px] border border-solid border-[rgba(0,229,153,0.3)] bg-[rgba(0,229,153,0.1)]">
         <CheckCircle2
@@ -57,7 +57,7 @@ function BannerBody({
         />
       </span>
 
-      <div className="flex min-w-0 flex-1 items-center gap-[12px] overflow-hidden whitespace-nowrap">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[12px] gap-y-[4px]">
         <span
           data-testid="risk-ack-banner-title"
           className="shrink-0 font-mono text-[12px] font-medium leading-[16px] text-[#00e599]"

@@ -1,5 +1,6 @@
 
 import { KpiTag, type BadgeTone } from "@/components/scope-creep/scope-badges";
+import { kpiBadges } from "@/lib/scope-creep";
 import { cn } from "@/lib/utils";
 import type { ScopeAlertSummary } from "@/types/scope-creep";
 
@@ -61,6 +62,7 @@ export function ScopeKpiCards({
   summary: ScopeAlertSummary;
   isLive: boolean;
 }) {
+  const badges = kpiBadges(summary, isLive);
   const cards: CardSpec[] = [
     {
       key: "total",
@@ -69,7 +71,7 @@ export function ScopeKpiCards({
       unit: "revisions",
       description: "AC edits detected since sprint start",
       valueClass: "text-[#E5E7EB]",
-      tag: { label: isLive ? "LIVE" : "SAMPLE", tone: "cyan", mono: true },
+      tag: { ...badges.total, mono: true },
     },
     {
       key: "potential",
@@ -81,7 +83,7 @@ export function ScopeKpiCards({
         summary.potential_scope_changes > 0
           ? "text-[#fcd34d]"
           : "text-[#E5E7EB]",
-      tag: { label: "POSSIBLE", tone: "yellow" },
+      tag: badges.potential,
     },
     {
       key: "critical",
@@ -93,7 +95,7 @@ export function ScopeKpiCards({
         summary.critical_changes > 0
           ? "text-[#ff4d4d]"
           : "text-[#E5E7EB]",
-      tag: { label: "P1 RISK", tone: "red" },
+      tag: badges.critical,
     },
     {
       key: "awaiting",
@@ -101,8 +103,9 @@ export function ScopeKpiCards({
       value: summary.awaiting_review,
       unit: "unresolved",
       description: "Awaiting human review decision",
-      valueClass: "text-[#E5E7EB]",
-      tag: { label: "PENDING", tone: "yellow" },
+      valueClass:
+        summary.awaiting_review > 0 ? "text-[#fcd34d]" : "text-[#E5E7EB]",
+      tag: badges.awaiting,
     },
   ];
 

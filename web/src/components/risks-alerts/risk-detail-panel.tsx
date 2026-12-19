@@ -644,13 +644,22 @@ export function RiskDetailPanel({
 
       {/* Footer */}
       <div className="flex shrink-0 flex-col gap-[12px] border-t border-[#1e2636] px-[16px] pb-[14px] pt-[16px]">
-        <div className="flex items-center gap-[12px]">
+        {acknowledgeError && (
+          <p
+            role="alert"
+            data-testid="risk-drawer-ack-error"
+            className="rounded-[4px] border border-solid border-[rgba(255,107,122,0.4)] bg-[rgba(127,29,29,0.25)] px-[12px] py-[8px] text-[12px] leading-[17px] text-[#fda4af]"
+          >
+            {acknowledgeError}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-[12px]">
           {acknowledged ? (
             <span
               data-testid="risk-drawer-acknowledged"
-              className="inline-flex h-[42px] flex-1 items-center justify-center gap-[10px] rounded-[4px] border border-solid border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.08)] text-[15px] font-medium text-[#00e599]"
+              className="inline-flex h-[42px] min-w-[140px] flex-1 items-center justify-center gap-[10px] rounded-[4px] border border-solid border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.08)] px-[12px] text-[15px] font-medium text-[#00e599]"
             >
-              <BadgeCheck className="size-[18px]" aria-hidden="true" />
+              <BadgeCheck className="size-[18px] shrink-0" aria-hidden="true" />
               Acknowledged
             </span>
           ) : (
@@ -664,15 +673,15 @@ export function RiskDetailPanel({
               onClick={() => {
                 if (canAcknowledge && !isAcknowledging) onAcknowledge?.(alert);
               }}
-              className="inline-flex h-[42px] min-w-0 flex-1 items-center justify-center gap-[10px] rounded-[4px] bg-[#00e599] text-[15px] font-medium text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-[42px] min-w-[160px] flex-1 items-center justify-center gap-[10px] rounded-[4px] bg-[#00e599] px-[12px] text-[15px] font-medium text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f131d] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isAcknowledging ? (
                 <Loader2
-                  className="size-[18px] animate-spin"
+                  className="size-[18px] shrink-0 animate-spin"
                   aria-hidden="true"
                 />
               ) : (
-                <BadgeCheck className="size-[18px]" aria-hidden="true" />
+                <BadgeCheck className="size-[18px] shrink-0" aria-hidden="true" />
               )}
               {isAcknowledging ? "Acknowledging…" : "Acknowledge Risk"}
             </button>
@@ -689,9 +698,9 @@ export function RiskDetailPanel({
                   ? "Open this pull request on GitHub"
                   : "Open the repository's pull requests on GitHub"
               }
-              className="inline-flex h-[42px] shrink-0 items-center gap-[8px] rounded-[4px] border border-solid border-[#2a3145] bg-[#1b2130] px-[16px] text-[13.5px] font-medium text-[#22d3ee] transition-colors hover:bg-[#222a3c] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+              className="inline-flex h-[42px] max-w-full shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-[4px] border border-solid border-[#2a3145] bg-[#1b2130] px-[16px] text-[13.5px] font-medium text-[#22d3ee] transition-colors hover:bg-[#222a3c] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
             >
-              <CodeXml className="size-[16px]" aria-hidden="true" />
+              <CodeXml className="size-[16px] shrink-0" aria-hidden="true" />
               Open in GitHub
             </a>
           )}

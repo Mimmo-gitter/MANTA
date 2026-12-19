@@ -354,7 +354,7 @@ function Stage1Card({ detail }: { detail: ScopeAlertDetail }) {
       className={cn(SECTION, "p-[14px]")}
       aria-labelledby="stage1-title"
     >
-      <div className="flex items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[12px]">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[12px]">
         <h3
           id="stage1-title"
           className="text-[15px] font-semibold leading-[21px] text-[#e6e9ed]"
@@ -421,7 +421,7 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
       className={cn(SECTION, "p-[14px]")}
       aria-labelledby="stage2-title"
     >
-      <div className="flex items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[14px]">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[14px]">
         <h3
           id="stage2-title"
           className="text-[15px] font-semibold leading-[21px] text-[#e6e9ed]"
@@ -629,7 +629,7 @@ function DetailsBody({
         <div
           data-testid="scope-review-success"
           role="status"
-          className="flex items-start gap-[12px] rounded-[12px] border border-[rgba(62,207,142,0.22)] bg-[rgba(62,207,142,0.05)] px-[16px] py-[14px]"
+          className="flex flex-wrap items-start gap-[12px] rounded-[12px] border border-[rgba(62,207,142,0.22)] bg-[rgba(62,207,142,0.05)] px-[16px] py-[14px]"
         >
           <CircleCheck
             className="mt-[2px] size-[16px] shrink-0 text-[#3ecf8e]"
@@ -716,7 +716,7 @@ function DetailsBody({
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <div className="flex items-start justify-between gap-[12px]">
+          <div className="flex flex-wrap items-start justify-between gap-[12px]">
             <p
               className={cn(
                 "text-[13.5px] font-semibold leading-[19px]",
@@ -831,7 +831,7 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
       : `V${history.to_version}`;
   return (
     <div className="flex flex-col gap-[16px]">
-      <div className="flex items-center justify-between gap-[8px]">
+      <div className="flex flex-wrap items-center justify-between gap-[8px]">
         <h3 className="text-[12px] font-medium uppercase tracking-[0.4px] text-[#5f6873]">
           Chronological Events{" "}
           <span className="font-mono normal-case text-[#8a939d]">
@@ -1184,7 +1184,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
 
       <footer className="flex shrink-0 flex-col gap-[10px] border-t border-[#1e242b] bg-[#14181d] px-[20px] py-[12px]">
         {isHistory ? (
-          <div className="flex items-center justify-between gap-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-[10px]">
             <button
               type="button"
               onClick={() => onViewChange("details")}

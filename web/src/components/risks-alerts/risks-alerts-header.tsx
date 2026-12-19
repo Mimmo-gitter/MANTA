@@ -11,7 +11,7 @@ import {
 
 interface RisksAlertsHeaderProps {
   stream: StreamPresentation;
-  /** Number of alerts the CSV would contain (the currently filtered list). */
+  /** Number of alerts the PDF would contain (the currently filtered list). */
   exportCount: number;
   onExport: () => void;
   /** Null hides the action (the user cannot edit project settings). */
@@ -60,7 +60,7 @@ export function RisksAlertsHeader({
           title={
             exportCount === 0
               ? "There are no alerts in the current view to export."
-              : `Export ${exportCount} ${exportCount === 1 ? "alert" : "alerts"} as CSV`
+              : `Export ${exportCount} ${exportCount === 1 ? "alert" : "alerts"} as PDF`
           }
           className={ACTION_CLASS}
         >

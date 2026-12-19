@@ -86,6 +86,13 @@ export function RiskFiltersBar({
       count: counts.MEDIUM,
       dotClassName: "bg-[#22d3ee]",
     },
+    {
+      value: "LOW",
+      label: "Low",
+      triggerText: "Low",
+      count: counts.LOW,
+      dotClassName: "bg-[#3b82f6]",
+    },
   ];
 
   const projectOptions: FilterDropdownOption<string>[] = [
@@ -181,7 +188,9 @@ export function RiskFiltersBar({
                   ? "text-[#fbbf24]"
                   : filters.severity === "MEDIUM"
                     ? "text-[#22d3ee]"
-                    : undefined
+                    : filters.severity === "LOW"
+                      ? "text-[#60a5fa]"
+                      : undefined
             }
           />
         }

@@ -89,13 +89,12 @@ function ToastCard({
       </div>
       <div className="h-[2px] w-full bg-[#1f2433]">
         <div
-          className={cn("h-full origin-left", theme.bar)}
+          className={cn("h-full origin-left motion-reduce:!animate-none", theme.bar)}
           style={{
             animation: `risk-toast-countdown ${TOAST_DURATION_MS}ms linear forwards`,
           }}
         />
       </div>
-      <style>{`@keyframes risk-toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){[data-testid="risk-toast"] .origin-left{animation:none!important}}`}</style>
     </div>
   );
 }
@@ -111,7 +110,7 @@ export function RiskToasts({
     <div
       data-testid="risk-toasts"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-[16px] right-[16px] z-[60] flex w-[calc(100vw-32px)] max-w-[380px] flex-col gap-[10px]"
+      className="pointer-events-none fixed right-[16px] top-[60px] z-[80] flex w-[calc(100vw-32px)] max-w-[380px] flex-col gap-[10px]"
     >
       {toasts.map((toast) => (
         <ToastCard

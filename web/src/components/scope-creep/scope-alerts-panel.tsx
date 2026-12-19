@@ -586,8 +586,8 @@ export function ScopeAlertsPanel({
             </MonoTag>
           )
         ) : (
-          <div className="flex items-center gap-[8px]">
-            <label className="relative block w-[256px] max-w-full">
+          <div className="flex w-full max-w-full flex-wrap items-center gap-[8px] sm:w-auto">
+            <label className="relative block w-full min-w-0 max-w-full sm:w-[256px]">
               <span className="sr-only">Search by issue key or title</span>
 
               {state.kind !== "loading" && (
@@ -622,7 +622,7 @@ export function ScopeAlertsPanel({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className={OUTLINE_BUTTON}
+                className={cn(OUTLINE_BUTTON, "shrink-0 whitespace-nowrap")}
                 data-testid="scope-clear-filters"
               >
                 <FilterX className="size-[14px]" aria-hidden="true" />

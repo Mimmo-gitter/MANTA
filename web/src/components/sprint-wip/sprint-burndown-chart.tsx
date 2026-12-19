@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   Area,
   CartesianGrid,
@@ -26,6 +27,7 @@ export function SprintBurndownChart({
   accent,
   scenario,
 }: SprintBurndownChartProps) {
+  const gradientId = `actualFill-${useId().replace(/:/g, "")}`;
   const chartData = data.map((point, index) => ({
     ...point,
     sprintDay: index + 1,
@@ -144,7 +146,7 @@ export function SprintBurndownChart({
 
       {/* Chart */}
       <div
-        className="h-[250px] w-full"
+        className="h-[240px] w-full 2xl:h-[300px] 4xl:h-[360px]"
         role="img"
         aria-label="Sprint burndown chart comparing actual and ideal remaining Story Points"
       >
@@ -155,7 +157,7 @@ export function SprintBurndownChart({
           >
             <defs>
               <linearGradient
-                id={`actualFill-${scenario}`}
+                id={gradientId}
                 x1="0"
                 y1="0"
                 x2="0"
@@ -177,7 +179,8 @@ export function SprintBurndownChart({
               tick={{ fill: "#8997aa", fontSize: 10 }}
               tickLine={false}
               axisLine={{ stroke: "#344156" }}
-              interval={2}
+              minTickGap={28}
+              interval="preserveStartEnd"
               dy={8}
             />
 
@@ -205,7 +208,7 @@ export function SprintBurndownChart({
               type="monotone"
               dataKey="actual"
               stroke="none"
-              fill={`url(#actualFill-${scenario})`}
+              fill={`url(#${gradientId})`}
               connectNulls={false}
               activeDot={false}
               isAnimationActive={false}
