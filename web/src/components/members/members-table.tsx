@@ -2,7 +2,17 @@
 
 import { GovernanceKpiCard } from "@/components/ui/governance-theme";
 import { usePermissions } from "@/hooks/use-permissions";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -216,6 +226,125 @@ const TOAST_VARIANT_STYLES: Record<
   },
 };
 
+interface AnchoredPortalProps {
+  anchorEl: HTMLElement | null;
+  align?: "left" | "right";
+  preferredWidth: number;
+  maxHeight?: number;
+  preferredPlacement?: "bottom" | "top";
+  role?: string;
+  dataTestId?: string;
+  dataAttr?:
+    | "data-role-selector"
+    | "data-row-menu"
+    | "data-role-filter"
+    | "data-status-filter";
+  className?: string;
+  children: ReactNode;
+}
+
+function AnchoredPortal({
+  anchorEl,
+  align = "left",
+  preferredWidth,
+  maxHeight = 360,
+  preferredPlacement = "bottom",
+  role,
+  dataTestId,
+  dataAttr,
+  className,
+  children,
+}: AnchoredPortalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<CSSProperties | null>(null);
+
+  const updatePosition = useCallback(() => {
+    if (!anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const margin = 12;
+    const gap = 6;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const maxAllowedWidth = Math.max(180, vw - margin * 2);
+    const measuredWidth = panelRef.current?.offsetWidth || preferredWidth;
+    const width = Math.min(measuredWidth, maxAllowedWidth);
+    const rawLeft = align === "left" ? rect.left : rect.right - width;
+    const left = Math.min(
+      Math.max(margin, rawLeft),
+      Math.max(margin, vw - width - margin),
+    );
+    const spaceBelow = vh - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const neededHeight = Math.min(
+      panelRef.current?.scrollHeight || maxHeight,
+      maxHeight,
+    );
+    const placeAbove =
+      preferredPlacement === "top"
+        ? spaceAbove >= Math.min(neededHeight, 120) || spaceAbove >= spaceBelow
+        : spaceBelow < neededHeight && spaceAbove > spaceBelow;
+
+    if (placeAbove) {
+      setStyle({
+        position: "fixed",
+        left,
+        bottom: Math.max(margin, vh - rect.top + gap),
+        maxWidth: maxAllowedWidth,
+        maxHeight: Math.max(140, Math.min(maxHeight, spaceAbove)),
+        zIndex: 70,
+      });
+    } else {
+      setStyle({
+        position: "fixed",
+        left,
+        top: Math.max(margin, rect.bottom + gap),
+        maxWidth: maxAllowedWidth,
+        maxHeight: Math.max(140, Math.min(maxHeight, spaceBelow)),
+        zIndex: 70,
+      });
+    }
+  }, [anchorEl, align, preferredWidth, maxHeight, preferredPlacement]);
+
+  useLayoutEffect(() => {
+    if (!anchorEl) return;
+    updatePosition();
+    const raf = window.requestAnimationFrame(updatePosition);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [anchorEl, updatePosition]);
+
+  if (!anchorEl || typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(
+    <div
+      ref={panelRef}
+      role={role}
+      data-testid={dataTestId}
+      {...(dataAttr ? { [dataAttr]: "" } : {})}
+      style={
+        style ?? {
+          position: "fixed",
+          visibility: "hidden",
+          top: 0,
+          left: 0,
+          zIndex: 70,
+        }
+      }
+      className={className}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 export function MembersTable({ members, onMembersChange }: MembersTableProps) {
   const { can } = usePermissions();
   const canManageAccess = can("MANAGE_TENANT_USERS_AND_ROLES");
@@ -256,6 +385,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
   const roleDropdownRef = useRef<HTMLDivElement>(null);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
+  const roleFilterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const statusFilterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const roleTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const soleAdminAnchorRef = useRef<HTMLDivElement | null>(null);
 
   // Close all popovers on outside click or Escape
   useEffect(() => {
@@ -265,13 +399,15 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
       if (
         roleDropdownRef.current &&
-        !roleDropdownRef.current.contains(target)
+        !roleDropdownRef.current.contains(target) &&
+        !target.closest("[data-role-filter]")
       ) {
         setIsRoleDropdownOpen(false);
       }
       if (
         statusDropdownRef.current &&
-        !statusDropdownRef.current.contains(target)
+        !statusDropdownRef.current.contains(target) &&
+        !target.closest("[data-status-filter]")
       ) {
         setIsStatusDropdownOpen(false);
       }
@@ -872,6 +1008,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
               {/* Styled Trigger Button (Figma 513:625) */}
               <button
+                ref={roleFilterTriggerRef}
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={isRoleDropdownOpen}
@@ -908,10 +1045,15 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
               {/* Popover — Role Filter Menu (Matching Figma 513:3059 style) */}
               {isRoleDropdownOpen && (
-                <div
+                <AnchoredPortal
+                  anchorEl={roleFilterTriggerRef.current}
+                  align="right"
+                  preferredWidth={264}
+                  maxHeight={360}
                   role="listbox"
-                  data-testid="role-filter-popover"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[min(264px,calc(100vw-24px))] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
+                  dataTestId="role-filter-popover"
+                  dataAttr="data-role-filter"
+                  className="manta-scrollbar flex w-[min(264px,calc(100vw-24px))] flex-col gap-[2px] overflow-y-auto rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
                 >
                   <div className="px-[8px] pb-[4px] pt-[2px]">
                     <span className="font-mono text-[0.6875rem] font-bold leading-[13px] text-[#64748b]">
@@ -1041,7 +1183,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                       </button>
                     );
                   })}
-                </div>
+                </AnchoredPortal>
               )}
             </div>
 
@@ -1063,6 +1205,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
               {/* Styled Trigger Button (Figma 513:629 & 513:2654) */}
               <button
+                ref={statusFilterTriggerRef}
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={isStatusDropdownOpen}
@@ -1103,10 +1246,15 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
               {/* Popover — Status Filter Menu (Figma 513:3059) */}
               {isStatusDropdownOpen && (
-                <div
+                <AnchoredPortal
+                  anchorEl={statusFilterTriggerRef.current}
+                  align="right"
+                  preferredWidth={228}
+                  maxHeight={260}
                   role="listbox"
-                  data-testid="status-filter-popover"
-                  className="absolute right-0 top-[calc(100%+6px)] z-50 flex w-[min(228px,calc(100vw-24px))] flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
+                  dataTestId="status-filter-popover"
+                  dataAttr="data-status-filter"
+                  className="manta-scrollbar flex w-[min(228px,calc(100vw-24px))] flex-col gap-[2px] overflow-y-auto rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]"
                 >
                   <div className="px-[8px] pb-[4px] pt-[2px]">
                     <span className="font-mono text-[0.6875rem] font-bold leading-[13px] text-[#64748b]">
@@ -1253,7 +1401,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                       </button>
                     );
                   })}
-                </div>
+                </AnchoredPortal>
               )}
             </div>
           </div>
@@ -1290,7 +1438,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
           </div>
         ) : (
           <div className="divide-y divide-[#1e2433]">
-            {paginatedMembers.map((member, index) => {
+            {paginatedMembers.map((member) => {
               const pillStyle = ROLE_PILL_STYLES[member.role] || {
                 label: member.role,
                 description: "Workspace member role",
@@ -1304,7 +1452,6 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
               const isMenuOpen = activeMenuMemberId === member.id;
               const isRoleSelectorOpen =
                 activeRoleSelectorMemberId === member.id;
-              const openUpwards = index >= 4;
               const isSoleAdmin =
                 member.role === "TENANT_ADMIN" && roleCounts.TENANT_ADMIN <= 1;
               const directInviteUrl =
@@ -1402,6 +1549,9 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                         </div>
                       ) : (
                         <button
+                          ref={(el) => {
+                            roleTriggerRefs.current[member.id] = el;
+                          }}
                           type="button"
                           aria-haspopup="listbox"
                           aria-expanded={isRoleSelectorOpen}
@@ -1447,15 +1597,15 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                       {canManageAccess &&
                         isRoleSelectorOpen &&
                         !member.isCurrentUser && (
-                          <div
+                          <AnchoredPortal
+                            anchorEl={roleTriggerRefs.current[member.id] ?? null}
+                            align="left"
+                            preferredWidth={366}
+                            maxHeight={360}
                             role="listbox"
-                            data-testid={`inline-role-popover-${member.id}`}
-                            className={cn(
-                              "absolute left-0 z-50 flex max-h-[340px] w-[min(366px,calc(100vw-24px))] flex-col gap-[3px] overflow-y-auto rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]",
-                              openUpwards
-                                ? "bottom-[calc(100%+6px)]"
-                                : "top-[calc(100%+6px)]",
-                            )}
+                            dataTestId={`inline-role-popover-${member.id}`}
+                            dataAttr="data-role-selector"
+                            className="manta-scrollbar flex w-[min(366px,calc(100vw-24px))] flex-col gap-[3px] overflow-y-auto rounded-xl border border-[rgba(96,165,250,0.6)] bg-[#1d2230] p-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.7)]"
                           >
                             <div className="px-[6px] pb-[4px]">
                               <span className="font-mono text-[0.6875rem] font-bold leading-[13px] text-[#94a3b8] uppercase">
@@ -1536,7 +1686,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                                 </button>
                               );
                             })}
-                          </div>
+                          </AnchoredPortal>
                         )}
                     </div>
                   </div>
@@ -1590,6 +1740,11 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
                   {/* ACTIONS Cell with Context Menus (Figma 513:3530, 513:3957, 513:3979) */}
                   <div
+                    ref={
+                      member.isCurrentUser && isSoleAdmin
+                        ? soleAdminAnchorRef
+                        : undefined
+                    }
                     className="relative flex items-center justify-end gap-[8px]"
                     data-row-menu
                     onMouseEnter={() => {
@@ -1605,9 +1760,14 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                   >
                     {/* Sole-Admin Lockout Protection Tooltip (Figma 513:3523) */}
                     {member.isCurrentUser && isSoleAdmin && showSoleAdminTooltip && (
-                      <div
+                      <AnchoredPortal
+                        anchorEl={soleAdminAnchorRef.current}
+                        align="right"
+                        preferredWidth={378}
+                        maxHeight={200}
+                        preferredPlacement="top"
                         role="tooltip"
-                        className="absolute bottom-[calc(100%+6px)] right-0 z-50 flex w-[min(378px,calc(100vw-24px))] items-start gap-[10px] rounded-xl border border-[rgba(0,229,153,0.45)] bg-[#111522] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
+                        className="pointer-events-none flex w-[min(378px,calc(100vw-24px))] items-start gap-[10px] rounded-xl border border-[rgba(0,229,153,0.45)] bg-[#111522] px-[14px] py-[10px] shadow-[0px_12px_30px_rgba(0,0,0,0.75)]"
                       >
                         <svg
                           width="16"
@@ -1643,7 +1803,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                             admin first.
                           </span>
                         </div>
-                      </div>
+                      </AnchoredPortal>
                     )}
 
                     {member.isCurrentUser ? (
@@ -1716,6 +1876,9 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                     {/* Context Row Menu Trigger (Vertical 3 dots "⋮") */}
                     {canManageAccess && (
                       <button
+                        ref={(el) => {
+                          menuTriggerRefs.current[member.id] = el;
+                        }}
                         type="button"
                         aria-label={`More actions for ${member.name || member.email}`}
                         disabled={member.isCurrentUser}
@@ -1747,16 +1910,18 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
 
                     {/* Context Menu Popover (Only ONE open at a time) */}
                     {canManageAccess && isMenuOpen && (
-                      <div
+                      <AnchoredPortal
+                        anchorEl={menuTriggerRefs.current[member.id] ?? null}
+                        align="right"
+                        preferredWidth={member.status === "ACTIVE" ? 250 : 258}
+                        maxHeight={320}
                         role="menu"
+                        dataAttr="data-row-menu"
                         className={cn(
-                          "absolute right-0 z-50 flex flex-col gap-[2px] rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[7px] shadow-[0px_14px_34px_rgba(0,0,0,0.75)]",
+                          "manta-scrollbar flex flex-col gap-[2px] overflow-y-auto rounded-xl border border-[#292e3d] bg-[#1d2230] px-[6px] py-[7px] shadow-[0px_14px_34px_rgba(0,0,0,0.75)]",
                           member.status === "ACTIVE"
                             ? "w-[250px]"
                             : "w-[258px]",
-                          openUpwards
-                            ? "bottom-[calc(100%+6px)]"
-                            : "top-[calc(100%+6px)]",
                         )}
                       >
                         {member.status === "ACTIVE" && (
@@ -2195,7 +2360,7 @@ export function MembersTable({ members, onMembersChange }: MembersTableProps) {
                             </button>
                           </>
                         )}
-                      </div>
+                      </AnchoredPortal>
                     )}
                   </div>
                 </div>

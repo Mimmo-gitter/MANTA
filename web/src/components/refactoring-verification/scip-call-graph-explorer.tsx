@@ -516,8 +516,8 @@ export function ScipCallGraphExplorer({
       className="w-full overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]"
     >
       {/* Header */}
-      <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
-        <div className="flex items-center gap-2.5">
+      <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-3 py-2.5 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <GitBranch className="h-5 w-5 text-[#00e599]" aria-hidden="true" />
           <h2 className="text-base font-semibold text-[#e2e8f0]">
             Call Graph Explorer
@@ -546,8 +546,8 @@ export function ScipCallGraphExplorer({
       </div>
 
       {/* Controls Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#292e3d] bg-[#0e121e] px-5 py-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+      <div className="flex flex-col gap-2.5 border-b border-[#292e3d] bg-[#0e121e] px-3 py-3 sm:px-5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto lg:flex-1">
           <FilterDropdown
             value={activeRepo.repository_id}
             onChange={handleRepositoryChange}
@@ -559,12 +559,14 @@ export function ScipCallGraphExplorer({
             triggerTestId="scip-explorer-repo-trigger"
             popoverTestId="scip-explorer-repo-popover"
             align="left"
+            className="w-full sm:w-auto"
+            triggerClassName="w-full justify-between sm:w-auto"
             popoverWidthClassName="w-[min(310px,calc(100vw-3rem))]"
             isActive
           />
 
           {/* Symbol Search Combobox */}
-          <div ref={searchContainerRef} className="relative min-w-[230px] flex-1 sm:max-w-[360px]">
+          <div ref={searchContainerRef} className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1 lg:max-w-[360px]">
             <div className="flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#111522] px-2.5 py-1 focus-within:border-[#00e599]/65">
               <Search className="size-3.5 shrink-0 text-[#929bad]" aria-hidden="true" />
               <label htmlFor={searchInputId} className="sr-only">
@@ -711,7 +713,7 @@ export function ScipCallGraphExplorer({
         </div>
 
         {/* Depth, Isolated Toggle & Reset Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
           <div
             role="group"
             aria-label="Graph traversal depth"
@@ -964,7 +966,7 @@ export function ScipCallGraphExplorer({
               </button>
             </div>
           )}
-          <div className="h-[360px] min-w-0 flex-1 p-3 sm:h-[460px] lg:h-full">
+          <div className="h-[380px] shrink-0 min-w-0 p-3 sm:h-[460px] lg:h-full lg:flex-1">
             <ScipCallGraphCanvas
               graph={displayedGraph}
               focusSymbolId={effectiveFocusSymbolId}

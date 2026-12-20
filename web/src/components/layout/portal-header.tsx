@@ -440,7 +440,7 @@ export function PortalHeader({
         role="banner"
         aria-label="Application Header"
         className={cn(
-          "relative z-40 flex h-[3rem] w-full shrink-0 items-center gap-2 border-b border-solid border-[#252B3B] bg-[#171B26] px-[20px] backdrop-blur-[6px]",
+          "relative z-40 flex h-[3rem] w-full shrink-0 items-center gap-2 border-b border-solid border-[#252B3B] bg-[#171B26] px-[20px] shadow-[0_1px_0_rgba(37,43,59,0.9),0_4px_12px_rgba(0,0,0,0.28)] backdrop-blur-[6px]",
           "justify-between max-[768px]:justify-end",
         )}
       >
@@ -583,7 +583,7 @@ export function PortalHeader({
       data-testid="portal-header"
       role="banner"
       aria-label="Application Header"
-      className="relative z-40 flex h-[3rem] w-full shrink-0 items-center justify-between gap-1.5 border-b border-solid border-[#1f2433] bg-[#161b26] px-2.5 pb-px sm:gap-2.5 sm:px-4"
+      className="relative z-40 flex h-[3rem] w-full shrink-0 items-center justify-between gap-1.5 border-b border-solid border-[#1f2433] bg-[#161b26] px-2.5 pb-px shadow-[0_1px_0_rgba(31,36,51,0.9),0_4px_12px_rgba(0,0,0,0.28)] sm:gap-2.5 sm:px-4"
     >
       {/* Left Zone: Mobile toggle & CONSOLE label (Figma 325:2823) */}
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
