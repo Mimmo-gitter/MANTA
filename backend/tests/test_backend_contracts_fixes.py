@@ -28,8 +28,10 @@ USER_ID = uuid.UUID("33333333-3333-3333-3333-333333333333")
 
 @pytest.fixture(autouse=True)
 def _clear_overrides():
+    orig_jwks = getattr(app.state, "jwks_client", None)
     yield
     app.dependency_overrides.clear()
+    app.state.jwks_client = orig_jwks
 
 
 # ------------------------------------------------------------------------------
@@ -52,7 +54,7 @@ def _setup_scope_auth(monkeypatch: pytest.MonkeyPatch) -> None:
             raw={},
         )
 
-    monkeypatch.setattr(app.state, "jwks_client", _FakeJwksClient(), raising=False)
+    app.state.jwks_client = _FakeJwksClient()
     monkeypatch.setattr(auth_middleware, "read_kid", lambda _token: "fake-kid")
     monkeypatch.setattr(
         auth_middleware,

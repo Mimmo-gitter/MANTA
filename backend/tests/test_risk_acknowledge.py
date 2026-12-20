@@ -553,7 +553,9 @@ async def test_route_member_gets_acknowledgement_payload(auth_key):
 
 @pytest.mark.asyncio
 async def test_route_forwards_acknowledge_request_body(auth_key):
-    response_obj = _response().model_copy(update={"audit_reference": "01950000-0000-7000-8000-000000000001"})
+    response_obj = _response().model_copy(
+        update={"audit_reference": "01950000-0000-7000-8000-000000000001"}
+    )
     spy = mock.AsyncMock(return_value=response_obj)
     with (
         mock.patch("app.projects.access.is_project_member", mock.AsyncMock(return_value=True)),
@@ -562,7 +564,10 @@ async def test_route_forwards_acknowledge_request_body(auth_key):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 ROUTE,
-                json={"remediation_note": "Investigating root cause", "silence_escalation_hours": 24},
+                json={
+                    "remediation_note": "Investigating root cause",
+                    "silence_escalation_hours": 24,
+                },
                 headers={"Authorization": f"Bearer {_token(auth_key, 'DEVELOPER')}"},
             )
     assert response.status_code == 200

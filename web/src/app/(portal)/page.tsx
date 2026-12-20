@@ -265,7 +265,7 @@ export default function OverviewPage() {
             <button
               type="button"
               data-testid="error-details-button"
-              aria-controls="error-details-panel"
+              aria-controls="error-details-tooltip"
               aria-expanded={errorTooltipOpen}
               onClick={() => setErrorTooltipOpen((prev) => !prev)}
               className="h-10 rounded-lg border border-[#34414D] px-4 text-sm font-medium text-[#B1BAC4] transition hover:border-[#536170] hover:text-[#E6EDF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3]"
@@ -275,7 +275,7 @@ export default function OverviewPage() {
           </div>
           {errorTooltipOpen && (
             <p
-              id="error-details-panel"
+              id="error-details-tooltip"
               role="status"
               className="mt-4 break-words rounded-lg border border-[#34414D] bg-[#182028] p-3 text-left text-xs leading-5 text-[#B1BAC4]"
             >
