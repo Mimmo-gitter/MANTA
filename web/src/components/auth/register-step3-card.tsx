@@ -94,7 +94,7 @@ export function RegisterStep3Card({
   return (
     <section
       aria-labelledby="register-step3-heading"
-      className="relative flex flex-col items-center w-full max-w-[420px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-6 sm:p-8 shadow-[0px_8px_32px_-4px_rgba(0,0,0,0.5),0px_2px_8px_-2px_rgba(0,0,0,0.3)] isolate text-white select-none transition-all"
+      className="relative flex flex-col items-center w-full max-w-[420px] rounded-[12px] border border-[#262A35] bg-[#171B26] p-4 sm:p-8 shadow-[0px_8px_32px_-4px_rgba(0,0,0,0.5),0px_2px_8px_-2px_rgba(0,0,0,0.3)] isolate text-white select-none transition-all"
       style={{
         fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       }}
@@ -115,7 +115,7 @@ export function RegisterStep3Card({
         {/* Status Pill (Figma 491:1107) */}
         <div
           data-testid="step3-status-pill"
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#00E599]/30 bg-[#00E599]/10 text-[#00E599] text-[11px] font-semibold tracking-wider uppercase mb-3"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#00E599]/30 bg-[#00E599]/10 text-[#00E599] text-[0.6875rem] font-semibold tracking-wider uppercase mb-3"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-[#00E599] animate-pulse" />
           <span>STEP 3 OF 3 · COLLABORATION</span>
@@ -123,12 +123,12 @@ export function RegisterStep3Card({
 
         <h1
           id="register-step3-heading"
-          className="text-[22px] font-bold tracking-tight text-center text-[#DFE2F1]"
+          className="text-[1.375rem] font-bold tracking-tight text-center text-[#DFE2F1]"
         >
           Invite Team Members
         </h1>
 
-        <p className="text-[13px] text-[#94A3B8] text-center mt-1">
+        <p className="text-[0.8125rem] text-[#94A3B8] text-center mt-1">
           Optional · Bring your team aboard to start collaborating in{" "}
           <span className="font-semibold text-white">{organizationName || "workspace"}</span>
         </p>
@@ -140,7 +140,7 @@ export function RegisterStep3Card({
           role="alert"
           aria-live="polite"
           data-testid="step3-error-banner"
-          className="w-full flex items-start gap-2.5 p-3 rounded-[8px] border border-[#FF4D4D]/40 bg-[#FF4D4D]/10 text-[#FF6B6B] text-[13px] mb-4 leading-snug"
+          className="w-full flex items-start gap-2.5 p-3 rounded-[8px] border border-[#FF4D4D]/40 bg-[#FF4D4D]/10 text-[#FF6B6B] text-[0.8125rem] mb-4 leading-snug"
         >
           <AlertErrorIcon className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="flex-1">
@@ -159,7 +159,7 @@ export function RegisterStep3Card({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor={`invite-email-${index}`}
-                    className="text-[12px] font-medium text-[#DFE2F1]"
+                    className="text-[0.75rem] font-medium text-[#DFE2F1]"
                   >
                     Teammate {index + 1} email
                   </label>
@@ -167,7 +167,7 @@ export function RegisterStep3Card({
                     <button
                       type="button"
                       onClick={() => handleRemoveInvite(index)}
-                      className="text-[11px] text-[#94A3B8] hover:text-[#FF6B6B] transition-colors focus-visible:outline-none"
+                      className="text-[0.6875rem] text-[#94A3B8] hover:text-[#FF6B6B] transition-colors focus-visible:outline-none"
                       aria-label={`Remove teammate ${index + 1}`}
                     >
                       Remove
@@ -186,7 +186,7 @@ export function RegisterStep3Card({
                     placeholder="colleague@domain.com"
                     aria-invalid={hasError}
                     aria-describedby={hasError ? `invite-error-${index}` : undefined}
-                    className={`h-[42px] w-full rounded-[8px] border bg-[#0A0E18] px-3.5 text-[14px] text-white placeholder-[#94A3B8]/60 transition-all focus:outline-none focus:ring-1 ${
+                    className={`h-[42px] w-full rounded-[8px] border bg-[#0A0E18] px-3.5 text-[0.875rem] text-white placeholder-[#94A3B8]/60 transition-all focus:outline-none focus:ring-1 ${
                       hasError
                         ? "border-[#FF4D4D] focus:ring-[#FF4D4D]"
                         : "border-[#262A35] focus:border-[#00E599] focus:ring-[#00E599]"
@@ -198,7 +198,7 @@ export function RegisterStep3Card({
                   <p
                     id={`invite-error-${index}`}
                     role="alert"
-                    className="text-[11px] text-[#FF4D4D] flex items-center gap-1"
+                    className="text-[0.6875rem] text-[#FF4D4D] flex items-center gap-1"
                   >
                     <AlertErrorIcon className="w-3 h-3 shrink-0" />
                     <span>{fieldErrors[index]}</span>
@@ -214,14 +214,14 @@ export function RegisterStep3Card({
             onClick={handleAddInvite}
             disabled={isSubmitting || currentInvites.length >= 8}
             data-testid="add-teammate-button"
-            className="flex items-center justify-center gap-1.5 h-[36px] w-full rounded-[8px] border border-dashed border-[#262A35] hover:border-[#00E599]/60 hover:bg-[#161B26] text-[12px] font-medium text-[#94A3B8] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center justify-center gap-1.5 h-[36px] w-full rounded-[8px] border border-dashed border-[#262A35] hover:border-[#00E599]/60 hover:bg-[#161B26] text-[0.75rem] font-medium text-[#94A3B8] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span>+ Add another team member</span>
           </button>
         </div>
 
         {/* Security Callout Box (Figma 491:1135) */}
-        <div className="flex items-start gap-2.5 p-3 rounded-[8px] border border-[#262A35] bg-[#0A0E18]/80 text-[#94A3B8] text-[12px] leading-relaxed">
+        <div className="flex items-start gap-2.5 p-3 rounded-[8px] border border-[#262A35] bg-[#0A0E18]/80 text-[#94A3B8] text-[0.75rem] leading-relaxed">
           <SecurityLockMintIcon className="w-4 h-4 shrink-0 text-[#00E599] mt-0.5" />
           <span>
             Invited teammates will receive one-time activation tokens valid for 48 hours to complete their account setup.
@@ -235,7 +235,7 @@ export function RegisterStep3Card({
             disabled={isSubmitting}
             aria-busy={isSubmitting}
             data-testid="step3-submit-button"
-            className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] font-semibold text-[14px] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+            className="flex min-h-[44px] h-auto w-full items-center justify-center gap-2 rounded-[12px] bg-[#00E599] px-3 py-2.5 text-center font-semibold text-[0.875rem] leading-5 text-black transition-all hover:bg-[#00f5a0] active:scale-[0.99] shadow-[0px_2px_10px_rgba(0,245,160,0.15)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
           >
             {isSubmitting ? (
               <span className="flex items-center gap-2">
@@ -274,7 +274,7 @@ export function RegisterStep3Card({
             disabled={isSubmitting}
             data-testid="step3-skip-button"
             onClick={handleSkipClick}
-            className="text-[13px] text-[#94A3B8] hover:text-[#00E599] py-1 transition-colors text-center focus-visible:outline-none focus-visible:underline disabled:opacity-50"
+            className="text-[0.8125rem] text-[#94A3B8] hover:text-[#00E599] py-1 transition-colors text-center focus-visible:outline-none focus-visible:underline disabled:opacity-50"
           >
             Skip this step for now →
           </button>
@@ -284,7 +284,7 @@ export function RegisterStep3Card({
             disabled={isSubmitting}
             data-testid="step3-back-button"
             onClick={onBack}
-            className="flex h-[42px] w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] text-[13px] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00E599] disabled:opacity-50"
+            className="flex min-h-[42px] h-auto w-full items-center justify-center rounded-[8px] border border-[#262A35] bg-[#0A0E18] px-3 py-2 text-center text-[0.8125rem] font-medium text-[#DFE2F1] hover:bg-[#161B26] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00E599] disabled:opacity-50"
           >
             ← Back to Administrator Account
           </button>

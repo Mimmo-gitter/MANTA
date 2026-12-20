@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -16,9 +16,12 @@ import {
   type NodeProps,
   type NodeTypes,
 } from "@xyflow/react";
-import { AlertTriangle, GitBranch, Loader2, Maximize2 } from "lucide-react";
+import { AlertTriangle, Crosshair, GitBranch, Loader2, Maximize2 } from "lucide-react";
 
-import { buildScipFlowElements } from "@/lib/scip-flow-layout";
+import {
+  buildScipFlowElements,
+  computeScipFocusClusterNodeIds,
+} from "@/lib/scip-flow-layout";
 import { cn } from "@/lib/utils";
 import type { ScipFlowEdge, ScipFlowNode, ScipGraphResponse } from "@/types/scip-graph";
 
@@ -34,13 +37,15 @@ function ScipSymbolNode({ data }: NodeProps<ScipFlowNode>) {
     incomingCount,
     outgoingCount,
   } = data;
+  const isDimmed = Boolean((data as Record<string, unknown>).isDimmed);
 
   return (
     <div
       data-testid="scip-graph-node"
       data-symbol-id={symbol.id}
       className={cn(
-        "min-w-[218px] max-w-[252px] cursor-pointer rounded-xl border bg-[#191e2b] px-3 py-2.5 shadow-lg transition-colors",
+        "min-w-[218px] max-w-[252px] cursor-pointer rounded-xl border bg-[#191e2b] px-3 py-2.5 shadow-lg transition-[opacity,border-color,background-color]",
+        isDimmed && "opacity-40 hover:opacity-100",
         isSelected
           ? isStale
             ? "border-[#f4bd58] bg-[#382d20]/50 shadow-[0_0_0_1px_rgba(244,189,88,0.45)]"
@@ -57,7 +62,7 @@ function ScipSymbolNode({ data }: NodeProps<ScipFlowNode>) {
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span
           className={cn(
-            "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.04em]",
+            "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.04em]",
             kindStyle.badgeClass,
           )}
         >
@@ -67,7 +72,7 @@ function ScipSymbolNode({ data }: NodeProps<ScipFlowNode>) {
         <div className="flex items-center gap-1.5">
           {isExpanding ? (
             <span
-              className="inline-flex items-center gap-1 font-mono text-[9px] text-[#39d5e0]"
+              className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-[#39d5e0]"
               aria-label="Expanding symbol neighbors"
             >
               <Loader2 className="size-2.5 animate-spin" aria-hidden="true" />
@@ -76,7 +81,7 @@ function ScipSymbolNode({ data }: NodeProps<ScipFlowNode>) {
           ) : isExpanded ? (
             <span
               title="Neighbors loaded"
-              className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32]/80 px-1 py-0.2 font-mono text-[8.5px] font-semibold uppercase text-[#00e599]"
+              className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32]/80 px-1 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase text-[#00e599]"
             >
               <span className="size-1 rounded-full bg-[#00e599]" aria-hidden="true" />
               <span>Expanded</span>
@@ -86,14 +91,14 @@ function ScipSymbolNode({ data }: NodeProps<ScipFlowNode>) {
           {role === "target" ? (
             <span
               className={cn(
-                "font-mono text-[9px] font-semibold uppercase",
+                "font-mono text-[0.6875rem] font-semibold uppercase",
                 isStale ? "text-[#f4bd58]" : "text-[#00e599]",
               )}
             >
               {isStale ? "STALE TARGET" : "TARGET"}
             </span>
           ) : (
-            <span className="font-mono text-[9px] text-[#929bad]">
+            <span className="font-mono text-[0.6875rem] text-[#929bad]">
               {incomingCount} in · {outgoingCount} out
             </span>
           )}
@@ -107,7 +112,7 @@ function ScipSymbolNode({ data }: NodeProps<ScipFlowNode>) {
         {symbol.display_name}
       </p>
       <p
-        className="mt-0.5 truncate font-mono text-[10px] text-[#929bad]"
+        className="mt-0.5 truncate font-mono text-[0.6875rem] text-[#929bad]"
         title={`${symbol.file_path}:${symbol.line}`}
       >
         {symbol.file_path}:{symbol.line}
@@ -151,13 +156,38 @@ function ScipCallGraphCanvasInner({
 }: ScipCallGraphCanvasProps) {
   const { fitView } = useReactFlow();
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes, edges, focusClusterNodeIds } = useMemo(() => {
     const built = buildScipFlowElements(graph, {
       focusSymbolId,
       selectedSymbolId,
       expandedNodeIds,
       expandingNodeIds,
     });
+    const clusterIds = computeScipFocusClusterNodeIds(graph, focusSymbolId);
+
+    const activeSelectedId = selectedSymbolId && graph.nodes.some((n) => n.id === selectedSymbolId)
+      ? selectedSymbolId
+      : null;
+    const shouldDim = Boolean(activeSelectedId) && graph.nodes.length > 6;
+    const relatedIds = new Set<string>();
+    if (shouldDim && activeSelectedId) {
+      relatedIds.add(activeSelectedId);
+      for (const edge of built.edges) {
+        if (edge.source === activeSelectedId) relatedIds.add(edge.target);
+        if (edge.target === activeSelectedId) relatedIds.add(edge.source);
+      }
+    }
+
+    const decoratedNodes: ScipFlowNode[] = shouldDim
+      ? built.nodes.map((node) => ({
+          ...node,
+          data: {
+            ...node.data,
+            isDimmed: !relatedIds.has(node.id),
+          },
+        }))
+      : built.nodes;
+
     const isStale = graph.freshness === "STALE";
     const markedEdges: ScipFlowEdge[] = built.edges.map((edge) => ({
       ...edge,
@@ -170,22 +200,47 @@ function ScipCallGraphCanvasInner({
             : "#475569",
       },
     }));
-    return { nodes: built.nodes, edges: markedEdges };
+    return {
+      nodes: decoratedNodes,
+      edges: markedEdges,
+      focusClusterNodeIds: Array.from(clusterIds),
+    };
   }, [graph, focusSymbolId, selectedSymbolId, expandedNodeIds, expandingNodeIds]);
+
+  const handleFitFocus = useCallback(() => {
+    const targetIds = focusClusterNodeIds.map((id) => ({ id }));
+    if (targetIds.length > 0) {
+      void fitView({ nodes: targetIds, padding: 0.25, duration: 220 });
+    } else {
+      void fitView({ padding: 0.2, duration: 220 });
+    }
+  }, [fitView, focusClusterNodeIds]);
+
+  const handleFitAll = useCallback(() => {
+    void fitView({ padding: 0.2, duration: 220 });
+  }, [fitView]);
 
   useEffect(() => {
     if (nodes.length === 0) return;
     const raf = window.requestAnimationFrame(() => {
-      void fitView({ padding: 0.2, duration: 220 });
+      if (nodes.length > 25 && focusClusterNodeIds.length > 0 && focusClusterNodeIds.length < nodes.length) {
+        void fitView({
+          nodes: focusClusterNodeIds.map((id) => ({ id })),
+          padding: 0.25,
+          duration: 220,
+        });
+      } else {
+        void fitView({ padding: 0.2, duration: 220 });
+      }
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [fitViewKey, fitView, nodes.length]);
+  }, [fitViewKey, fitView, focusClusterNodeIds, nodes.length]);
 
   if (nodes.length === 0) {
     return (
       <div
         className={cn(
-          "flex h-full min-h-[380px] flex-col items-center justify-center rounded-xl border border-dashed border-[#292e3d] bg-[#0e121e] p-6 text-center",
+          "flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-[#292e3d] bg-[#0e121e] p-6 text-center",
           className,
         )}
       >
@@ -204,7 +259,7 @@ function ScipCallGraphCanvasInner({
     <div
       data-testid="scip-call-graph-canvas"
       className={cn(
-        "relative h-full min-h-[440px] w-full overflow-hidden rounded-xl border border-[#292e3d] bg-[#0e121e]",
+        "relative h-full min-h-[320px] w-full overflow-hidden rounded-xl border border-[#292e3d] bg-[#0e121e]",
         className,
       )}
     >
@@ -217,6 +272,7 @@ function ScipCallGraphCanvasInner({
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.25}
         maxZoom={1.75}
+        nodesDraggable={false}
         nodesConnectable={false}
         proOptions={{ hideAttribution: true }}
         onNodeClick={(_, node) => {
@@ -227,6 +283,7 @@ function ScipCallGraphCanvasInner({
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#252d3d" />
         <Controls showInteractive={false} />
         <MiniMap
+          className="hidden md:block"
           pannable
           zoomable
           nodeColor={(node) => {
@@ -236,22 +293,34 @@ function ScipCallGraphCanvasInner({
           }}
         />
         <Panel position="top-left">
-          <div className="flex items-center gap-2.5 rounded-lg border border-[#292e3d] bg-[#111522]/95 px-3 py-1.5 font-mono text-[11px] text-[#cbd5e1] shadow-md backdrop-blur-sm">
+          <div className="flex max-w-[calc(100vw-4rem)] flex-wrap items-center gap-2 rounded-lg border border-[#292e3d] bg-[#111522]/95 px-3 py-1.5 font-mono text-[0.6875rem] text-[#cbd5e1] shadow-md backdrop-blur-sm">
             {graph.freshness === "STALE" && (
-              <AlertTriangle className="h-3.5 w-3.5 text-[#f4bd58]" aria-hidden="true" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#f4bd58]" aria-hidden="true" />
             )}
             <span data-testid="scip-graph-stats">
-              {nodes.length} nodes · {edges.length} edges · {graph.lookup_ms.toFixed(1)}ms
+              {nodes.length} nodes · {edges.length} edges · {(graph.lookup_ms ?? 0).toFixed(1)}ms
             </span>
+            {focusClusterNodeIds.length > 0 && focusClusterNodeIds.length < nodes.length && (
+              <button
+                type="button"
+                onClick={handleFitFocus}
+                data-testid="scip-graph-focus-cluster-button"
+                title="Focus connected cluster"
+                className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32]/70 px-2 py-0.5 text-[0.6875rem] font-medium text-[#00e599] transition-colors hover:bg-[#144a3d]"
+              >
+                <Crosshair className="size-2.5" aria-hidden="true" />
+                <span>Focus</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => void fitView({ padding: 0.2, duration: 220 })}
+              onClick={handleFitAll}
               data-testid="scip-graph-fit-view-button"
-              title="Fit graph to view"
-              className="inline-flex items-center gap-1 rounded border border-[#252d3d] bg-[#191e2b] px-2 py-0.5 text-[10px] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
+              title="Fit entire graph to view"
+              className="inline-flex items-center gap-1 rounded border border-[#252d3d] bg-[#191e2b] px-2 py-0.5 text-[0.6875rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
             >
               <Maximize2 className="size-2.5" aria-hidden="true" />
-              <span>Fit</span>
+              <span>Fit All</span>
             </button>
           </div>
         </Panel>

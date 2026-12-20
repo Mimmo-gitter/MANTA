@@ -58,12 +58,12 @@ export function RemoveDiscordMappingModal({
           <div className="flex size-[32px] shrink-0 items-center justify-center rounded-[8px] border border-[#ef4444]/45 bg-[#2a1216] text-[#f87171]">
             <AlertTriangle className="size-[16px]" aria-hidden="true" />
           </div>
-          <h1
+          <h2
             id={titleId}
-            className="text-[16px] font-bold leading-[22px] text-[#f8fafc]"
+            className="text-[1rem] font-bold leading-[1.375rem] text-[#f8fafc]"
           >
             Remove GitHub-to-Discord Mapping?
-          </h1>
+          </h2>
         </div>
         <ModalCloseButton onClick={onClose} disabled={isSubmitting} />
       </div>
@@ -71,7 +71,7 @@ export function RemoveDiscordMappingModal({
       <div className="space-y-[12px] px-[20px] py-[16px]">
         <p
           id={descriptionId}
-          className="text-[12.5px] leading-[18px] text-[#cbd5e1]"
+          className="text-[0.78125rem] leading-[1.125rem] text-[#cbd5e1]"
         >
           Unlinking GitHub{" "}
           <code className="font-mono font-semibold text-[#f8fafc]">
@@ -86,10 +86,10 @@ export function RemoveDiscordMappingModal({
         </p>
 
         <div className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[10px]">
-          <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#fca5a5]">
+          <p className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#fca5a5]">
             Immediate Effect
           </p>
-          <p className="mt-[4px] text-[11.5px] leading-[16px] text-[#fecaca]">
+          <p className="mt-[4px] text-[0.71875rem] leading-[1rem] text-[#fecaca]">
             Outbound Discord alert routing falls back to unmentioned GitHub
             handles until re-mapped. You can re-add the mapping anytime.
           </p>
@@ -98,7 +98,7 @@ export function RemoveDiscordMappingModal({
         {serverError && (
           <div
             role="alert"
-            className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[8px] text-[12px] text-[#fca5a5]"
+            className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[8px] text-[0.75rem] text-[#fca5a5]"
           >
             {serverError}
           </div>
@@ -110,7 +110,7 @@ export function RemoveDiscordMappingModal({
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="inline-flex h-[34px] items-center rounded-[7px] border border-[#252f44] bg-[#111622] px-[14px] text-[12px] font-medium text-[#e2e8f0] hover:border-[#3b4764] disabled:opacity-50"
+          className="inline-flex h-[34px] items-center rounded-[7px] border border-[#252f44] bg-[#111622] px-[14px] text-[0.75rem] font-medium text-[#e2e8f0] hover:border-[#3b4764] disabled:opacity-50"
         >
           Cancel
         </button>
@@ -119,7 +119,7 @@ export function RemoveDiscordMappingModal({
           onClick={onConfirm}
           disabled={isSubmitting}
           data-testid="confirm-remove-discord-mapping-button"
-          className="inline-flex h-[34px] items-center gap-[6px] rounded-[7px] bg-[#dc2626] px-[14px] text-[12px] font-semibold text-white hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex h-[34px] items-center gap-[6px] rounded-[7px] bg-[#dc2626] px-[14px] text-[0.75rem] font-semibold text-white hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-55"
         >
           {isSubmitting && (
             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />

@@ -17,7 +17,7 @@ export function AuditOutcomeBadge({ outcome, testId }: AuditOutcomeBadgeProps) {
     <span
       data-testid={testId}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em]",
+        "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em]",
         isDenied
           ? "border-[#f87171]/40 bg-[#f87171]/15 text-[#f87171]"
           : "border-[#103c32] bg-[#103c32]/80 text-[#00e599]",
@@ -46,7 +46,7 @@ export function AuditSeverityBadge({ severity }: { severity: AuditSeverity }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.04em]",
+        "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.04em]",
         toneClass,
       )}
     >

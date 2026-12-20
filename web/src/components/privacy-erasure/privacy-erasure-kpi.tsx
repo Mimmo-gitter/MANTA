@@ -29,19 +29,19 @@ function KpiCard({
       className="flex min-w-0 flex-col rounded-xl border border-[#262d3d] bg-[#1a1f2b] px-4 pb-4 pt-4"
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0 text-[12px] font-medium uppercase leading-4 tracking-[0.06em] text-[#94a3b8]">
+        <span className="min-w-0 text-[0.75rem] font-medium uppercase leading-4 tracking-[0.06em] text-[#94a3b8]">
           {label}
         </span>
         <Pill tone={badgeTone}>{badge}</Pill>
       </div>
       <span
         data-testid={`${testId}-value`}
-        className="mt-4 text-[26px] font-semibold leading-none tracking-tight"
+        className="mt-4 text-[1.625rem] font-semibold leading-none tracking-tight"
         style={{ color: valueColor }}
       >
         {value}
       </span>
-      <p className="mt-4 text-[12.5px] leading-[18px] text-[#8a94a8]">
+      <p className="mt-4 text-[0.78125rem] leading-[1.125rem] text-[#8a94a8]">
         {description}
       </p>
     </div>

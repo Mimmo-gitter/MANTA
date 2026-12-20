@@ -15,14 +15,15 @@ export const AUDIT_LOG_MAX_API_LIMIT = 200;
 export const AUDIT_LOG_CSV_MAX_ROWS = 2000;
 
 export const COMMON_AUDIT_OPERATIONS = [
-  "rbac.denied",
-  "tenant.settings.updated",
-  "user.role.updated",
-  "user.invited",
-  "contributor.anonymized",
+  "member.role.changed",
+  "member.removed",
   "adr.approved",
   "adr.rejected",
-  "scip.reindex.triggered",
+  "adr.published_global",
+  "risk.acknowledged",
+  "rbac.denied",
+  "tenant.settings.updated",
+  "compliance.contributor.anonymized",
 ] as const;
 
 export const AUDIT_LOG_CSV_COLUMNS = [

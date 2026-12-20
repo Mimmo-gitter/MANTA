@@ -5,9 +5,7 @@ import {
   AlertTriangle,
   ShieldAlert,
   Cpu,
-  CheckCheck,
   ListChecks,
-  FileX2,
 } from "lucide-react";
 
 import { ADRGovernanceHeader } from "@/components/adr-governance/adr-governance-header";
@@ -30,48 +28,75 @@ import {
 
 import { usePermissions } from "@/hooks/use-permissions";
 
-import type { ADRQueueItem } from "@/types/adr-governance";
+import type { ADRQueueItem, ADRStatusCounts } from "@/types/adr-governance";
 
-function SanitizationStatusPanel() {
+function SanitizationStatusPanel({
+  counts,
+  isLoading,
+  isError,
+}: {
+  counts: ADRStatusCounts;
+  isLoading: boolean;
+  isError: boolean;
+}) {
+  const totalTracked =
+    counts.pending_review +
+    counts.approved +
+    counts.rejected +
+    counts.quarantined +
+    counts.draft;
+
   return (
     <section className="border border-[#252d3d] bg-[#191e2a] p-4">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-[#00d9e5]" />
           <h2 className="text-sm font-semibold text-[#e2e5ef]">
-            Sanitization Status
+            Sanitization Summary
           </h2>
         </div>
 
-        <span className="bg-[#103c32] px-2 py-1 text-[9px] font-bold text-[#00e599]">
-          ACTIVE
+        <span className="border border-[#30394b] bg-[#0d121c] px-2 py-1 font-mono text-[0.6875rem] font-bold text-[#9ba7ba]">
+          PIPELINE INFO
         </span>
       </div>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#89978e]">Engine Status:</span>
-          <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#00e599]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#00e599]" />
-            Operational
+          <span className="text-[0.6875rem] text-[#89978e]">Approved Records:</span>
+          <span className="font-mono text-[0.6875rem] font-medium text-[#e2e5ef]">
+            {isLoading ? "…" : isError ? "Unavailable" : counts.approved}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#89978e]">
-            PII &amp; Secret Scrubbing:
+          <span className="text-[0.6875rem] text-[#89978e]">Quarantined:</span>
+          <span
+            className={`font-mono text-[0.6875rem] font-medium ${
+              !isLoading && !isError && counts.quarantined > 0
+                ? "text-[#f87171]"
+                : "text-[#e2e5ef]"
+            }`}
+          >
+            {isLoading ? "…" : isError ? "Unavailable" : counts.quarantined}
           </span>
-          <span className="flex items-center gap-1.5 text-[10px] text-[#cbd5e1]">
-            <CheckCheck className="h-3 w-3 text-[#00e599]" />
-            Operational
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[0.6875rem] text-[#89978e]">Total in Scope:</span>
+          <span className="font-mono text-[0.6875rem] font-medium text-[#e2e5ef]">
+            {isLoading ? "…" : isError ? "Unavailable" : totalTracked}
           </span>
         </div>
 
         <div>
-          <p className="mb-2 text-[11px] text-[#89978e]">Engine Mode:</p>
-          <div className="bg-[#0d121c] px-2 py-1.5 font-mono text-[10px] text-[#00d9e5]">
+          <p className="mb-2 text-[0.6875rem] text-[#89978e]">Configured Engine:</p>
+          <div className="bg-[#0d121c] px-2 py-1.5 font-mono text-[0.6875rem] text-[#00d9e5]">
             Microsoft Presidio
           </div>
+          <p className="mt-2 text-[0.6875rem] leading-[0.875rem] text-[#8993a7]">
+            Live scanner health telemetry is not reported by this endpoint.
+          </p>
         </div>
       </div>
     </section>
@@ -107,7 +132,7 @@ function ReviewChecklistPanel() {
           </h2>
         </div>
 
-        <span className="whitespace-nowrap font-mono text-[10px] text-[#89978e]">
+        <span className="whitespace-nowrap font-mono text-[0.6875rem] text-[#89978e]">
           STANDARD OP
         </span>
       </div>
@@ -119,12 +144,12 @@ function ReviewChecklistPanel() {
             className="flex items-start gap-3 bg-[#1d222e] p-2.5"
           >
             <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center bg-[#0d121c] font-mono text-[10px] font-bold ${item.color}`}
+              className={`flex h-6 w-6 shrink-0 items-center justify-center bg-[#0d121c] font-mono text-[0.6875rem] font-bold ${item.color}`}
             >
               {item.number}
             </span>
 
-            <p className="pt-0.5 text-[11px] leading-[15px] text-[#c0c6d3]">
+            <p className="pt-0.5 text-[0.6875rem] leading-[0.9375rem] text-[#c0c6d3]">
               {item.text}
             </p>
           </div>
@@ -156,8 +181,10 @@ export default function ADRGovernancePage() {
 
   const [selectedItem, setSelectedItem] = useState<ADRQueueItem | null>(null);
   const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
   const [isApprovalSuccessOpen, setIsApprovalSuccessOpen] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [rejectError, setRejectError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isRejectionSuccessOpen, setIsRejectionSuccessOpen] = useState(false);
   const router = useRouter();
@@ -215,7 +242,7 @@ export default function ADRGovernancePage() {
   }
 
   function handleCloseDrawer() {
-    if (isSubmitting) return;
+    if (isSubmitting || isPublishing) return;
 
     setSelectedItem(null);
     setActionError(null);
@@ -227,6 +254,7 @@ export default function ADRGovernancePage() {
   ) {
     if (!selectedItem) return;
 
+    setApproveError(null);
     setActionError(null);
 
     try {
@@ -255,19 +283,18 @@ export default function ADRGovernancePage() {
       setIsApproveModalOpen(false);
       setIsApprovalSuccessOpen(true);
     } catch (error) {
-      setActionError(
+      setApproveError(
         error instanceof Error
           ? error.message
           : "Failed to approve ADR. Please try again.",
       );
-
-      setIsApproveModalOpen(false);
     }
   }
 
   async function handleReject(rationale: string) {
     if (!selectedItem) return;
 
+    setRejectError(null);
     setActionError(null);
 
     try {
@@ -279,13 +306,11 @@ export default function ADRGovernancePage() {
       setIsRejectModalOpen(false);
       setIsRejectionSuccessOpen(true);
     } catch (error) {
-      setActionError(
+      setRejectError(
         error instanceof Error
           ? error.message
           : "Failed to reject ADR. Please try again.",
       );
-
-      setIsRejectModalOpen(false);
     }
   }
 
@@ -404,7 +429,11 @@ export default function ADRGovernancePage() {
 
         {/* Right column */}
         <aside className="flex min-w-0 flex-col gap-4">
-          <SanitizationStatusPanel />
+          <SanitizationStatusPanel
+            counts={counts}
+            isLoading={isLoading}
+            isError={isError}
+          />
           <ReviewChecklistPanel />
         </aside>
       </div>
@@ -432,8 +461,14 @@ export default function ADRGovernancePage() {
         isPublishing={isPublishing}
         onPublishGlobal={handlePublishGlobal}
         onClose={handleCloseDrawer}
-        onApprove={() => setIsApproveModalOpen(true)}
-        onReject={() => setIsRejectModalOpen(true)}
+        onApprove={() => {
+          setApproveError(null);
+          setIsApproveModalOpen(true);
+        }}
+        onReject={() => {
+          setRejectError(null);
+          setIsRejectModalOpen(true);
+        }}
       />
 
       {selectedItem && isApproveModalOpen && (
@@ -442,7 +477,11 @@ export default function ADRGovernancePage() {
           adrId={selectedItem.id}
           adrTitle={selectedItem.title}
           isSubmitting={approveMutation.isPending}
-          onClose={() => setIsApproveModalOpen(false)}
+          error={approveError}
+          onClose={() => {
+            setApproveError(null);
+            setIsApproveModalOpen(false);
+          }}
           onConfirm={handleApprove}
         />
       )}
@@ -465,7 +504,11 @@ export default function ADRGovernancePage() {
           adrTitle={selectedItem.title}
           adrId={selectedItem.id}
           isSubmitting={rejectMutation.isPending}
-          onClose={() => setIsRejectModalOpen(false)}
+          error={rejectError}
+          onClose={() => {
+            setRejectError(null);
+            setIsRejectModalOpen(false);
+          }}
           onConfirm={handleReject}
         />
       )}

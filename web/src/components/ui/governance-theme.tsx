@@ -351,19 +351,19 @@ function GovernanceHelpTooltip({
         />
         <div className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#00e599]">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#00e599]">
               <span
                 className="size-1.5 rounded-full bg-[#00e599]"
                 aria-hidden="true"
               />
               PAGE GUIDE
             </span>
-            <kbd className="rounded border border-[#252d3d] bg-[#0e121e] px-1.5 py-0.5 font-mono text-[9px] text-[#69778f]">
+            <kbd className="rounded border border-[#252d3d] bg-[#0e121e] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#69778f]">
               ESC
             </kbd>
           </div>
 
-          <p className="text-[12.5px] leading-[19px] text-[#cbd5e1]">
+          <p className="text-[0.78125rem] leading-[1.1875rem] text-[#cbd5e1]">
             {help.summary}
           </p>
 
@@ -375,7 +375,7 @@ function GovernanceHelpTooltip({
                     className="mt-[6px] size-1.5 shrink-0 rounded-full bg-[#00e599]/80"
                     aria-hidden="true"
                   />
-                  <div className="min-w-0 text-[11.5px] leading-[17px]">
+                  <div className="min-w-0 text-[0.71875rem] leading-[1.0625rem]">
                     <span className="font-semibold text-[#e2e8f0]">
                       {point.label}:{" "}
                     </span>
@@ -424,7 +424,7 @@ export function GovernancePageHeader({
       <nav
         aria-label={breadcrumbLabel}
         data-testid={breadcrumbTestId}
-        className="mb-4 flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em]"
+        className="mb-4 flex flex-wrap items-center gap-3 text-[0.6875rem] font-medium uppercase tracking-[0.12em]"
       >
         {breadcrumbs.map((crumb, index) => {
           const isLast = index === breadcrumbs.length - 1;
@@ -461,7 +461,7 @@ export function GovernancePageHeader({
             <h1
               id={titleId}
               data-testid={titleTestId}
-              className="text-[28px] font-semibold leading-tight tracking-tight text-[#e2e4ef]"
+              className="text-[1.75rem] font-semibold leading-tight tracking-tight text-[#e2e4ef]"
             >
               {title}
             </h1>
@@ -473,7 +473,7 @@ export function GovernancePageHeader({
             )}
           </div>
           {subtitle && (
-            <div className="mt-1 max-w-[650px] text-sm leading-[21px] text-[#b0c1b6]">
+            <div className="mt-1 max-w-[650px] text-sm leading-[1.3125rem] text-[#b0c1b6]">
               {subtitle}
             </div>
           )}
@@ -531,13 +531,13 @@ export function GovernanceKpiCard({
       style={{ background: toneStyle.cardBackground }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9ba3b5]">
+        <span className="truncate text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#9ba3b5]">
           {label}
         </span>
 
         <span
           data-testid={badgeTestId}
-          className="shrink-0 rounded px-2 py-1 text-[9px] font-bold uppercase tracking-wide"
+          className="shrink-0 rounded px-2 py-1 text-[0.6875rem] font-bold uppercase tracking-wide"
           style={{
             color: toneStyle.accent,
             backgroundColor: toneStyle.badgeBackground,
@@ -556,8 +556,8 @@ export function GovernanceKpiCard({
           title={titleAttr}
           className={cn(
             compactValue
-              ? "min-w-0 truncate font-mono text-[17px] font-semibold leading-snug tracking-tight"
-              : "text-[32px] font-semibold leading-none tracking-tight",
+              ? "min-w-0 truncate font-mono text-[1.0625rem] font-semibold leading-snug tracking-tight"
+              : "text-[2rem] font-semibold leading-none tracking-tight",
           )}
           style={{ color: valueColor ?? "#e2e8f0" }}
         >
@@ -574,7 +574,7 @@ export function GovernanceKpiCard({
       {(description || trailingAction) && (
         <div className="mt-2 flex min-h-[24px] items-center justify-between gap-2">
           {description ? (
-            <p className="min-w-0 truncate text-[11px] text-[#9ba3b5]">
+            <p className="min-w-0 truncate text-[0.6875rem] text-[#9ba3b5]">
               {description}
             </p>
           ) : (

@@ -78,7 +78,7 @@ export function ReindexStatusBanner({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   data-testid="reindex-status-badge"
-                  className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#40dce5]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#40dce5]"
                 >
                   <span
                     className="size-[5px] rounded-full bg-[#39d5e0]"
@@ -88,13 +88,13 @@ export function ReindexStatusBanner({
                     {isRunning ? "Re-Indexing · Running" : "Re-Indexing · Queued"}
                   </span>
                 </span>
-                <span className="rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#cbd5e1]">
+                <span className="rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#cbd5e1]">
                   {modeLabel} · {settings.active_embedding_dimensions}d
                 </span>
                 {settings.reindex_job_id && (
                   <code
                     title={settings.reindex_job_id}
-                    className="rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[9.5px] text-[#929bad]"
+                    className="rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad]"
                   >
                     job:{formatShortJobId(settings.reindex_job_id)}
                   </code>
@@ -103,7 +103,7 @@ export function ReindexStatusBanner({
 
               <p
                 data-testid="reindex-progress-summary"
-                className="mt-1 truncate text-[11.5px] font-medium leading-4 text-[#cbd5e1]"
+                className="mt-1 truncate text-[0.71875rem] font-medium leading-4 text-[#cbd5e1]"
                 title={progressText}
               >
                 {progressText}
@@ -112,7 +112,7 @@ export function ReindexStatusBanner({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[9.5px] font-medium text-[#40dce5]">
+            <span className="inline-flex items-center gap-1.5 rounded border border-[#16444c] bg-[#12313a] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#40dce5]">
               <span
                 className="size-[5px] animate-pulse rounded-full bg-[#39d5e0]"
                 aria-hidden="true"
@@ -124,7 +124,7 @@ export function ReindexStatusBanner({
               onClick={onRefresh}
               disabled={isFetching}
               data-testid="reindex-refresh-button"
-              className="inline-flex h-[28px] items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-2.5 text-[11px] font-semibold text-[#e2e8f0] transition-colors hover:border-[#39d5e0]/50 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#39d5e0] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-[28px] items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-2.5 text-[0.6875rem] font-semibold text-[#e2e8f0] transition-colors hover:border-[#39d5e0]/50 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#39d5e0] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw
                 className={`size-3 ${isFetching ? "animate-spin" : ""}`}
@@ -154,7 +154,7 @@ export function ReindexStatusBanner({
               : {})}
             className="manta-reindex-progress block h-[6px] min-w-0 flex-1"
           />
-          <span className="shrink-0 font-mono text-[10px] font-bold text-[#39d5e0]">
+          <span className="shrink-0 font-mono text-[0.6875rem] font-bold text-[#39d5e0]">
             {hasTotal
               ? `${settings.reindexed_count} / ${settings.reindex_total_count} (${progressPercent ?? 0}%)`
               : isRunning
@@ -188,7 +188,7 @@ export function ReindexStatusBanner({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   data-testid="reindex-status-badge"
-                  className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/55 bg-[#3d1520] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#fca5a5]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/55 bg-[#3d1520] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#fca5a5]"
                 >
                   <span
                     className="size-[5px] rounded-full bg-[#f87171]"
@@ -196,19 +196,19 @@ export function ReindexStatusBanner({
                   />
                   <span>Re-Index · Failed</span>
                 </span>
-                <span className="rounded border border-[#451a26] bg-[#180c12] px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#e2e8f0]">
+                <span className="rounded border border-[#451a26] bg-[#180c12] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#e2e8f0]">
                   {modeLabel} · {settings.active_embedding_dimensions}d
                 </span>
                 {settings.reindex_job_id && (
                   <code
                     title={settings.reindex_job_id}
-                    className="rounded border border-[#451a26] bg-[#180c12] px-2 py-0.5 font-mono text-[9.5px] text-[#929bad]"
+                    className="rounded border border-[#451a26] bg-[#180c12] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad]"
                   >
                     job:{formatShortJobId(settings.reindex_job_id)}
                   </code>
                 )}
                 {hasProcessed && (
-                  <span className="rounded border border-[#451a26] bg-[#180c12] px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#fca5a5]">
+                  <span className="rounded border border-[#451a26] bg-[#180c12] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#fca5a5]">
                     {settings.reindexed_count} / {settings.reindex_total_count} processed
                   </span>
                 )}
@@ -216,7 +216,7 @@ export function ReindexStatusBanner({
 
               <p
                 data-testid="reindex-error-detail"
-                className="mt-1 text-[11.5px] font-medium leading-4 text-[#fecaca]"
+                className="mt-1 text-[0.71875rem] font-medium leading-4 text-[#fecaca]"
               >
                 {settings.reindex_error?.trim() ||
                   "The background worker could not finish re-embedding approved ADRs. Verify AI provider credentials and worker connectivity."}
@@ -230,7 +230,7 @@ export function ReindexStatusBanner({
               onClick={onRefresh}
               disabled={isFetching}
               data-testid="reindex-refresh-button"
-              className="inline-flex h-[28px] items-center gap-1.5 rounded-lg border border-[#f87171]/45 bg-[#38131d] px-2.5 text-[11px] font-medium text-[#fee2e2] transition-colors hover:bg-[#4c1826] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] disabled:opacity-60"
+              className="inline-flex h-[28px] items-center gap-1.5 rounded-lg border border-[#f87171]/45 bg-[#38131d] px-2.5 text-[0.6875rem] font-medium text-[#fee2e2] transition-colors hover:bg-[#4c1826] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] disabled:opacity-60"
             >
               <RefreshCw
                 className={`size-3 ${isFetching ? "animate-spin" : ""}`}
@@ -277,7 +277,7 @@ export function ReindexStatusBanner({
             <div className="flex min-w-0 flex-wrap items-center gap-2.5">
               <span
                 data-testid="reindex-status-badge"
-                className="inline-flex shrink-0 items-center rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.04em] text-[#00e599]"
+                className="inline-flex shrink-0 items-center rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#00e599]"
               >
                 Re-Index · Completed
               </span>

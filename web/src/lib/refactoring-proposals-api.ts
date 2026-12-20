@@ -127,15 +127,54 @@ export async function analyzeRefactoring(
   );
 }
 
-/** Trigger sandbox verification for a refactoring suggestion (SCRUM-637 endpoint contract). */
+export interface TriggerVerificationRequest {
+  workspace_path: string;
+  commit_sha?: string;
+  baseline_mutation_score?: number;
+  skip_mutation?: boolean;
+  image?: string;
+  timeout_seconds?: number;
+}
+
+/** Trigger sandbox verification for a refactoring suggestion (POST /api/v1/verification/suggestions/{id}/verify). */
 export async function triggerSuggestionVerification(
   suggestionId: string,
+  payload?: TriggerVerificationRequest,
 ): Promise<TriggerVerificationResponse> {
+  const body: Record<string, unknown> = {};
+  if (payload) {
+    if (typeof payload.workspace_path === "string" && payload.workspace_path.trim()) {
+      body.workspace_path = payload.workspace_path.trim();
+    }
+    if (typeof payload.commit_sha === "string" && payload.commit_sha.trim()) {
+      body.commit_sha = payload.commit_sha.trim().toLowerCase().slice(0, 40);
+    }
+    if (
+      typeof payload.baseline_mutation_score === "number" &&
+      Number.isFinite(payload.baseline_mutation_score)
+    ) {
+      body.baseline_mutation_score = Math.min(1, Math.max(0, payload.baseline_mutation_score));
+    }
+    if (typeof payload.skip_mutation === "boolean") {
+      body.skip_mutation = payload.skip_mutation;
+    }
+    if (typeof payload.image === "string" && payload.image.trim()) {
+      body.image = payload.image.trim();
+    }
+    if (
+      typeof payload.timeout_seconds === "number" &&
+      Number.isFinite(payload.timeout_seconds) &&
+      payload.timeout_seconds > 0
+    ) {
+      body.timeout_seconds = Math.min(120, payload.timeout_seconds);
+    }
+  }
+
   return apiRequest<TriggerVerificationResponse>(
     `/api/v1/verification/suggestions/${encodeURIComponent(suggestionId)}/verify`,
     {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify(body),
     },
   );
 }
@@ -174,11 +213,11 @@ export function extractStructuredErrorCode(error: unknown): string | null {
     : null;
 }
 
-/** Return true when /api/v1/verification/.../verify has not been deployed yet (404/405/501). */
+/** Return true when /api/v1/verification/.../verify is unimplemented/method-not-allowed (405/501). */
 export function isVerificationEndpointPendingError(error: unknown): boolean {
   return (
     isApiHttpError(error) &&
-    (error.status === 404 || error.status === 405 || error.status === 501)
+    (error.status === 405 || error.status === 501)
   );
 }
 

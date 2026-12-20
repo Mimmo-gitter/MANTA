@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Loader2, Lock } from "lucide-react";
 import { HEALTH_PROBE_SOURCES, getProbeSourceMeta } from "@/lib/health-sources";
 import { cn } from "@/lib/utils";
@@ -30,19 +31,70 @@ export function HealthProbeSourceSelect({
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const labelId = useId();
   const listboxId = useId();
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties | null>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   const activeMeta = getProbeSourceMeta(value);
   const isInteractive = !disabled && !readOnly && !isSaving;
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const margin = 12;
+    const gap = 6;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(Math.max(rect.width, 260), vw - margin * 2);
+    const left = Math.min(Math.max(rect.right - width, margin), vw - width - margin);
+    const spaceBelow = vh - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const estimatedHeight = menuRef.current?.offsetHeight || 260;
+    const flipUp = spaceBelow < Math.min(estimatedHeight, 220) && spaceAbove > spaceBelow;
+
+    if (flipUp) {
+      setMenuStyle({
+        position: "fixed",
+        left,
+        width,
+        bottom: Math.max(margin, vh - rect.top + gap),
+        maxHeight: Math.max(140, Math.min(360, spaceAbove)),
+      });
+    } else {
+      setMenuStyle({
+        position: "fixed",
+        left,
+        width,
+        top: Math.max(margin, rect.bottom + gap),
+        maxHeight: Math.max(140, Math.min(360, spaceBelow)),
+      });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open || !isInteractive) {
+      setMenuStyle(null);
+      setPortalTarget(null);
+      return;
+    }
+    const dialog = triggerRef.current?.closest("dialog");
+    setPortalTarget(dialog instanceof HTMLElement ? dialog : document.body);
+    updateMenuPosition();
+  }, [open, isInteractive, updateMenuPosition]);
 
   useEffect(() => {
     if (!open) return;
 
     const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
       if (
         containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        !containerRef.current.contains(target) &&
+        menuRef.current &&
+        !menuRef.current.contains(target)
       ) {
         setOpen(false);
       }
@@ -55,13 +107,17 @@ export function HealthProbeSourceSelect({
       }
     };
 
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
     window.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
       window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open]);
+  }, [open, updateMenuPosition]);
 
   const handleSelect = (nextId: HealthProbeSourceId) => {
     setOpen(false);
@@ -144,7 +200,7 @@ export function HealthProbeSourceSelect({
           />
           <span
             className={cn(
-              "truncate text-[12px] font-medium",
+              "truncate text-[0.75rem] font-medium",
               readOnly ? "text-[#94a3b8]" : "text-[#e2e8f0]",
             )}
           >
@@ -173,15 +229,20 @@ export function HealthProbeSourceSelect({
         )}
       </button>
 
-      {open && isInteractive && (
-        <div
-          id={listboxId}
-          role="listbox"
-          data-testid="health-probe-source-menu"
-          aria-label="Select health probe source"
-          className="absolute right-0 top-[calc(100%+6px)] z-30 w-full min-w-[260px] rounded-[10px] border border-[#262d3d] bg-[#131722] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
-        >
-          <div className="px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
+      {open &&
+        isInteractive &&
+        portalTarget &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            data-testid="health-probe-source-menu"
+            aria-label="Select health probe source"
+            style={menuStyle ?? { position: "fixed", visibility: "hidden" }}
+            className="z-[75] overflow-y-auto rounded-[10px] border border-[#262d3d] bg-[#131722] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
+          >
+          <div className="px-2.5 py-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.6px] text-[#64748b]">
             SELECT HEALTH PROBE SOURCE
           </div>
 
@@ -211,13 +272,13 @@ export function HealthProbeSourceSelect({
                   <div className="min-w-0">
                     <p
                       className={cn(
-                        "truncate text-[12px] font-semibold leading-[16px]",
+                        "truncate text-[0.75rem] font-semibold leading-[1rem]",
                         isSelected ? "text-[#00e599]" : "text-[#e2e8f0]",
                       )}
                     >
                       {source.label}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] leading-[14px] text-[#7c839b]">
+                    <p className="mt-0.5 truncate text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
                       {source.subtitle}
                     </p>
                   </div>
@@ -232,8 +293,9 @@ export function HealthProbeSourceSelect({
               );
             })}
           </div>
-        </div>
-      )}
+        </div>,
+          portalTarget,
+        )}
     </div>
   );
 }

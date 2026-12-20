@@ -357,6 +357,8 @@ function drawInfoCard(
 
   doc.text(label.toUpperCase(), x + 8, y + 8);
 
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(7.5);
   const badgeWidth = Math.min(
     width - 12,
     Math.max(19, doc.getTextWidth(value) + 8),
@@ -365,8 +367,6 @@ function drawInfoCard(
   setFill(doc, softBackground);
   doc.roundedRect(x + 8, y + 12, badgeWidth, 9, 1.5, 1.5, "F");
 
-  doc.setFont(FONT, "bold");
-  doc.setFontSize(7.5);
   setText(doc, accent);
 
   const lines = doc.splitTextToSize(value, badgeWidth - 5);
@@ -506,7 +506,14 @@ function addDetails(
 
   if (details.length === 0) return startY;
 
-  let y = addSectionTitle(doc, "Additional information", startY + 5);
+  let y = startY + 5;
+  if (y + 18 > PAGE.footerY - 10) {
+    doc.addPage();
+    addPageHeader(doc, "Delivery Analytics", "Additional information");
+    y = 46;
+  }
+
+  y = addSectionTitle(doc, "Additional information", y);
 
   doc.setFont(FONT, "normal");
   doc.setFontSize(7.5);
@@ -514,10 +521,20 @@ function addDetails(
 
   details.forEach((detail) => {
     const lines = doc.splitTextToSize(detail, PAGE.contentWidth - 3);
+    const blockHeight = lines.length * 4 + 2;
+
+    if (y + blockHeight > PAGE.footerY - 10) {
+      doc.addPage();
+      addPageHeader(doc, "Delivery Analytics", "Additional information (continued)");
+      y = 46;
+      doc.setFont(FONT, "normal");
+      doc.setFontSize(7.5);
+      setText(doc, COLORS.secondary);
+    }
 
     doc.text(lines, PAGE.margin + 2, y);
 
-    y += lines.length * 4 + 2;
+    y += blockHeight;
   });
 
   return y;
@@ -683,7 +700,12 @@ function drawTrendChart(
   }
 
   if (meta.chartKind === "bar") {
-    min = Math.min(0, min);
+    min = 0;
+  } else {
+    min = Math.max(0, min);
+  }
+  if (max <= min) {
+    max = min + 1;
   }
 
   const chartX = x + 14;
@@ -812,7 +834,7 @@ function drawTrendChart(
 
     if (!point) return;
 
-    const label = point.date.length > 10 ? point.date.slice(5) : point.date;
+    const label = point.date.length >= 10 ? point.date.slice(5, 10) : point.date;
 
     doc.text(label, chartX + index * stepX, bottomY + 7, { align: "center" });
   });

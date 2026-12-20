@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -68,29 +69,98 @@ export function FilterDropdown<T extends string = string>({
 }: FilterDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const [flipUp, setFlipUp] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
+    null,
+  );
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const listboxId = useId();
   const labelId = useId();
 
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const margin = 12;
+    const gap = 6;
+    const maxAllowedWidth = Math.max(120, viewportWidth - margin * 2);
+
+    const measuredWidth = popoverRef.current?.offsetWidth;
+    const desiredWidth =
+      measuredWidth && measuredWidth > 0 ? measuredWidth : 248;
+    const width = Math.min(desiredWidth, maxAllowedWidth);
+
+    const rawLeft = align === "left" ? rect.left : rect.right - width;
+    const left = Math.min(
+      Math.max(margin, rawLeft),
+      Math.max(margin, viewportWidth - width - margin),
+    );
+
+    const spaceBelow = viewportHeight - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const shouldFlip = spaceBelow < 220 && spaceAbove > spaceBelow;
+    setFlipUp(shouldFlip);
+
+    const maxHeight = Math.max(
+      120,
+      Math.min(260, shouldFlip ? spaceAbove : spaceBelow),
+    );
+
+    const style: React.CSSProperties = shouldFlip
+      ? {
+          position: "fixed",
+          left,
+          bottom: Math.max(margin, viewportHeight - rect.top + gap),
+          maxWidth: maxAllowedWidth,
+          maxHeight,
+        }
+      : {
+          position: "fixed",
+          left,
+          top: Math.max(margin, rect.bottom + gap),
+          maxWidth: maxAllowedWidth,
+          maxHeight,
+        };
+
+    setMenuStyle(style);
+  }, [align]);
+
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) {
       setFlipUp(false);
+      setPortalContainer(null);
+      setMenuStyle(null);
       return;
     }
-    const rect = triggerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    setFlipUp(spaceBelow < 220 && spaceAbove > spaceBelow);
-  }, [open]);
+
+    const dialog = triggerRef.current.closest("dialog");
+    setPortalContainer(dialog instanceof HTMLElement ? dialog : document.body);
+    updatePosition();
+  }, [open, updatePosition]);
+
+  // Re-measure once the portaled popover mounts so `offsetWidth` reflects custom width classes.
+  useLayoutEffect(() => {
+    if (!open || !portalContainer) return;
+    updatePosition();
+  }, [open, portalContainer, updatePosition]);
 
   useEffect(() => {
     if (!open) return;
 
-    function handlePointerDown(event: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     }
@@ -104,13 +174,21 @@ export function FilterDropdown<T extends string = string>({
       }
     }
 
-    document.addEventListener("mousedown", handlePointerDown);
+    function handleViewportChange() {
+      updatePosition();
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, true);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange, true);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   const focusOptionAt = (index: number) => {
     if (options.length === 0) return;
@@ -176,7 +254,7 @@ export function FilterDropdown<T extends string = string>({
   const highlighted = open || isActive;
 
   return (
-    <div ref={rootRef} className={cn("relative", className)}>
+    <div ref={rootRef} className={cn("relative max-w-full", className)}>
       {/* Native visually-hidden select preserved for form/E2E compatibility */}
       <select
         data-testid={testId}
@@ -184,6 +262,7 @@ export function FilterDropdown<T extends string = string>({
         onChange={(e) => onChange(e.target.value as T)}
         disabled={disabled}
         tabIndex={-1}
+        aria-hidden="true"
         aria-label={ariaLabel}
         className="sr-only"
       >
@@ -211,7 +290,7 @@ export function FilterDropdown<T extends string = string>({
         }}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "flex h-[30px] items-center justify-between gap-[6px] rounded-[6px] border pl-[10px] pr-[9px] font-sans text-[12px] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-[30px] items-center justify-between gap-[6px] rounded-[6px] border pl-[10px] pr-[9px] font-sans text-[0.75rem] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:cursor-not-allowed disabled:opacity-50",
           highlighted
             ? "border-[rgba(0,229,153,0.55)] bg-[rgba(0,229,153,0.1)] text-[#00e599]"
             : "border-[#262d3d] bg-[#0a0e18] text-[#cbd5e1] hover:border-[#64748b]/50",
@@ -237,27 +316,33 @@ export function FilterDropdown<T extends string = string>({
           aria-label={clearLabel}
           data-testid={clearTestId}
           onClick={onClear}
-          className="absolute right-[10px] top-1/2 flex size-[18px] -translate-y-1/2 items-center justify-center rounded-[3px] text-[#e2e8f0] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+          className="absolute right-[8px] top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-[3px] text-[#e2e8f0] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
         >
           <X className="size-[14px]" aria-hidden="true" />
         </button>
       )}
 
-      {open && (
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-labelledby={labelId}
-          data-testid={popoverTestId}
-          className={cn(
-            "absolute z-50 flex max-h-[260px] flex-col gap-[2px] overflow-y-auto rounded-[10px] border border-[#2e374b] bg-[#171b26] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)]",
-            align === "left" ? "left-0" : "right-0",
-            flipUp ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]",
-            popoverWidthClassName,
-          )}
-        >
+      {open &&
+        portalContainer &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            id={listboxId}
+            role="listbox"
+            aria-labelledby={labelId}
+            data-testid={popoverTestId}
+            data-flip-up={flipUp ? "true" : "false"}
+            style={{
+              ...menuStyle,
+              visibility: menuStyle ? "visible" : "hidden",
+            }}
+            className={cn(
+              "fixed z-[75] flex max-h-[260px] max-w-[calc(100vw-24px)] flex-col gap-[2px] overflow-y-auto rounded-[10px] border border-[#2e374b] bg-[#171b26] px-[6px] py-[8px] shadow-[0px_14px_34px_rgba(0,0,0,0.65)] manta-scrollbar",
+              popoverWidthClassName,
+            )}
+          >
           <div id={labelId} className="px-[8px] pb-[4px] pt-[2px]">
-            <span className="font-mono text-[9.5px] font-bold uppercase leading-[13px] tracking-[0.2px] text-[#64748b]">
+            <span className="font-mono text-[0.6875rem] font-bold uppercase leading-[13px] tracking-[0.2px] text-[#64748b]">
               {headerLabel}
             </span>
           </div>
@@ -315,7 +400,7 @@ export function FilterDropdown<T extends string = string>({
                   )}
                   <span
                     className={cn(
-                      "truncate font-sans text-[12px] leading-[15px]",
+                      "truncate font-sans text-[0.75rem] leading-[0.9375rem]",
                       isSelected
                         ? "font-semibold text-[#00e599]"
                         : "font-medium text-[#e2e8f0]",
@@ -326,15 +411,16 @@ export function FilterDropdown<T extends string = string>({
                 </div>
 
                 {typeof opt.count === "number" && (
-                  <span className="shrink-0 font-mono text-[11px] font-medium leading-[15px] text-[#64748b]">
+                  <span className="shrink-0 font-mono text-[0.6875rem] font-medium leading-[0.9375rem] text-[#64748b]">
                     {opt.count}
                   </span>
                 )}
               </button>
             );
           })}
-        </div>
-      )}
+          </div>,
+          portalContainer,
+        )}
     </div>
   );
 }

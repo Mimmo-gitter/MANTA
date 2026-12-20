@@ -57,21 +57,21 @@ function ToastCard({
         <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
           <div className="flex flex-wrap items-center gap-[8px]">
             <RiskSeverityTag severity={toast.severity} withDot />
-            <span className="font-mono text-[10px] uppercase tracking-[0.6px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] uppercase tracking-[0.6px] text-[#7c839b]">
               New risk detected
             </span>
           </div>
-          <p className="truncate text-[13px] font-semibold text-[#e2e8f0]">
+          <p className="truncate text-[0.8125rem] font-semibold text-[#e2e8f0]">
             {formatRiskTypeLabel(toast.riskType)}
           </p>
-          <p className="truncate font-mono text-[11px] text-[#8b95a5]">
+          <p className="truncate font-mono text-[0.6875rem] text-[#8b95a5]">
             {projectName ?? "Unknown project"} ·{" "}
             {formatShortRiskId(toast.riskId)}
           </p>
           {detail && (
             <p
               data-testid="risk-toast-detail"
-              className="line-clamp-2 break-words text-[11.5px] leading-[16px] text-[#cbd5e1]"
+              className="line-clamp-2 break-words text-[0.71875rem] leading-[1rem] text-[#cbd5e1]"
             >
               {detail}
             </p>
@@ -89,13 +89,12 @@ function ToastCard({
       </div>
       <div className="h-[2px] w-full bg-[#1f2433]">
         <div
-          className={cn("h-full origin-left", theme.bar)}
+          className={cn("h-full origin-left motion-reduce:!animate-none", theme.bar)}
           style={{
             animation: `risk-toast-countdown ${TOAST_DURATION_MS}ms linear forwards`,
           }}
         />
       </div>
-      <style>{`@keyframes risk-toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){[data-testid="risk-toast"] .origin-left{animation:none!important}}`}</style>
     </div>
   );
 }
@@ -111,7 +110,7 @@ export function RiskToasts({
     <div
       data-testid="risk-toasts"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-[16px] right-[16px] z-[60] flex w-[calc(100vw-32px)] max-w-[380px] flex-col gap-[10px]"
+      className="pointer-events-none fixed right-[16px] top-[60px] z-[80] flex w-[calc(100vw-32px)] max-w-[380px] flex-col gap-[10px]"
     >
       {toasts.map((toast) => (
         <ToastCard

@@ -20,7 +20,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] leading-[14px]",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border px-1.5 py-0.5 font-mono text-[0.6875rem] leading-[0.875rem]",
         tone === "green" &&
           "border-[#00e599]/25 bg-[#00e599]/10 text-[#00e599]",
         tone === "amber" &&
@@ -46,7 +46,7 @@ export function Badge({
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-mono text-[10px] font-semibold uppercase leading-[15px] tracking-[0.8px] text-[#a3acc2]">
+    <h3 className="font-mono text-[0.6875rem] font-semibold uppercase leading-[0.9375rem] tracking-[0.8px] text-[#a3acc2]">
       {children}
     </h3>
   );
@@ -62,7 +62,7 @@ export function PrimaryButton({
       type="button"
       {...props}
       className={cn(
-        "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] bg-[#00e599] px-3.5 text-[12px] font-semibold text-[#0f131d] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#131824] disabled:opacity-60",
+        "inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] bg-[#00e599] px-3.5 text-[0.75rem] font-semibold text-[#0f131d] transition-colors hover:bg-[#2df0b0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#131824] disabled:opacity-60",
         className,
       )}
     >
@@ -118,7 +118,7 @@ export function ModalShell({
       }
       if (e.key !== "Tab" || !dialogRef.current) return;
       const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (focusable.length === 0) {
         e.preventDefault();
@@ -151,7 +151,7 @@ export function ModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] !mt-0 flex items-start justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[2px] sm:items-center"
       onMouseDown={(e) => {
         if (dismissOnBackdrop && e.target === e.currentTarget) onClose();
       }}
@@ -163,7 +163,7 @@ export function ModalShell({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-[12px] border border-[#252b3b] bg-[#171b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)] outline-none",
+          "my-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-[12px] border border-[#252b3b] bg-[#171b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)] outline-none",
           size === "lg"
             ? "h-[580px] max-w-[610px]"
             : size === "xl"
@@ -182,7 +182,7 @@ export function ModalShell({
                 </span>
                 <h2
                   id={titleId}
-                  className="truncate text-[18px] font-semibold leading-[24px] text-[#e2e8f0]"
+                  className="truncate text-[1.125rem] font-semibold leading-[1.5rem] text-[#e2e8f0]"
                 >
                   {title}
                 </h2>
@@ -190,7 +190,7 @@ export function ModalShell({
               {closeButton}
             </div>
             {subtitle && (
-              <p className="mt-1 text-[12px] leading-[17px] text-[#7c839b]">
+              <p className="mt-1 text-[0.75rem] leading-[1.0625rem] text-[#7c839b]">
                 {subtitle}
               </p>
             )}
@@ -210,14 +210,14 @@ export function ModalShell({
                   className={cn(
                     "truncate font-semibold text-[#e2e8f0]",
                     subtitle
-                      ? "text-[16px] leading-[22px]"
-                      : "text-[14px] leading-[20px]",
+                      ? "text-[1rem] leading-[1.375rem]"
+                      : "text-[0.875rem] leading-[1.25rem]",
                   )}
                 >
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="truncate text-[12px] leading-[17px] text-[#7c839b]">
+                  <p className="truncate text-[0.75rem] leading-[1.0625rem] text-[#7c839b]">
                     {subtitle}
                   </p>
                 )}
@@ -274,7 +274,7 @@ export function ConnectingStep({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-[28px] items-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+            className="inline-flex h-[28px] items-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[0.6875rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
           >
             Cancel
           </button>
@@ -293,10 +293,10 @@ export function ConnectingStep({
           <div className="absolute inset-0 rounded-full border-2 border-[#00e599]/15 border-t-[#00e599] animate-spin" />
           <div className="size-1.5 rounded-full bg-[#00e599]" />
         </div>
-        <h2 className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]">
+        <h2 className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]">
           Connecting to {providerName}&hellip;
         </h2>
-        <p className="mt-1 text-[11px] leading-[16px] text-[#7c839b]">
+        <p className="mt-1 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           {description}
         </p>
 
@@ -357,10 +357,10 @@ export function FailedStep({
         >
           <AlertCircle className="size-[18px] text-[#ef4444]" />
         </div>
-        <h2 className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]">
+        <h2 className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]">
           Unable to connect to {providerName}
         </h2>
-        <p className="mt-1 text-[11px] leading-[16px] text-[#7c839b]">
+        <p className="mt-1 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           {errorDetail && errorDetail.trim().length > 0
             ? errorDetail
             : "Please check your settings and try again."}
@@ -421,29 +421,29 @@ export function ConnectedWebhookCredentials({
           <div className="flex items-center justify-between gap-2">
             <SectionLabel>{urlLabel}</SectionLabel>
             {verifiedBadge && (
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#22d3ee]">
+              <span className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-[#22d3ee]">
                 {verifiedBadge}
               </span>
             )}
           </div>
           {urlDescription && (
-            <p className="mt-1.5 text-[11px] leading-[16px] text-[#7c839b]">
+            <p className="mt-1.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
               {urlDescription}
             </p>
           )}
-          <div className="mt-2 flex items-stretch gap-2">
+          <div className="mt-2 flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
             <input
               readOnly
               aria-label="Webhook payload URL"
               value={webhookUrl}
               onFocus={(e) => e.currentTarget.select()}
-              className="h-[36px] min-w-0 flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[11px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
+              className="h-[36px] min-w-[140px] flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[0.6875rem] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
             />
             <button
               type="button"
               onClick={() => void copyValue("url", webhookUrl)}
               data-testid="webhook-url-copy-button"
-              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[0.6875rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
             >
               {copiedField === "url" ? (
                 <Check className="size-3 text-[#00e599]" aria-hidden="true" />
@@ -460,7 +460,7 @@ export function ConnectedWebhookCredentials({
 
       {(webhookSecret || webhookSecretMasked) && (
         <section>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionLabel>{secretLabel}</SectionLabel>
             <Badge tone={webhookSecret ? "amber" : "muted"}>
               {webhookSecret ? "Shown once — store securely" : "Configured"}
@@ -469,18 +469,18 @@ export function ConnectedWebhookCredentials({
 
           {webhookSecret ? (
             <>
-              <p className="mt-1.5 text-[11px] leading-[16px] text-[#7c839b]">
+              <p className="mt-1.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
                 {secretDescription ??
                   "Save this HMAC-SHA256 signing secret now. For security, the plaintext secret cannot be viewed again after closing this dialog."}
               </p>
-              <div className="mt-2 flex items-stretch gap-2">
+              <div className="mt-2 flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
                 <input
                   readOnly
                   type={secretVisible ? "text" : "password"}
                   aria-label="Webhook signing secret"
                   value={webhookSecret}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-[36px] min-w-0 flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[11px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
+                  className="h-[36px] min-w-[140px] flex-1 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 font-mono text-[0.6875rem] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
                 />
                 <button
                   type="button"
@@ -502,7 +502,7 @@ export function ConnectedWebhookCredentials({
                   type="button"
                   onClick={() => void copyValue("secret", webhookSecret)}
                   data-testid="webhook-secret-copy-button"
-                  className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[11px] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                  className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3 text-[0.6875rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                 >
                   {copiedField === "secret" ? (
                     <Check className="size-3 text-[#00e599]" aria-hidden="true" />
@@ -519,11 +519,11 @@ export function ConnectedWebhookCredentials({
             <div className="mt-2 rounded-[6px] border border-[#252b3b] bg-[#0a0d14] px-3 py-2.5">
               <p
                 data-testid="webhook-secret-masked-value"
-                className="font-mono text-[11px] text-[#e2e8f0]"
+                className="font-mono text-[0.6875rem] text-[#e2e8f0]"
               >
                 {webhookSecretMasked}
               </p>
-              <p className="mt-1 text-[10px] leading-[14px] text-[#7c839b]">
+              <p className="mt-1 text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
                 Plaintext signing secrets are shown once on creation. Reconnect
                 the integration to rotate if lost.
               </p>

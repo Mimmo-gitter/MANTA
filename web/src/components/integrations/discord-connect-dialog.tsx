@@ -142,7 +142,7 @@ function IntroStep({
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 font-mono text-[10px] text-[#7c839b]">
+          <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-[#7c839b]">
             <Check className="size-3 shrink-0 text-[#00e599]" aria-hidden="true" />
             Live Discord REST API v10 validation
           </p>
@@ -150,7 +150,7 @@ function IntroStep({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-[32px] items-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3.5 text-[12px] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+              className="inline-flex h-[32px] items-center rounded-[6px] border border-[#252b3b] bg-[#0f131d] px-3.5 text-[0.75rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#7c839b]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
             >
               Cancel
             </button>
@@ -175,10 +175,10 @@ function IntroStep({
         }}
         className="flex flex-col gap-5 px-6 pb-6 pt-6"
       >
-        <p className="text-[13px] leading-[20px] text-[#a3acc2]">
+        <p className="text-[0.8125rem] leading-[1.25rem] text-[#a3acc2]">
           Connect your Discord server (Guild) to route project delivery alerts,
           reviewer nudges, and interactive{" "}
-          <code className="font-mono text-[12px] text-[#e2e8f0]">/blocker</code>{" "}
+          <code className="font-mono text-[0.75rem] text-[#e2e8f0]">/blocker</code>{" "}
           commands.
         </p>
 
@@ -187,11 +187,11 @@ function IntroStep({
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <label
               htmlFor={botTokenId}
-              className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]"
+              className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]"
             >
               Bot Token <span className="text-[#ef4444]">*</span>
             </label>
-            <span className="font-mono text-[10px] leading-[14px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
               masked secret
             </span>
           </div>
@@ -205,7 +205,7 @@ function IntroStep({
               placeholder="Paste your Discord Bot Token"
               required
               autoComplete="off"
-              className="h-[38px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] pl-3.5 pr-10 font-mono text-[12px] text-[#e2e8f0] placeholder:text-[#7c839b]/70 transition-colors focus:border-[#00e599]/60 focus:outline-none focus:ring-2 focus:ring-[#00e599]/20"
+              className="h-[38px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] pl-3.5 pr-10 font-mono text-[0.75rem] text-[#e2e8f0] placeholder:text-[#7c839b]/70 transition-colors focus:border-[#00e599]/60 focus:outline-none focus:ring-2 focus:ring-[#00e599]/20"
             />
             <button
               type="button"
@@ -220,7 +220,7 @@ function IntroStep({
               )}
             </button>
           </div>
-          <p className="mt-1.5 text-[11px] leading-[16px] text-[#7c839b]">
+          <p className="mt-1.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
             Found in{" "}
             <ExternalHelpLink href="https://discord.com/developers/applications">
               Discord Developer Portal &rarr; Your App &rarr; Bot &rarr; Token
@@ -234,11 +234,11 @@ function IntroStep({
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <label
               htmlFor={guildIdInputId}
-              className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]"
+              className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]"
             >
               Guild (Server) ID <span className="text-[#ef4444]">*</span>
             </label>
-            <span className="font-mono text-[10px] leading-[14px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
               17-20 digit Snowflake
             </span>
           </div>
@@ -253,18 +253,18 @@ function IntroStep({
             required
             aria-invalid={guildError ? true : undefined}
             className={cn(
-              "h-[38px] w-full rounded-[6px] border bg-[#0a0d14] px-3.5 font-mono text-[12px] text-[#e2e8f0] placeholder:text-[#7c839b]/70 transition-colors focus:outline-none focus:ring-2",
+              "h-[38px] w-full rounded-[6px] border bg-[#0a0d14] px-3.5 font-mono text-[0.75rem] text-[#e2e8f0] placeholder:text-[#7c839b]/70 transition-colors focus:outline-none focus:ring-2",
               guildError
                 ? "border-[#ef4444]/60 focus:border-[#ef4444] focus:ring-[#ef4444]/20"
                 : "border-[#252b3b] focus:border-[#00e599]/60 focus:ring-[#00e599]/20",
             )}
           />
           {guildError ? (
-            <p role="alert" className="mt-1.5 text-[11px] text-[#f87171]">
+            <p role="alert" className="mt-1.5 text-[0.6875rem] text-[#f87171]">
               {guildError}
             </p>
           ) : (
-            <p className="mt-1.5 text-[11px] leading-[16px] text-[#7c839b]">
+            <p className="mt-1.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
               Enable Developer Mode in Discord &rarr; right-click your server icon
               &rarr; <span className="text-[#e2e8f0]">Copy Server ID</span>.
             </p>
@@ -276,14 +276,14 @@ function IntroStep({
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <label
               htmlFor={publicKeyId}
-              className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]"
+              className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]"
             >
               Application Public Key{" "}
-              <span className="font-mono text-[10px] font-normal text-[#7c839b]">
+              <span className="font-mono text-[0.6875rem] font-normal text-[#7c839b]">
                 (Optional)
               </span>
             </label>
-            <span className="font-mono text-[10px] leading-[14px] text-[#7c839b]">
+            <span className="font-mono text-[0.6875rem] leading-[0.875rem] text-[#7c839b]">
               64-hex Ed25519
             </span>
           </div>
@@ -296,14 +296,14 @@ function IntroStep({
             placeholder="Optional 64-char hex key (auto-resolved if omitted)"
             aria-invalid={publicKeyError ? true : undefined}
             className={cn(
-              "h-[38px] w-full rounded-[6px] border bg-[#0a0d14] px-3.5 font-mono text-[12px] text-[#e2e8f0] placeholder:text-[#7c839b]/70 transition-colors focus:outline-none focus:ring-2",
+              "h-[38px] w-full rounded-[6px] border bg-[#0a0d14] px-3.5 font-mono text-[0.75rem] text-[#e2e8f0] placeholder:text-[#7c839b]/70 transition-colors focus:outline-none focus:ring-2",
               publicKeyError
                 ? "border-[#ef4444]/60 focus:border-[#ef4444] focus:ring-[#ef4444]/20"
                 : "border-[#252b3b] focus:border-[#00e599]/60 focus:ring-[#00e599]/20",
             )}
           />
           {publicKeyError && (
-            <p role="alert" className="mt-1.5 text-[11px] text-[#f87171]">
+            <p role="alert" className="mt-1.5 text-[0.6875rem] text-[#f87171]">
               {publicKeyError}
             </p>
           )}
@@ -316,7 +316,7 @@ function IntroStep({
               className="mt-0.5 size-4 shrink-0 text-[#22d3ee]"
               aria-hidden="true"
             />
-            <p className="text-[11.5px] leading-[17px] text-[#cbd5e1]">
+            <p className="text-[0.71875rem] leading-[1.0625rem] text-[#cbd5e1]">
               <strong className="font-semibold text-[#f8fafc]">
                 Outbound alerts vs. inbound /blocker:
               </strong>{" "}
@@ -324,10 +324,10 @@ function IntroStep({
               <span className="text-[#00e599]">optional for outbound-only</span>{" "}
               channel alerts and nudges (M.A.N.T.A. also auto-fetches your
               application&apos;s verify key via{" "}
-              <code className="font-mono text-[11px]">/oauth2/applications/@me</code>
+              <code className="font-mono text-[0.6875rem]">/oauth2/applications/@me</code>
               ), but it is{" "}
               <span className="text-[#fbbf24]">
-                required for inbound <code className="font-mono text-[11px]">/blocker</code> HTTP Interactions
+                required for inbound <code className="font-mono text-[0.6875rem]">/blocker</code> HTTP Interactions
               </span>{" "}
               alongside configuring the Interactions Endpoint URL generated in the
               next step.
@@ -343,14 +343,14 @@ function IntroStep({
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <h3 className="text-[13px] font-medium leading-[18px] text-[#e2e8f0]">
+              <h3 className="text-[0.8125rem] font-medium leading-[1.125rem] text-[#e2e8f0]">
                 After connecting: Developer Portal Setup
               </h3>
-              <p className="mt-0.5 text-[11px] leading-[16px] text-[#7c839b]">
+              <p className="mt-0.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
                 M.A.N.T.A. generates a unique tenant-scoped{" "}
                 <span className="text-[#e2e8f0]">Interactions Endpoint URL</span>{" "}
                 and registers the{" "}
-                <code className="font-mono text-[10.5px] text-[#e2e8f0]">
+                <code className="font-mono text-[0.6875rem] text-[#e2e8f0]">
                   /blocker
                 </code>{" "}
                 slash command automatically. Paste that URL into{" "}
@@ -374,7 +374,7 @@ function IntroStep({
             {PERMISSIONS.map((permission) => (
               <li
                 key={permission}
-                className="flex items-start gap-2.5 text-[12px] leading-[18px] text-[#a3acc2]"
+                className="flex items-start gap-2.5 text-[0.75rem] leading-[1.125rem] text-[#a3acc2]"
               >
                 <Check
                   className="mt-[3px] size-3.5 shrink-0 text-[#00e599]"
@@ -399,7 +399,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-[#1f2433] px-3.5 py-3 first:border-t-0">
-      <dt className="text-[11px] text-[#e2e8f0]">{label}</dt>
+      <dt className="text-[0.6875rem] text-[#e2e8f0]">{label}</dt>
       <dd className="m-0">{children}</dd>
     </div>
   );
@@ -426,7 +426,7 @@ function ConnectedStep({
       onClose={onClose}
       footer={
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 font-mono text-[10px] text-[#7c839b]">
+          <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-[#7c839b]">
             <ShieldCheck
               className="size-3 shrink-0 text-[#00e599]"
               aria-hidden="true"
@@ -447,10 +447,10 @@ function ConnectedStep({
         >
           <CheckCircle2 className="size-5 text-[#00e599]" />
         </div>
-        <h2 className="text-[16px] font-semibold leading-[24px] text-[#e2e8f0]">
+        <h2 className="text-[1rem] font-semibold leading-[1.5rem] text-[#e2e8f0]">
           Discord Connected Successfully
         </h2>
-        <p className="mt-0.5 max-w-[340px] text-center text-[11px] leading-[16px] text-[#7c839b]">
+        <p className="mt-0.5 max-w-[340px] text-center text-[0.6875rem] leading-[1rem] text-[#7c839b]">
           Guild alerts are ready. Paste the Interactions Endpoint URL below into
           your Discord Developer Portal to activate{" "}
           <code className="font-mono text-[#e2e8f0]">/blocker</code>.
@@ -464,7 +464,7 @@ function ConnectedStep({
           </Row>
           {connection?.external_account_id && (
             <Row label="Guild ID">
-              <span className="font-mono text-[11px] text-[#e2e8f0]">
+              <span className="font-mono text-[0.6875rem] text-[#e2e8f0]">
                 {connection.external_account_id}
               </span>
             </Row>

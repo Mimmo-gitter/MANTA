@@ -100,7 +100,7 @@ export function ScipDetailDrawer({
           onClose();
         }
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 text-[#f8fafc] backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:justify-end"
+      className="fixed inset-0 !m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-[#f8fafc] outline-none backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:justify-end"
     >
       {item && (
         <div
@@ -117,7 +117,7 @@ export function ScipDetailDrawer({
                 />
                 <span
                   className={cn(
-                    "rounded border px-2 py-0.5 font-mono text-[10px] font-medium uppercase",
+                    "rounded border px-2 py-0.5 font-mono text-[0.6875rem] font-medium uppercase",
                     item.graph_loaded_in_ram
                       ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
                       : "border-[#293651] bg-[#182033] text-[#9aa8bf]",
@@ -140,14 +140,14 @@ export function ScipDetailDrawer({
               </button>
             </div>
 
-            <h1
+            <h2
               id={titleId}
               data-testid="scip-drawer-title"
-              className="mt-3 truncate text-[18px] font-semibold leading-[24px] text-[#e2e4ef]"
+              className="mt-3 truncate text-[1.125rem] font-semibold leading-[1.5rem] text-[#e2e4ef]"
             >
               {item.full_name}
-            </h1>
-            <p className="mt-1 font-mono text-[11px] font-medium text-[#36d5df]">
+            </h2>
+            <p className="mt-1 font-mono text-[0.6875rem] font-medium text-[#36d5df]">
               {projectName} · branch: {item.default_branch} ·{" "}
               {item.indexer_version ?? "Indexer not recorded"}
             </p>
@@ -165,11 +165,11 @@ export function ScipDetailDrawer({
                     "linear-gradient(135deg, #211f27 0%, #29232a 55%, #302329 100%)",
                 }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f4bd58]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase text-[#f4bd58]">
                   <AlertTriangle className="size-3" aria-hidden="true" />
                   <span>Commit SHA Mismatch Detected</span>
                 </span>
-                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[1.125rem] text-[#cbd5e1]">
                   Indexed snapshot commit (
                   <code>{formatShortSha(item.commit_sha, 12)}</code>) lags behind
                   repository HEAD (
@@ -187,11 +187,11 @@ export function ScipDetailDrawer({
                     "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
                 }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f87171]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase text-[#f87171]">
                   <AlertTriangle className="size-3" aria-hidden="true" />
                   <span>No SCIP Index Snapshot Found</span>
                 </span>
-                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[1.125rem] text-[#cbd5e1]">
                   This repository has not yet generated a persisted{" "}
                   <code>index.scip</code> protobuf snapshot. Trigger initial
                   indexing to hydrate the RAM call graph.
@@ -206,11 +206,11 @@ export function ScipDetailDrawer({
                     "linear-gradient(135deg, #191f29 0%, #17252a 100%)",
                 }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#00e599]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase text-[#00e599]">
                   <CheckCircle2 className="size-3" aria-hidden="true" />
                   <span>SHA Parity Verified</span>
                 </span>
-                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[1.125rem] text-[#cbd5e1]">
                   The persisted SCIP protobuf index matches repository HEAD (
                   <code>{formatShortSha(item.commit_sha, 12)}</code>).
                 </p>
@@ -221,7 +221,7 @@ export function ScipDetailDrawer({
             <section aria-label="SCIP index metadata">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Indexed Commit SHA
                   </p>
                   <p
@@ -233,7 +233,7 @@ export function ScipDetailDrawer({
                 </div>
 
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Latest HEAD SHA
                   </p>
                   <p
@@ -252,7 +252,7 @@ export function ScipDetailDrawer({
                 </div>
 
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Indexed Symbols
                   </p>
                   <p className="mt-1 font-mono text-xs font-semibold text-[#e1e6f0]">
@@ -261,7 +261,7 @@ export function ScipDetailDrawer({
                 </div>
 
                 <div className="rounded-lg border border-[#252d3d] bg-[#191e2b] p-3">
-                  <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-[#929bad]">
+                  <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-[#929bad]">
                     Indexer Version
                   </p>
                   <p className="mt-1 truncate font-mono text-xs font-semibold text-[#e1e6f0]">
@@ -276,33 +276,33 @@ export function ScipDetailDrawer({
               aria-label="Protobuf artifact and RAM cache details"
               className="space-y-2.5 rounded-lg border border-[#252d3d] bg-[#0e121e] p-4"
             >
-              <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#39d5e0]">
+              <h2 className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#39d5e0]">
                 Protobuf Artifact &amp; RAM Call-Graph Cache
               </h2>
 
-              <div className="flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex flex-col gap-0.5 text-[0.6875rem] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="shrink-0 font-mono text-[#929bad]">
                   STORAGE URI
                 </span>
                 <span
                   data-testid="scip-drawer-storage-uri"
-                  className="truncate font-mono text-[#b3bdce]"
+                  className="min-w-0 break-all font-mono text-[#b3bdce] sm:truncate sm:break-normal"
                   title={item.scip_protobuf_storage_uri ?? undefined}
                 >
                   {item.scip_protobuf_storage_uri ?? "No artifact persisted"}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex flex-col gap-0.5 text-[0.6875rem] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="shrink-0 font-mono text-[#929bad]">
                   LAST INDEXED
                 </span>
-                <span className="font-mono text-[#b3bdce]">
+                <span className="min-w-0 break-words font-mono text-[#b3bdce]">
                   {formatUtcTimestamp(item.indexed_at)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex flex-col gap-0.5 text-[0.6875rem] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="shrink-0 font-mono text-[#929bad]">
                   RAM SYMBOL GRAPH
                 </span>
@@ -325,7 +325,7 @@ export function ScipDetailDrawer({
               <div
                 role="status"
                 data-testid="scip-drawer-queued-notice"
-                className="rounded-lg border border-[#16444c] bg-[#12313a] px-3.5 py-2.5 font-mono text-[11px] text-[#40dce5]"
+                className="rounded-lg border border-[#16444c] bg-[#12313a] px-3.5 py-2.5 font-mono text-[0.6875rem] text-[#40dce5]"
               >
                 Queued job {queuedJob.job_id.slice(0, 8)} on {queuedJob.queue} (
                 {formatShortSha(queuedJob.commit_sha)})

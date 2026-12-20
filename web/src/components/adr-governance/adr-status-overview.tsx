@@ -68,12 +68,12 @@ export function ADRStatusOverview({
             style={{ background: card.cardBackground }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold tracking-[0.12em] text-[#9ba3b5]">
+              <span className="text-[0.6875rem] font-semibold tracking-[0.12em] text-[#9ba3b5]">
                 {card.label}
               </span>
 
               <span
-                className="shrink-0 rounded px-2 py-1 text-[9px] font-bold tracking-wide"
+                className="shrink-0 rounded px-2 py-1 text-[0.6875rem] font-bold tracking-wide"
                 style={{
                   color: card.accent,
                   backgroundColor: card.badgeBackground,
@@ -85,7 +85,7 @@ export function ADRStatusOverview({
 
             <div className="mt-3 flex items-baseline gap-2">
               <span
-                className="text-[32px] font-semibold leading-none tracking-tight"
+                className="text-[2rem] font-semibold leading-none tracking-tight"
                 style={{
                   color:
                     card.key === "quarantined" && count > 0
@@ -102,7 +102,7 @@ export function ADRStatusOverview({
             </div>
 
             <div className="mt-2 flex min-h-[28px] items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-[11px] text-[#9ba3b5]">
+              <p className="min-w-0 truncate text-[0.6875rem] text-[#9ba3b5]">
                 {card.description}
               </p>
 
@@ -110,7 +110,7 @@ export function ADRStatusOverview({
                 <button
                   type="button"
                   onClick={onViewQuarantined}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#fca5a5] px-3 py-1.5 text-[11px] font-semibold text-[#35191d] transition-colors hover:bg-[#fecaca] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] focus-visible:ring-offset-2 focus-visible:ring-offset-[#211d27]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#fca5a5] px-3 py-1.5 text-[0.6875rem] font-semibold text-[#35191d] transition-colors hover:bg-[#fecaca] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f87171] focus-visible:ring-offset-2 focus-visible:ring-offset-[#211d27]"
                 >
                   Details
                   <ArrowRight className="h-3 w-3" />
@@ -121,7 +121,7 @@ export function ADRStatusOverview({
                 <button
                   type="button"
                   onClick={onViewApproved}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#00e599] px-3 py-1.5 text-[11px] font-semibold text-[#10251f] transition-colors hover:bg-[#5fffc1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#191f29]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#00e599] px-3 py-1.5 text-[0.6875rem] font-semibold text-[#10251f] transition-colors hover:bg-[#5fffc1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#191f29]"
                 >
                   Details
                   <ArrowRight className="h-3 w-3" />

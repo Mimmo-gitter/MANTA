@@ -16,12 +16,11 @@ export default function RegisterPage() {
       {/* Ambient background glow matching Figma design 491:1004 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 w-[500px] h-[500px] sm:w-[650px] sm:h-[650px] 2xl:w-[1000px] 2xl:h-[1000px] rounded-full bg-[rgba(147,51,234,0.06)] blur-[80px] sm:blur-[110px] 2xl:blur-[160px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 -bottom-20 -translate-x-1/2 w-[400px] h-[400px] sm:w-[500px] sm:h-[500px] 2xl:w-[800px] 2xl:h-[800px] rounded-full bg-[rgba(0,245,160,0.05)] blur-[70px] sm:blur-[95px] 2xl:blur-[140px]"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute left-1/2 -top-24 -translate-x-1/2 w-[500px] h-[500px] sm:w-[650px] sm:h-[650px] 2xl:w-[1000px] 2xl:h-[1000px] rounded-full bg-[rgba(147,51,234,0.06)] blur-[80px] sm:blur-[110px] 2xl:blur-[160px]" />
+        <div className="absolute left-1/2 -bottom-20 -translate-x-1/2 w-[400px] h-[400px] sm:w-[500px] sm:h-[500px] 2xl:w-[800px] 2xl:h-[800px] rounded-full bg-[rgba(0,245,160,0.05)] blur-[70px] sm:blur-[95px] 2xl:blur-[140px]" />
+      </div>
 
       <div className="relative z-10 w-full flex justify-center">
         <Suspense

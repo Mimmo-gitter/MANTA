@@ -225,6 +225,8 @@ function drawRiskCard(
     alert.subject_id,
   );
 
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
   const descriptionLines = doc.splitTextToSize(description, width - 12);
 
   const status =
@@ -248,7 +250,9 @@ function drawRiskCard(
   doc.setTextColor(...C.navy);
 
   const title = alert.type.replace(/_/g, " ").toUpperCase();
-  doc.text(`${String(index + 1).padStart(2, "0")}  ${title}`, x + 7, y + 11);
+  doc.text(`${String(index + 1).padStart(2, "0")}  ${title}`, x + 7, y + 11, {
+    maxWidth: width - 42,
+  });
 
   doc.setFillColor(
     color[0] + (255 - color[0]) * 0.88,
@@ -546,6 +550,8 @@ export function downloadRisksPdf(
       alert.subject_id,
     );
 
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
     const descriptionLines = doc.splitTextToSize(description, CONTENT_W - 12);
 
     const estimatedHeight = 76 + descriptionLines.length * 4;

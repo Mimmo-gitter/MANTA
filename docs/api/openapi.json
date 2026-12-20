@@ -911,6 +911,37 @@
         "title": "AcceptRequest",
         "type": "object"
       },
+      "AcknowledgeRiskRequest": {
+        "properties": {
+          "remediation_note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remediation Note"
+          },
+          "silence_escalation_hours": {
+            "anyOf": [
+              {
+                "maximum": 720.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Silence Escalation Hours"
+          }
+        },
+        "title": "AcknowledgeRiskRequest",
+        "type": "object"
+      },
       "AcknowledgeRiskResponse": {
         "properties": {
           "acknowledged_at": {
@@ -945,6 +976,17 @@
             "default": false,
             "title": "Already Acknowledged",
             "type": "boolean"
+          },
+          "audit_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Reference"
           },
           "project_id": {
             "format": "uuid",
@@ -11616,6 +11658,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcknowledgeRiskRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -11668,6 +11727,29 @@
               "default": false,
               "title": "Include Resolved",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
             }
           }
         ],

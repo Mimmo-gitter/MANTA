@@ -4,17 +4,11 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import text
 
+from app.auth.permissions import Role
+
 INVITATION_TTL_HOURS = 48
 
-ALLOWED_ROLES = {
-    "DEVELOPER",
-    "SCRUM_MASTER",
-    "PROJECT_MANAGER",
-    "SOLUTION_ARCHITECT",
-    "DELIVERY_DIRECTOR",
-    "TOP_MANAGEMENT",
-    "TENANT_ADMIN",
-}
+ALLOWED_ROLES = {r.value for r in Role}
 
 
 class InvitationError(Exception):

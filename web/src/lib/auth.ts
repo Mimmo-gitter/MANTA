@@ -28,10 +28,13 @@ export interface BackendUserClaims {
   roles: string[];
 }
 
-export const KNOWN_TENANTS: Record<string, string> = {
-  "11111111-1111-1111-1111-111111111111": "Tenant Alpha",
-  "22222222-2222-2222-2222-222222222222": "Tenant Beta",
-};
+export const KNOWN_TENANTS: Record<string, string> =
+  process.env.NODE_ENV === "production"
+    ? {}
+    : {
+        "11111111-1111-1111-1111-111111111111": "Tenant Alpha",
+        "22222222-2222-2222-2222-222222222222": "Tenant Beta",
+      };
 
 export function getTenantDisplayName(
   tenantId?: string | null,
@@ -655,9 +658,19 @@ export async function switchWorkspace(
   tenantId: string,
 ): Promise<WorkspaceItem> {
   const manager = getUserManager();
-  const user = await manager.getUser();
+  let user = await manager.getUser();
   if (!user?.access_token) {
     throw new Error("You must be signed in to switch workspaces.");
+  }
+  if (user.expired) {
+    try {
+      user = await manager.signinSilent();
+    } catch {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+  }
+  if (!user?.access_token) {
+    throw new Error("Your session has expired. Please sign in again.");
   }
 
   const response = await fetch(

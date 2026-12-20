@@ -54,7 +54,7 @@ import type {
 
 const SECTION = "rounded-[12px] border border-[#232a32] bg-[#181d23]";
 const OUTLINE_BUTTON =
-  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] border px-[13px] text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60 disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] border px-[13px] text-[0.78125rem] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60 disabled:cursor-not-allowed disabled:opacity-40";
 const GHOST_BUTTON =
   "border-[#232a32] bg-transparent text-[#c3c9d0] hover:border-[#2e3641] hover:bg-white/[0.03] hover:text-[#e6e9ed]";
 
@@ -93,11 +93,11 @@ function Meta({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-[3px]">
-      <dt className="text-[12.5px] leading-[17px] text-[#5f6873]">{label}</dt>
+      <dt className="text-[0.78125rem] leading-[1.0625rem] text-[#5f6873]">{label}</dt>
       <dd
         className={cn(
-          "m-0 truncate leading-[18px]",
-          mono ? "font-mono text-[11.5px]" : "text-[12.5px]",
+          "m-0 truncate leading-[1.125rem]",
+          mono ? "font-mono text-[0.71875rem]" : "text-[0.78125rem]",
           tone === "muted"
             ? "text-[#8a939d]"
             : tone === "green"
@@ -184,7 +184,7 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
       <div className="flex flex-wrap items-center justify-between gap-[10px]">
         <h3
           id="scope-diff-title"
-          className="text-[11.5px] font-medium uppercase tracking-[0.4px] text-[#5f6873]"
+          className="text-[0.71875rem] font-medium uppercase tracking-[0.4px] text-[#5f6873]"
         >
           Acceptance Criteria Diff
         </h3>
@@ -201,7 +201,7 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
               aria-pressed={mode === item.value}
               onClick={() => setMode(item.value)}
               className={cn(
-                "rounded-[6px] px-[10px] py-[6px] text-[11.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60",
+                "rounded-[6px] px-[10px] py-[6px] text-[0.71875rem] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3ecf8e]/60",
                 mode === item.value
                   ? "bg-[#222932] text-[#e6e9ed] shadow-[0_1px_2px_rgba(0,0,0,0.25)]"
                   : "text-[#5f6873] hover:text-[#c3c9d0]",
@@ -213,7 +213,7 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-[12px] text-[11px] text-[#5f6873]">
+      <div className="flex flex-wrap items-center gap-[12px] text-[0.6875rem] text-[#5f6873]">
         <span className="inline-flex items-center gap-[5px]">
           <span className="size-[7px] rounded-full bg-[#3ecf8e]/80" />
           Added
@@ -241,7 +241,7 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
                 className="flex min-w-0 flex-col overflow-hidden rounded-[12px] border border-[#232a32] bg-[#181d23]"
               >
                 <header className="flex items-center justify-between gap-[8px] border-b border-[#1e242b] px-[14px] py-[11px]">
-                  <h4 className="text-[12px] font-medium text-[#c3c9d0]">
+                  <h4 className="text-[0.75rem] font-medium text-[#c3c9d0]">
                     {original ? "Original" : "Modified"} criteria
                     {data.version !== null && (
                       <span className="text-[#5f6873]">{` · v${data.version}`}</span>
@@ -249,7 +249,7 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
                   </h4>
                   <span
                     className={cn(
-                      "rounded-[5px] px-[8px] py-[3px] font-mono text-[11px]",
+                      "rounded-[5px] px-[8px] py-[3px] font-mono text-[0.6875rem]",
                       original
                         ? "bg-[rgba(240,113,120,0.08)] text-[#f07178]"
                         : "bg-[rgba(62,207,142,0.08)] text-[#3ecf8e]",
@@ -261,7 +261,7 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
                 </header>
 
                 <div className="max-h-[380px] min-h-[100px] overflow-auto bg-[#111519] p-[14px]">
-                  <p className="whitespace-pre-wrap break-words font-mono text-[12px] leading-[22px] text-[#aab2bb]">
+                  <p className="whitespace-pre-wrap break-words font-mono text-[0.75rem] leading-[1.375rem] text-[#aab2bb]">
                     {data.text ? (
                       renderSegments(data.segments, side)
                     ) : (
@@ -279,15 +279,15 @@ function DiffViewer({ detail }: { detail: ScopeAlertDetail }) {
           className="max-h-[460px] overflow-auto rounded-[12px] border border-[#232a32] bg-[#111519]"
         >
           <div className="sticky top-0 z-[1] flex items-center justify-between border-b border-[#1e242b] bg-[#181d23]/95 px-[14px] py-[10px] backdrop-blur-sm">
-            <span className="font-mono text-[11.5px] font-medium text-[#c3c9d0]">
+            <span className="font-mono text-[0.71875rem] font-medium text-[#c3c9d0]">
               v{detail.original.version ?? "?"} → v{detail.modified.version}
             </span>
-            <span className="text-[11px] text-[#5f6873]">
+            <span className="text-[0.6875rem] text-[#5f6873]">
               Unified comparison
             </span>
           </div>
 
-          <p className="whitespace-pre-wrap break-words px-[14px] py-[14px] font-mono text-[12px] leading-[23px] text-[#aab2bb]">
+          <p className="whitespace-pre-wrap break-words px-[14px] py-[14px] font-mono text-[0.75rem] leading-[1.4375rem] text-[#aab2bb]">
             {detail.original.segments.length > 0
               ? renderSegments(detail.original.segments, "inline")
               : detail.original.text}
@@ -354,10 +354,10 @@ function Stage1Card({ detail }: { detail: ScopeAlertDetail }) {
       className={cn(SECTION, "p-[14px]")}
       aria-labelledby="stage1-title"
     >
-      <div className="flex items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[12px]">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[12px]">
         <h3
           id="stage1-title"
-          className="text-[15px] font-semibold leading-[21px] text-[#e6e9ed]"
+          className="text-[0.9375rem] font-semibold leading-[1.3125rem] text-[#e6e9ed]"
         >
           Stage 1 <span className="font-normal text-[#5f6873]">—</span>{" "}
           <span className="font-medium text-[#c3c9d0]">
@@ -381,10 +381,10 @@ function Stage1Card({ detail }: { detail: ScopeAlertDetail }) {
                   : "border-[#1e242b] bg-[#111519]",
               )}
             >
-              <dt className="text-[12px] text-[#8a939d]">{check.label}</dt>
+              <dt className="text-[0.75rem] text-[#8a939d]">{check.label}</dt>
               <dd
                 className={cn(
-                  "m-0 text-right font-mono text-[11px]",
+                  "m-0 text-right font-mono text-[0.6875rem]",
                   check.changed
                     ? "text-[#e5b567]"
                     : neutral || check.key === "volume"
@@ -421,10 +421,10 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
       className={cn(SECTION, "p-[14px]")}
       aria-labelledby="stage2-title"
     >
-      <div className="flex items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[14px]">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] border-b border-[#1e242b] pb-[14px]">
         <h3
           id="stage2-title"
-          className="text-[15px] font-semibold leading-[21px] text-[#e6e9ed]"
+          className="text-[0.9375rem] font-semibold leading-[1.3125rem] text-[#e6e9ed]"
         >
           Stage 2 <span className="font-normal text-[#5f6873]">—</span>{" "}
           <span className="font-medium text-[#c3c9d0]">
@@ -444,7 +444,7 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
 
       {completed ? (
         <>
-          <p className="mt-[14px] flex flex-wrap items-baseline gap-x-[18px] gap-y-[4px] text-[12px] text-[#5f6873]">
+          <p className="mt-[14px] flex flex-wrap items-baseline gap-x-[18px] gap-y-[4px] text-[0.75rem] text-[#5f6873]">
             <span>
               Scope expansion:{" "}
               <span
@@ -479,7 +479,7 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
           {detail.stage2.reason && (
             <p
               data-testid="scope-stage2-reason"
-              className="mt-[10px] rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[10px] text-[12px] leading-[18px] text-[#aab2bb]"
+              className="mt-[10px] rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[10px] text-[0.75rem] leading-[1.125rem] text-[#aab2bb]"
             >
               {highlightReason(
                 detail.stage2.reason,
@@ -505,7 +505,7 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
             </p>
           )}
           <div className="mt-[12px] flex flex-wrap items-center justify-between gap-[8px]">
-            <span className="inline-flex items-center gap-[6px] text-[12.5px] font-medium text-[#8a939d]">
+            <span className="inline-flex items-center gap-[6px] text-[0.78125rem] font-medium text-[#8a939d]">
               {reviewed ? (
                 <Bot />
               ) : (
@@ -522,12 +522,12 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
               )}
             </span>
             {reviewed ? (
-              <span className="inline-flex items-center gap-[6px] font-mono text-[11.5px] text-[#3ecf8e]">
+              <span className="inline-flex items-center gap-[6px] font-mono text-[0.71875rem] text-[#3ecf8e]">
                 <ShieldCheck className="size-[13px]" aria-hidden="true" />
                 Human decision: REVIEWED by {reviewer ?? "reviewer"}
               </span>
             ) : (
-              <span className="font-mono text-[11.5px] text-[#5f6873]">
+              <span className="font-mono text-[0.71875rem] text-[#5f6873]">
                 {detail.review_status === "PENDING_REVIEW"
                   ? "Awaiting human review"
                   : "No human action required"}
@@ -555,19 +555,19 @@ function Stage2Card({ detail }: { detail: ScopeAlertDetail }) {
             <div className="flex flex-col gap-[4px]">
               <p
                 className={cn(
-                  "text-[12px] font-semibold leading-[17px]",
+                  "text-[0.75rem] font-semibold leading-[1.0625rem]",
                   callout.title,
                 )}
               >
                 {presentation.title}
               </p>
-              <p className="text-[12.5px] leading-[18px] text-[#aab2bb]">
+              <p className="text-[0.78125rem] leading-[1.125rem] text-[#aab2bb]">
                 {presentation.body}
               </p>
             </div>
           </div>
           {detail.stage2.status === "MALFORMED_AC" && (
-            <p className="mt-[12px] font-mono text-[11.5px] text-[#5f6873]">
+            <p className="mt-[12px] font-mono text-[0.71875rem] text-[#5f6873]">
               Valid source text preserved in diff above • No semantic result
               produced
             </p>
@@ -629,17 +629,17 @@ function DetailsBody({
         <div
           data-testid="scope-review-success"
           role="status"
-          className="flex items-start gap-[12px] rounded-[12px] border border-[rgba(62,207,142,0.22)] bg-[rgba(62,207,142,0.05)] px-[16px] py-[14px]"
+          className="flex flex-wrap items-start gap-[12px] rounded-[12px] border border-[rgba(62,207,142,0.22)] bg-[rgba(62,207,142,0.05)] px-[16px] py-[14px]"
         >
           <CircleCheck
             className="mt-[2px] size-[16px] shrink-0 text-[#3ecf8e]"
             aria-hidden="true"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-            <p className="text-[14px] font-semibold text-[#e6e9ed]">
+            <p className="text-[0.875rem] font-semibold text-[#e6e9ed]">
               Issue successfully marked as reviewed.
             </p>
-            <p className="text-[12.5px] text-[#8a939d]">
+            <p className="text-[0.78125rem] text-[#8a939d]">
               Reviewer:{" "}
               <span className="font-mono text-[#c3c9d0]">{reviewer}</span>
               <span className="text-[#4a525c]"> • </span>
@@ -716,10 +716,10 @@ function DetailsBody({
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <div className="flex items-start justify-between gap-[12px]">
+          <div className="flex flex-wrap items-start justify-between gap-[12px]">
             <p
               className={cn(
-                "text-[13.5px] font-semibold leading-[19px]",
+                "text-[0.84375rem] font-semibold leading-[1.1875rem]",
                 bannerTone === "warning"
                   ? "text-[#e5b567]"
                   : bannerTone === "success"
@@ -738,7 +738,7 @@ function DetailsBody({
               </MonoTag>
             )}
           </div>
-          <p className="text-[12px] leading-[18px] text-[#aab2bb]">
+          <p className="text-[0.75rem] leading-[1.125rem] text-[#aab2bb]">
             {detail.stage1.summary}
             <br />
             <span className="text-[#8a939d]">
@@ -762,7 +762,7 @@ function DetailsBody({
       {reviewError && (
         <p
           role="alert"
-          className="rounded-[8px] border border-[rgba(240,113,120,0.24)] bg-[rgba(240,113,120,0.06)] px-[12px] py-[10px] text-[13px] text-[#f07178]"
+          className="rounded-[8px] border border-[rgba(240,113,120,0.24)] bg-[rgba(240,113,120,0.06)] px-[12px] py-[10px] text-[0.8125rem] text-[#f07178]"
         >
           {reviewError}
         </p>
@@ -831,14 +831,14 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
       : `V${history.to_version}`;
   return (
     <div className="flex flex-col gap-[16px]">
-      <div className="flex items-center justify-between gap-[8px]">
-        <h3 className="text-[12px] font-medium uppercase tracking-[0.4px] text-[#5f6873]">
+      <div className="flex flex-wrap items-center justify-between gap-[8px]">
+        <h3 className="text-[0.75rem] font-medium uppercase tracking-[0.4px] text-[#5f6873]">
           Chronological Events{" "}
           <span className="font-mono normal-case text-[#8a939d]">
             ({range})
           </span>
         </h3>
-        <span className="font-mono text-[11.5px] text-[#5f6873]">
+        <span className="font-mono text-[0.71875rem] text-[#5f6873]">
           {history.events.length} events recorded
         </span>
       </div>
@@ -876,11 +876,11 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
               )}
             >
               <header className="flex flex-wrap items-baseline justify-between gap-[8px]">
-                <h4 className="text-[14px] font-semibold text-[#e6e9ed]">
+                <h4 className="text-[0.875rem] font-semibold text-[#e6e9ed]">
                   {versionTitle(event.title)}
                 </h4>
                 <time
-                  className="font-mono text-[11.5px] text-[#5f6873]"
+                  className="font-mono text-[0.71875rem] text-[#5f6873]"
                   dateTime={event.occurred_at ?? undefined}
                 >
                   {formatUtcTimestamp(event.occurred_at)}
@@ -888,7 +888,7 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
               </header>
               {(event.kind === "original" || event.kind === "modified") &&
                 event.description && (
-                  <p className="text-[12.5px] text-[#8a939d]">
+                  <p className="text-[0.78125rem] text-[#8a939d]">
                     {describeEvent(event.description)}
                   </p>
                 )}
@@ -911,7 +911,7 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
                     </MonoTag>
                   )}
                   {event.kind === "review" && event.actor && (
-                    <span className="font-mono text-[12px] text-[#c3c9d0]">
+                    <span className="font-mono text-[0.75rem] text-[#c3c9d0]">
                       <span className="text-[#5f6873]">Reviewer: </span>
                       {event.actor}
                     </span>
@@ -920,7 +920,7 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
                     <span
                       key={tag}
                       className={cn(
-                        "font-mono text-[11.5px]",
+                        "font-mono text-[0.71875rem]",
                         /^Severity: P1/.test(tag)
                           ? "text-[#f07178]"
                           : /POSSIBLE|Modal|Negation|Numerical|Removed/.test(
@@ -937,19 +937,19 @@ function HistoryBody({ history }: { history: ScopeAlertHistoryResponse }) {
               )}
               {(event.kind === "stage2" || event.kind === "review") &&
                 event.description && (
-                  <p className="text-[13px] leading-[18px] text-[#aab2bb]">
+                  <p className="text-[0.8125rem] leading-[1.125rem] text-[#aab2bb]">
                     {event.description}
                   </p>
                 )}
               {event.kind === "original" && event.text !== null && (
-                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[9px] font-mono text-[12px] leading-[18px] text-[#aab2bb]">
+                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[9px] font-mono text-[0.75rem] leading-[1.125rem] text-[#aab2bb]">
                   {event.text || (
                     <span className="text-[#4a525c]">(empty)</span>
                   )}
                 </p>
               )}
               {event.kind === "modified" && event.segments.length > 0 && (
-                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[9px] font-mono text-[12px] leading-[20px] text-[#aab2bb]">
+                <p className="whitespace-pre-wrap break-words rounded-[8px] border border-[#1e242b] bg-[#111519] px-[12px] py-[9px] font-mono text-[0.75rem] leading-[1.25rem] text-[#aab2bb]">
                   <Segments segments={event.segments} side="inline" />
                 </p>
               )}
@@ -965,7 +965,7 @@ function LoadingBody() {
   return (
     <div
       role="status"
-      className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-[13px] text-[#5f6873]"
+      className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-[0.8125rem] text-[#5f6873]"
     >
       <Loader2
         className="size-[20px] animate-spin text-[#7aa2f7]/80"
@@ -989,10 +989,10 @@ function ErrorBody({
       className="flex min-h-[240px] flex-col items-center justify-center gap-[10px] text-center"
     >
       <CircleAlert className="size-[22px] text-[#f07178]" aria-hidden="true" />
-      <p className="text-[14px] font-semibold text-[#e6e9ed]">
+      <p className="text-[0.875rem] font-semibold text-[#e6e9ed]">
         Unable to load this alert
       </p>
-      <p className="max-w-[420px] font-mono text-[12px] text-[#f07178]/80">
+      <p className="max-w-[420px] font-mono text-[0.75rem] text-[#f07178]/80">
         {message}
       </p>
       <button
@@ -1125,7 +1125,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
       <header className="flex shrink-0 items-start justify-between gap-[16px] border-b border-[#1e242b] px-[20px] pb-[14px] pt-[16px]">
         <div className="flex min-w-0 flex-col gap-[8px]">
           <div className="flex flex-wrap items-center gap-[8px]">
-            <span className="font-mono text-[12.5px] font-medium text-[#7aa2f7]">
+            <span className="font-mono text-[0.78125rem] font-medium text-[#7aa2f7]">
               {detail?.issue_key ?? history?.issue_key ?? "…"}
             </span>
             {isHistory ? (
@@ -1153,7 +1153,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
           </div>
           <h2
             id={titleId}
-            className="text-[18px] font-semibold leading-[24px] tracking-[-0.01em] text-[#e6e9ed]"
+            className="text-[1.125rem] font-semibold leading-[1.5rem] tracking-[-0.01em] text-[#e6e9ed]"
           >
             {isHistory ? (
               <>
@@ -1184,7 +1184,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
 
       <footer className="flex shrink-0 flex-col gap-[10px] border-t border-[#1e242b] bg-[#14181d] px-[20px] py-[12px]">
         {isHistory ? (
-          <div className="flex items-center justify-between gap-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-[10px]">
             <button
               type="button"
               onClick={() => onViewChange("details")}
@@ -1205,7 +1205,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
         ) : (
           <>
             {reviewed && detail && (
-              <p className="inline-flex items-center gap-[6px] text-[12.5px] text-[#8a939d]">
+              <p className="inline-flex items-center gap-[6px] text-[0.78125rem] text-[#8a939d]">
                 <CircleCheck
                   className="size-[14px] text-[#3ecf8e]"
                   aria-hidden="true"
@@ -1230,7 +1230,7 @@ export function ScopeAlertDrawer(props: ScopeAlertDrawerProps) {
                   data-testid="scope-mark-reviewed"
                   onClick={() => onRequestReview("CONFIRMED")}
                   disabled={!detail || !detail.can_review}
-                  className="inline-flex h-[34px] items-center gap-[8px] rounded-[8px] bg-[#3ecf8e] px-[16px] text-[13.5px] font-semibold text-[#0b2419] shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] transition-colors duration-150 hover:bg-[#52d99c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3ecf8e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14181d] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-[34px] items-center gap-[8px] rounded-[8px] bg-[#3ecf8e] px-[16px] text-[0.84375rem] font-semibold text-[#0b2419] shadow-[0_1px_0_rgba(255,255,255,0.15)_inset] transition-colors duration-150 hover:bg-[#52d99c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3ecf8e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14181d] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <CircleCheck className="size-[16px]" aria-hidden="true" />
                   Mark as Reviewed

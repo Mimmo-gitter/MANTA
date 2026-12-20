@@ -305,7 +305,7 @@ export function PrivacyErasureWorkspace() {
 
       <div
         role="note"
-        className="flex items-start gap-3 rounded-xl border border-[#38bdf8]/45 bg-[#0f1f2c] px-4 py-3 text-[13.5px] leading-5 text-[#e2e8f0]"
+        className="flex items-start gap-3 rounded-xl border border-[#38bdf8]/45 bg-[#0f1f2c] px-4 py-3 text-[0.84375rem] leading-5 text-[#e2e8f0]"
       >
         <ShieldCheck
           className="mt-0.5 size-4 shrink-0 text-[#38bdf8]"
@@ -331,7 +331,7 @@ export function PrivacyErasureWorkspace() {
         <div
           role="tablist"
           aria-label="Privacy workspace sections"
-          className="flex gap-1"
+          className="flex max-w-full gap-1 overflow-x-auto"
         >
           {[
             {
@@ -369,7 +369,7 @@ export function PrivacyErasureWorkspace() {
                 onKeyDown={handleTabKeyDown}
                 data-testid={`privacy-tab-${tab.id}`}
                 className={cn(
-                  "-mb-px inline-flex items-center gap-2 border-b-2 px-4 pb-3 pt-2 text-[14px] font-medium transition-colors",
+                  "-mb-px inline-flex items-center gap-2 border-b-2 px-4 pb-3 pt-2 text-[0.875rem] font-medium transition-colors",
                   PRIVACY_FOCUS_RING,
                   selected
                     ? "border-[#00e599] text-[#00e599]"
@@ -381,7 +381,7 @@ export function PrivacyErasureWorkspace() {
                 {tab.count !== null && (
                   <span
                     className={cn(
-                      "rounded-md px-1.5 py-0.5 font-mono text-[11px]",
+                      "rounded-md px-1.5 py-0.5 font-mono text-[0.6875rem]",
                       selected
                         ? "bg-[#0f3327] text-[#00e599]"
                         : "bg-[#262d3d] text-[#94a3b8]",

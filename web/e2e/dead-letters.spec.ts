@@ -286,7 +286,7 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
     await expect(drawer).toBeVisible({ timeout: 15000 });
     await expect(drawer).toContainText("dlv_9f2a8c41", { timeout: 15000 });
     await expect(drawer).toContainText("GitHub Webhook");
-    await expect(drawer).toContainText("5 of 5 exhausted");
+    await expect(drawer).toContainText("5 attempts · failed");
     await expect(page.getByTestId("drawer-stack-trace-content")).toContainText(
       "verify_github_signature",
     );
@@ -473,7 +473,7 @@ test.describe("Task 23.6: Dead Letters Queue UI, Navigation Badge & One-Click Re
       "Last retry failed: header digest mismatch",
       { timeout: 15000 },
     );
-    await expect(row).toContainText("6 / 5", { timeout: 15000 });
+    await expect(row.locator("td").nth(2)).toHaveText("6", { timeout: 15000 });
     await expect(redriveBtn).toBeEnabled({ timeout: 15000 });
     await expect(redriveBtn).toContainText("Retry", { timeout: 15000 });
     await expect(page.getByTestId("nav-dead-letters-badge")).toHaveText("4", {

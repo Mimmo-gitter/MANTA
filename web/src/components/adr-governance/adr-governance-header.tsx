@@ -72,7 +72,7 @@ export function ADRGovernanceHeader({
 
   return (
     <header className="w-full">
-      <div className="mb-4 flex items-center gap-3 text-[11px] font-medium tracking-[0.12em]">
+      <div className="mb-4 flex items-center gap-3 text-[0.6875rem] font-medium tracking-[0.12em]">
         <span className="text-[#8b978e]">
           GOVERNANCE &amp; AUDIT
         </span>
@@ -84,11 +84,11 @@ export function ADRGovernanceHeader({
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#e2e4ef]">
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-[#e2e4ef]">
             ADR Governance
           </h1>
 
-          <p className="mt-1 max-w-[650px] text-sm leading-[21px] text-[#b0c1b6]">
+          <p className="mt-1 max-w-[650px] text-sm leading-[1.3125rem] text-[#b0c1b6]">
             Review and verify sanitized architectural decision records
             before indexing into tenant vector repository.
           </p>
@@ -105,7 +105,7 @@ export function ADRGovernanceHeader({
             aria-expanded={isOpen}
             aria-haspopup="true"
             className={`
-              flex min-w-[260px] items-center gap-3
+              flex min-w-0 max-w-full items-center gap-3 sm:min-w-[260px]
               rounded-md border px-4 py-3
               transition-colors duration-150
               ${
@@ -117,7 +117,7 @@ export function ADRGovernanceHeader({
           >
             <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#89978e]" />
 
-            <span className="text-[11px] font-medium tracking-[0.08em] text-[#89978e]">
+            <span className="text-[0.6875rem] font-medium tracking-[0.08em] text-[#89978e]">
               SCOPE:
             </span>
 
@@ -136,7 +136,7 @@ export function ADRGovernanceHeader({
             <div
               role="menu"
               className="
-                absolute right-0 top-full z-20 mt-2
+                absolute left-0 top-full z-20 mt-2 lg:left-auto lg:right-0
                 max-h-[360px] w-[320px] max-w-[calc(100vw-32px)]
                 overflow-y-auto
                 rounded-lg border border-[#30394b]
@@ -178,7 +178,7 @@ export function ADRGovernanceHeader({
                 return (
                   <div key={project.id} className="py-1">
                     <div className="px-3 py-2">
-                      <span className="text-[11px] font-semibold tracking-wide text-[#aeb9ca]">
+                      <span className="text-[0.6875rem] font-semibold tracking-wide text-[#aeb9ca]">
                         {project.name}
                       </span>
                     </div>

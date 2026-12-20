@@ -122,7 +122,7 @@ app.include_router(invitations_router)
 
 # Member role management (SCRUM-317)
 app.include_router(members_router)
-# Include stub endpoints for future iteration actions (SCRUM-308)
+# Include domain feature routers
 app.include_router(dora_router)
 app.include_router(projects_router)
 app.include_router(deployments_router)

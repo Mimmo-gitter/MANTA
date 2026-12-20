@@ -2,11 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { scipIndexQueryKeys } from "@/hooks/use-scip-indexes";
+import { verificationQueryKeys } from "@/hooks/use-verification";
 import {
   analyzeRefactoring,
   extractScipParityConflict,
   listRefactoringSuggestions,
   triggerSuggestionVerification,
+  type TriggerVerificationRequest,
 } from "@/lib/refactoring-proposals-api";
 import type {
   AnalyzeRefactoringRequest,
@@ -73,16 +75,32 @@ export function useAnalyzeRefactoringMutation() {
   });
 }
 
+export type TriggerVerificationVariables =
+  | string
+  | { suggestionId: string; payload: TriggerVerificationRequest };
+
 /** Trigger sandbox verification on a refactoring suggestion (POST /api/v1/verification/suggestions/{id}/verify). */
 export function useTriggerVerificationMutation() {
   const queryClient = useQueryClient();
 
-  return useMutation<TriggerVerificationResponse, Error, string>({
-    mutationFn: (suggestionId) => triggerSuggestionVerification(suggestionId),
+  return useMutation<
+    TriggerVerificationResponse,
+    Error,
+    TriggerVerificationVariables
+  >({
+    mutationFn: (vars) =>
+      typeof vars === "string"
+        ? triggerSuggestionVerification(vars)
+        : triggerSuggestionVerification(vars.suggestionId, vars.payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: refactoringProposalQueryKeys.all,
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: refactoringProposalQueryKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: verificationQueryKeys.all,
+        }),
+      ]);
     },
   });
 }

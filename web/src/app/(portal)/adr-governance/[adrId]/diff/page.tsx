@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 
 import {
-  useADRsQuery,
   useADRDiffQuery,
   useApproveADRMutation,
   useRejectADRMutation,
   usePublishGlobalADRMutation,
 } from "@/hooks/use-adr-governance";
+import "./diff-viewer.css";
 import { usePermissions } from "@/hooks/use-permissions";
 import { ADRApproveModal } from "@/components/adr-governance/adr-approve-modal";
 import { ADRRejectModal } from "@/components/adr-governance/adr-reject-modal";
@@ -165,7 +165,7 @@ function UnchangedGroup({
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="flex w-full items-center justify-between border-y border-[#252d3d] bg-[#0d121c] px-3 py-2.5 text-left font-mono text-[11px] text-[#8993a7] hover:bg-[#151c29]"
+          className="flex w-full items-center justify-between border-y border-[#252d3d] bg-[#0d121c] px-3 py-2.5 text-left font-mono text-[0.6875rem] text-[#8993a7] hover:bg-[#151c29]"
         >
           <span>
             {expanded
@@ -212,7 +212,7 @@ function DiffLine({
         {isRemoved ? "−" : isAdded ? "+" : ""}
       </span>
       <code
-        className={`min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-[21px] ${
+        className={`min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[0.8125rem] leading-[1.3125rem] ${
           isRemoved
             ? "text-[#fca5a5]"
             : isAdded
@@ -224,7 +224,7 @@ function DiffLine({
       </code>
       {line.line_type !== "equal" && (
         <span
-          className={`shrink-0 rounded px-1.5 py-1 font-mono text-[10px] ${
+          className={`shrink-0 rounded px-1.5 py-1 font-mono text-[0.6875rem] ${
             isRemoved
               ? "bg-[#30232c] text-[#e9a1a5]"
               : "bg-[#12382e] text-[#65e6b6]"
@@ -415,22 +415,24 @@ function DiffSectionRow({
 export default function ADRDiffPage() {
   const router = useRouter();
   const params = useParams<{ adrId: string }>();
-  const adrId = params.adrId;
+  const adrId = useMemo(() => {
+    try {
+      return decodeURIComponent(params.adrId);
+    } catch {
+      return params.adrId;
+    }
+  }, [params.adrId]);
 
   const { can } = usePermissions();
   const canSearch = can("SEARCH_ADR");
   const canApprove = can("APPROVE_ADR_TENANT_PRIVATE");
   const canPublishGlobal = can("PUBLISH_GLOBAL_ADR");
 
-  const { data: adrData, isLoading: isAdrLoading } = useADRsQuery(
-    { limit: 200 },
-    canSearch,
-  );
   const {
     data: diff,
     isLoading: isDiffLoading,
     error: diffError,
-  } = useADRDiffQuery(adrId);
+  } = useADRDiffQuery(canSearch ? adrId : null);
 
   const approveMutation = useApproveADRMutation();
   const rejectMutation = useRejectADRMutation();
@@ -449,15 +451,15 @@ export default function ADRDiffPage() {
     "both",
   );
   const [approveOpen, setApproveOpen] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectError, setRejectError] = useState<string | null>(null);
   const [approvalSuccessOpen, setApprovalSuccessOpen] = useState(false);
   const [rejectionSuccessOpen, setRejectionSuccessOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [globalPublishOpen, setGlobalPublishOpen] = useState(false);
 
-  const item: ADRQueueItem | undefined = adrData?.items.find(
-    (adr) => adr.id === adrId,
-  );
+  const item: ADRQueueItem | undefined = diff;
 
   const sections = useMemo(
     () => buildDiffSections(diff?.diff_lines ?? []),
@@ -498,8 +500,11 @@ export default function ADRDiffPage() {
   useEffect(() => {
     if (!sections.length) return;
 
+    const scrollContainer = document.getElementById("main-content");
+
     const updateActiveSection = () => {
-      const offset = 116;
+      const containerTop = scrollContainer?.getBoundingClientRect().top ?? 0;
+      const offset = containerTop + 116;
       let nextSection = 0;
 
       sections.forEach((_, index) => {
@@ -521,12 +526,15 @@ export default function ADRDiffPage() {
       updateActiveSection();
     });
 
-    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    const scrollTarget: EventTarget = scrollContainer ?? window;
+    scrollTarget.addEventListener("scroll", updateActiveSection, {
+      passive: true,
+    });
     window.addEventListener("resize", updateActiveSection);
 
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", updateActiveSection);
+      scrollTarget.removeEventListener("scroll", updateActiveSection);
       window.removeEventListener("resize", updateActiveSection);
     };
   }, [sections]);
@@ -560,20 +568,25 @@ export default function ADRDiffPage() {
     });
   }
 
+  const activeVisiblePosition =
+    activeChange === null ? -1 : visibleChangeIndexes.indexOf(activeChange);
+
   function navigateChange(direction: -1 | 1) {
     if (visibleChangeIndexes.length === 0) return;
 
-    // If a section without changes is selected, Next starts at the first
-    // change and Prev starts at the last one.
-    const position = visibleChangeIndexes.indexOf(activeChange ?? -1);
+    // If no change or a filtered-out change is selected, Next starts at the first
+    // visible change and Prev starts at the last one.
     const nextPosition =
-      activeChange === null
+      activeVisiblePosition === -1
         ? direction === 1
           ? 0
           : visibleChangeIndexes.length - 1
         : Math.max(
             0,
-            Math.min(visibleChangeIndexes.length - 1, position + direction),
+            Math.min(
+              visibleChangeIndexes.length - 1,
+              activeVisiblePosition + direction,
+            ),
           );
     scrollToChange(visibleChangeIndexes[nextPosition]);
   }
@@ -601,6 +614,7 @@ export default function ADRDiffPage() {
     sanitizationConfirmed: boolean,
   ) {
     if (!item) return;
+    setApproveError(null);
     setActionError(null);
 
     try {
@@ -615,15 +629,15 @@ export default function ADRDiffPage() {
       setApproveOpen(false);
       setApprovalSuccessOpen(true);
     } catch (error) {
-      setActionError(
+      setApproveError(
         error instanceof Error ? error.message : "Failed to approve ADR.",
       );
-      setApproveOpen(false);
     }
   }
 
   async function handleReject(rationale: string) {
     if (!item) return;
+    setRejectError(null);
     setActionError(null);
 
     try {
@@ -635,10 +649,9 @@ export default function ADRDiffPage() {
       setRejectOpen(false);
       setRejectionSuccessOpen(true);
     } catch (error) {
-      setActionError(
+      setRejectError(
         error instanceof Error ? error.message : "Failed to reject ADR.",
       );
-      setRejectOpen(false);
     }
   }
 
@@ -670,7 +683,7 @@ export default function ADRDiffPage() {
     );
   }
 
-  if (isAdrLoading || isDiffLoading) {
+  if (isDiffLoading) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <Loader2 className="h-7 w-7 animate-spin text-[#00d9e5]" />
@@ -704,7 +717,7 @@ export default function ADRDiffPage() {
       <header className="border-b border-[#263449] bg-[#111827] px-4 py-3 shadow-lg shadow-black/10 sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[11px] tracking-[0.1em] text-[#8993a7]">
+            <span className="font-mono text-[0.6875rem] tracking-[0.1em] text-[#8993a7]">
               GOVERNANCE ENGINE / ADR COMPLIANCE &amp; REVIEW /{" "}
               <span className="text-[#22D3EE]">DIFF VIEWER</span>
             </span>
@@ -719,13 +732,13 @@ export default function ADRDiffPage() {
             </button>
           </div>
 
-          <header>
+          <div>
             <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               {item.title || "Architectural Decision Record"}
             </h1>
 
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span className="max-w-full break-all rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-2 font-mono text-[11px] text-[#b8c2d2]">
+              <span className="max-w-full break-all rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-2 font-mono text-[0.6875rem] text-[#b8c2d2]">
                 ▣ {item.repository_name ?? "Repository unavailable"}
                 {item.file_path ? ` / ${item.file_path}` : ""}
               </span>
@@ -752,7 +765,7 @@ export default function ADRDiffPage() {
                 </span>
               </span>
             </div>
-          </header>
+          </div>
         </div>
       </header>
 
@@ -769,9 +782,7 @@ export default function ADRDiffPage() {
               type="button"
               onClick={() => navigateChange(-1)}
               disabled={
-                visibleChangeIndexes.length === 0 ||
-                (activeChange !== null &&
-                  visibleChangeIndexes.indexOf(activeChange) <= 0)
+                visibleChangeIndexes.length === 0 || activeVisiblePosition === 0
               }
               className="inline-flex h-10 min-h-10 items-center justify-center gap-2 rounded-lg border border-[#30394b] bg-[#111827] px-3 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#3b4b63] hover:bg-[#202c40] disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -784,9 +795,7 @@ export default function ADRDiffPage() {
               onClick={() => navigateChange(1)}
               disabled={
                 visibleChangeIndexes.length === 0 ||
-                (activeChange !== null &&
-                  visibleChangeIndexes.indexOf(activeChange) >=
-                    visibleChangeIndexes.length - 1)
+                activeVisiblePosition === visibleChangeIndexes.length - 1
               }
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#30394b] bg-[#111827] px-3 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#3b4b63] hover:bg-[#202c40] disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -833,7 +842,7 @@ export default function ADRDiffPage() {
                       : [...current, type],
                   )
                 }
-                className={`inline-flex h-10 min-w-[76px] items-center justify-center rounded-lg border px-3 text-[11px] font-medium capitalize transition-colors ${
+                className={`inline-flex h-10 min-w-[76px] items-center justify-center rounded-lg border px-3 text-[0.6875rem] font-medium capitalize transition-colors ${
                   typeFilters.includes(type)
                     ? type === "added"
                       ? "border-emerald-900 bg-emerald-950/50 text-emerald-200"
@@ -850,7 +859,7 @@ export default function ADRDiffPage() {
         </div>
       </section>
 
-      <main className="mx-auto grid w-full min-w-0 max-w-[1440px] grid-cols-1 items-start gap-6 pt-6 pb-0 lg:grid-cols-[292px_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full min-w-0 max-w-[1440px] grid-cols-1 items-start gap-6 pt-6 pb-0 lg:grid-cols-[292px_minmax(0,1fr)]">
         <aside
           className="sticky top-[72px] hidden max-h-[calc(100vh-88px)] flex-col gap-3 overflow-y-auto rounded-xl border border-[#263449] bg-[#111827] p-3 lg:flex"
           aria-label="Document sections"
@@ -860,7 +869,7 @@ export default function ADRDiffPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                 Document sections
               </p>
-              <p className="mt-1 font-mono text-[11px] text-[#22D3EE]">
+              <p className="mt-1 font-mono text-[0.6875rem] text-[#22D3EE]">
                 Section {sections.length ? activeSection + 1 : 0} of{" "}
                 {sections.length}
               </p>
@@ -907,21 +916,21 @@ export default function ADRDiffPage() {
                       {index + 1}. {section.title}
                     </span>
                   </span>
-                  <span className="rounded bg-[#0B1120] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#94A3B8]">
+                  <span className="rounded bg-[#0B1120] px-1.5 py-0.5 font-mono text-[0.6875rem] tabular-nums text-[#94A3B8]">
                     {count}
                   </span>
                 </button>
               );
             })}
           </nav>
-          <div className="mt-auto border-t border-[#263449] pt-3 text-[10px] text-[#94A3B8]">
+          <div className="mt-auto border-t border-[#263449] pt-3 text-[0.6875rem] text-[#94A3B8]">
             ● Added　● Removed　● Modified
           </div>
         </aside>
 
         <div className="min-w-0 space-y-6">
-          <div className="flex items-center justify-between gap-2 xl:hidden">
-            <span className="font-mono text-[11px] text-[#22D3EE]">
+          <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
+            <span className="font-mono text-[0.6875rem] text-[#22D3EE]">
               Section {sections.length ? activeSection + 1 : 0} of{" "}
               {sections.length}
             </span>
@@ -936,7 +945,7 @@ export default function ADRDiffPage() {
                   type="button"
                   aria-pressed={mobileView === view}
                   onClick={() => setMobileView(view)}
-                  className={`rounded-md px-2.5 py-1.5 text-[11px] capitalize ${mobileView === view ? "bg-[#182235] text-white" : "text-[#94A3B8]"}`}
+                  className={`rounded-md px-2.5 py-1.5 text-[0.6875rem] capitalize ${mobileView === view ? "bg-[#182235] text-white" : "text-[#94A3B8]"}`}
                 >
                   {view === "raw"
                     ? "Original"
@@ -953,11 +962,11 @@ export default function ADRDiffPage() {
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#FF8984]" />
-                <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+                <h2 className="text-[0.9375rem] font-semibold text-[#F1F5F9]">
                   Original ADR
                 </h2>
               </div>
-              <span className="rounded border border-[#4E222A] bg-[#241318] px-2 py-1 font-mono text-[10px] uppercase text-[#FFDAD7]">
+              <span className="rounded border border-[#4E222A] bg-[#241318] px-2 py-1 font-mono text-[0.6875rem] uppercase text-[#FFDAD7]">
                 Unsanitized Input
               </span>
             </div>
@@ -966,11 +975,11 @@ export default function ADRDiffPage() {
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+                <h2 className="text-[0.9375rem] font-semibold text-[#F1F5F9]">
                   Sanitized ADR
                 </h2>
               </div>
-              <span className="rounded border border-[#144938] bg-[#0B241E] px-2 py-1 font-mono text-[10px] uppercase text-[#BEFFDB]">
+              <span className="rounded border border-[#144938] bg-[#0B241E] px-2 py-1 font-mono text-[0.6875rem] uppercase text-[#BEFFDB]">
                 Sanitized Version
               </span>
             </div>
@@ -994,31 +1003,34 @@ export default function ADRDiffPage() {
 
           <section className="rounded-xl border border-[#263449] bg-[#111827] p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-2 font-mono text-[11px] font-semibold text-[#8993a7]">
+              <span className="mr-2 font-mono text-[0.6875rem] font-semibold text-[#8993a7]">
                 ☷ MASKING SUMMARY:
               </span>
               {redactionCategories.map(([category, count]) => (
                 <span
                   key={category}
-                  className="flex items-center gap-1.5 bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]"
+                  className="flex items-center gap-1.5 bg-[#0d121c] px-2 py-1.5 font-mono text-[0.6875rem] text-[#b8c2d2]"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#00d99a]" />
                   {category.replace(/_/g, " ")}:{" "}
                   <span className="font-semibold text-[#65e6b6]">{count}</span>
                 </span>
               ))}
-              <span className="bg-[#0d121c] px-2 py-1.5 font-mono text-[11px] text-[#b8c2d2]">
+              <span className="bg-[#0d121c] px-2 py-1.5 font-mono text-[0.6875rem] text-[#b8c2d2]">
                 Total: {item.redaction_count} detected categories
               </span>
             </div>
           </section>
         </div>
-        <footer className="sticky bottom-0 z-30 col-span-full -mx-4 flex w-auto flex-wrap items-center justify-end gap-2 border border-[#263449] bg-[#111827]/95 px-6 py-3 shadow-xl shadow-black/30 backdrop-blur sm:-mx-6 lg:px-8">
+        <footer className="sticky bottom-0 z-30 col-span-full flex w-auto flex-wrap items-center justify-end gap-2 border border-[#263449] bg-[#111827]/95 px-4 py-3 shadow-xl shadow-black/30 backdrop-blur sm:px-6 lg:px-8">
           {canPerformReview ? (
             <>
               <button
                 type="button"
-                onClick={() => setRejectOpen(true)}
+                onClick={() => {
+                  setRejectError(null);
+                  setRejectOpen(true);
+                }}
                 disabled={isSubmitting}
                 className="flex items-center gap-2 border border-[#71343c] bg-[#2b1c25] px-4 py-2.5 text-xs font-semibold text-[#fca5a5] hover:bg-[#43232d] disabled:opacity-40"
               >
@@ -1027,7 +1039,10 @@ export default function ADRDiffPage() {
 
               <button
                 type="button"
-                onClick={() => setApproveOpen(true)}
+                onClick={() => {
+                  setApproveError(null);
+                  setApproveOpen(true);
+                }}
                 disabled={isSubmitting}
                 className="flex items-center gap-2 bg-[#00d99a] px-4 py-2.5 text-xs font-semibold text-[#071b17] hover:bg-[#20efb0] disabled:opacity-40"
               >
@@ -1059,12 +1074,12 @@ export default function ADRDiffPage() {
               Published Globally
             </span>
           ) : (
-            <span className="text-[10px] text-[#8993a7]">
+            <span className="text-[0.6875rem] text-[#8993a7]">
               No actions available for this ADR.
             </span>
           )}
         </footer>
-      </main>
+      </div>
 
       {approveOpen && (
         <ADRApproveModal
@@ -1072,7 +1087,11 @@ export default function ADRDiffPage() {
           adrId={item.id}
           adrTitle={item.title}
           isSubmitting={approveMutation.isPending}
-          onClose={() => setApproveOpen(false)}
+          error={approveError}
+          onClose={() => {
+            setApproveError(null);
+            setApproveOpen(false);
+          }}
           onConfirm={handleApprove}
         />
       )}
@@ -1082,7 +1101,11 @@ export default function ADRDiffPage() {
           adrTitle={item.title}
           adrId={item.id}
           isSubmitting={rejectMutation.isPending}
-          onClose={() => setRejectOpen(false)}
+          error={rejectError}
+          onClose={() => {
+            setRejectError(null);
+            setRejectOpen(false);
+          }}
           onConfirm={handleReject}
         />
       )}
@@ -1098,7 +1121,7 @@ export default function ADRDiffPage() {
         onReturn={() => router.push("/adr-governance")}
       />
 
-      {canPerformGlobalPublish && (
+      {globalPublishOpen && (
         <ADRGlobalPublishModal
           open={globalPublishOpen}
           item={item}

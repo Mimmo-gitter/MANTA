@@ -27,46 +27,65 @@ export function SprintSummary({
   completionDetail,
   status,
 }: SprintSummaryProps) {
-  const isHealthy = status === "healthy";
   const isCritical = status === "critical";
-  const isAheadOfPace = typeof varianceValue === "number" && varianceValue < -8;
+  const hasVariance = typeof varianceValue === "number";
+  const isAheadOfPace = hasVariance && varianceValue < -8;
+  const isBehindPace = hasVariance && varianceValue > 8;
 
-  const varianceIcon = isHealthy
-    ? TrendingDown
-    : isCritical
-      ? TrendingUp
-      : Minus;
+  const VarianceIcon = !hasVariance
+    ? Minus
+    : varianceValue < 0
+      ? TrendingDown
+      : varianceValue > 0
+        ? TrendingUp
+        : Minus;
 
-  const VarianceIcon = varianceIcon;
+  const varianceColor = !hasVariance
+    ? "text-[#e4eaf3]"
+    : isBehindPace
+      ? isCritical
+        ? "text-[#ff7b83]"
+        : "text-[#f6c453]"
+      : "text-[#43e0ae]";
 
-  const varianceColor = isHealthy
-    ? "text-[#43e0ae]"
-    : isCritical
-      ? "text-[#ff7b83]"
-      : "text-[#f6c453]";
+  const varianceBadge = !hasVariance
+    ? "No data"
+    : isAheadOfPace
+      ? "Ahead of pace"
+      : isBehindPace
+        ? isCritical
+          ? "Critical"
+          : "Behind pace"
+        : "Nominal";
+
+  const completionTone =
+    completionNote === "On Target"
+      ? "text-[#43e0ae]"
+      : completionNote === "Behind Deadline"
+        ? "text-[#ff7b83]"
+        : "text-[#e4eaf3]";
+
+  const completionBadgeTone =
+    completionNote === "On Target"
+      ? "text-[#43e0ae]"
+      : completionNote === "Behind Deadline"
+        ? "text-[#ff7b83]"
+        : "text-[#aab7c9]";
 
   const metrics = [
     {
       label: "Backlog delta",
       value: variance,
-      badge: isHealthy
-        ? isAheadOfPace
-          ? "Ahead of pace"
-          : "Nominal"
-        : isCritical
-          ? "Critical"
-          : "At risk",
-      note: isHealthy
-        ? isAheadOfPace
+      badge: varianceBadge,
+      note: !hasVariance
+        ? "No burndown delta recorded yet."
+        : isAheadOfPace
           ? "Ahead of the ideal burndown trajectory."
-          : "Current pace within ±8 SP tolerance."
-        : "Remaining work compared with ideal trajectory.",
+          : isBehindPace
+            ? "Remaining work is above the ideal trajectory."
+            : "Current pace within ±8 SP tolerance.",
       tone: varianceColor,
-      badgeTone: isHealthy
-        ? "text-[#43e0ae]"
-        : isCritical
-          ? "text-[#ff7b83]"
-          : "text-[#f6c453]",
+      badgeTone: varianceColor,
       icon: <VarianceIcon className="size-3.5" />,
     },
     {
@@ -83,8 +102,8 @@ export function SprintSummary({
       value: completion,
       badge: completionNote,
       note: completionDetail,
-      tone: isHealthy ? "text-[#43e0ae]" : "text-[#f6c453]",
-      badgeTone: isHealthy ? "text-[#43e0ae]" : "text-[#f6c453]",
+      tone: completionTone,
+      badgeTone: completionBadgeTone,
       icon: <CalendarDays className="size-3" />,
     },
   ];
@@ -98,20 +117,20 @@ export function SprintSummary({
         >
           <div className="mb-2 flex min-h-[24px] items-start gap-1.5 text-[#84918e]">
             {metric.icon}
-            <span className="min-h-[24px] font-mono text-[10px] font-medium uppercase leading-3 tracking-[0.12em]">
+            <span className="min-h-[24px] font-mono text-[0.6875rem] font-medium uppercase leading-3 tracking-[0.12em]">
               {metric.label}
             </span>
           </div>
 
-          <div className="flex min-h-[30px] flex-nowrap items-baseline gap-2">
+          <div className="flex min-h-[30px] flex-wrap items-baseline gap-2">
             <span
-              className={`text-[24px] font-semibold leading-none tracking-tight ${metric.tone}`}
+              className={`text-[1.5rem] font-semibold leading-none tracking-tight ${metric.tone}`}
             >
               {metric.value}
             </span>
 
             <span
-              className={`text-[11px] font-mono font-medium ${metric.badgeTone}`}
+              className={`text-[0.6875rem] font-mono font-medium ${metric.badgeTone}`}
             >
               {metric.badge}
             </span>

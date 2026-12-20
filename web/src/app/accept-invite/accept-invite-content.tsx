@@ -123,7 +123,7 @@ export function AcceptInviteContent() {
         <div className="mb-5 flex items-center justify-between border-b border-[#1e2636] pb-4">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex size-2.5 rounded-full bg-[#00e599] shadow-[0_0_10px_#00e599]" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94a3b8]">
+            <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#94a3b8]">
               MANTA · Workspace Onboarding
             </span>
           </div>
@@ -138,10 +138,10 @@ export function AcceptInviteContent() {
             <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-[#00e599]/30 bg-[#00e599]/10 text-[#00e599]">
               <Loader2 className="size-6 animate-spin" aria-hidden="true" />
             </div>
-            <h1 className="text-[18px] font-bold tracking-[-0.02em] text-[#f8fafc]">
+            <h1 className="text-[1.125rem] font-bold tracking-[-0.02em] text-[#f8fafc]">
               Activating your workspace account
             </h1>
-            <p className="mt-2 max-w-[340px] text-[13px] leading-[20px] text-[#94a3b8]">
+            <p className="mt-2 max-w-[340px] text-[0.8125rem] leading-[1.25rem] text-[#94a3b8]">
               Verifying your one-time invitation token and provisioning workspace membership...
             </p>
           </section>
@@ -156,16 +156,16 @@ export function AcceptInviteContent() {
             <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-[#00e599]/35 bg-[#00e599]/15 text-[#00e599]">
               <CheckCircle2 className="size-6" aria-hidden="true" />
             </div>
-            <h1 className="text-[19px] font-bold tracking-[-0.02em] text-[#f8fafc]">
+            <h1 className="text-[1.1875rem] font-bold tracking-[-0.02em] text-[#f8fafc]">
               Account activated
             </h1>
-            <p className="mt-2 text-[13px] leading-[20px] text-[#94a3b8]">
+            <p className="mt-2 text-[0.8125rem] leading-[1.25rem] text-[#94a3b8]">
               Your workspace membership is now active. Sign in to the MANTA portal to access your organization.
             </p>
             <Link
               href="/login"
               data-testid="accept-invite-signin-link"
-              className="mt-6 inline-flex h-[42px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#00e599] px-5 text-[13px] font-bold text-[#05080f] transition-colors hover:bg-[#2df0b0]"
+              className="mt-6 inline-flex h-[42px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#00e599] px-5 text-[0.8125rem] font-bold text-[#05080f] transition-colors hover:bg-[#2df0b0]"
             >
               <span>Sign In to Portal</span>
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -182,19 +182,19 @@ export function AcceptInviteContent() {
             <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-[#f59e0b]/35 bg-[#f59e0b]/15 text-[#fbbf24]">
               <ShieldAlert className="size-6" aria-hidden="true" />
             </div>
-            <h1 className="text-[18px] font-bold tracking-[-0.02em] text-[#f8fafc]">
+            <h1 className="text-[1.125rem] font-bold tracking-[-0.02em] text-[#f8fafc]">
               Missing invitation token
             </h1>
-            <p className="mt-2 text-[13px] leading-[20px] text-[#94a3b8]">
+            <p className="mt-2 text-[0.8125rem] leading-[1.25rem] text-[#94a3b8]">
               Open the full activation link from your invitation email (including the{" "}
-              <code className="rounded bg-[#0a0e18] px-1.5 py-0.5 font-mono text-[11px] text-[#e2e8f0]">
+              <code className="rounded bg-[#0a0e18] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#e2e8f0]">
                 ?token=...
               </code>{" "}
               parameter).
             </p>
             <Link
               href="/login"
-              className="mt-6 inline-flex h-[40px] w-full items-center justify-center rounded-[10px] border border-[#262d3d] bg-[#0a0e18] px-4 text-[13px] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
+              className="mt-6 inline-flex h-[40px] w-full items-center justify-center rounded-[10px] border border-[#262d3d] bg-[#0a0e18] px-4 text-[0.8125rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599]"
             >
               Back to Sign In
             </Link>
@@ -210,10 +210,10 @@ export function AcceptInviteContent() {
             <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-[#ef4444]/35 bg-[#ef4444]/15 text-[#f87171]">
               <AlertTriangle className="size-6" aria-hidden="true" />
             </div>
-            <h1 className="text-[18px] font-bold tracking-[-0.02em] text-[#f8fafc]">
+            <h1 className="text-[1.125rem] font-bold tracking-[-0.02em] text-[#f8fafc]">
               {errorMeta.title}
             </h1>
-            <p className="mt-2 text-[13px] leading-[20px] text-[#cbd5e1]">
+            <p className="mt-2 text-[0.8125rem] leading-[1.25rem] text-[#cbd5e1]">
               {errorMeta.description}
             </p>
 
@@ -223,7 +223,7 @@ export function AcceptInviteContent() {
                   type="button"
                   data-testid="accept-invite-retry-btn"
                   onClick={() => void runAccept(rawToken)}
-                  className="inline-flex h-[40px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#00e599] px-4 text-[13px] font-bold text-[#05080f] transition-colors hover:bg-[#2df0b0] cursor-pointer"
+                  className="inline-flex h-[40px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#00e599] px-4 text-[0.8125rem] font-bold text-[#05080f] transition-colors hover:bg-[#2df0b0] cursor-pointer"
                 >
                   <RefreshCw className="size-3.5" aria-hidden="true" />
                   <span>Retry</span>
@@ -231,7 +231,7 @@ export function AcceptInviteContent() {
               )}
               <Link
                 href="/login"
-                className="inline-flex h-[40px] flex-1 items-center justify-center rounded-[10px] border border-[#262d3d] bg-[#0a0e18] px-4 text-[13px] font-medium text-[#e2e8f0] transition-colors hover:border-[#64748b]"
+                className="inline-flex h-[40px] flex-1 items-center justify-center rounded-[10px] border border-[#262d3d] bg-[#0a0e18] px-4 text-[0.8125rem] font-medium text-[#e2e8f0] transition-colors hover:border-[#64748b]"
               >
                 Go to Sign In
               </Link>

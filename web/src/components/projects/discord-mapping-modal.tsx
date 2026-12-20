@@ -168,26 +168,26 @@ export function DiscordMappingModal({
         <div className="flex items-start justify-between gap-3 border-b border-[#182032] px-[20px] pt-[18px] pb-[14px]">
           <div>
             {mode === "add" ? (
-              <span className="inline-flex items-center rounded-[5px] border border-[#00e599]/40 bg-[#062a1c] px-[7px] py-[2px] font-mono text-[9px] font-bold uppercase tracking-[0.05em] text-[#00e599]">
+              <span className="inline-flex items-center rounded-[5px] border border-[#00e599]/40 bg-[#062a1c] px-[7px] py-[2px] font-mono text-[0.6875rem] font-bold uppercase tracking-[0.05em] text-[#00e599]">
                 New Identity Mapping
               </span>
             ) : hasConflictBlocked ? (
-              <span className="inline-flex items-center rounded-[5px] border border-[#ef4444]/50 bg-[#2b1018] px-[7px] py-[2px] font-mono text-[9px] font-bold uppercase tracking-[0.05em] text-[#fca5a5]">
+              <span className="inline-flex items-center rounded-[5px] border border-[#ef4444]/50 bg-[#2b1018] px-[7px] py-[2px] font-mono text-[0.6875rem] font-bold uppercase tracking-[0.05em] text-[#fca5a5]">
                 Edit Mapping · Conflict Blocked
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-[5px] border border-[#5865F2]/50 bg-[#1a1f42] px-[7px] py-[2px] font-mono text-[9px] font-bold uppercase tracking-[0.05em] text-[#a5b4fc]">
+              <span className="inline-flex items-center rounded-[5px] border border-[#5865F2]/50 bg-[#1a1f42] px-[7px] py-[2px] font-mono text-[0.6875rem] font-bold uppercase tracking-[0.05em] text-[#a5b4fc]">
                 Edit Mapping
               </span>
             )}
-            <h1
+            <h2
               id={titleId}
-              className="mt-[6px] text-[17px] font-bold leading-[22px] text-[#f8fafc]"
+              className="mt-[6px] text-[1.0625rem] font-bold leading-[1.375rem] text-[#f8fafc]"
             >
               {mode === "add"
                 ? "Add GitHub-to-Discord Mapping"
                 : "Edit GitHub-to-Discord Mapping"}
-            </h1>
+            </h2>
           </div>
 
           <ModalCloseButton onClick={onClose} disabled={isSubmitting} />
@@ -198,7 +198,7 @@ export function DiscordMappingModal({
           <div>
             <label
               htmlFor={githubInputId}
-              className="block font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
+              className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#64748b]"
             >
               GitHub Username
             </label>
@@ -206,15 +206,15 @@ export function DiscordMappingModal({
             {mode === "edit" && initialMapping ? (
               <div className="mt-[5px]">
                 <div className="flex h-[36px] items-center justify-between rounded-[7px] border border-[#252f44] bg-[#080c15] px-[11px]">
-                  <span className="font-mono text-[12px] font-medium text-[#e2e8f0]">
+                  <span className="font-mono text-[0.75rem] font-medium text-[#e2e8f0]">
                     @{initialMapping.github_login}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#1e293b] bg-[#111622] px-[6px] py-[1.5px] font-mono text-[9px] font-semibold text-[#64748b]">
+                  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#1e293b] bg-[#111622] px-[6px] py-[1.5px] font-mono text-[0.6875rem] font-semibold text-[#64748b]">
                     <Lock className="size-[9px]" aria-hidden="true" />
                     <span>LOCKED</span>
                   </span>
                 </div>
-                <p className="mt-[5px] text-[11px] text-[#64748b]">
+                <p className="mt-[5px] text-[0.6875rem] text-[#64748b]">
                   Current mapping:{" "}
                   {previousDiscordMember
                     ? `${previousDiscordMember.display_name} (@${previousDiscordMember.username} · ${initialMapping.discord_user_id})`
@@ -235,14 +235,14 @@ export function DiscordMappingModal({
                   placeholder="@o_kovalenko"
                   data-testid="discord-mapping-github-login-input"
                   className={cn(
-                    "mt-[5px] h-[36px] w-full rounded-[7px] border bg-[#080c15] px-[11px] font-mono text-[12px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:ring-2",
+                    "mt-[5px] h-[36px] w-full rounded-[7px] border bg-[#080c15] px-[11px] font-mono text-[0.75rem] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:ring-2",
                     hasGithubError
                       ? "border-[#ef4444]/60 focus:border-[#ef4444] focus:ring-[#ef4444]/20"
                       : "border-[#252f44] focus:border-[#00e599]/60 focus:ring-[#00e599]/20",
                   )}
                 />
                 {hasGithubError && (
-                  <p role="alert" className="mt-[5px] text-[11px] text-[#f87171]">
+                  <p role="alert" className="mt-[5px] text-[0.6875rem] text-[#f87171]">
                     {githubDuplicate
                       ? `GitHub user @${githubDuplicate.github_login} is already mapped to ${githubDuplicate.discord_user_id}.`
                       : githubFormatError}
@@ -255,14 +255,14 @@ export function DiscordMappingModal({
           {/* Discord Guild Member Picker */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
+              <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
                 Discord Guild Member
               </span>
               {discordMembers.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setUseManualDiscordId((prev) => !prev)}
-                  className="text-[11px] font-medium text-[#67e8f9] hover:underline"
+                  className="text-[0.6875rem] font-medium text-[#67e8f9] hover:underline"
                 >
                   {useManualDiscordId
                     ? "Pick from Guild members"
@@ -274,7 +274,7 @@ export function DiscordMappingModal({
             {membersPermissionWarning && (
               <div
                 data-testid="discord-members-intent-warning"
-                className="mt-[6px] flex items-start gap-2 rounded-[7px] border border-[#f59e0b]/30 bg-[#f59e0b]/[0.08] px-3 py-2 text-[11px] leading-[15px] text-[#fde68a]"
+                className="mt-[6px] flex items-start gap-2 rounded-[7px] border border-[#f59e0b]/30 bg-[#f59e0b]/[0.08] px-3 py-2 text-[0.6875rem] leading-[0.9375rem] text-[#fde68a]"
               >
                 <AlertTriangle
                   className="mt-0.5 size-3.5 shrink-0 text-[#fbbf24]"
@@ -306,13 +306,13 @@ export function DiscordMappingModal({
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder="Search Guild members by display name, handle, or ID..."
                     data-testid="discord-member-search-input"
-                    className="h-[30px] w-full rounded-[6px] border border-[#1e293b] bg-[#05080f] pl-8 pr-2.5 text-[11.5px] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none"
+                    className="h-[30px] w-full rounded-[6px] border border-[#1e293b] bg-[#05080f] pl-8 pr-2.5 text-[0.71875rem] text-[#e2e8f0] placeholder:text-[#64748b] focus:border-[#00e599]/60 focus:outline-none"
                   />
                 </div>
 
                 <div className="max-h-[180px] overflow-y-auto p-1.5">
                   {filteredMembers.length === 0 ? (
-                    <p className="px-2 py-4 text-center text-[11.5px] text-[#94a3b8]">
+                    <p className="px-2 py-4 text-center text-[0.71875rem] text-[#94a3b8]">
                       No Discord members match &ldquo;{memberSearch}&rdquo;.
                     </p>
                   ) : (
@@ -335,14 +335,14 @@ export function DiscordMappingModal({
                           )}
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full border border-[#5865F2]/40 bg-[#5865F2]/15 font-mono text-[10px] font-bold text-[#a5b4fc]">
+                            <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full border border-[#5865F2]/40 bg-[#5865F2]/15 font-mono text-[0.6875rem] font-bold text-[#a5b4fc]">
                               {formatDiscordMemberInitials(member.display_name)}
                             </span>
                             <span className="min-w-0">
-                              <span className="block truncate text-[12px] font-medium">
+                              <span className="block truncate text-[0.75rem] font-medium">
                                 {member.display_name}
                               </span>
-                              <span className="block truncate font-mono text-[10px] text-[#94a3b8]">
+                              <span className="block truncate font-mono text-[0.6875rem] text-[#94a3b8]">
                                 @{member.username} · {member.id}
                               </span>
                             </span>
@@ -373,13 +373,13 @@ export function DiscordMappingModal({
                   placeholder="17-20 digit Discord Snowflake User ID"
                   data-testid="discord-manual-user-id-input"
                   className={cn(
-                    "h-[36px] w-full rounded-[7px] border bg-[#080c15] px-[11px] font-mono text-[12px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:ring-2",
+                    "h-[36px] w-full rounded-[7px] border bg-[#080c15] px-[11px] font-mono text-[0.75rem] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:ring-2",
                     hasDiscordFormatError
                       ? "border-[#ef4444]/60 focus:border-[#ef4444] focus:ring-[#ef4444]/20"
                       : "border-[#252f44] focus:border-[#00e599]/60 focus:ring-[#00e599]/20",
                   )}
                 />
-                <p className="mt-1 text-[10.5px] text-[#64748b]">
+                <p className="mt-1 text-[0.6875rem] text-[#64748b]">
                   Right-click user in Discord (Developer Mode enabled) &rarr;
                   Copy User ID.
                 </p>
@@ -387,7 +387,7 @@ export function DiscordMappingModal({
             )}
 
             {selectedDiscordMember && !hasConflictBlocked && (
-              <p className="mt-[6px] flex items-center gap-1.5 text-[11px] text-[#00e599]">
+              <p className="mt-[6px] flex items-center gap-1.5 text-[0.6875rem] text-[#00e599]">
                 <Check className="size-3" aria-hidden="true" />
                 <span>
                   Selected:{" "}
@@ -403,7 +403,7 @@ export function DiscordMappingModal({
             )}
 
             {hasDiscordFormatError && !discordUserConflict && (
-              <p role="alert" className="mt-[5px] text-[11px] text-[#f87171]">
+              <p role="alert" className="mt-[5px] text-[0.6875rem] text-[#f87171]">
                 {discordFormatError}
               </p>
             )}
@@ -411,7 +411,7 @@ export function DiscordMappingModal({
             {discordUserConflict && (
               <div
                 role="alert"
-                className="mt-[6px] flex items-start gap-2 rounded-[7px] border border-[#ef4444]/45 bg-[#241015] px-3 py-2 text-[11.5px] text-[#fecaca]"
+                className="mt-[6px] flex items-start gap-2 rounded-[7px] border border-[#ef4444]/45 bg-[#241015] px-3 py-2 text-[0.71875rem] text-[#fecaca]"
               >
                 <X
                   className="mt-0.5 size-3.5 shrink-0 text-[#f87171]"
@@ -435,7 +435,7 @@ export function DiscordMappingModal({
           {serverError && (
             <div
               role="alert"
-              className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[8px] text-[12px] text-[#fca5a5]"
+              className="rounded-[8px] border border-[#ef4444]/45 bg-[#241015] px-[12px] py-[8px] text-[0.75rem] text-[#fca5a5]"
             >
               {serverError}
             </div>
@@ -447,7 +447,7 @@ export function DiscordMappingModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="inline-flex h-[34px] items-center rounded-[7px] border border-[#252f44] bg-[#111622] px-[14px] text-[12px] font-medium text-[#e2e8f0] hover:border-[#3b4764] disabled:opacity-50"
+            className="inline-flex h-[34px] items-center rounded-[7px] border border-[#252f44] bg-[#111622] px-[14px] text-[0.75rem] font-medium text-[#e2e8f0] hover:border-[#3b4764] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -455,7 +455,7 @@ export function DiscordMappingModal({
             type="submit"
             disabled={isSubmitting || Boolean(discordUserConflict)}
             data-testid="save-discord-mapping-button"
-            className="inline-flex h-[34px] items-center gap-[6px] rounded-[7px] bg-[#00e599] px-[14px] text-[12px] font-semibold text-[#05080f] hover:bg-[#2df0b0] disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex h-[34px] items-center gap-[6px] rounded-[7px] bg-[#00e599] px-[14px] text-[0.75rem] font-semibold text-[#05080f] hover:bg-[#2df0b0] disabled:cursor-not-allowed disabled:opacity-55"
           >
             {isSubmitting && (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
