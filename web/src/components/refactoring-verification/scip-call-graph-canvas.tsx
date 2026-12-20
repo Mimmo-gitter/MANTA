@@ -284,24 +284,29 @@ function ScipCallGraphCanvasInner({
         selectedSymbolId &&
         nextPositions.has(selectedSymbolId)
       ) {
-        const nextPos = nextPositions.get(selectedSymbolId)!;
-        const prevPos = nodePositionsRef.current.get(selectedSymbolId);
-        const moved = prevPos ? Math.hypot(nextPos.x - prevPos.x, nextPos.y - prevPos.y) > 40 : false;
-        const cx = nextPos.x + 126;
-        const cy = nextPos.y + 46;
-        const vp = getViewport();
-        const sx = cx * vp.zoom + vp.x;
-        const sy = cy * vp.zoom + vp.y;
-        const canvasEl = canvasContainerRef.current;
-        const outOfBounds = Boolean(
-          canvasEl &&
-            canvasEl.clientWidth > 0 &&
-            canvasEl.clientHeight > 0 &&
-            (sx < 40 || sx > canvasEl.clientWidth - 40 || sy < 40 || sy > canvasEl.clientHeight - 40),
-        );
+        const nodeCountGrew = nextPositions.size > nodePositionsRef.current.size;
+        if (nodes.length <= 25 && nodeCountGrew) {
+          void fitView({ padding: 0.2, duration: 180 });
+        } else {
+          const nextPos = nextPositions.get(selectedSymbolId)!;
+          const prevPos = nodePositionsRef.current.get(selectedSymbolId);
+          const moved = prevPos ? Math.hypot(nextPos.x - prevPos.x, nextPos.y - prevPos.y) > 40 : false;
+          const cx = nextPos.x + 126;
+          const cy = nextPos.y + 46;
+          const vp = getViewport();
+          const sx = cx * vp.zoom + vp.x;
+          const sy = cy * vp.zoom + vp.y;
+          const canvasEl = canvasContainerRef.current;
+          const outOfBounds = Boolean(
+            canvasEl &&
+              canvasEl.clientWidth > 0 &&
+              canvasEl.clientHeight > 0 &&
+              (sx < 40 || sx > canvasEl.clientWidth - 40 || sy < 40 || sy > canvasEl.clientHeight - 40),
+          );
 
-        if (moved || outOfBounds) {
-          void setCenter(cx, cy, { zoom: vp.zoom, duration: 180 });
+          if (moved || outOfBounds) {
+            void setCenter(cx, cy, { zoom: vp.zoom, duration: 180 });
+          }
         }
       }
 
@@ -309,7 +314,7 @@ function ScipCallGraphCanvasInner({
       anchorFitKeyRef.current = normalizedKey;
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [nodes, selectedSymbolId, fitViewKey, getViewport, setCenter]);
+  }, [nodes, selectedSymbolId, fitViewKey, fitView, getViewport, setCenter]);
 
   if (nodes.length === 0) {
     return (
