@@ -5,11 +5,11 @@
 **Category:** Design / Security Specification  
 **Target Storage Engine:** PostgreSQL 16 with Row-Level Security (`pgvector/pgvector:pg16`)  
 **Target Implementation Modules:**
-- [`backend/app/adr/scrubber.py`](../backend/app/adr/scrubber.py)
-- [`backend/app/adr/generalizer.py`](../backend/app/adr/generalizer.py)
-- [`backend/app/tenants/schemas.py`](../backend/app/tenants/schemas.py)
-- [`backend/app/tenants/router.py`](../backend/app/tenants/router.py)
-- [`backend/app/db/models/models.py`](../backend/app/db/models/models.py)
+- [`backend/app/adr/scrubber.py`](../../backend/app/adr/scrubber.py)
+- [`backend/app/adr/generalizer.py`](../../backend/app/adr/generalizer.py)
+- [`backend/app/tenants/schemas.py`](../../backend/app/tenants/schemas.py)
+- [`backend/app/tenants/router.py`](../../backend/app/tenants/router.py)
+- [`backend/app/db/models/models.py`](../../backend/app/db/models/models.py)
 
 ---
 

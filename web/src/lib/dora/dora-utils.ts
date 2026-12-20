@@ -69,8 +69,8 @@ export const DORA_METRIC_META: Record<DoraMetricId, DoraMetricMeta> = {
     chartTitle: "Mean Time to Recovery (MTTR)",
     description:
       "Time from incident detection to verified service restoration.",
-    defaultUnit: "minutes",
-    trendUnit: "minutes",
+    defaultUnit: "hours",
+    trendUnit: "hours",
     chartKind: "line",
     accent: "cyan",
   },

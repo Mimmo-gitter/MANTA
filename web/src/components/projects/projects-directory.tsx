@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -119,7 +119,7 @@ function ProjectsDirectorySkeleton() {
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-center gap-2 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 font-mono text-[11px] text-[#929bad]">
+        <div className="flex items-center justify-center gap-2 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 font-mono text-[0.6875rem] text-[#929bad]">
           <Loader2 className="size-3.5 animate-spin text-[#00e599]" aria-hidden="true" />
           <span>Syncing workspace projects &amp; GitHub repository telemetry...</span>
         </div>
@@ -156,7 +156,6 @@ export function ProjectsDirectory() {
   const searchInputId = useId();
   const statusSelectId = useId();
   const repoSelectId = useId();
-  const menuContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSearchTerm(searchParams.get("q") ?? "");
@@ -164,24 +163,23 @@ export function ProjectsDirectory() {
   }, [searchParams]);
 
   useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (
-        openMenuId &&
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(event.target as Node)
-      ) {
-        setOpenMenuId(null);
+    if (!openMenuId) return;
+    function handleOutsideClick(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-project-card-menu]")) {
+        return;
       }
+      setOpenMenuId(null);
     }
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && openMenuId) {
+      if (event.key === "Escape") {
         setOpenMenuId(null);
       }
     }
-    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("pointerdown", handleOutsideClick);
     document.addEventListener("keydown", handleEscape);
     return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("pointerdown", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
     };
   }, [openMenuId]);
@@ -377,7 +375,6 @@ export function ProjectsDirectory() {
 
   return (
     <div
-      ref={menuContainerRef}
       className="min-h-full w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8"
     >
       <GovernancePageHeader
@@ -444,14 +441,14 @@ export function ProjectsDirectory() {
                 <AlertCircle className="size-[18px]" aria-hidden="true" />
               </div>
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#fca5a5]">
+                <div className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.6px] text-[#fca5a5]">
                   <span
                     className="size-[5px] rounded-full bg-[#f87171]"
                     aria-hidden="true"
                   />
                   <span>Project Registry Error · HTTP {errorStatus}</span>
                 </div>
-                <h2 className="mt-1.5 text-[15px] font-semibold text-[#e2e8f0]">
+                <h2 className="mt-1.5 text-[0.9375rem] font-semibold text-[#e2e8f0]">
                   Unable to load workspace projects
                 </h2>
                 <p className="mt-0.5 text-xs text-[#929bad]">
@@ -506,13 +503,13 @@ export function ProjectsDirectory() {
               className="bg-[#0e121e] px-5 py-4"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.7px] text-[#929bad]">
+                <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.7px] text-[#929bad]">
                   Diagnostic Trace · Tenant Admin View
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleCopyTraceId()}
-                  className="inline-flex items-center gap-1 rounded border border-[#252d3d] bg-[#191e2b] px-2 py-1 font-mono text-[10px] text-[#cbd5e1] hover:border-[#3b455e] hover:text-white"
+                  className="inline-flex items-center gap-1 rounded border border-[#252d3d] bg-[#191e2b] px-2 py-1 font-mono text-[0.6875rem] text-[#cbd5e1] hover:border-[#3b455e] hover:text-white"
                 >
                   {copiedTrace ? (
                     <Check className="size-[11px] text-[#00e599]" aria-hidden="true" />
@@ -522,7 +519,7 @@ export function ProjectsDirectory() {
                   <span>{copiedTrace ? "Copied" : "Copy Trace ID"}</span>
                 </button>
               </div>
-              <div className="space-y-1 rounded-lg border border-[#252d3d] bg-[#111522] p-3 font-mono text-[11px] leading-[18px] text-[#cbd5e1]">
+              <div className="space-y-1 rounded-lg border border-[#252d3d] bg-[#111522] p-3 font-mono text-[0.6875rem] leading-[1.125rem] text-[#cbd5e1]">
                 <div className="text-[#fca5a5]">
                   <span className="text-[#929bad]">ERROR: </span>
                   {errorMessageText}
@@ -594,19 +591,19 @@ export function ProjectsDirectory() {
                 {projects.length > 0 && filteredProjects.length === 0 ? (
                   <span
                     data-testid="projects-filtered-zero-badge"
-                    className="flex items-start rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-bold leading-normal text-[#f4bd58]"
+                    className="flex items-start rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2 py-0.5 font-mono text-[0.6875rem] font-bold leading-normal text-[#f4bd58]"
                   >
                     0 of {projects.length}
                   </span>
                 ) : (
-                  <span className="flex items-start rounded-full border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[10px] font-bold leading-normal text-[#00e599]">
+                  <span className="flex items-start rounded-full border border-[#103c32] bg-[#103c32] px-2 py-0.5 font-mono text-[0.6875rem] font-bold leading-normal text-[#00e599]">
                     {filteredProjects.length}
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex h-[32px] w-[236px] shrink-0 items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 transition-colors focus-within:border-[#00e599]">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div className="relative flex h-[32px] w-full items-center gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5 transition-colors focus-within:border-[#00e599] sm:w-[236px] sm:shrink-0">
                   <Search
                     className="size-[14px] shrink-0 text-[#929bad]"
                     aria-hidden="true"
@@ -663,7 +660,7 @@ export function ProjectsDirectory() {
                       activeStatusOption.triggerText ?? activeStatusOption.label
                     }
                     isActive={statusFilter !== "all"}
-                    popoverWidthClassName="w-[236px]"
+                    popoverWidthClassName="w-[min(236px,calc(100vw-24px))]"
                   />
                 </div>
 
@@ -688,7 +685,7 @@ export function ProjectsDirectory() {
                       activeRepoOption.triggerText ?? activeRepoOption.label
                     }
                     isActive={repoFilter !== "all"}
-                    popoverWidthClassName="w-[236px]"
+                    popoverWidthClassName="w-[min(236px,calc(100vw-24px))]"
                   />
                 </div>
               </div>
@@ -701,7 +698,7 @@ export function ProjectsDirectory() {
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#0e121e] px-5 py-2.5"
               >
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#929bad]">
+                  <span className="mr-1 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#929bad]">
                     Active Filters:
                   </span>
                   {searchTerm.trim() && (
@@ -713,7 +710,7 @@ export function ProjectsDirectory() {
                         setPage(1);
                         if (searchParams.get("q")) router.replace("/projects");
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[11px] text-[#00e599] hover:bg-[#144a3d]"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#103c32] bg-[#103c32] px-2 py-1 font-mono text-[0.6875rem] text-[#00e599] hover:bg-[#144a3d]"
                     >
                       <span>Search: &ldquo;{searchTerm.trim()}&rdquo;</span>
                       <X className="size-[11px]" aria-hidden="true" />
@@ -727,7 +724,7 @@ export function ProjectsDirectory() {
                         setStatusFilter("all");
                         setPage(1);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2 py-1 font-mono text-[11px] text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:text-white"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2 py-1 font-mono text-[0.6875rem] text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:text-white"
                     >
                       <span>Status: {activeStatusOption.label}</span>
                       <X className="size-[11px]" aria-hidden="true" />
@@ -741,7 +738,7 @@ export function ProjectsDirectory() {
                         setRepoFilter("all");
                         setPage(1);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2 py-1 font-mono text-[11px] text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:text-white"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2 py-1 font-mono text-[0.6875rem] text-[#cbd5e1] hover:border-[#39d5e0]/40 hover:text-white"
                     >
                       <span>Repos: {activeRepoOption.label}</span>
                       <X className="size-[11px]" aria-hidden="true" />
@@ -752,7 +749,7 @@ export function ProjectsDirectory() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="font-mono text-[11px] text-[#929bad] underline-offset-2 hover:text-[#00e599] hover:underline"
+                  className="font-mono text-[0.6875rem] text-[#929bad] underline-offset-2 hover:text-[#00e599] hover:underline"
                 >
                   Reset all filters
                 </button>
@@ -883,7 +880,7 @@ export function ProjectsDirectory() {
                             >
                               <div
                                 className={cn(
-                                  "flex size-[34px] shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-semibold",
+                                  "flex size-[34px] shrink-0 items-center justify-center rounded-full border font-mono text-[0.6875rem] font-semibold",
                                   status === "inactive"
                                     ? "border-[#f87171]/35 bg-[#2b1018] text-[#fca5a5]"
                                     : status === "setup"
@@ -897,14 +894,17 @@ export function ProjectsDirectory() {
                                 <h3 className="truncate text-sm font-semibold text-[#e1e6f0] group-hover:text-[#00e599]">
                                   {project.name}
                                 </h3>
-                                <p className="truncate font-mono text-[10px] text-[#36d5df]">
+                                <p className="truncate font-mono text-[0.6875rem] text-[#36d5df]">
                                   /projects/{project.slug} · Updated{" "}
                                   {formatRelativeTime(project.updated_at)}
                                 </p>
                               </div>
                             </Link>
 
-                            <div className="relative shrink-0">
+                            <div
+                              className="relative shrink-0"
+                              data-project-card-menu
+                            >
                               <button
                                 type="button"
                                 onClick={() =>
@@ -998,7 +998,7 @@ export function ProjectsDirectory() {
                             </div>
                           </div>
 
-                          <p className="mt-2.5 line-clamp-2 min-h-[36px] text-xs leading-[18px] text-[#a0aabc]">
+                          <p className="mt-2.5 line-clamp-2 min-h-[36px] text-xs leading-[1.125rem] text-[#a0aabc]">
                             {summaryCopy}
                           </p>
                         </div>
@@ -1007,7 +1007,7 @@ export function ProjectsDirectory() {
                           <Link
                             href={`/projects/${project.slug}/settings?tab=repositories`}
                             title={`${repoCount} ${repoCount === 1 ? "repository" : "repositories"} · ${signalShort}`}
-                            className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[10px] text-[#cbd5e1] transition-colors hover:border-[#00e599]/45 hover:text-white"
+                            className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[0.6875rem] text-[#cbd5e1] transition-colors hover:border-[#00e599]/45 hover:text-white"
                           >
                             <span
                               className={cn(
@@ -1025,7 +1025,7 @@ export function ProjectsDirectory() {
                           </Link>
 
                           {status === "active" ? (
-                            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-1 font-mono text-[10px] font-medium text-[#00e599]">
+                            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#00e599]">
                               <span
                                 className="size-[5px] rounded-full bg-[#00e599]"
                                 aria-hidden="true"
@@ -1033,7 +1033,7 @@ export function ProjectsDirectory() {
                               <span>Active</span>
                             </span>
                           ) : status === "setup" ? (
-                            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[10px] font-medium text-[#f4bd58]">
+                            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#f4bd58]">
                               <span
                                 className="size-[5px] rounded-full bg-[#f4bd58]"
                                 aria-hidden="true"
@@ -1041,7 +1041,7 @@ export function ProjectsDirectory() {
                               <span>Setup required</span>
                             </span>
                           ) : (
-                            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#f87171]/40 bg-[#2b1018] px-2.5 py-1 font-mono text-[10px] font-medium text-[#fca5a5]">
+                            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#f87171]/40 bg-[#2b1018] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#fca5a5]">
                               <span
                                 className="size-[5px] rounded-full bg-[#f87171]"
                                 aria-hidden="true"
@@ -1056,14 +1056,14 @@ export function ProjectsDirectory() {
                 </div>
 
                 {/* Pagination Footer */}
-                <div className="flex min-h-[50px] w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 text-[11px] font-normal leading-normal text-[#929bad]">
+                <div className="flex min-h-[50px] w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[#292e3d] bg-[#0e121e] px-5 py-3 text-[0.6875rem] font-normal leading-normal text-[#929bad]">
                   <span>
                     Showing {(safePage - 1) * PAGE_SIZE + 1}-
                     {Math.min(safePage * PAGE_SIZE, filteredProjects.length)} of{" "}
                     {filteredProjects.length} workspace projects
                   </span>
 
-                  <div className="flex items-center gap-1 font-mono text-[10px] leading-normal">
+                  <div className="flex items-center gap-1 font-mono text-[0.6875rem] leading-normal">
                     <button
                       type="button"
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -1124,7 +1124,7 @@ export function ProjectsDirectory() {
         {copiedNotice && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-[10px] border border-[#00e599]/35 bg-[#0e1a24] px-[14px] py-[10px] text-[12px] text-[#e2e8f0]"
+            className="flex items-center gap-2 rounded-[10px] border border-[#00e599]/35 bg-[#0e1a24] px-[14px] py-[10px] text-[0.75rem] text-[#e2e8f0]"
           >
             <CheckCircle2
               className="size-[15px] shrink-0 text-[#00e599]"

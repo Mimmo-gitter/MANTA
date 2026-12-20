@@ -140,7 +140,10 @@ export function AuditLogWorkspace() {
     }
     const qs = next.toString();
     const targetUrl = qs ? `/audit-log?${qs}` : "/audit-log";
-    const currentQs = searchParams.toString();
+    const currentQs =
+      typeof window !== "undefined"
+        ? window.location.search.replace(/^\?/, "")
+        : "";
     if (qs !== currentQs) {
       router.replace(targetUrl, { scroll: false });
     }
@@ -153,7 +156,6 @@ export function AuditLogWorkspace() {
     page,
     pageSize,
     router,
-    searchParams,
   ]);
 
   const dateRangeInverted = isDateRangeInverted(fromDate, toDate);
@@ -388,11 +390,11 @@ export function AuditLogWorkspace() {
             background: "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
           }}
         >
-          <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f87171]">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f87171]">
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             <span>Permission Required · VIEW_AUDIT_LOG</span>
           </span>
-          <h2 className="mt-3 text-[17px] font-semibold text-[#e2e8f0]">
+          <h2 className="mt-3 text-[1.0625rem] font-semibold text-[#e2e8f0]">
             Audit Log Access Restricted to Tenant Admins
           </h2>
           <p className="mt-1.5 max-w-[580px] text-xs leading-5 text-[#cbd5e1]">
@@ -477,7 +479,7 @@ export function AuditLogWorkspace() {
               <div className="xl:col-span-3">
                 <label
                   htmlFor={actorInputId}
-                  className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
+                  className="mb-1.5 block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
                 >
                   Actor (email / name / UUID)
                 </label>
@@ -505,7 +507,7 @@ export function AuditLogWorkspace() {
               <div className="xl:col-span-3">
                 <label
                   htmlFor={operationInputId}
-                  className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
+                  className="mb-1.5 block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
                 >
                   Operation
                 </label>
@@ -537,7 +539,7 @@ export function AuditLogWorkspace() {
 
               {/* Outcome Filter Pills */}
               <div className="xl:col-span-3">
-                <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]">
+                <span className="mb-1.5 block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]">
                   Outcome
                 </span>
                 <div
@@ -572,7 +574,7 @@ export function AuditLogWorkspace() {
                         }}
                         data-testid={option.testId}
                         className={cn(
-                          "rounded-md px-2 font-mono text-[10px] font-bold uppercase tracking-[0.04em] transition-colors",
+                          "rounded-md px-2 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] transition-colors",
                           active && option.value === "DENIED"
                             ? "bg-[#f87171]/20 text-[#f87171]"
                             : active
@@ -592,7 +594,7 @@ export function AuditLogWorkspace() {
                 <div>
                   <label
                     htmlFor={fromDateId}
-                    className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
+                    className="mb-1.5 block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
                   >
                     From (UTC)
                   </label>
@@ -610,7 +612,7 @@ export function AuditLogWorkspace() {
                 <div>
                   <label
                     htmlFor={toDateId}
-                    className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
+                    className="mb-1.5 block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#9aa8bf]"
                   >
                     To (UTC)
                   </label>
@@ -643,7 +645,7 @@ export function AuditLogWorkspace() {
                     </span>
                   </p>
                 ) : (
-                  <span className="font-mono text-[11px] text-[#8998b0]">
+                  <span className="font-mono text-[0.6875rem] text-[#8998b0]">
                     Active filter query applied
                   </span>
                 )}
@@ -679,7 +681,7 @@ export function AuditLogWorkspace() {
               data-testid="audit-error-alert"
               className="rounded-xl border border-[#f87171]/40 bg-[#111522] p-5"
             >
-              <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+              <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
                 Failed to load security audit logs
               </h2>
               <p className="mt-1 text-xs text-[#cbd5e1]">
@@ -703,28 +705,51 @@ export function AuditLogWorkspace() {
               data-testid="audit-empty-state"
               className="flex flex-col items-center rounded-xl border border-[#292e3d] bg-[#111522] px-8 py-12 text-center"
             >
-              <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#9aa8bf]">
-                No Matching Audit Events
+              <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase text-[#9aa8bf]">
+                {page > 0 && totalCount > 0 && page >= totalPages
+                  ? `Page ${page + 1} Out of Range`
+                  : "No Matching Audit Events"}
               </span>
               <h2 className="mt-3 text-base font-semibold text-[#e0e4ef]">
-                {hasActiveFilters
-                  ? "No audit log entries match the active filters"
-                  : "No security audit events recorded yet"}
+                {page > 0 && totalCount > 0 && page >= totalPages
+                  ? `Page ${page + 1} exceeds available results (${totalPages} ${totalPages === 1 ? "page" : "pages"})`
+                  : hasActiveFilters
+                    ? "No audit log entries match the active filters"
+                    : "No security audit events recorded yet"}
               </h2>
               <p className="mt-1.5 max-w-[520px] text-xs leading-5 text-[#8998b0]">
-                {hasActiveFilters
-                  ? "Adjust or clear your actor, operation, outcome, or UTC date filters to inspect recorded tenant events."
-                  : "Tenant settings updates, RBAC denials, role mutations, and compliance events appear here automatically."}
+                {page > 0 && totalCount > 0 && page >= totalPages
+                  ? `Showing page ${page + 1} of ${totalPages}. Return to page 1 to inspect the ${totalCount} matching audit ${totalCount === 1 ? "event" : "events"}.`
+                  : hasActiveFilters
+                    ? "Adjust or clear your actor, operation, outcome, or UTC date filters to inspect recorded tenant events."
+                    : "Tenant settings updates, RBAC denials, role mutations, and compliance events appear here automatically."}
               </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleClearFilters}
-                  className="mt-4 rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
-                >
-                  Clear Filters
-                </button>
-              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                {page > 0 && totalCount > 0 && page >= totalPages && (
+                  <button
+                    type="button"
+                    data-testid="audit-return-page-1"
+                    onClick={() => setPage(0)}
+                    className="rounded-lg bg-[#16d99b] px-4 py-2 text-xs font-semibold text-[#071b17] transition-colors hover:bg-[#2aebb0]"
+                  >
+                    Return to Page 1
+                  </button>
+                )}
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className={cn(
+                      "rounded-lg px-4 py-2 text-xs font-semibold transition-colors",
+                      page > 0 && totalCount > 0 && page >= totalPages
+                        ? "border border-[#292e3d] bg-[#1d2230] text-[#cbd5e1] hover:border-[#64748b]/60 hover:text-white"
+                        : "bg-[#16d99b] text-[#071b17] hover:bg-[#2aebb0]",
+                    )}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
             </section>
           ) : (
             <section className="overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]">
@@ -743,7 +768,7 @@ export function AuditLogWorkspace() {
                     Tenant security audit log entries
                   </caption>
                   <thead className="sticky top-0 z-10 bg-[#151a28]">
-                    <tr className="border-b border-[#292e3d] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8998b0]">
+                    <tr className="border-b border-[#292e3d] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#8998b0]">
                       <th
                         scope="col"
                         className="border-b border-[#292e3d] px-4 py-3"
@@ -808,7 +833,7 @@ export function AuditLogWorkspace() {
                             <p className="font-mono text-xs text-[#e2e8f0]">
                               {formatAuditRelativeTime(entry.occurred_at)}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-[#8998b0]">
+                            <p className="mt-0.5 font-mono text-[0.6875rem] text-[#8998b0]">
                               {formatAuditUtcTimestamp(entry.occurred_at)}
                             </p>
                           </td>
@@ -820,16 +845,16 @@ export function AuditLogWorkspace() {
                             >
                               {entry.actor}
                             </p>
-                            <p className="mt-0.5 truncate text-[11px] text-[#8998b0]">
+                            <p className="mt-0.5 truncate text-[0.6875rem] text-[#8998b0]">
                               {entry.actor_name ?? entry.ip_address ?? "—"}
                             </p>
                           </td>
 
                           <td className="border-b border-[#1e293b] px-4 py-3.5 align-top">
-                            <code className="rounded border border-[#292e3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#36d5df]">
+                            <code className="rounded border border-[#292e3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[0.71875rem] font-semibold text-[#36d5df]">
                               {entry.operation}
                             </code>
-                            <p className="mt-1 font-mono text-[10px] uppercase text-[#8998b0]">
+                            <p className="mt-1 font-mono text-[0.6875rem] uppercase text-[#8998b0]">
                               {entry.component} · {entry.severity}
                             </p>
                           </td>
@@ -841,7 +866,7 @@ export function AuditLogWorkspace() {
                             >
                               {entry.target}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-[#69778f]">
+                            <p className="mt-0.5 font-mono text-[0.6875rem] text-[#69778f]">
                               {entry.entity_type}
                             </p>
                           </td>
@@ -861,7 +886,7 @@ export function AuditLogWorkspace() {
                                 setSelectedEntry(entry);
                               }}
                               data-testid={`audit-inspect-${entry.id}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[11px] font-semibold text-[#00e599] transition-colors hover:border-[#00e599]/50 hover:bg-[#103c32]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:border-[#00e599]/50 hover:bg-[#103c32]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                             >
                               <Eye className="size-3.5" aria-hidden="true" />
                               <span>
@@ -881,7 +906,7 @@ export function AuditLogWorkspace() {
                 data-testid="audit-pagination"
                 className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#151a28] px-4 py-3"
               >
-                <p className="font-mono text-[11px] text-[#9aa8bf]">
+                <p className="font-mono text-[0.6875rem] text-[#9aa8bf]">
                   Showing {rangeStart}–{rangeEnd} of {totalCount}{" "}
                   {totalCount === 1 ? "entry" : "entries"}
                 </p>
@@ -890,7 +915,7 @@ export function AuditLogWorkspace() {
                   <div className="flex items-center gap-2">
                     <label
                       htmlFor={pageSizeId}
-                      className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#8998b0]"
+                      className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[#8998b0]"
                     >
                       Rows
                     </label>
@@ -931,7 +956,7 @@ export function AuditLogWorkspace() {
                       <span>Prev</span>
                     </button>
 
-                    <span className="px-2 font-mono text-[11px] text-[#cbd5e1]">
+                    <span className="px-2 font-mono text-[0.6875rem] text-[#cbd5e1]">
                       Page {page + 1} of {totalPages}
                     </span>
 

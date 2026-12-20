@@ -290,7 +290,7 @@ export function LinkRepositoriesModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-[10px] py-[3px] font-mono text-[10px] font-medium uppercase tracking-[0.6px] ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-[10px] py-[3px] font-mono text-[0.6875rem] font-medium uppercase tracking-[0.6px] ${
                 hasIssue
                   ? "border-[#ef4444]/40 bg-[#ef4444]/10 text-[#f87171]"
                   : "border-[#00e599]/30 bg-[#00e599]/10 text-[#00e599]"
@@ -312,13 +312,13 @@ export function LinkRepositoriesModal({
             </div>
             <h2
               id={titleId}
-              className="mt-[10px] text-[18px] font-semibold leading-[24px] text-[#f8fafc]"
+              className="mt-[10px] text-[1.125rem] font-semibold leading-[1.5rem] text-[#f8fafc]"
             >
               Link Repositories to {project.name}
             </h2>
             <p
               id={descId}
-              className="mt-[4px] text-[12px] leading-[18px] text-[#94a3b8]"
+              className="mt-[4px] text-[0.75rem] leading-[1.125rem] text-[#94a3b8]"
             >
               Associate one or more GitHub repositories to ingest pull request,
               commit, and deployment webhooks.
@@ -335,7 +335,7 @@ export function LinkRepositoriesModal({
           <div
             role="alert"
             data-testid="link-repo-error"
-            className="mt-[14px] flex items-start gap-[8px] rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/10 px-[12px] py-[9px] text-[12px] text-[#fca5a5]"
+            className="mt-[14px] flex items-start gap-[8px] rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/10 px-[12px] py-[9px] text-[0.75rem] text-[#fca5a5]"
           >
             <AlertCircle
               className="mt-[2px] size-[14px] shrink-0 text-[#ef4444]"
@@ -350,7 +350,7 @@ export function LinkRepositoriesModal({
             <div className="rounded-[10px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
               <label
                 htmlFor={integrationSelectId}
-                className="block text-[11px] font-medium text-[#cbd5e1]"
+                className="block text-[0.6875rem] font-medium text-[#cbd5e1]"
               >
                 GitHub Integration
               </label>
@@ -382,16 +382,16 @@ export function LinkRepositoriesModal({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor={repoInputId}
-                className="block text-[11px] font-medium text-[#cbd5e1]"
+                className="block text-[0.6875rem] font-medium text-[#cbd5e1]"
               >
                 GitHub repository URL or slug{" "}
                 <span className="text-[#ef4444]">*</span>
               </label>
-              <span className="font-mono text-[10px] text-[#64748b]">
+              <span className="font-mono text-[0.6875rem] text-[#64748b]">
                 {entries.length} {entries.length === 1 ? "entry" : "entries"}
               </span>
             </div>
-            <p id={repoHintId} className="mt-[2px] text-[10px] text-[#64748b]">
+            <p id={repoHintId} className="mt-[2px] text-[0.6875rem] text-[#64748b]">
               Supports https://github.com/owner/repo, git@github.com:owner/repo.git,
               or owner/repo. Paste multiple lines or commas to split automatically.
             </p>
@@ -406,7 +406,7 @@ export function LinkRepositoriesModal({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor={inputId}
-                        className="font-mono text-[10px] uppercase tracking-[0.5px] text-[#64748b]"
+                        className="font-mono text-[0.6875rem] uppercase tracking-[0.5px] text-[#64748b]"
                       >
                         Entry {index + 1}
                       </label>
@@ -417,7 +417,7 @@ export function LinkRepositoriesModal({
                           disabled={isSubmitting}
                           aria-label={`Remove Entry ${index + 1}`}
                           data-testid={`remove-repo-entry-${index}`}
-                          className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px] text-[#64748b] transition-colors hover:bg-[#ef4444]/10 hover:text-[#fca5a5] disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[0.6875rem] text-[#64748b] transition-colors hover:bg-[#ef4444]/10 hover:text-[#fca5a5] disabled:opacity-50"
                         >
                           <Trash2 className="size-[11px]" aria-hidden="true" />
                           <span>Remove</span>
@@ -439,7 +439,7 @@ export function LinkRepositoriesModal({
                           ? "https://github.com/acme-org/payment-service"
                           : "acme-org/checkout-api"
                       }
-                      className={`h-[34px] w-full rounded-[6px] border border-solid bg-[#0f131d] px-[10px] font-mono text-[12px] text-[#f8fafc] shadow-none placeholder:text-[#475569] focus:outline-none focus:ring-0 ${
+                      className={`h-[34px] w-full rounded-[6px] border border-solid bg-[#0f131d] px-[10px] font-mono text-[0.75rem] text-[#f8fafc] shadow-none placeholder:text-[#475569] focus:outline-none focus:ring-0 ${
                         rowError
                           ? "border-[#ef4444]/80 focus:border-[#ef4444]"
                           : "border-[#1e293b] focus:border-[#00e599]"
@@ -453,7 +453,7 @@ export function LinkRepositoriesModal({
                     {rowError && (
                       <p
                         data-testid={`link-repo-entry-error-${index}`}
-                        className="flex items-center gap-1.5 text-[11px] text-[#fca5a5]"
+                        className="flex items-center gap-1.5 text-[0.6875rem] text-[#fca5a5]"
                       >
                         <AlertTriangle
                           className="size-[12px] shrink-0 text-[#ef4444]"
@@ -472,7 +472,7 @@ export function LinkRepositoriesModal({
               onClick={addEntry}
               disabled={isSubmitting}
               data-testid="add-repo-entry-button"
-              className="mt-[10px] inline-flex items-center gap-1.5 rounded-[6px] border border-dashed border-[#252b3b] bg-[#0f131d]/70 px-[10px] py-[6px] text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] disabled:opacity-50"
+              className="mt-[10px] inline-flex items-center gap-1.5 rounded-[6px] border border-dashed border-[#252b3b] bg-[#0f131d]/70 px-[10px] py-[6px] text-[0.6875rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#00e599]/50 hover:text-[#00e599] disabled:opacity-50"
             >
               <Plus className="size-[13px]" aria-hidden="true" />
               <span>Add another repository</span>
@@ -483,7 +483,7 @@ export function LinkRepositoriesModal({
             <div className="rounded-[10px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
               <label
                 htmlFor={branchInputId}
-                className="flex items-center gap-1.5 text-[11px] font-medium text-[#cbd5e1]"
+                className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-[#cbd5e1]"
               >
                 <GitBranch className="size-[12px] text-[#60a5fa]" aria-hidden="true" />
                 <span>Default branch</span>
@@ -495,7 +495,7 @@ export function LinkRepositoriesModal({
                 value={defaultBranch}
                 onChange={(e) => setDefaultBranch(e.target.value)}
                 placeholder="main"
-                className="mt-[6px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0f131d] px-[10px] font-mono text-[12px] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
+                className="mt-[6px] h-[32px] w-full rounded-[6px] border border-[#1e293b] border-solid bg-[#0f131d] px-[10px] font-mono text-[0.75rem] text-[#e2e8f0] shadow-none focus:border-[#00e599] focus:outline-none focus:ring-0"
                 data-testid="link-repo-branch-input"
               />
             </div>
@@ -503,7 +503,7 @@ export function LinkRepositoriesModal({
             <div className="flex items-center justify-between rounded-[10px] border border-[#1e293b] bg-[#0a0e18] p-[12px]">
               <label
                 htmlFor={`${repoInputId}-private`}
-                className="flex cursor-pointer items-center gap-2 text-[12px] text-[#cbd5e1]"
+                className="flex cursor-pointer items-center gap-2 text-[0.75rem] text-[#cbd5e1]"
               >
                 <Lock className="size-[13px] text-[#94a3b8]" aria-hidden="true" />
                 <span>Private repository</span>
@@ -521,7 +521,7 @@ export function LinkRepositoriesModal({
         </div>
 
         <div className="mt-[18px] flex items-center justify-between gap-3 border-t border-[#1e293b] pt-[14px]">
-          <div className="text-[11px]">
+          <div className="text-[0.6875rem]">
             {issueCount > 0 ? (
               <span className="inline-flex items-center gap-1.5 font-medium text-[#fca5a5]">
                 <AlertTriangle className="size-[13px] text-[#ef4444]" aria-hidden="true" />
@@ -540,7 +540,7 @@ export function LinkRepositoriesModal({
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="h-[34px] rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-[14px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-[34px] rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-[14px] text-[0.75rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
@@ -548,7 +548,7 @@ export function LinkRepositoriesModal({
               type="submit"
               disabled={isSubmitting}
               data-testid="link-repo-submit"
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[12px] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#00e599] px-[16px] text-[0.75rem] font-semibold text-[#07111a] transition-colors hover:bg-[#1ef5ab] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>

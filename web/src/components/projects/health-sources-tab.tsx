@@ -100,10 +100,10 @@ function HealthSourcesToast({
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-semibold leading-[17px] text-[#f8fafc]">
+        <p className="text-[0.75rem] font-semibold leading-[1.0625rem] text-[#f8fafc]">
           {toast.title}
         </p>
-        <p className="mt-0.5 text-[11px] leading-[16px] text-[#94a3b8]">
+        <p className="mt-0.5 text-[0.6875rem] leading-[1rem] text-[#94a3b8]">
           {toast.description}
         </p>
       </div>
@@ -269,10 +269,10 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
         className="flex flex-col items-center justify-center rounded-[12px] border border-[#ef4444]/35 bg-[#0d121f] px-6 py-14 text-center"
       >
         <AlertCircle className="size-6 text-[#ef4444]" aria-hidden="true" />
-        <h2 className="mt-3 text-[15px] font-semibold text-[#f8fafc]">
+        <h2 className="mt-3 text-[0.9375rem] font-semibold text-[#f8fafc]">
           Unable to load Health Sources configuration
         </h2>
-        <p className="mt-1 max-w-[440px] text-[12px] text-[#94a3b8]">
+        <p className="mt-1 max-w-[440px] text-[0.75rem] text-[#94a3b8]">
           {isApiHttpError(configQuery.error)
             ? configQuery.error.detail
             : configQuery.error instanceof Error
@@ -285,7 +285,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             void configQuery.refetch();
             void signalsQuery.refetch();
           }}
-          className="mt-4 inline-flex h-[32px] items-center gap-1.5 rounded-[7px] border border-[#262d3d] bg-[#131722] px-3.5 text-[12px] font-medium text-[#e2e8f0] hover:border-[#3b455e]"
+          className="mt-4 inline-flex h-[32px] items-center gap-1.5 rounded-[7px] border border-[#262d3d] bg-[#131722] px-3.5 text-[0.75rem] font-medium text-[#e2e8f0] hover:border-[#3b455e]"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
           Retry
@@ -532,12 +532,12 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
         data-testid="health-webhook-card"
         aria-labelledby="health-webhook-heading"
         className={cn(
-          "min-w-0 overflow-hidden rounded-xl border bg-[#111522] transition-colors",
+          "relative z-20 min-w-0 overflow-visible rounded-xl border bg-[#111522] transition-colors",
           isFailing ? "border-[#f87171]/45" : "border-[#292e3d]",
         )}
       >
         {/* Header Row */}
-        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
+        <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
           <div className="flex items-center gap-2.5">
             <ShieldCheck
               className={cn(
@@ -565,7 +565,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 disabled={updateConfigMutation.isPending}
                 onClick={() => void handleToggleProbeEnabled()}
                 className={cn(
-                  "inline-flex h-[26px] items-center gap-2 rounded-full border px-2.5 font-mono text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60",
+                  "inline-flex h-[26px] items-center gap-2 rounded-full border px-2.5 font-mono text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] disabled:opacity-60",
                   isProbeEnabled
                     ? "border-[#103c32] bg-[#103c32] text-[#cbd5e1]"
                     : "border-[#f4bd58]/40 bg-[#382d20] text-[#f4bd58]",
@@ -594,7 +594,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             {!hasSecret ? (
               <span
                 data-testid="health-status-pill"
-                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#293651] bg-[#182033] px-2.5 text-[11px] font-semibold text-[#cbd5e1]"
+                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#293651] bg-[#182033] px-2.5 text-[0.6875rem] font-semibold text-[#cbd5e1]"
               >
                 <span className="size-1.5 rounded-full bg-[#f59e0b]" />
                 Awaiting Probe
@@ -602,7 +602,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             ) : !isProbeEnabled ? (
               <span
                 data-testid="health-status-pill"
-                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 text-[11px] font-semibold text-[#f4bd58]"
+                className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#f4bd58]/40 bg-[#382d20] px-2.5 text-[0.6875rem] font-semibold text-[#f4bd58]"
               >
                 <span className="size-1.5 rounded-full bg-[#f4bd58]" />
                 Paused
@@ -611,7 +611,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               <>
                 <span
                   data-testid="health-status-pill"
-                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2.5 text-[11px] font-semibold text-[#f87171]"
+                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2.5 text-[0.6875rem] font-semibold text-[#f87171]"
                 >
                   <span className="size-1.5 rounded-full bg-[#f87171]" />
                   Failing
@@ -619,7 +619,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 {openSession && (
                   <span
                     data-testid="health-failing-timer"
-                    className="inline-flex h-[26px] items-center rounded-md border border-[#f87171]/40 bg-[#1a0d12] px-2.5 font-mono text-[11px] text-[#fca5a5]"
+                    className="inline-flex h-[26px] items-center rounded-md border border-[#f87171]/40 bg-[#1a0d12] px-2.5 font-mono text-[0.6875rem] text-[#fca5a5]"
                   >
                     Open: {openElapsedLabel} · since{" "}
                     {formatUtcHourMinute(openSession.started_at)}
@@ -630,14 +630,14 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               <>
                 <span
                   data-testid="health-status-pill"
-                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 text-[11px] font-semibold text-[#00e599]"
+                  className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 text-[0.6875rem] font-semibold text-[#00e599]"
                 >
                   <span className="size-1.5 rounded-full bg-[#00e599]" />
                   Healthy
                 </span>
                 <span
                   data-testid="health-last-probe-pill"
-                  className="inline-flex h-[26px] items-center rounded-md border border-[#252d3d] bg-[#0e121e] px-2.5 font-mono text-[11px] text-[#929bad]"
+                  className="inline-flex h-[26px] items-center rounded-md border border-[#252d3d] bg-[#0e121e] px-2.5 font-mono text-[0.6875rem] text-[#929bad]"
                 >
                   {recoveredHighlight
                     ? `Recovered ${formatProbeRelativeAge(recoveredHighlight.resolvedAt, nowMs)} · PASS`
@@ -658,10 +658,10 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               data-testid="health-sources-readonly-banner"
               className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#f4bd58]/40 bg-[#382d20]/60 px-3.5 py-2.5 text-xs text-[#fde68a]"
             >
-              <span className="rounded border border-[#f4bd58]/50 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#f4bd58]">
+              <span className="rounded border border-[#f4bd58]/50 bg-[#382d20] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.5px] text-[#f4bd58]">
                 Read-Only
               </span>
-              <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] uppercase text-[#cbd5e1]">
+              <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[0.6875rem] uppercase text-[#cbd5e1]">
                 Role: {roleLabel}
               </span>
               <span>
@@ -698,10 +698,10 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
           {/* HMAC Signing Secret Block */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
+              <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
                 HMAC SIGNING SECRET
               </span>
-              <span className="font-mono text-[10px] text-[#929bad]">
+              <span className="font-mono text-[0.6875rem] text-[#929bad]">
                 X-Health-Signature-256 · HMAC-SHA256
               </span>
             </div>
@@ -765,7 +765,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                     type="button"
                     disabled
                     data-testid="secret-reveal-button"
-                    className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2.5 text-[11px] font-medium text-[#69778f] opacity-75"
+                    className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2.5 text-[0.6875rem] font-medium text-[#69778f] opacity-75"
                   >
                     <Lock className="size-[12px]" aria-hidden="true" />
                     <span>Reveal</span>
@@ -774,7 +774,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                     type="button"
                     disabled
                     data-testid="rotate-secret-button"
-                    className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2.5 text-[11px] font-medium text-[#69778f] opacity-75"
+                    className="inline-flex h-[30px] cursor-not-allowed items-center gap-1.5 rounded-md border border-[#252d3d] bg-[#191e2b] px-2.5 text-[0.6875rem] font-medium text-[#69778f] opacity-75"
                   >
                     <Lock className="size-[12px]" aria-hidden="true" />
                     <span>Rotate Secret</span>
@@ -807,7 +807,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                     </code>
 
                     {isSecretRevealed && plaintextSecret && (
-                      <span className="shrink-0 rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
+                      <span className="shrink-0 rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.5px] text-[#00e599]">
                         REVEALED
                       </span>
                     )}
@@ -818,7 +818,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                       type="button"
                       data-testid="secret-reveal-button"
                       onClick={handleToggleSecretVisibility}
-                      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[11px] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 text-[0.6875rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#3b455e] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                     >
                       {isSecretRevealed && plaintextSecret ? (
                         <>
@@ -838,7 +838,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                       data-testid="secret-copy-button"
                       onClick={() => void handleCopySecret()}
                       className={cn(
-                        "inline-flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                        "inline-flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
                         copiedKey === "secret"
                           ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
                           : "border-[#292e3d] bg-[#1d2230] text-[#cbd5e1] hover:border-[#3b455e] hover:text-white",
@@ -864,7 +864,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                         setRotateError(null);
                         setRotateModalOpen(true);
                       }}
-                      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-[#f4bd58]/40 bg-[#382d20] px-2.5 text-[11px] font-semibold text-[#f4bd58] transition-colors hover:border-[#f4bd58]/70 hover:bg-[#453827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4bd58]"
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-[#f4bd58]/40 bg-[#382d20] px-2.5 text-[0.6875rem] font-semibold text-[#f4bd58] transition-colors hover:border-[#f4bd58]/70 hover:bg-[#453827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4bd58]"
                     >
                       <RotateCw className="size-[12px]" aria-hidden="true" />
                       <span>Rotate Secret</span>
@@ -875,7 +875,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 {secretHint && (
                   <p
                     data-testid="health-secret-hint"
-                    className="text-[11px] text-[#f4bd58]"
+                    className="text-[0.6875rem] text-[#f4bd58]"
                   >
                     {secretHint}
                   </p>
@@ -887,12 +887,12 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
           {/* 2-Column Row: Webhook URL + Probe Source */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(240px,1fr)]">
             <div className="min-w-0">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
+              <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
                 HEALTH WEBHOOK URL
               </span>
               <div className="mt-1.5 flex h-[40px] items-center justify-between gap-2 rounded-lg border border-[#252d3d] bg-[#0e121e] px-2.5">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#00e599]">
+                  <span className="shrink-0 rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#00e599]">
                     POST
                   </span>
                   <code
@@ -908,7 +908,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                   data-testid="copy-webhook-url-button"
                   onClick={() => void handleCopyText("url", config.webhook_url)}
                   className={cn(
-                    "inline-flex h-[28px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
+                    "inline-flex h-[28px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]",
                     copiedKey === "url"
                       ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
                       : "border-[#292e3d] bg-[#1d2230] text-[#cbd5e1] hover:border-[#3b455e] hover:text-white",
@@ -930,7 +930,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             </div>
 
             <div className="min-w-0">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
+              <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.6px] text-[#929bad]">
                 PROBE SOURCE
               </span>
               <div className="mt-1.5">
@@ -947,7 +947,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
           </div>
 
           {/* Payload & Signature Reference Snippet */}
-          <div className="overflow-x-auto rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5 font-mono text-[11px]">
+          <div className="overflow-x-auto rounded-lg border border-[#252d3d] bg-[#0e121e] px-3.5 py-2.5 font-mono text-[0.6875rem]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
                 <span className="font-semibold text-[#39d5e0]">HEADER</span>{" "}
@@ -990,7 +990,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             {openSession ? (
               <span
                 data-testid="health-sessions-badge"
-                className="inline-flex h-[20px] items-center rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2 font-mono text-[10px] font-semibold text-[#f87171]"
+                className="inline-flex h-[20px] items-center rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2 font-mono text-[0.6875rem] font-semibold text-[#f87171]"
               >
                 1 OPEN
               </span>
@@ -998,7 +998,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
               <span
                 data-testid="health-sessions-badge"
                 className={cn(
-                  "inline-flex h-[20px] min-w-[22px] items-center justify-center rounded border px-1.5 font-mono text-[10px] font-semibold",
+                  "inline-flex h-[20px] min-w-[22px] items-center justify-center rounded border px-1.5 font-mono text-[0.6875rem] font-semibold",
                   sessions.length > 0
                     ? "border-[#103c32] bg-[#103c32] text-[#00e599]"
                     : "border-[#293651] bg-[#182033] text-[#929bad]",
@@ -1012,7 +1012,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
           <p
             data-testid="health-sessions-summary"
             className={cn(
-              "text-[11px]",
+              "text-[0.6875rem]",
               openSession ? "text-[#f87171]" : "text-[#929bad]",
             )}
           >
@@ -1053,7 +1053,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
             <div className="flex size-10 items-center justify-center rounded-xl border border-[#103c32] bg-[#103c32] text-[#00e599]">
               <ShieldCheck className="size-[18px]" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-[13px] font-semibold text-[#e0e4ef]">
+            <p className="mt-3 text-[0.8125rem] font-semibold text-[#e0e4ef]">
               No health sessions recorded yet
             </p>
             <p className="mt-1 max-w-[440px] text-xs leading-5 text-[#8998b0]">
@@ -1072,7 +1072,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                 Recent production health sessions and incident recovery times
               </caption>
               <thead>
-                <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
+                <tr className="border-b border-[#292e3d] bg-[#0e121e] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#929bad]">
                   <th scope="col" className="px-5 py-3.5">
                     Session Status
                   </th>
@@ -1122,12 +1122,12 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                     >
                       <td className="px-5 py-3.5 align-middle">
                         {isOpen ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2.5 py-0.5 text-[11px] font-semibold text-[#f87171]">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f87171]/45 bg-[#2a1216] px-2.5 py-0.5 text-[0.6875rem] font-semibold text-[#f87171]">
                             <span className="size-1.5 rounded-full bg-[#f87171]" />
                             Open
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 text-[11px] font-semibold text-[#00e599]">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#103c32] bg-[#103c32] px-2.5 py-0.5 text-[0.6875rem] font-semibold text-[#00e599]">
                             <span className="size-1.5 rounded-full bg-[#00e599]" />
                             Resolved
                           </span>
@@ -1147,11 +1147,11 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[11px] text-[#b3bdce]">
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[0.6875rem] text-[#b3bdce]">
                         {formatHealthSessionTimestamp(session.started_at)}
                       </td>
 
-                      <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[11px]">
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap font-mono text-[0.6875rem]">
                         {isOpen || !session.resolved_at ? (
                           <span className="text-[#f87171]">
                             – (Incident active)
@@ -1165,7 +1165,7 @@ export function HealthSourcesTab({ project }: { project: ProjectItem }) {
 
                       <td
                         className={cn(
-                          "px-5 py-3.5 text-right align-middle whitespace-nowrap font-mono text-[11px]",
+                          "px-5 py-3.5 text-right align-middle whitespace-nowrap font-mono text-[0.6875rem]",
                           isOpen
                             ? "font-semibold text-[#f87171]"
                             : isJustRecovered

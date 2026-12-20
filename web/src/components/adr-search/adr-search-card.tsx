@@ -59,24 +59,24 @@ export function ADRSearchCard({
             <span
               data-testid={`adr-similarity-badge-${item.id}`}
               className={cn(
-                "rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.03em]",
+                "rounded border px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.03em]",
                 similarityBadgeClass,
               )}
             >
               {similarityPct} match
             </span>
           )}
-          <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#36d5df]">
+          <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#36d5df]">
             {shortAdrId}
           </span>
           {item.architecture_pattern && (
-            <span className="rounded border border-[#39d5e0]/35 bg-[#39d5e0]/10 px-2 py-0.5 text-[10.5px] font-medium text-[#39d5e0]">
+            <span className="rounded border border-[#39d5e0]/35 bg-[#39d5e0]/10 px-2 py-0.5 text-[0.6875rem] font-medium text-[#39d5e0]">
               {item.architecture_pattern}
             </span>
           )}
           <span
             className={cn(
-              "rounded border px-2 py-0.5 font-mono text-[9.5px] font-medium",
+              "rounded border px-2 py-0.5 font-mono text-[0.6875rem] font-medium",
               item.visibility === "GLOBAL"
                 ? "border-[#a78bfa]/35 bg-[#a78bfa]/15 text-[#a78bfa]"
                 : "border-[#293651] bg-[#182033] text-[#9aa8bf]",
@@ -85,7 +85,7 @@ export function ADRSearchCard({
             {item.visibility}
           </span>
           {variant === "ranked" && (
-            <span className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32]/70 px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#00e599]">
+            <span className="inline-flex items-center gap-1 rounded border border-[#103c32] bg-[#103c32]/70 px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#00e599]">
               <ShieldCheck className="size-3" aria-hidden="true" />
               <span>
                 {item.redaction_count}{" "}
@@ -96,18 +96,18 @@ export function ADRSearchCard({
         </div>
 
         {variant === "ranked" && (
-          <span className="font-mono text-[10.5px] text-[#929bad]">
+          <span className="font-mono text-[0.6875rem] text-[#929bad]">
             {shortCommit ? `commit ${shortCommit} · ` : ""}Approved{" "}
             {approvedDate}
           </span>
         )}
       </div>
 
-      <h2 className="mt-2.5 text-[14px] font-semibold leading-[20px] text-[#e1e6f0] transition-colors group-hover:text-[#00e599]">
+      <h2 className="mt-2.5 text-[0.875rem] font-semibold leading-[1.25rem] text-[#e1e6f0] transition-colors group-hover:text-[#00e599]">
         {item.title}
       </h2>
 
-      <p className="mt-1.5 line-clamp-2 text-[12px] leading-[17px] text-[#a0aabc]">
+      <p className="mt-1.5 line-clamp-2 text-[0.75rem] leading-[1.0625rem] text-[#a0aabc]">
         {item.decision_summary?.trim() ||
           "Approved tenant architecture decision record."}
       </p>
@@ -118,12 +118,12 @@ export function ADRSearchCard({
           variant === "catalog" && "mt-auto",
         )}
       >
-        <span className="font-mono text-[10.5px] text-[#929bad]">
+        <span className="font-mono text-[0.6875rem] text-[#929bad]">
           {variant === "ranked"
             ? `Project: ${projectName} · Status: ${item.status.toUpperCase()} · ${item.sanitization_verified ? "Sanitization Verified" : "Pending"}`
             : `${projectName} · ${item.redaction_count} ${item.redaction_count === 1 ? "redaction" : "redactions"} · Approved ${approvedDate}`}
         </span>
-        <span className="text-[11.5px] font-semibold text-[#00e599] transition-transform group-hover:translate-x-0.5">
+        <span className="text-[0.71875rem] font-semibold text-[#00e599] transition-transform group-hover:translate-x-0.5">
           {variant === "ranked" ? "Inspect Full Decision →" : "Open Drawer →"}
         </span>
       </div>

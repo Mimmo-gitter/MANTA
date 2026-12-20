@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { PortalHeader } from "@/components/layout/portal-header";
 import { ShellStateProvider } from "@/components/layout/shell-context";
@@ -11,36 +12,54 @@ interface PortalLayoutProps {
 }
 
 export function PortalLayout({ children }: PortalLayoutProps) {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
   const [tabletCollapsed, setTabletCollapsed] = useState(false);
 
-  // Detect tablet viewports (768px - 1023px) and default to collapsed (72px) on tablet (Figma 338:12871)
+  // Use matchMedia so virtual keyboard resizes don't force-collapse the tablet sidebar
+  // and tablet range (768px - 1023px) aligns cleanly with Tailwind's `lg:` (1024px).
   useEffect(() => {
-    function handleResize() {
-      const width = window.innerWidth;
-      if (width >= 768 && width <= 1024) {
-        setIsTablet(true);
-        setTabletCollapsed(true);
-      } else {
-        setIsTablet(false);
-        setTabletCollapsed(false);
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    const tabletMq = window.matchMedia(
+      "(min-width: 768px) and (max-width: 1023px)",
+    );
+
+    function syncBreakpoints() {
+      const mobile = mobileMq.matches;
+      const tablet = tabletMq.matches;
+
+      setIsMobile(mobile);
+      setIsTablet(tablet);
+      setTabletCollapsed(tablet);
+      if (!mobile) {
+        setMobileOpen(false);
       }
     }
 
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    syncBreakpoints();
+    mobileMq.addEventListener("change", syncBreakpoints);
+    tabletMq.addEventListener("change", syncBreakpoints);
+    return () => {
+      mobileMq.removeEventListener("change", syncBreakpoints);
+      tabletMq.removeEventListener("change", syncBreakpoints);
+    };
   }, []);
+
+  // Auto-close mobile drawer whenever navigation completes.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   return (
     <ShellStateProvider>
       <div
         className={cn(
-          "flex h-screen w-full overflow-hidden",
+          "flex h-dvh w-full overflow-hidden",
           isTablet
             ? "bg-[#0a0d14] text-[#f0f4f8]"
-            : "bg-[#0f131d] text-[#e2e8f0]"
+            : "bg-[#0f131d] text-[#e2e8f0]",
         )}
       >
         {/* Accessibility: Skip to Main Content Link */}
@@ -51,9 +70,10 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           Skip to main content
         </a>
 
-        {/* Left Persistent Sidebar (Desktop 216px, Tablet 72px/240px, Mobile drawer) */}
+        {/* Left Persistent Sidebar (Desktop 13.5rem, Tablet 72px/240px, Mobile drawer) */}
         <Sidebar
           mobileOpen={mobileOpen}
+          isMobile={isMobile}
           onMobileClose={() => setMobileOpen(false)}
           collapsed={tabletCollapsed}
           isTablet={isTablet}
@@ -63,6 +83,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
         {/* Main Area: Top Bar + Page Content */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <PortalHeader
+            mobileOpen={mobileOpen}
             onMobileMenuToggle={() => setMobileOpen((prev) => !prev)}
             isTabletCollapsed={tabletCollapsed}
             isTablet={isTablet}
@@ -74,11 +95,13 @@ export function PortalLayout({ children }: PortalLayoutProps) {
             tabIndex={-1}
             role="main"
             className={cn(
-              "relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden outline-none focus:outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              "relative z-0 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden outline-none focus:outline-none manta-scrollbar",
               isTablet ? "bg-[#0a0d14]" : "bg-[#0f131d]",
             )}
           >
-            {children}
+            <div className="mx-auto min-h-full w-full max-w-[100rem] 3xl:max-w-[115rem] 4xl:max-w-[125rem]">
+              {children}
+            </div>
           </main>
         </div>
       </div>

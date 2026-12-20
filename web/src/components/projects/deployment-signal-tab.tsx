@@ -155,7 +155,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
           </div>
           <span
             data-testid="deployment-signal-updated-at"
-            className="rounded border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[10px] text-[#929bad]"
+            className="rounded border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[0.6875rem] text-[#929bad]"
           >
             Updated {lastUpdatedLabel}
           </span>
@@ -169,10 +169,10 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
               data-testid="deployment-signal-readonly-banner"
               className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#f4bd58]/40 bg-[#382d20]/60 px-3.5 py-2.5 text-xs text-[#fde68a]"
             >
-              <span className="rounded border border-[#f4bd58]/50 bg-[#382d20] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.5px] text-[#f4bd58]">
+              <span className="rounded border border-[#f4bd58]/50 bg-[#382d20] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.5px] text-[#f4bd58]">
                 Read-Only
               </span>
-              <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] uppercase text-[#cbd5e1]">
+              <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[0.6875rem] uppercase text-[#cbd5e1]">
                 Role: {roleLabel}
               </span>
               <span>
@@ -238,10 +238,10 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                     <span className="text-sm font-semibold text-[#e1e6f0]">
                       GitHub Deployments API
                     </span>
-                    <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#00e599]">
+                    <span className="rounded border border-[#103c32] bg-[#103c32] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase text-[#00e599]">
                       Recommended
                     </span>
-                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[11px] text-[#36d5df] [overflow-wrap:anywhere]">
+                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#36d5df] [overflow-wrap:anywhere]">
                       environment=&quot;production&quot; · deployment_status: success
                     </code>
                   </div>
@@ -287,7 +287,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                     <span className="text-sm font-semibold text-[#e1e6f0]">
                       ArgoCD / GitOps Webhook
                     </span>
-                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[11px] text-[#36d5df] [overflow-wrap:anywhere]">
+                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#36d5df] [overflow-wrap:anywhere]">
                       /api/v1/webhooks/gitops · PostSync wave completion
                     </code>
                   </div>
@@ -298,10 +298,10 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                   {selectedSignal === "argocd_postsync_webhook" && (
                     <div className="mt-3 min-w-0 space-y-2 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="text-[11px] text-[#929bad]">
+                        <span className="text-[0.6875rem] text-[#929bad]">
                           Webhook URL:
                         </span>
-                        <code className="max-w-full rounded border border-[#252d3d] bg-[#111522] px-2 py-1 font-mono text-[11px] text-[#e2e8f0] [overflow-wrap:anywhere]">
+                        <code className="max-w-full rounded border border-[#252d3d] bg-[#111522] px-2 py-1 font-mono text-[0.6875rem] text-[#e2e8f0] [overflow-wrap:anywhere]">
                           {gitopsWebhookUrl}
                         </code>
                         <button
@@ -310,7 +310,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                             e.preventDefault();
                             handleCopy("argocd-url", gitopsWebhookUrl);
                           }}
-                          className="inline-flex h-[26px] items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#144a3d]"
+                          className="inline-flex h-[26px] items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[0.6875rem] font-medium text-[#00e599] hover:bg-[#144a3d]"
                         >
                           {copiedKey === "argocd-url" ? (
                             <Check className="size-[11px]" aria-hidden="true" />
@@ -322,18 +322,18 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                           </span>
                         </button>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#929bad]">
+                      <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-[#929bad]">
                         <span>Active Filters:</span>
-                        <code className="rounded border border-[#252d3d] bg-[#111522] px-1.5 py-0.5 font-mono text-[10px] text-[#cbd5e1]">
+                        <code className="rounded border border-[#252d3d] bg-[#111522] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#cbd5e1]">
                           sync_status: Succeeded
                         </code>
-                        <code className="rounded border border-[#252d3d] bg-[#111522] px-1.5 py-0.5 font-mono text-[10px] text-[#cbd5e1]">
+                        <code className="rounded border border-[#252d3d] bg-[#111522] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[#cbd5e1]">
                           phase: PostSync
                         </code>
                         {isTenantAdmin && (
                           <Link
                             href="/integrations"
-                            className="ml-auto font-mono text-[10px] text-[#00e599] hover:underline"
+                            className="ml-auto font-mono text-[0.6875rem] text-[#00e599] hover:underline"
                           >
                             Manage webhook secrets in Integrations -&gt;
                           </Link>
@@ -380,7 +380,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                     <span className="text-sm font-semibold text-[#e1e6f0]">
                       Direct Deployment Ingestion API
                     </span>
-                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[11px] text-[#36d5df] [overflow-wrap:anywhere]">
+                    <code className="max-w-full rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#36d5df] [overflow-wrap:anywhere]">
                       POST /api/v1/projects/{project.id}/deployments
                     </code>
                   </div>
@@ -391,10 +391,10 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                   {selectedSignal === "direct_deployment_api" && (
                     <div className="mt-3 min-w-0 space-y-2 rounded-lg border border-[#252d3d] bg-[#0e121e] p-3">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="text-[11px] text-[#929bad]">
+                        <span className="text-[0.6875rem] text-[#929bad]">
                           Endpoint:
                         </span>
-                        <code className="max-w-full rounded border border-[#252d3d] bg-[#111522] px-2 py-1 font-mono text-[11px] text-[#e2e8f0] [overflow-wrap:anywhere]">
+                        <code className="max-w-full rounded border border-[#252d3d] bg-[#111522] px-2 py-1 font-mono text-[0.6875rem] text-[#e2e8f0] [overflow-wrap:anywhere]">
                           POST {directApiEndpoint}
                         </code>
                         <button
@@ -403,7 +403,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                             e.preventDefault();
                             handleCopy("direct-url", directApiEndpoint);
                           }}
-                          className="inline-flex h-[26px] items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#144a3d]"
+                          className="inline-flex h-[26px] items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[0.6875rem] font-medium text-[#00e599] hover:bg-[#144a3d]"
                         >
                           {copiedKey === "direct-url" ? (
                             <Check className="size-[11px]" aria-hidden="true" />
@@ -418,7 +418,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                       <div className="flex min-w-0 items-center justify-between gap-2.5 rounded border border-[#252d3d] bg-[#111522] px-2.5 py-1.5">
                         <code
                           title={directApiCurl}
-                          className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#929bad]"
+                          className="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-[#929bad]"
                         >
                           {directApiCurl}
                         </code>
@@ -428,7 +428,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                             e.preventDefault();
                             handleCopy("direct-curl", directApiCurl);
                           }}
-                          className="inline-flex h-[26px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#144a3d]"
+                          className="inline-flex h-[26px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[0.6875rem] font-medium text-[#00e599] hover:bg-[#144a3d]"
                         >
                           <span>
                             {copiedKey === "direct-curl" ? "Copied" : "Copy cURL"}
@@ -460,7 +460,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
         {/* Footer Action Bar */}
         <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#0e121e] px-5 py-3">
           <div
-            className={`flex items-center gap-2 font-mono text-[11px] ${
+            className={`flex items-center gap-2 font-mono text-[0.6875rem] ${
               !isTenantAdmin ? "text-[#f4bd58]" : "text-[#00e599]"
             }`}
           >
@@ -526,7 +526,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
           <div
             role="status"
             data-testid="deployment-signal-toast"
-            className="fixed right-[24px] top-[76px] z-50 flex w-[min(410px,calc(100vw-32px))] items-start justify-between gap-3 rounded-[10px] border border-[#00e599]/40 bg-[#0d1924] px-[14px] py-[12px] text-[12px] text-[#e2e8f0] shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
+            className="fixed right-[24px] top-[76px] z-50 flex w-[min(410px,calc(100vw-32px))] items-start justify-between gap-3 rounded-[10px] border border-[#00e599]/40 bg-[#0d1924] px-[14px] py-[12px] text-[0.75rem] text-[#e2e8f0] shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
           >
             <div className="flex items-start gap-2.5">
               <CheckCircle2
@@ -534,10 +534,10 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                 aria-hidden="true"
               />
               <div>
-                <p className="text-[12px] font-semibold text-[#f8fafc]">
+                <p className="text-[0.75rem] font-semibold text-[#f8fafc]">
                   Deployment signal updated
                 </p>
-                <p className="mt-[2px] text-[11px] leading-[16px] text-[#94a3b8]">
+                <p className="mt-[2px] text-[0.6875rem] leading-[1rem] text-[#94a3b8]">
                   {toastInfo.message}
                 </p>
               </div>
@@ -549,7 +549,7 @@ export function DeploymentSignalTab({ project }: { project: ProjectItem }) {
                   onClick={handleUndo}
                   disabled={updateMutation.isPending}
                   data-testid="deployment-signal-undo-button"
-                  className="inline-flex h-[26px] items-center gap-1 rounded-[5px] border border-[#00e599]/35 bg-[#00e599]/10 px-[8px] font-mono text-[10px] font-medium text-[#00e599] hover:bg-[#00e599]/20"
+                  className="inline-flex h-[26px] items-center gap-1 rounded-[5px] border border-[#00e599]/35 bg-[#00e599]/10 px-[8px] font-mono text-[0.6875rem] font-medium text-[#00e599] hover:bg-[#00e599]/20"
                 >
                   <RotateCcw className="size-[11px]" aria-hidden="true" />
                   <span>Undo</span>

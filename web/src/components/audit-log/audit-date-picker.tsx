@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   ENGLISH_MONTH_NAMES,
@@ -47,7 +47,8 @@ export function AuditDatePicker({
     if (!trigger || !panel) return;
 
     const rect = trigger.getBoundingClientRect();
-    const panelW = panel.offsetWidth > 0 ? panel.offsetWidth : 280;
+    const maxW = Math.max(0, window.innerWidth - 24);
+    const panelW = Math.min(panel.offsetWidth > 0 ? panel.offsetWidth : 280, maxW);
     const panelH = panel.offsetHeight > 0 ? panel.offsetHeight : 330;
 
     const left = Math.max(
@@ -77,7 +78,7 @@ export function AuditDatePicker({
     }
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
 
     updatePosition();
@@ -179,7 +180,7 @@ export function AuditDatePicker({
           role="dialog"
           aria-label={`${ariaLabel} calendar`}
           data-testid={`${testId}-popover`}
-          className="fixed z-50 w-[280px] rounded-xl border border-[#292e3d] bg-[#141926] p-3 text-[#e2e8f0] shadow-[0_20px_50px_rgba(0,0,0,0.75)]"
+          className="fixed z-[75] w-[min(280px,calc(100vw-24px))] rounded-xl border border-[#292e3d] bg-[#141926] p-3 text-[#e2e8f0] shadow-[0_20px_50px_rgba(0,0,0,0.75)]"
         >
           {/* Calendar Header */}
           <div className="flex items-center justify-between gap-1.5 pb-2.5">
@@ -201,7 +202,7 @@ export function AuditDatePicker({
                   onChange={(event) => setViewMonth(Number(event.target.value))}
                   data-testid={`${testId}-month`}
                   style={{ backgroundImage: "none" }}
-                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-6 font-mono text-[11px] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
+                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-6 font-mono text-[0.6875rem] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
                 >
                   {ENGLISH_MONTH_NAMES.map((name, idx) => (
                     <option key={name} value={idx}>
@@ -222,7 +223,7 @@ export function AuditDatePicker({
                   onChange={(event) => setViewYear(Number(event.target.value))}
                   data-testid={`${testId}-year`}
                   style={{ backgroundImage: "none" }}
-                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-5 font-mono text-[11px] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
+                  className="h-7 w-full cursor-pointer appearance-none rounded-md border border-[#292e3d] bg-[#0c111b] py-0 pl-2 pr-5 font-mono text-[0.6875rem] font-semibold text-[#e2e8f0] [color-scheme:dark] focus:border-[#00e599] focus:outline-none"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -249,7 +250,7 @@ export function AuditDatePicker({
           </div>
 
           {/* Weekday Row */}
-          <div className="grid grid-cols-7 gap-1 pb-1.5 text-center font-mono text-[10px] font-semibold uppercase text-[#8998b0]">
+          <div className="grid grid-cols-7 gap-1 pb-1.5 text-center font-mono text-[0.6875rem] font-semibold uppercase text-[#8998b0]">
             {ENGLISH_WEEKDAY_SHORT.map((dayLabel) => (
               <span key={dayLabel}>{dayLabel}</span>
             ))}
@@ -296,7 +297,7 @@ export function AuditDatePicker({
               disabled={!value}
               onClick={() => selectDate("")}
               data-testid={`${testId}-clear`}
-              className="rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#9aa8bf] transition-colors hover:bg-[#1d2230] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#9aa8bf] transition-colors hover:bg-[#1d2230] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               Clear
             </button>
@@ -304,7 +305,7 @@ export function AuditDatePicker({
               type="button"
               onClick={() => selectDate(todayIso)}
               data-testid={`${testId}-today`}
-              className="rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#00e599] transition-colors hover:bg-[#103c32]/70"
+              className="rounded-md px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:bg-[#103c32]/70"
             >
               Today
             </button>

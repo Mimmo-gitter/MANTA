@@ -8,14 +8,14 @@
 **Status:** Approved / Design Baseline Established  
 **Architecture Reference:** AI-Augmented Engineering Intelligence Platform Blueprint v3.0, §3.2, §5.1, §14.2, §16.4; Software Requirements Specification (SRS) v1.0, §1.2, §2.4.1, §3.2.11  
 **Target Storage Engine:** PostgreSQL 16 with Row-Level Security (`pgvector/pgvector:pg16`)  
-**Target Implementation Modules:** [`backend/app/db/models/models.py`](../backend/app/db/models/models.py), [`backend/app/contributors/service.py`](../backend/app/contributors/service.py), [`backend/migrations/versions/`](../backend/migrations/versions/)  
+**Target Implementation Modules:** [`backend/app/db/models/models.py`](../../backend/app/db/models/models.py), [`backend/app/contributors/service.py`](../../backend/app/contributors/service.py), [`backend/migrations/versions/`](../../backend/migrations/versions/) \
 **Dependencies:**
 - **Is Blocked By:**
-  - `SCRUM-238` (`US-2` Core PostgreSQL schema & tenant RLS infrastructure — [`02ec69277327_initial_core_schema.py`](../backend/migrations/versions/02ec69277327_initial_core_schema.py))
+  - `SCRUM-238` (`US-2` Core PostgreSQL schema & tenant RLS infrastructure — [`02ec69277327_initial_core_schema.py`](../../backend/migrations/versions/02ec69277327_initial_core_schema.py))
 - **Blocks / Enables:**
   - `SCRUM-393` (`Task 20.2` Write Alembic migration and SQLAlchemy models for contributors, commits and pseudonym FKs on pull_requests)
   - `SCRUM-394` (`Task 20.3` Implement per-contributor salted HMAC-SHA256 pseudonymization service isolating raw names/emails in contributors)
-  - `SCRUM-396` (`Task 20.5` Create test scenarios for PR open, commit push, merge and contributor pseudonym isolation, see [`docs/pr-open-commit-push-merge-and-pseudonym-isolation-test-scenarios.md`](pr-open-commit-push-merge-and-pseudonym-isolation-test-scenarios.md) / [`backend/tests/scenarios/test_us20_pr_commit_tracking_and_pseudonym_isolation_scenarios.md`](../backend/tests/scenarios/test_us20_pr_commit_tracking_and_pseudonym_isolation_scenarios.md))
+  - `SCRUM-396` (`Task 20.5` Create test scenarios for PR open, commit push, merge and contributor pseudonym isolation, see [`docs/pr-open-commit-push-merge-and-pseudonym-isolation-test-scenarios.md`](../pr-open-commit-push-merge-and-pseudonym-isolation-test-scenarios.md) / [`backend/tests/scenarios/test_us20_pr_commit_tracking_and_pseudonym_isolation_scenarios.md`](../../backend/tests/scenarios/test_us20_pr_commit_tracking_and_pseudonym_isolation_scenarios.md))
   - `SCRUM-427` (`Task 25.1` Design production deployment ingestion pipeline associating deploy commits with PR authors)
   - `SCRUM-433` (`Task 26.1` Design commit-to-deployment association algorithm via pull request merge commits and git DAG reachability)
 
@@ -27,7 +27,7 @@ In enterprise DevOps analytics platforms, calculating **DORA Lead Time for Chang
 
 1. **GDPR Article 17 ("Right to Erasure" / "Right to be Forgotten"):** If an external developer leaves a client organization or submits a GDPR erasure request, deleting or updating historical `commits`, `pull_requests`, or `deployments` rows would mutate the git DAG history, invalidate immutable event logs, and break historical DORA metrics (e.g., Lead Time for Changes averages, deployment frequencies).
 2. **Zero-PII Storage Guarantee in Analytics Models:** Client Master Services Agreements (MSAs) and strict non-disclosure agreements (NDAs) forbid the exposure of personal identifiable information (PII) in cross-tenant caches, vector search partitions, or analytical aggregation pipelines.
-3. **External Contributors Lack Internal User Accounts:** Unlike organization employees who authenticate via Keycloak SSO and possess a platform [`User`](../backend/app/db/models/models.py#L32-L55) row, external GitHub contributors, open-source maintainers, bot accounts (`dependabot[bot]`), and vendor contractors do not authenticate into M.A.N.T.A. and must not require pre-provisioned `users` records.
+3. **External Contributors Lack Internal User Accounts:** Unlike organization employees who authenticate via Keycloak SSO and possess a platform [`User`](../../backend/app/db/models/models.py#L32-L55) row, external GitHub contributors, open-source maintainers, bot accounts (`dependabot[bot]`), and vendor contractors do not authenticate into M.A.N.T.A. and must not require pre-provisioned `users` records.
 
 ### 1.1 The Architectural Solution: Cryptographic Salted Pseudonym Vault
 

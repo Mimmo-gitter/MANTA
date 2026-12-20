@@ -471,6 +471,7 @@ test.describe("Real Browser Silent Renewal & Revocation via Keycloak Admin API (
     await page.goto("/login");
     const ssoButton = page.getByTestId("company-sso-button");
     await expect(ssoButton).toBeVisible({ timeout: 15000 });
+    await expect(ssoButton).toHaveAttribute("data-hydrated", "true", { timeout: 15000 });
     await ssoButton.click();
 
     const usernameInput = page.locator("#username");
@@ -679,6 +680,7 @@ test.describe("Real Browser Silent Renewal & Revocation via Keycloak Admin API (
     await signInAgainButton.click();
     const ssoBtn = page.getByTestId("company-sso-button");
     await expect(ssoBtn).toBeVisible({ timeout: 15000 });
+    await expect(ssoBtn).toHaveAttribute("data-hydrated", "true", { timeout: 15000 });
     await ssoBtn.click();
 
     // Keycloak prompts for credentials because the previous SSO session was revoked

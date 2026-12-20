@@ -203,14 +203,38 @@ async def list_tenant_adrs(
         tenant = await db.scalar(select(Tenant).where(Tenant.id == tenant_id))
         active_mode = tenant.ai_processing_mode if tenant is not None else AI_MODE_LOCAL_ONLY
 
+        # Apply the same scope filters to ADR records and KPI counts.
+        filters = [AnonymizedADR.tenant_id == tenant_id]
+
+        if status_filter:
+            filters.append(AnonymizedADR.status == status_filter.strip().lower())
+
+        if project_id is not None:
+            filters.append(AnonymizedADR.project_id == project_id)
+
+        if repository_id is not None:
+            filters.append(AnonymizedADR.source_repository_id == repository_id)
+
+        # Calculate counts for the selected project/repository scope.
+        # Do not apply status_filter here: all four KPI cards need all statuses.
         count_rows = (
             await db.execute(
                 select(AnonymizedADR.status, func.count())
-                .where(AnonymizedADR.tenant_id == tenant_id)
+                .where(
+                    AnonymizedADR.tenant_id == tenant_id,
+                    *([AnonymizedADR.project_id == project_id] if project_id is not None else []),
+                    *(
+                        [AnonymizedADR.source_repository_id == repository_id]
+                        if repository_id is not None
+                        else []
+                    ),
+                )
                 .group_by(AnonymizedADR.status)
             )
         ).all()
+
         counts_map = {str(st): int(cnt) for st, cnt in count_rows}
+
         counts = ADRStatusCounts(
             pending_review=counts_map.get("pending_review", 0),
             approved=counts_map.get("approved", 0),
@@ -218,14 +242,6 @@ async def list_tenant_adrs(
             quarantined=counts_map.get("quarantined", 0),
             draft=counts_map.get("draft", 0),
         )
-
-        filters = [AnonymizedADR.tenant_id == tenant_id]
-        if status_filter:
-            filters.append(AnonymizedADR.status == status_filter.strip().lower())
-        if project_id is not None:
-            filters.append(AnonymizedADR.project_id == project_id)
-        if repository_id is not None:
-            filters.append(AnonymizedADR.source_repository_id == repository_id)
 
         total = int(
             (await db.scalar(select(func.count()).select_from(AnonymizedADR).where(*filters))) or 0
@@ -236,21 +252,27 @@ async def list_tenant_adrs(
                 await db.scalars(
                     select(AnonymizedADR)
                     .where(*filters)
-                    .order_by(AnonymizedADR.created_at.desc(), AnonymizedADR.id.desc())
+                    .order_by(
+                        AnonymizedADR.created_at.desc(),
+                        AnonymizedADR.id.desc(),
+                    )
                     .limit(limit)
                     .offset(offset)
                 )
             ).all()
         )
+
         if not adrs:
             return ADRListResponse(items=[], total=total, counts=counts)
 
         adr_ids = [a.id for a in adrs]
+
         repo_ids = list(
             {a.source_repository_id for a in adrs if a.source_repository_id is not None}
         )
 
         sources_map: dict[uuid.UUID, ADRSource] = {}
+
         for src in (
             await db.scalars(
                 select(ADRSource).where(
@@ -262,6 +284,7 @@ async def list_tenant_adrs(
             sources_map[src.adr_id] = src
 
         repos_map: dict[uuid.UUID, str] = {}
+
         if repo_ids:
             for repo_id, full_name in (
                 await db.execute(
@@ -274,6 +297,7 @@ async def list_tenant_adrs(
                 repos_map[repo_id] = full_name
 
         logs_map: dict[uuid.UUID, ADRSanitizationLog] = {}
+
         for log_row in (
             await db.scalars(
                 select(ADRSanitizationLog)
@@ -281,7 +305,10 @@ async def list_tenant_adrs(
                     ADRSanitizationLog.tenant_id == tenant_id,
                     ADRSanitizationLog.adr_id.in_(adr_ids),
                 )
-                .order_by(ADRSanitizationLog.created_at.desc(), ADRSanitizationLog.id.desc())
+                .order_by(
+                    ADRSanitizationLog.created_at.desc(),
+                    ADRSanitizationLog.id.desc(),
+                )
             )
         ).all():
             if log_row.adr_id not in logs_map:
@@ -299,6 +326,7 @@ async def list_tenant_adrs(
             )
             for adr in adrs
         ]
+
         return ADRListResponse(items=items, total=total, counts=counts)
 
 

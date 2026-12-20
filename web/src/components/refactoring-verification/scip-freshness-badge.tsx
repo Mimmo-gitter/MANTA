@@ -20,7 +20,7 @@ export function ScipFreshnessBadge({
     <span
       data-testid={testId}
       className={cn(
-        "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em]",
+        "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em]",
         BADGE_CLASS_MAP[freshness],
       )}
     >

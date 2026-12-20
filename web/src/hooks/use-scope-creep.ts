@@ -75,8 +75,7 @@ export function useScopeAlert(projectId: string | null, riskId: string | null) {
 }
 
 /**
- * History endpoint is not available in the current backend.
- * Keep this hook without issuing a request until the endpoint is implemented.
+ * Fetches chronological history for a scope creep alert when enabled.
  */
 export function useScopeAlertHistory(
   projectId: string | null,
@@ -117,6 +116,13 @@ export function useReviewScopeAlert() {
 
       void queryClient.invalidateQueries({
         queryKey: scopeCreepQueryKeys.detail(
+          variables.projectId,
+          response.alert.id,
+        ),
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey: scopeCreepQueryKeys.history(
           variables.projectId,
           response.alert.id,
         ),

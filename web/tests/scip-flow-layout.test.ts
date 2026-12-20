@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   buildScipFlowElements,
+  computeScipFocusClusterNodeIds,
   mergeScipCallerLookupIntoGraph,
   resolveSymbolKindStyle,
   SCIP_SYMBOL_KIND_TOKENS,
@@ -242,5 +243,109 @@ describe("scip-flow-layout", () => {
     const pathMatches = searchScipSymbols(nodes, "redis-lock.ts", 5);
     assert.equal(pathMatches.length, 1);
     assert.equal(pathMatches[0].id, "sym:callee-a");
+  });
+
+  it("places disconnected components on 2D shelves and isolated nodes in a 5-column grid below", () => {
+    const multiClusterGraph: ScipGraphResponse = {
+      ...SAMPLE_GRAPH,
+      nodes: [
+        ...SAMPLE_GRAPH.nodes,
+        {
+          id: "sym:cluster-b-1",
+          display_name: "sendEmail()",
+          file_path: "src/notify/email.ts",
+          line: 10,
+          kind: "function",
+          enclosing_symbol: "notify",
+        },
+        {
+          id: "sym:cluster-b-2",
+          display_name: "renderTemplate()",
+          file_path: "src/notify/template.ts",
+          line: 22,
+          kind: "function",
+          enclosing_symbol: "notify",
+        },
+        ...Array.from({ length: 7 }, (_, i) => ({
+          id: `sym:iso-${i}`,
+          display_name: `helper${i}()`,
+          file_path: `src/utils/h${i}.ts`,
+          line: 1,
+          kind: "function",
+          enclosing_symbol: "utils",
+        })),
+      ],
+      edges: [
+        ...SAMPLE_GRAPH.edges,
+        { source: "sym:cluster-b-1", target: "sym:cluster-b-2", relation: "CALLS" },
+      ],
+    };
+
+    const result = buildScipFlowElements(multiClusterGraph, {
+      focusSymbolId: "sym:target",
+    });
+    const byId = new Map(result.nodes.map((node) => [node.id, node]));
+
+    const caller = byId.get("sym:caller")!;
+    const target = byId.get("sym:target")!;
+    const calleeA = byId.get("sym:callee-a")!;
+    assert.ok(caller.position.x < target.position.x);
+    assert.ok(target.position.x < calleeA.position.x);
+
+    const clusterIds = computeScipFocusClusterNodeIds(multiClusterGraph, "sym:target");
+    assert.deepEqual(
+      Array.from(clusterIds).sort(),
+      ["sym:callee-a", "sym:callee-b", "sym:caller", "sym:target"],
+    );
+
+    // Secondary connected component sits on a shelf below the focus component
+    const b1 = byId.get("sym:cluster-b-1")!;
+    const b2 = byId.get("sym:cluster-b-2")!;
+    const focusMaxY = Math.max(
+      caller.position.y,
+      target.position.y,
+      calleeA.position.y,
+      byId.get("sym:callee-b")!.position.y,
+    );
+    assert.ok(b1.position.y > focusMaxY);
+    assert.ok(b1.position.x < b2.position.x);
+
+    // 7 isolated nodes arrange into a compact 5-column grid (5 in row 0, 2 in row 1)
+    const isoNodes = Array.from({ length: 7 }, (_, i) => byId.get(`sym:iso-${i}`)!);
+    const row0Y = isoNodes[0].position.y;
+    assert.ok(row0Y > Math.max(b1.position.y, b2.position.y));
+    assert.equal(new Set(isoNodes.slice(0, 5).map((n) => n.position.x)).size, 5);
+    assert.ok(isoNodes.slice(0, 5).every((n) => n.position.y === row0Y));
+    assert.ok(isoNodes[5].position.y > row0Y);
+    assert.equal(isoNodes[5].position.x, isoNodes[0].position.x);
+    assert.equal(isoNodes[6].position.x, isoNodes[1].position.x);
+  });
+
+  it("preserves multiple distinct edge relations between the same node pair during merge", () => {
+    const multiRelGraph: ScipGraphResponse = {
+      ...SAMPLE_GRAPH,
+      edges: [
+        ...SAMPLE_GRAPH.edges,
+        { source: "sym:target", target: "sym:callee-b", relation: "REFERENCES" },
+      ],
+    };
+    const lookup: ScipCallerLookupResponse = {
+      repository_id: "repo-payments-api",
+      commit_sha: "8f31c0d9",
+      target_symbol: "sym:callee-b",
+      lookup_ms: 0.4,
+      node: SAMPLE_GRAPH.nodes[3],
+      callers: [SAMPLE_GRAPH.nodes[0]],
+      callees: [],
+    };
+    const merged = mergeScipCallerLookupIntoGraph(multiRelGraph, lookup);
+    const pairEdges = merged.graph.edges.filter(
+      (e) => e.source === "sym:target" && e.target === "sym:callee-b",
+    );
+    assert.deepEqual(
+      pairEdges.map((e) => e.relation).sort(),
+      ["INSTANTIATES", "REFERENCES"],
+    );
+    assert.equal(merged.addedEdgesCount, 0);
   });
 });

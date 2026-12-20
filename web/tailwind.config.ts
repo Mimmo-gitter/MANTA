@@ -7,11 +7,18 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/lib/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    transparent: "transparent",
-    current: "currentColor",
     extend: {
+      screens: {
+        "3xl": "1920px",
+        "4xl": "2560px",
+        "4k": "3440px",
+      },
+      fontSize: {
+        "2xs": ["0.6875rem", { lineHeight: "1rem" }],
+      },
       colors: {
         // shadcn/ui CSS variable color mappings
         border: "hsl(var(--border))",

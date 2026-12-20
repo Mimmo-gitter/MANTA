@@ -911,6 +911,37 @@
         "title": "AcceptRequest",
         "type": "object"
       },
+      "AcknowledgeRiskRequest": {
+        "properties": {
+          "remediation_note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remediation Note"
+          },
+          "silence_escalation_hours": {
+            "anyOf": [
+              {
+                "maximum": 720.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Silence Escalation Hours"
+          }
+        },
+        "title": "AcknowledgeRiskRequest",
+        "type": "object"
+      },
       "AcknowledgeRiskResponse": {
         "properties": {
           "acknowledged_at": {
@@ -945,6 +976,17 @@
             "default": false,
             "title": "Already Acknowledged",
             "type": "boolean"
+          },
+          "audit_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Reference"
           },
           "project_id": {
             "format": "uuid",
@@ -2601,6 +2643,69 @@
         "title": "DoraMetricsResponse",
         "type": "object"
       },
+      "ErasurePreviewBreakdown": {
+        "properties": {
+          "adr_sources": {
+            "default": 0,
+            "title": "Adr Sources",
+            "type": "integer"
+          },
+          "anonymized_adrs": {
+            "default": 0,
+            "title": "Anonymized Adrs",
+            "type": "integer"
+          },
+          "contributor": {
+            "default": 0,
+            "title": "Contributor",
+            "type": "integer"
+          },
+          "discord_mappings": {
+            "default": 0,
+            "title": "Discord Mappings",
+            "type": "integer"
+          },
+          "metric_snapshots": {
+            "default": 0,
+            "title": "Metric Snapshots",
+            "type": "integer"
+          },
+          "salts": {
+            "default": 0,
+            "title": "Salts",
+            "type": "integer"
+          },
+          "slack_mappings": {
+            "default": 0,
+            "title": "Slack Mappings",
+            "type": "integer"
+          }
+        },
+        "title": "ErasurePreviewBreakdown",
+        "type": "object"
+      },
+      "ErasurePreviewResponse": {
+        "properties": {
+          "breakdown": {
+            "$ref": "#/components/schemas/ErasurePreviewBreakdown"
+          },
+          "estimated_records": {
+            "title": "Estimated Records",
+            "type": "integer"
+          },
+          "pseudonym_id": {
+            "title": "Pseudonym Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pseudonym_id",
+          "estimated_records",
+          "breakdown"
+        ],
+        "title": "ErasurePreviewResponse",
+        "type": "object"
+      },
       "ExtractAdrRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3504,6 +3609,13 @@
             "minimum": 0.0,
             "title": "Survived Mutants",
             "type": "integer"
+          },
+          "surviving_mutants": {
+            "items": {
+              "$ref": "#/components/schemas/SurvivingMutantEvidence"
+            },
+            "title": "Surviving Mutants",
+            "type": "array"
           },
           "timed_out_mutants": {
             "default": 0,
@@ -6740,6 +6852,69 @@
         "title": "StubEndpointResponse",
         "type": "object"
       },
+      "SurvivingMutantEvidence": {
+        "description": "Diagnostic entry for a surviving Tier-4 AST mutant inside Architecture §9.5 evidence.",
+        "properties": {
+          "covering_tests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Covering Tests",
+            "type": "array"
+          },
+          "end_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Line"
+          },
+          "file_path": {
+            "title": "File Path",
+            "type": "string"
+          },
+          "line": {
+            "minimum": 1.0,
+            "title": "Line",
+            "type": "integer"
+          },
+          "mutant_id": {
+            "title": "Mutant Id",
+            "type": "string"
+          },
+          "mutated_code": {
+            "title": "Mutated Code",
+            "type": "string"
+          },
+          "operator": {
+            "title": "Operator",
+            "type": "string"
+          },
+          "original_code": {
+            "title": "Original Code",
+            "type": "string"
+          },
+          "uncovered": {
+            "default": false,
+            "title": "Uncovered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mutant_id",
+          "file_path",
+          "line",
+          "operator",
+          "original_code",
+          "mutated_code"
+        ],
+        "title": "SurvivingMutantEvidence",
+        "type": "object"
+      },
       "SwitchWorkspaceRequest": {
         "description": "Payload to switch the user's active tenant context in Keycloak.",
         "properties": {
@@ -8908,6 +9083,49 @@
           }
         },
         "summary": "Execute GDPR Article 17 Contributor Erasure",
+        "tags": [
+          "Compliance & Privacy"
+        ]
+      }
+    },
+    "/api/v1/compliance/erasure-preview/{pseudonym_id}": {
+      "get": {
+        "description": "Read-only estimate of database records affected by contributor erasure.",
+        "operationId": "get_erasure_preview_api_v1_compliance_erasure_preview__pseudonym_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pseudonym_id",
+            "required": true,
+            "schema": {
+              "title": "Pseudonym Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasurePreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview GDPR Contributor Erasure Scope",
         "tags": [
           "Compliance & Privacy"
         ]
@@ -11440,6 +11658,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcknowledgeRiskRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -11492,6 +11727,29 @@
               "default": false,
               "title": "Include Resolved",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
             }
           }
         ],

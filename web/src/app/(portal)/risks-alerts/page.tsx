@@ -33,7 +33,7 @@ import {
   formatShortRiskId,
   hasActiveFilters,
 } from "@/lib/risks-alerts";
-import { downloadRisksCsv } from "@/lib/risks-alerts-export";
+import { downloadRisksPdf } from "@/lib/risks-alerts-export";
 import {
   buildAcknowledgeSummary,
   findRiskRepository,
@@ -208,7 +208,7 @@ export default function RisksAlertsPage() {
       : null;
 
   const handleExport = useCallback(() => {
-    downloadRisksCsv(risks.visibleAlerts);
+    downloadRisksPdf(risks.visibleAlerts);
   }, [risks.visibleAlerts]);
 
   if (!risks.hasAccess) {
@@ -368,9 +368,7 @@ export default function RisksAlertsPage() {
       <RiskToasts
         toasts={risks.toasts}
         projectNames={projectNames}
-        availableRiskIds={availableRiskIds}
         onDismiss={risks.dismissToast}
-        onOpen={openByRiskId}
       />
     </div>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -78,17 +78,24 @@ export function VerificationRunList() {
   const projectsQuery = useProjectsQuery(canView);
 
   const rawVerdict = searchParams.get("verdict") ?? "";
-  const [selectedProjectId, setSelectedProjectId] = useState(
-    searchParams.get("project") ?? "",
-  );
-  const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>(
-    isVerdictFilter(rawVerdict) ? rawVerdict : "",
-  );
+  const urlProjectId = searchParams.get("project") ?? "";
+  const urlVerdict: VerdictFilter = isVerdictFilter(rawVerdict) ? rawVerdict : "";
+  const urlPage = parsePage(searchParams.get("page"));
+  const urlPageSize = parsePageSize(searchParams.get("limit"));
+
+  const [selectedProjectId, setSelectedProjectId] = useState(urlProjectId);
+  const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>(urlVerdict);
   const [searchTerm, setSearchTerm] = useState("");
-  const [page, setPage] = useState(parsePage(searchParams.get("page")));
-  const [pageSize, setPageSize] = useState(
-    parsePageSize(searchParams.get("limit")),
-  );
+  const [page, setPage] = useState(urlPage);
+  const [pageSize, setPageSize] = useState(urlPageSize);
+
+  // Sync local filter/pagination state when navigating via browser Back/Forward
+  useEffect(() => {
+    setSelectedProjectId(urlProjectId);
+    setVerdictFilter(urlVerdict);
+    setPage(urlPage);
+    setPageSize(urlPageSize);
+  }, [urlProjectId, urlVerdict, urlPage, urlPageSize]);
 
   const syncUrlParams = (next: {
     projectId: string;
@@ -243,11 +250,11 @@ export function VerificationRunList() {
             background: "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
           }}
         >
-          <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f87171]">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/45 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f87171]">
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             <span>Permission Required · VIEW_VERIFICATION_EVIDENCE</span>
           </span>
-          <h2 className="mt-3 text-[17px] font-semibold text-[#e2e8f0]">
+          <h2 className="mt-3 text-[1.0625rem] font-semibold text-[#e2e8f0]">
             Verification Evidence Access Restricted
           </h2>
           <p className="mt-1.5 max-w-[580px] text-xs leading-5 text-[#cbd5e1]">
@@ -424,7 +431,7 @@ export function VerificationRunList() {
                       }}
                       data-testid={option.testId}
                       className={cn(
-                        "rounded-md px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.04em] transition-colors",
+                        "rounded-md px-2.5 py-1 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] transition-colors",
                         active && option.value === "VERIFICATION_FAILED"
                           ? "bg-[#f87171]/20 text-[#f87171]"
                           : active && option.value === "UNVERIFIED"
@@ -481,7 +488,7 @@ export function VerificationRunList() {
               data-testid="verification-error-alert"
               className="rounded-xl border border-[#f87171]/40 bg-[#111522] p-5"
             >
-              <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+              <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
                 Failed to load verification runs
               </h2>
               <p className="mt-1 text-xs text-[#cbd5e1]">
@@ -503,7 +510,7 @@ export function VerificationRunList() {
               data-testid="verification-empty-state"
               className="flex flex-col items-center rounded-xl border border-[#292e3d] bg-[#111522] px-8 py-12 text-center"
             >
-              <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#9aa8bf]">
+              <span className="rounded border border-[#293651] bg-[#182033] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase text-[#9aa8bf]">
                 No Verification Runs
               </span>
               <h2 className="mt-3 text-base font-semibold text-[#e0e4ef]">
@@ -541,7 +548,7 @@ export function VerificationRunList() {
                     Sandbox verification runs and canonical verdicts
                   </caption>
                   <thead className="sticky top-0 z-10 bg-[#151a28]">
-                    <tr className="border-b border-[#292e3d] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8998b0]">
+                    <tr className="border-b border-[#292e3d] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#8998b0]">
                       <th scope="col" className="border-b border-[#292e3d] px-4 py-3">
                         Verdict
                       </th>
@@ -580,8 +587,11 @@ export function VerificationRunList() {
                         <tr
                           key={run.id}
                           data-testid={`verification-run-row-${run.id}`}
+                          onClick={() =>
+                            router.push(`/verification/${encodeURIComponent(run.id)}`)
+                          }
                           className={cn(
-                            "transition-colors",
+                            "cursor-pointer transition-colors",
                             isFailed
                               ? "bg-[#f87171]/[0.04] hover:bg-[#f87171]/[0.09]"
                               : "hover:bg-[#191e2b]",
@@ -593,7 +603,7 @@ export function VerificationRunList() {
                               testId={`verification-row-verdict-${run.id}`}
                             />
                             {run.failure_code && (
-                              <p className="mt-1 font-mono text-[10px] text-[#f87171]">
+                              <p className="mt-1 font-mono text-[0.6875rem] text-[#f87171]">
                                 {run.failure_code}
                               </p>
                             )}
@@ -603,13 +613,13 @@ export function VerificationRunList() {
                             <p className="font-mono text-xs font-semibold text-[#e2e8f0]">
                               {run.kind} · #{run.run_index}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-[#8998b0]">
+                            <p className="mt-0.5 font-mono text-[0.6875rem] text-[#8998b0]">
                               run:{run.id.slice(0, 8)}
                             </p>
                           </td>
 
                           <td className="border-b border-[#1e293b] px-4 py-3.5 align-top whitespace-nowrap">
-                            <code className="rounded border border-[#292e3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#36d5df]">
+                            <code className="rounded border border-[#292e3d] bg-[#0c111b] px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#36d5df]">
                               {formatShortSha(run.commit_sha)}
                             </code>
                           </td>
@@ -618,7 +628,7 @@ export function VerificationRunList() {
                             <p className="text-xs font-medium text-[#e2e8f0]">
                               {projLabel}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-[#8998b0]">
+                            <p className="mt-0.5 font-mono text-[0.6875rem] text-[#8998b0]">
                               {run.sandbox_runtime ?? "runsc"} · exit{" "}
                               {run.exit_code ?? "—"}
                             </p>
@@ -628,7 +638,7 @@ export function VerificationRunList() {
                             <p className="font-mono text-xs text-[#e2e8f0]">
                               {formatVerificationDuration(run.duration_ms)}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-[#8998b0]">
+                            <p className="mt-0.5 font-mono text-[0.6875rem] text-[#8998b0]">
                               {formatRelativeIndexedAt(
                                 run.completed_at ?? run.created_at,
                               )}
@@ -638,8 +648,9 @@ export function VerificationRunList() {
                           <td className="border-b border-[#1e293b] px-4 py-3.5 text-right align-top whitespace-nowrap">
                             <Link
                               href={`/verification/${encodeURIComponent(run.id)}`}
+                              onClick={(event) => event.stopPropagation()}
                               data-testid={`verification-open-matrix-${run.id}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[11px] font-semibold text-[#00e599] transition-colors hover:border-[#00e599]/50 hover:bg-[#103c32]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#1d2230] px-3 py-1.5 text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:border-[#00e599]/50 hover:bg-[#103c32]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
                             >
                               <span>Evidence Matrix</span>
                               <ArrowRight
@@ -660,16 +671,17 @@ export function VerificationRunList() {
                 data-testid="verification-pagination"
                 className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292e3d] bg-[#151a28] px-4 py-3"
               >
-                <p className="font-mono text-[11px] text-[#9aa8bf]">
-                  Showing {rangeStart}–{rangeEnd} of {totalCount}{" "}
-                  {totalCount === 1 ? "run" : "runs"}
+                <p className="font-mono text-[0.6875rem] text-[#9aa8bf]">
+                  {searchTerm.trim()
+                    ? `Showing ${visibleRuns.length} matching of ${runs.length} runs on page (${totalCount} total)`
+                    : `Showing ${rangeStart}–${rangeEnd} of ${totalCount} ${totalCount === 1 ? "run" : "runs"}`}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-2">
                     <label
                       htmlFor={pageSizeId}
-                      className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#8998b0]"
+                      className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[#8998b0]"
                     >
                       Rows
                     </label>
@@ -726,7 +738,7 @@ export function VerificationRunList() {
                       <span>Prev</span>
                     </button>
 
-                    <span className="px-2 font-mono text-[11px] text-[#cbd5e1]">
+                    <span className="px-2 font-mono text-[0.6875rem] text-[#cbd5e1]">
                       Page {page + 1} of {totalPages}
                     </span>
 

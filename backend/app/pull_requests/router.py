@@ -81,7 +81,7 @@ async def nudge_pull_request_reviewer_in_slack(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Pull request not found.") from exc
     except UnmappedGithubHandleError as exc:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "GITHUB_HANDLE_UNMAPPED",
                 "github_login": exc.github_login,
@@ -127,7 +127,7 @@ async def nudge_pull_request_reviewer_in_discord(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Pull request not found.") from exc
     except UnmappedGithubHandleError as exc:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "GITHUB_HANDLE_UNMAPPED",
                 "github_login": exc.github_login,

@@ -39,14 +39,14 @@ export function ADRApprovalSuccessModal({
           ADR Approved
         </h2>
 
-        <span className="mt-2 inline-flex items-center gap-1.5 border border-[#245442] bg-[#102820] px-2 py-1 font-mono text-[10px] text-[#9ce8c5]">
+        <span className="mt-2 inline-flex items-center gap-1.5 border border-[#245442] bg-[#102820] px-2 py-1 font-mono text-[0.6875rem] text-[#9ce8c5]">
           <span className="h-1 w-1 rounded-full bg-[#00e599]" />
           {displayId}
         </span>
 
         <p
           id={descriptionId}
-          className="mt-3 text-[11px] leading-5 text-[#8993a7]"
+          className="mt-3 text-[0.6875rem] leading-5 text-[#8993a7]"
         >
           The ADR has been approved for the tenant&apos;s private repository.
         </p>

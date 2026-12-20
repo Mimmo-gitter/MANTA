@@ -40,7 +40,7 @@ test.describe("Figma Portal Shell Screens & Accessibility Suite", () => {
     await expect(logoImg).toBeVisible();
 
     await expect(sidebar.getByText("M.A.N.T.A.")).toBeVisible();
-    await expect(sidebar.getByText("v2.4.0")).toBeVisible();
+    await expect(sidebar.getByText("v3.0.0")).toBeVisible();
     await expect(sidebar.getByText("WORKSPACE", { exact: true })).toBeVisible();
     await expect(
       sidebar.getByText("ENGINEERING", { exact: true }),
@@ -104,11 +104,8 @@ test.describe("Figma Portal Shell Screens & Accessibility Suite", () => {
     await expect(userMenu.getByText("olena.koval@company.com")).toBeVisible();
 
     await expect(
-      userMenu.getByRole("menuitem", { name: "My Profile" }),
-    ).toBeVisible();
-    await expect(
-      userMenu.getByRole("menuitem", { name: "Account Settings" }),
-    ).toBeVisible();
+      userMenu.getByRole("menuitem", { name: "Workspace Settings" }),
+    ).not.toBeVisible();
 
     const signOutBtn = page.getByTestId("dropdown-signout-button");
     await expect(signOutBtn).toBeVisible();

@@ -110,12 +110,7 @@ test.describe("Login Page Accessibility & Responsiveness (320px to 4K)", () => {
     const emailInput = page.locator("#work-email");
     await expect(emailInput).toBeFocused();
 
-    // Tab to Forgot password link
-    await page.keyboard.press("Tab");
-    const forgotLink = page.getByRole("link", { name: "Forgot password?" });
-    await expect(forgotLink).toBeFocused();
-
-    // Tab to password input
+    // Tab to password input (dead Forgot password? link removed per audit 5.7)
     await page.keyboard.press("Tab");
     const passwordInput = page.locator("#password");
     await expect(passwordInput).toBeFocused();

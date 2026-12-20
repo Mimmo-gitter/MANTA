@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   Area,
   CartesianGrid,
@@ -26,6 +27,7 @@ export function SprintBurndownChart({
   accent,
   scenario,
 }: SprintBurndownChartProps) {
+  const gradientId = `actualFill-${useId().replace(/:/g, "")}`;
   const chartData = data.map((point, index) => ({
     ...point,
     sprintDay: index + 1,
@@ -100,7 +102,7 @@ export function SprintBurndownChart({
               Sprint Burndown
             </h2>
 
-            <span className="rounded-sm bg-[#343b49] px-2 py-0.5 font-mono text-[9px] tracking-wider text-[#aab7c9]">
+            <span className="rounded-sm bg-[#343b49] px-2 py-0.5 font-mono text-[0.6875rem] tracking-wider text-[#aab7c9]">
               {totalPoints} SP TOTAL
             </span>
           </div>
@@ -113,7 +115,7 @@ export function SprintBurndownChart({
 
         <div className="flex flex-col items-end gap-2">
           <span
-            className={`rounded-sm border px-3 py-2 text-center font-mono text-[10px] leading-tight ${burndownStatus.className}`}
+            className={`rounded-sm border px-3 py-2 text-center font-mono text-[0.6875rem] leading-tight ${burndownStatus.className}`}
           >
             {burndownStatus.label}
           </span>
@@ -123,7 +125,7 @@ export function SprintBurndownChart({
       {/* Legend */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#29364a] pb-2">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-2 font-mono text-[10px] text-[#dce5f0]">
+          <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-[#dce5f0]">
             <span
               className="h-[3px] w-3 rounded-full"
               style={{ backgroundColor: accent }}
@@ -131,20 +133,20 @@ export function SprintBurndownChart({
             Actual Remaining Story Points
           </span>
 
-          <span className="flex items-center gap-2 font-mono text-[10px] text-[#aab7c9]">
+          <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-[#aab7c9]">
             <span className="w-3 border-t border-dashed border-[#8993a3]" />
             Ideal Burndown
           </span>
         </div>
 
-        <span className="font-mono text-[10px] text-[#dce5f0]">
+        <span className="font-mono text-[0.6875rem] text-[#dce5f0]">
           Target Velocity: {targetVelocity.toFixed(1)} SP / day
         </span>
       </div>
 
       {/* Chart */}
       <div
-        className="h-[250px] w-full"
+        className="h-[240px] w-full 2xl:h-[300px] 4xl:h-[360px]"
         role="img"
         aria-label="Sprint burndown chart comparing actual and ideal remaining Story Points"
       >
@@ -155,7 +157,7 @@ export function SprintBurndownChart({
           >
             <defs>
               <linearGradient
-                id={`actualFill-${scenario}`}
+                id={gradientId}
                 x1="0"
                 y1="0"
                 x2="0"
@@ -177,7 +179,8 @@ export function SprintBurndownChart({
               tick={{ fill: "#8997aa", fontSize: 10 }}
               tickLine={false}
               axisLine={{ stroke: "#344156" }}
-              interval={2}
+              minTickGap={28}
+              interval="preserveStartEnd"
               dy={8}
             />
 
@@ -205,7 +208,7 @@ export function SprintBurndownChart({
               type="monotone"
               dataKey="actual"
               stroke="none"
-              fill={`url(#actualFill-${scenario})`}
+              fill={`url(#${gradientId})`}
               connectNulls={false}
               activeDot={false}
               isAnimationActive={false}

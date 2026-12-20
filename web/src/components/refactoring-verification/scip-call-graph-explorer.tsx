@@ -103,12 +103,34 @@ export function ScipCallGraphExplorer({
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [expandError, setExpandError] = useState<string | null>(null);
   const [isLookingUpSymbol, setIsLookingUpSymbol] = useState(false);
+  const [hideIsolatedOverride, setHideIsolatedOverride] = useState<boolean | null>(null);
 
   const canQueryGraph = Boolean(
     activeRepo && activeRepo.freshness !== "MISSING",
   );
   const activeRepoId = activeRepo?.repository_id ?? "";
   const activeProjectId = activeRepo?.project_id ?? "";
+  const prevRepoIdRef = useRef<string>(activeRepoId);
+
+  // Reset stale graph state whenever activeRepoId changes externally (e.g. URL/project filter)
+  useEffect(() => {
+    if (prevRepoIdRef.current === activeRepoId) return;
+    prevRepoIdRef.current = activeRepoId;
+    requestGenRef.current += 1;
+    hydratedSliceKeyRef.current = null;
+    setRootSymbol(null);
+    setActiveGraph(null);
+    setKnownSymbols(new Map());
+    setSelectedSymbolId(null);
+    setExpandedNodeIds(new Set());
+    setExpandingNodeIds(new Set());
+    setLookupCache({});
+    setSearchInput("");
+    setSearchDropdownOpen(false);
+    setLookupError(null);
+    setExpandError(null);
+    setHideIsolatedOverride(null);
+  }, [activeRepoId]);
 
   const sliceKey = `${activeRepoId}::${rootSymbol ?? "__default__"}::${depth}`;
 
@@ -212,6 +234,7 @@ export function ScipCallGraphExplorer({
 
   const handleRepositoryChange = (nextRepoId: string) => {
     if (nextRepoId === activeRepoId) return;
+    prevRepoIdRef.current = nextRepoId;
     requestGenRef.current += 1;
     hydratedSliceKeyRef.current = null;
     setRootSymbol(null);
@@ -225,13 +248,17 @@ export function ScipCallGraphExplorer({
     setSearchDropdownOpen(false);
     setLookupError(null);
     setExpandError(null);
+    setHideIsolatedOverride(null);
     onSelectRepo(nextRepoId);
   };
 
   const handleDepthChange = (nextDepth: 1 | 2 | 3) => {
-    if (nextDepth === depth) return;
+    if (nextDepth === depth && rootSymbol !== null) return;
     requestGenRef.current += 1;
     hydratedSliceKeyRef.current = null;
+    if (rootSymbol === null && selectedSymbolId) {
+      setRootSymbol(selectedSymbolId);
+    }
     setDepth(nextDepth);
     setExpandError(null);
   };
@@ -405,21 +432,92 @@ export function ScipCallGraphExplorer({
     return null;
   }, [activeGraph, rootSymbol]);
 
+  const { connectedCount, isolatedCount } = useMemo(() => {
+    if (!activeGraph || activeGraph.nodes.length === 0) {
+      return { connectedCount: 0, isolatedCount: 0 };
+    }
+    const nodeIds = new Set(activeGraph.nodes.map((n) => n.id));
+    const connected = new Set<string>();
+    for (const edge of activeGraph.edges) {
+      if (nodeIds.has(edge.source) && nodeIds.has(edge.target)) {
+        connected.add(edge.source);
+        connected.add(edge.target);
+      }
+    }
+    const cCount = connected.size;
+    return {
+      connectedCount: cCount,
+      isolatedCount: activeGraph.nodes.length - cCount,
+    };
+  }, [activeGraph]);
+
+  const hasBothConnectedAndIsolated = connectedCount > 0 && isolatedCount > 0;
+  const hideIsolated =
+    hasBothConnectedAndIsolated &&
+    (hideIsolatedOverride !== null ? hideIsolatedOverride : true);
+
+  const displayedGraph = useMemo<ScipGraphResponse | null>(() => {
+    if (!activeGraph) return null;
+    if (!hideIsolated) return activeGraph;
+
+    const nodeIds = new Set(activeGraph.nodes.map((n) => n.id));
+    const connected = new Set<string>();
+    for (const edge of activeGraph.edges) {
+      if (nodeIds.has(edge.source) && nodeIds.has(edge.target)) {
+        connected.add(edge.source);
+        connected.add(edge.target);
+      }
+    }
+    // Always keep the currently selected or root symbol visible even if isolated
+    if (selectedSymbolId) connected.add(selectedSymbolId);
+    if (rootSymbol) {
+      const rootNode = activeGraph.nodes.find(
+        (n) => n.id === rootSymbol || n.display_name === rootSymbol,
+      );
+      if (rootNode) connected.add(rootNode.id);
+    }
+
+    const filteredNodes = activeGraph.nodes.filter((n) => connected.has(n.id));
+    const filteredIds = new Set(filteredNodes.map((n) => n.id));
+    const filteredEdges = activeGraph.edges.filter(
+      (e) => filteredIds.has(e.source) && filteredIds.has(e.target),
+    );
+    return {
+      ...activeGraph,
+      nodes: filteredNodes,
+      edges: filteredEdges,
+    };
+  }, [activeGraph, hideIsolated, rootSymbol, selectedSymbolId]);
+
   const isQueued = activeRepo ? Boolean(queuedByRepo[activeRepo.repository_id]) : false;
 
   if (!activeRepo) {
-    return null;
+    return (
+      <section
+        aria-label="SCIP Call Graph Explorer"
+        data-testid="scip-call-graph-explorer-empty"
+        className="flex min-h-[320px] w-full flex-col items-center justify-center rounded-xl border border-[#292e3d] bg-[#111522] px-6 py-12 text-center"
+      >
+        <GitBranch className="mb-3 h-7 w-7 text-[#69778f]" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-[#e2e8f0]">
+          No repositories match the active project filter
+        </h2>
+        <p className="mt-1.5 max-w-md text-xs text-[#8998b0]">
+          Select another project or connect a GitHub repository to explore SCIP symbol call graphs.
+        </p>
+      </section>
+    );
   }
 
   return (
     <section
       aria-label="SCIP Call Graph Explorer"
       data-testid="scip-call-graph-explorer"
-      className="w-full overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522]"
+      className="w-full overflow-visible rounded-xl border border-[#292e3d] bg-[#111522]"
     >
       {/* Header */}
-      <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-5 py-2.5">
-        <div className="flex items-center gap-2.5">
+      <div className="flex min-h-[50px] flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-[#292e3d] bg-[#1d2230] px-3 py-2.5 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <GitBranch className="h-5 w-5 text-[#00e599]" aria-hidden="true" />
           <h2 className="text-base font-semibold text-[#e2e8f0]">
             Call Graph Explorer
@@ -429,7 +527,7 @@ export function ScipCallGraphExplorer({
             testId="scip-explorer-repo-freshness"
           />
           {activeRepo.commit_sha && (
-            <span className="hidden rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[10px] text-[#929bad] sm:inline-flex">
+            <span className="hidden rounded border border-[#252d3d] bg-[#0e121e] px-2 py-0.5 font-mono text-[0.6875rem] text-[#929bad] sm:inline-flex">
               {formatShortSha(activeRepo.commit_sha)} · {getProjectName(activeRepo.project_id)}
             </span>
           )}
@@ -437,19 +535,19 @@ export function ScipCallGraphExplorer({
 
         <div className="flex items-center gap-2">
           {isQueued && (
-            <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[10px] text-[#40dce5]">
+            <span className="rounded border border-[#16444c] bg-[#12313a] px-2 py-0.5 font-mono text-[0.6875rem] text-[#40dce5]">
               Re-index Queued
             </span>
           )}
-          <span className="font-mono text-[10px] text-[#929bad]">
+          <span className="font-mono text-[0.6875rem] text-[#929bad]">
             {knownSymbols.size > 0 ? `${knownSymbols.size} symbols cached` : "RAM Symbol Graph"}
           </span>
         </div>
       </div>
 
       {/* Controls Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#292e3d] bg-[#0e121e] px-5 py-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+      <div className="flex flex-col gap-2.5 border-b border-[#292e3d] bg-[#0e121e] px-3 py-3 sm:px-5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto lg:flex-1">
           <FilterDropdown
             value={activeRepo.repository_id}
             onChange={handleRepositoryChange}
@@ -461,12 +559,14 @@ export function ScipCallGraphExplorer({
             triggerTestId="scip-explorer-repo-trigger"
             popoverTestId="scip-explorer-repo-popover"
             align="left"
-            popoverWidthClassName="w-[310px]"
+            className="w-full sm:w-auto"
+            triggerClassName="w-full justify-between sm:w-auto"
+            popoverWidthClassName="w-[min(310px,calc(100vw-3rem))]"
             isActive
           />
 
           {/* Symbol Search Combobox */}
-          <div ref={searchContainerRef} className="relative min-w-[230px] flex-1 sm:max-w-[360px]">
+          <div ref={searchContainerRef} className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1 lg:max-w-[360px]">
             <div className="flex items-center gap-1.5 rounded-lg border border-[#252d3d] bg-[#111522] px-2.5 py-1 focus-within:border-[#00e599]/65">
               <Search className="size-3.5 shrink-0 text-[#929bad]" aria-hidden="true" />
               <label htmlFor={searchInputId} className="sr-only">
@@ -551,7 +651,7 @@ export function ScipCallGraphExplorer({
                 disabled={!canQueryGraph || !searchInput.trim() || isLookingUpSymbol}
                 onClick={() => void handleLookupSubmit()}
                 data-testid="scip-symbol-lookup-button"
-                className="inline-flex h-[24px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[10px] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-[24px] shrink-0 items-center gap-1 rounded border border-[#103c32] bg-[#103c32] px-2 font-mono text-[0.6875rem] font-semibold text-[#00e599] transition-colors hover:bg-[#144a3d] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {isLookingUpSymbol ? (
                   <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -591,13 +691,13 @@ export function ScipCallGraphExplorer({
                           <p className="truncate font-mono text-xs font-semibold text-[#e2e8f0]">
                             {node.display_name}
                           </p>
-                          <p className="truncate font-mono text-[10px] text-[#929bad]">
+                          <p className="truncate font-mono text-[0.6875rem] text-[#929bad]">
                             {node.file_path}:{node.line}
                           </p>
                         </div>
                         <span
                           className={cn(
-                            "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[8.5px] font-semibold uppercase",
+                            "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase",
                             style.badgeClass,
                           )}
                         >
@@ -612,14 +712,19 @@ export function ScipCallGraphExplorer({
           </div>
         </div>
 
-        {/* Depth & Reset Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Depth, Isolated Toggle & Reset Controls */}
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
           <div
             role="group"
             aria-label="Graph traversal depth"
+            title={
+              rootSymbol
+                ? `Expand callers and callees up to ${depth} hop${depth === 1 ? "" : "s"} from the root symbol.`
+                : "Select a symbol first (or pick one from the graph) to apply multi-hop BFS traversal depth."
+            }
             className="inline-flex items-center rounded-lg border border-[#252d3d] bg-[#111522] p-0.5"
           >
-            <span className="px-2 font-mono text-[9.5px] uppercase text-[#929bad]">
+            <span className="px-2 font-mono text-[0.6875rem] uppercase text-[#929bad]">
               Depth
             </span>
             {([1, 2, 3] as const).map((d) => (
@@ -629,8 +734,15 @@ export function ScipCallGraphExplorer({
                 disabled={!canQueryGraph}
                 onClick={() => handleDepthChange(d)}
                 data-testid={`scip-depth-${d}`}
+                title={
+                  rootSymbol
+                    ? `Show ${d}-hop neighborhood around root symbol`
+                    : selectedSymbolId
+                      ? `Focus selected symbol as root at depth ${d}`
+                      : "Search or select a symbol to traverse by depth"
+                }
                 className={cn(
-                  "rounded-md px-2 py-1 font-mono text-[10px] font-semibold transition-colors disabled:opacity-45",
+                  "rounded-md px-2 py-1 font-mono text-[0.6875rem] font-semibold transition-colors disabled:opacity-45",
                   depth === d
                     ? "bg-[#103c32] text-[#00e599]"
                     : "text-[#929bad] hover:text-[#e2e8f0]",
@@ -641,12 +753,34 @@ export function ScipCallGraphExplorer({
             ))}
           </div>
 
+          {hasBothConnectedAndIsolated && (
+            <button
+              type="button"
+              aria-pressed={hideIsolated}
+              onClick={() => setHideIsolatedOverride(!hideIsolated)}
+              data-testid="scip-toggle-isolated-button"
+              title={
+                hideIsolated
+                  ? `Show ${isolatedCount} isolated (0 in · 0 out) symbols`
+                  : `Hide ${isolatedCount} isolated (0 in · 0 out) symbols`
+              }
+              className={cn(
+                "inline-flex h-[32px] items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[0.6875rem] font-semibold transition-colors",
+                hideIsolated
+                  ? "border-[#00e599]/45 bg-[#103c32] text-[#00e599]"
+                  : "border-[#292e3d] bg-[#191e2b] text-[#929bad] hover:text-[#e2e8f0]",
+              )}
+            >
+              <span>{hideIsolated ? `Hide isolated (${isolatedCount})` : `Isolated shown (${isolatedCount})`}</span>
+            </button>
+          )}
+
           <button
             type="button"
             disabled={!canQueryGraph}
             onClick={() => {
               resetSliceState(null, "");
-              void scipGraphQuery.refetch();
+              setHideIsolatedOverride(null);
             }}
             data-testid="scip-explorer-reset-button"
             className="inline-flex h-[32px] items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#191e2b] px-3 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
@@ -694,7 +828,7 @@ export function ScipCallGraphExplorer({
               type="button"
               onClick={() => onOpenTriggerModal(activeRepo)}
               data-testid="scip-explorer-stale-reindex-btn"
-              className="inline-flex items-center gap-1 rounded border border-[#f4bd58]/50 bg-[#382d20] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#f4bd58] transition-colors hover:bg-[#4b3c2b]"
+              className="inline-flex items-center gap-1 rounded border border-[#f4bd58]/50 bg-[#382d20] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold text-[#f4bd58] transition-colors hover:bg-[#4b3c2b]"
             >
               <span>Re-index</span>
             </button>
@@ -722,12 +856,13 @@ export function ScipCallGraphExplorer({
       )}
 
       {/* Body */}
+      <div className="overflow-hidden rounded-b-xl">
       {activeRepo.freshness === "MISSING" ? (
         <div
           data-testid="scip-explorer-missing-state"
           className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center"
         >
-          <span className="rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#f87171]">
+          <span className="rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase text-[#f87171]">
             SCIP Index Missing
           </span>
           <h3 className="mt-3 text-base font-semibold text-[#e2e8f0]">
@@ -799,16 +934,46 @@ export function ScipCallGraphExplorer({
             </div>
           );
         })()
-      ) : activeGraph ? (
-        <div className="flex flex-col lg:flex-row">
-          <div className="h-[560px] min-w-0 flex-1 p-3">
+      ) : activeGraph && displayedGraph ? (
+        <div className="relative flex flex-col lg:h-[560px] lg:flex-row xl:h-[640px] 4xl:h-[760px]">
+          {scipGraphQuery.isFetching && (
+            <div
+              role="status"
+              data-testid="scip-explorer-refreshing"
+              className="pointer-events-none absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#39d5e0]/40 bg-[#111522]/95 px-2.5 py-1 font-mono text-[0.6875rem] text-[#39d5e0] shadow-md backdrop-blur-sm"
+            >
+              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+              <span>Updating slice...</span>
+            </div>
+          )}
+          {scipGraphQuery.isError && (
+            <div
+              role="alert"
+              data-testid="scip-explorer-stale-error"
+              className="absolute bottom-4 left-4 z-20 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-lg border border-[#f87171]/45 bg-[#241015]/95 px-3 py-1.5 text-xs text-[#fca5a5] shadow-md"
+            >
+              <span className="truncate">
+                {scipGraphQuery.error instanceof Error
+                  ? scipGraphQuery.error.message
+                  : "Failed to refresh graph slice."}
+              </span>
+              <button
+                type="button"
+                onClick={() => void scipGraphQuery.refetch()}
+                className="shrink-0 rounded border border-[#f87171]/40 px-2 py-0.5 font-mono text-[0.6875rem] font-semibold text-[#fecaca] hover:bg-[#f87171]/20"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          <div className="h-[380px] shrink-0 min-w-0 p-3 sm:h-[460px] lg:h-full lg:flex-1">
             <ScipCallGraphCanvas
-              graph={activeGraph}
+              graph={displayedGraph}
               focusSymbolId={effectiveFocusSymbolId}
               selectedSymbolId={selectedSymbolId}
               expandedNodeIds={expandedNodeIds}
               expandingNodeIds={expandingNodeIds}
-              fitViewKey={sliceKey}
+              fitViewKey={`${sliceKey}::${hideIsolated ? "conn" : "all"}`}
               onNodeSelect={(symbolId) => {
                 void handleSelectAndExpand(symbolId);
               }}
@@ -841,6 +1006,7 @@ export function ScipCallGraphExplorer({
           )}
         </div>
       ) : null}
+      </div>
     </section>
   );
 }

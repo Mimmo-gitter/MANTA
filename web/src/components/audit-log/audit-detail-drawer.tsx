@@ -60,7 +60,7 @@ function renderJsonHighlighted(jsonText: string) {
       if (strOnlyMatch) {
         const [, indent, strVal, comma] = strOnlyMatch;
         return (
-          <div key={idx} className="leading-[19px]">
+          <div key={idx} className="leading-[1.1875rem]">
             <span>{indent}</span>
             <span className="text-[#00e599]">&quot;{strVal}&quot;</span>
             <span className="text-[#94a3b8]">{comma}</span>
@@ -68,7 +68,7 @@ function renderJsonHighlighted(jsonText: string) {
         );
       }
       return (
-        <div key={idx} className="leading-[19px] text-[#cbd5e1]">
+        <div key={idx} className="leading-[1.1875rem] text-[#cbd5e1]">
           {line}
         </div>
       );
@@ -89,7 +89,7 @@ function renderJsonHighlighted(jsonText: string) {
     }
 
     return (
-      <div key={idx} className="leading-[19px]">
+      <div key={idx} className="leading-[1.1875rem]">
         <span>{indent}</span>
         <span className="text-[#93c5fd]">&quot;{key}&quot;</span>
         <span className="text-[#94a3b8]">{colon}</span>
@@ -129,23 +129,23 @@ function JsonSnapshotPanel({
       <div className="flex items-center justify-between border-b border-[#1e293b] bg-[#151a28] px-3.5 py-2">
         <span
           className={cn(
-            "font-mono text-[10px] font-bold uppercase tracking-[0.08em]",
+            "font-mono text-[0.6875rem] font-bold uppercase tracking-[0.08em]",
             tone === "before" ? "text-[#f87171]" : "text-[#00e599]",
           )}
         >
           {title}
         </span>
-        <span className="font-mono text-[10px] text-[#8998b0]">
+        <span className="font-mono text-[0.6875rem] text-[#8998b0]">
           {payload ? `${Object.keys(payload).length} top-level keys` : "null"}
         </span>
       </div>
 
       {formatted ? (
-        <pre className="max-h-[280px] overflow-auto p-3.5 font-mono text-[11.5px] whitespace-pre-wrap break-all">
+        <pre className="max-h-[280px] overflow-auto p-3.5 font-mono text-[0.71875rem] whitespace-pre-wrap break-all">
           <code>{renderJsonHighlighted(formatted)}</code>
         </pre>
       ) : (
-        <p className="px-3.5 py-4 font-mono text-[11px] text-[#8998b0]">
+        <p className="px-3.5 py-4 font-mono text-[0.6875rem] text-[#8998b0]">
           {emptyLabel}
         </p>
       )}
@@ -292,7 +292,7 @@ export function AuditDetailDrawer({
                   testId="audit-drawer-outcome"
                 />
                 <AuditSeverityBadge severity={entry.severity} />
-                <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#36d5df]">
+                <span className="rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[0.6875rem] font-medium uppercase text-[#36d5df]">
                   {entry.component}
                 </span>
               </div>
@@ -308,14 +308,14 @@ export function AuditDetailDrawer({
               </button>
             </div>
 
-            <h1
+            <h2
               id={titleId}
               data-testid="audit-drawer-title"
-              className="mt-3 truncate font-mono text-[18px] font-semibold leading-[24px] text-[#e2e4ef]"
+              className="mt-3 truncate font-mono text-[1.125rem] font-semibold leading-[1.5rem] text-[#e2e4ef]"
             >
               {entry.operation}
-            </h1>
-            <p className="mt-1 font-mono text-[11px] font-medium text-[#9aa8bf]">
+            </h2>
+            <p className="mt-1 font-mono text-[0.6875rem] font-medium text-[#9aa8bf]">
               {entry.actor} · {formatAuditUtcTimestamp(entry.occurred_at)}
             </p>
           </header>
@@ -331,11 +331,11 @@ export function AuditDetailDrawer({
                     "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
                 }}
               >
-                <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#f87171]">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase text-[#f87171]">
                   <ShieldAlert className="size-3" aria-hidden="true" />
                   <span>Authorization Denied</span>
                 </span>
-                <p className="mt-2 text-xs leading-[18px] text-[#cbd5e1]">
+                <p className="mt-2 text-xs leading-[1.125rem] text-[#cbd5e1]">
                   Access was blocked by tenant RBAC enforcement before state
                   mutation. Review <code>payload_after</code> below for
                   required permissions and caller roles.
@@ -349,33 +349,33 @@ export function AuditDetailDrawer({
               className="grid grid-cols-1 gap-3 rounded-lg border border-[#292e3d] bg-[#0c111b] p-4 sm:grid-cols-2"
             >
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
                   Actor Identity
                 </p>
                 <p className="mt-1 truncate font-mono text-xs text-[#e2e8f0]">
                   {entry.actor}
                 </p>
                 {entry.actor_name && (
-                  <p className="truncate text-[11px] text-[#9aa8bf]">
+                  <p className="truncate text-[0.6875rem] text-[#9aa8bf]">
                     {entry.actor_name}
                   </p>
                 )}
               </div>
 
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
                   Target Entity
                 </p>
                 <p className="mt-1 truncate font-mono text-xs text-[#36d5df]">
                   {entry.target}
                 </p>
-                <p className="truncate font-mono text-[10px] text-[#8998b0]">
+                <p className="truncate font-mono text-[0.6875rem] text-[#8998b0]">
                   {entry.entity_type} · {entry.entity_id}
                 </p>
               </div>
 
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
                   Client IP & Agent
                 </p>
                 <p className="mt-1 truncate font-mono text-xs text-[#cbd5e1]">
@@ -383,14 +383,14 @@ export function AuditDetailDrawer({
                 </p>
                 <p
                   title={entry.user_agent ?? undefined}
-                  className="truncate text-[11px] text-[#8998b0]"
+                  className="truncate text-[0.6875rem] text-[#8998b0]"
                 >
                   {entry.user_agent ?? "User-Agent unavailable"}
                 </p>
               </div>
 
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#8998b0]">
                   Trace / Correlation ID
                 </p>
                 <div className="mt-1 flex items-center gap-2">
@@ -403,7 +403,7 @@ export function AuditDetailDrawer({
                       onClick={() =>
                         void handleCopy("trace", entry.trace_id as string)
                       }
-                      className="inline-flex shrink-0 items-center gap-1 rounded border border-[#292e3d] bg-[#151a28] px-2 py-0.5 font-mono text-[10px] text-[#9aa8bf] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
+                      className="inline-flex shrink-0 items-center gap-1 rounded border border-[#292e3d] bg-[#151a28] px-2 py-0.5 font-mono text-[0.6875rem] text-[#9aa8bf] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
                     >
                       {copiedTarget === "trace" ? (
                         <>
@@ -419,7 +419,7 @@ export function AuditDetailDrawer({
                     </button>
                   )}
                 </div>
-                <p className="truncate font-mono text-[10px] text-[#69778f]">
+                <p className="truncate font-mono text-[0.6875rem] text-[#69778f]">
                   id: {entry.id}
                 </p>
               </div>
@@ -474,7 +474,7 @@ export function AuditDetailDrawer({
                     type="button"
                     onClick={() => setShowUnchanged((prev) => !prev)}
                     data-testid="audit-drawer-toggle-unchanged"
-                    className="rounded-md border border-[#292e3d] bg-[#151a28] px-2.5 py-1 font-mono text-[10px] font-medium text-[#9aa8bf] transition-colors hover:border-[#39d5e0]/40 hover:text-white"
+                    className="rounded-md border border-[#292e3d] bg-[#151a28] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#9aa8bf] transition-colors hover:border-[#39d5e0]/40 hover:text-white"
                   >
                     {showUnchanged
                       ? `Hide unchanged (${diffSummary.unchangedCount})`
@@ -491,7 +491,7 @@ export function AuditDetailDrawer({
                   className="mt-3 space-y-3"
                 >
                   {/* Summary Pills */}
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[0.6875rem]">
                     <span className="rounded border border-[#103c32] bg-[#103c32]/50 px-2 py-0.5 text-[#00e599]">
                       +{diffSummary.addedCount} added
                     </span>
@@ -527,12 +527,12 @@ export function AuditDetailDrawer({
                             )}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <code className="break-all font-mono text-[11.5px] font-semibold text-[#e2e8f0]">
+                              <code className="break-all font-mono text-[0.71875rem] font-semibold text-[#e2e8f0]">
                                 {row.path}
                               </code>
                               <span
                                 className={cn(
-                                  "rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.06em]",
+                                  "rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em]",
                                   style.badgeClass,
                                 )}
                               >
@@ -542,18 +542,18 @@ export function AuditDetailDrawer({
 
                             <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                               <div className="min-w-0 rounded border border-[#1e293b] bg-[#111522] p-2">
-                                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#f87171]">
+                                <p className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#f87171]">
                                   Before
                                 </p>
-                                <pre className="mt-1 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap break-all text-[#cbd5e1]">
+                                <pre className="mt-1 max-h-32 overflow-auto font-mono text-[0.6875rem] whitespace-pre-wrap break-all text-[#cbd5e1]">
                                   {formatAuditJsonValue(row.beforeValue)}
                                 </pre>
                               </div>
                               <div className="min-w-0 rounded border border-[#1e293b] bg-[#111522] p-2">
-                                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-[#00e599]">
+                                <p className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#00e599]">
                                   After
                                 </p>
-                                <pre className="mt-1 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap break-all text-[#e2e8f0]">
+                                <pre className="mt-1 max-h-32 overflow-auto font-mono text-[0.6875rem] whitespace-pre-wrap break-all text-[#e2e8f0]">
                                   {formatAuditJsonValue(row.afterValue)}
                                 </pre>
                               </div>

@@ -98,7 +98,7 @@ export function SignedOutCard({
                 aria-hidden="true"
                 className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0"
               />
-              <span className="font-mono text-[11px] font-medium leading-[16.5px] tracking-[0.55px] text-[#FCD34D]">
+              <span className="font-mono text-[0.6875rem] font-medium leading-[1.03125rem] tracking-[0.55px] text-[#FCD34D]">
                 SESSION EXPIRED
               </span>
             </div>
@@ -113,7 +113,7 @@ export function SignedOutCard({
                 aria-hidden="true"
                 className="w-1.5 h-1.5 rounded-full bg-[#00F5A0] shrink-0"
               />
-              <span className="font-mono text-[11px] font-medium leading-[16.5px] tracking-[0.55px] text-[#6EE7B7]">
+              <span className="font-mono text-[0.6875rem] font-medium leading-[1.03125rem] tracking-[0.55px] text-[#6EE7B7]">
                 SESSION TERMINATED
               </span>
             </div>
@@ -123,13 +123,13 @@ export function SignedOutCard({
         {/* Title matching Figma 491:778 */}
         <h1
           id="signed-out-heading"
-          className="text-[24px] font-bold tracking-[-0.475px] text-[#DFE2F1] text-center leading-8"
+          className="text-[1.5rem] font-bold tracking-[-0.475px] text-[#DFE2F1] text-center leading-8"
         >
           {isExpired ? "Session Expired" : "You Have Been Signed Out"}
         </h1>
 
         {/* Subtitle matching Figma 491:781 */}
-        <p className="text-[12px] font-normal text-[#B9CBBD] text-center max-w-[320px] leading-[14px] mt-1.5">
+        <p className="text-[0.75rem] font-normal text-[#B9CBBD] text-center max-w-[320px] leading-[0.875rem] mt-1.5">
           {isExpired
             ? "Your session could not be renewed. Please sign in again to continue."
             : "Your session was safely closed and local authentication tokens were cleared from this browser."}
@@ -153,7 +153,7 @@ export function SignedOutCard({
             />
           </div>
           <div className="flex-1">
-            <p className="text-[12px] font-normal leading-[16.5px] text-[#B9CBBD] text-left">
+            <p className="text-[0.75rem] font-normal leading-[1.03125rem] text-[#B9CBBD] text-left">
               {isExpired ? (
                 <>
                   Authentication for workspace{" "}
@@ -187,7 +187,7 @@ export function SignedOutCard({
               onSignInAgain();
             }
           }}
-          className="w-full h-[44px] min-h-[44px] rounded-[12px] bg-[#00E599] hover:bg-[#00F5A0] active:scale-[0.99] text-black font-semibold text-[14px] leading-5 flex items-center justify-center gap-2 px-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
+          className="w-full h-[44px] min-h-[44px] rounded-[12px] bg-[#00E599] hover:bg-[#00F5A0] active:scale-[0.99] text-black font-semibold text-[0.875rem] leading-5 flex items-center justify-center gap-2 px-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171B26]"
         >
           <span>Sign In Again</span>
           <ArrowRightMintIcon className="w-4 h-4 text-[#006B43]" />
@@ -199,7 +199,7 @@ export function SignedOutCard({
             href="/login"
             data-testid="different-org-link"
             onClick={handleDifferentOrg}
-            className="text-[12px] font-medium leading-[16.5px] text-[#00C2CB] hover:underline hover:text-[#00F5A0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00C2CB] rounded-sm py-2 px-2 inline-flex items-center justify-center min-h-[36px] transition-colors"
+            className="text-[0.75rem] font-medium leading-[1.03125rem] text-[#00C2CB] hover:underline hover:text-[#00F5A0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00C2CB] rounded-sm py-2 px-2 inline-flex items-center justify-center min-h-[36px] transition-colors"
           >
             Sign in to a different organization →
           </Link>

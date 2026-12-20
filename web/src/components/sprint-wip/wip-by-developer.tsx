@@ -37,7 +37,7 @@ export function WipByDeveloper({ data }: WipByDeveloperProps) {
         </div>
 
         <span
-          className={`shrink-0 rounded-sm border px-2 py-1 font-mono text-[10px] font-bold tracking-wider ${statusClass}`}
+          className={`shrink-0 rounded-sm border px-2 py-1 font-mono text-[0.6875rem] font-bold tracking-wider ${statusClass}`}
         >
           {status}
         </span>
@@ -91,7 +91,7 @@ export function WipByDeveloper({ data }: WipByDeveloperProps) {
                   />
                 </div>
 
-                <div className="mt-2 flex justify-between gap-2 text-[10px]">
+                <div className="mt-2 flex justify-between gap-2 text-[0.6875rem]">
                   <span
                     className={
                       developer.over_limit
@@ -126,7 +126,7 @@ export function WipByDeveloper({ data }: WipByDeveloperProps) {
       )}
 
       <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-[#252f40] bg-[#0d121c] p-3">
-        <div className="flex items-center gap-2 text-[11px] text-[#aab7c9]">
+        <div className="flex items-center gap-2 text-[0.6875rem] text-[#aab7c9]">
           <Info className="size-3.5 shrink-0 text-[#31c9cf]" />
           Unassigned tasks
         </div>
@@ -137,7 +137,7 @@ export function WipByDeveloper({ data }: WipByDeveloperProps) {
       </div>
 
       {hasExceededLimit && (
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-[#71333a] bg-[#171923] p-3 text-[11px] leading-relaxed text-[#aab7c9]">
+        <div className="mt-3 flex items-start gap-2 rounded-md border border-[#71333a] bg-[#171923] p-3 text-[0.6875rem] leading-relaxed text-[#aab7c9]">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[#fb7185]" />
           One or more developers have exceeded their individual WIP limits.
           Consider redistributing unfinished tasks.

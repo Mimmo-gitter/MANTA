@@ -178,9 +178,9 @@ def _verified_by(reason: Optional[str]) -> str:
     return "llm"
 
 
-async def _version_numbers(
+async def _version_info(
     session: Any, changes: list[RequirementChange]
-) -> dict[uuid.UUID, tuple[Optional[int], int]]:
+) -> tuple[dict[uuid.UUID, tuple[Optional[int], int]], dict[uuid.UUID, Optional[str]]]:
     version_ids = {
         version_id
         for change in changes
@@ -188,7 +188,7 @@ async def _version_numbers(
         if version_id is not None
     }
     if not version_ids:
-        return {}
+        return {}, {}
     versions = (
         (
             await session.execute(
@@ -201,11 +201,77 @@ async def _version_numbers(
         .scalars()
         .all()
     )
-    by_id = {version.id: version.version for version in versions}
-    return {
-        change.id: (by_id.get(change.from_version_id), by_id.get(change.to_version_id, 1))
+    by_id = {version.id: version for version in versions}
+    version_numbers = {
+        change.id: (
+            by_id[change.from_version_id].version if change.from_version_id in by_id else None,
+            by_id[change.to_version_id].version if change.to_version_id in by_id else 1,
+        )
         for change in changes
     }
+    content_hashes = {
+        change.id: (
+            by_id[change.to_version_id].content_hash if change.to_version_id in by_id else None
+        )
+        for change in changes
+    }
+    return version_numbers, content_hashes
+
+
+async def _version_numbers(
+    session: Any, changes: list[RequirementChange]
+) -> dict[uuid.UUID, tuple[Optional[int], int]]:
+    version_numbers, _ = await _version_info(session, changes)
+    return version_numbers
+
+
+def _extract_safe_jira_base_url(integration: Integration) -> Optional[str]:
+    from app.integrations.credentials import decrypt_integration_credentials
+
+    jira_base = decrypt_integration_credentials(integration).get("base_url")
+    if not isinstance(jira_base, str):
+        return None
+    normalized_base = jira_base.strip().rstrip("/")
+    parsed = urlsplit(normalized_base)
+    if (
+        parsed.scheme in {"http", "https"}
+        and parsed.netloc
+        and parsed.username is None
+        and parsed.password is None
+    ):
+        return normalized_base
+    return None
+
+
+async def _jira_base_urls_by_key(
+    session: Any,
+    tenant_id: uuid.UUID,
+    project_id: uuid.UUID,
+    jira_project_keys: set[str],
+) -> dict[str, str]:
+    if not jira_project_keys:
+        return {}
+    mappings = (
+        await session.execute(
+            select(ProjectLink, Integration)
+            .join(Integration, Integration.id == ProjectLink.integration_id)
+            .where(
+                ProjectLink.tenant_id == tenant_id,
+                ProjectLink.project_id == project_id,
+                ProjectLink.link_type == "jira_project",
+                ProjectLink.external_id.in_(jira_project_keys),
+                Integration.tenant_id == tenant_id,
+                Integration.provider == "jira",
+                Integration.is_active.is_(True),
+            )
+        )
+    ).all()
+    base_urls: dict[str, str] = {}
+    for link, integration in mappings:
+        base_url = _extract_safe_jira_base_url(integration)
+        if base_url and link.external_id not in base_urls:
+            base_urls[link.external_id] = base_url
+    return base_urls
 
 
 def _to_response(
@@ -307,20 +373,56 @@ async def list_scope_alerts(
                 )
             )
         rows = (await session.execute(stmt)).all()
-        versions = await _version_numbers(session, [change for change, *_ in rows])
-        return [
-            _to_response(
-                change,
-                risk,
-                key,
-                title,
-                project_name,
-                sprint,
-                *versions.get(change.id, (None, 1)),
-                project_id=actual_project_id,
+        if not rows:
+            return []
+        changes = [change for change, *_ in rows]
+        versions, content_hashes = await _version_info(session, changes)
+        reviewer_ids = {change.reviewed_by for change in changes if change.reviewed_by is not None}
+        reviewers_by_id: dict[uuid.UUID, User] = {}
+        if reviewer_ids:
+            reviewers = (
+                (
+                    await session.execute(
+                        select(User).where(
+                            User.tenant_id == tenant_id,
+                            User.id.in_(reviewer_ids),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
             )
-            for change, risk, key, title, project_name, sprint, actual_project_id in rows
-        ]
+            reviewers_by_id = {u.id: u for u in reviewers}
+        tenant = await session.get(Tenant, tenant_id)
+        ai_mode = tenant.ai_processing_mode if tenant is not None else None
+        jira_project_keys = {key.split("-", 1)[0] for _, _, key, *_ in rows if key and "-" in key}
+        jira_bases = await _jira_base_urls_by_key(session, tenant_id, project_id, jira_project_keys)
+        results: list[ScopeAlertResponse] = []
+        for change, risk, key, title, project_name, sprint, actual_project_id in rows:
+            reviewer = reviewers_by_id.get(change.reviewed_by) if change.reviewed_by else None
+            if reviewer is not None and reviewer.tenant_id != tenant_id:
+                reviewer = None
+            jira_key = key.split("-", 1)[0] if key and "-" in key else None
+            jira_base = jira_bases.get(jira_key) if jira_key else None
+            jira_url = f"{jira_base}/browse/{quote(key, safe='')}" if jira_base and key else None
+            results.append(
+                _to_response(
+                    change,
+                    risk,
+                    key,
+                    title,
+                    project_name,
+                    sprint,
+                    *versions.get(change.id, (None, 1)),
+                    content_hash=content_hashes.get(change.id),
+                    ai_mode=ai_mode,
+                    project_id=actual_project_id,
+                    jira_url=jira_url,
+                    reviewer_name=reviewer.full_name if reviewer else None,
+                    reviewer_handle=reviewer.github_handle if reviewer else None,
+                )
+            )
+        return results
 
 
 async def review_scope_alert(
@@ -538,48 +640,15 @@ async def get_scope_alert_detail(
         reviewer_handle = (
             reviewer.github_handle if reviewer and reviewer.tenant_id == tenant_id else None
         )
-        jira_url = None
-
         jira_project_key = issue_key.split("-", 1)[0] if "-" in issue_key else None
-
-        if jira_project_key:
-            mapping = (
-                await session.execute(
-                    select(ProjectLink, Integration)
-                    .join(
-                        Integration,
-                        Integration.id == ProjectLink.integration_id,
-                    )
-                    .where(
-                        ProjectLink.tenant_id == tenant_id,
-                        ProjectLink.project_id == actual_project_id,
-                        ProjectLink.link_type == "jira_project",
-                        ProjectLink.external_id == jira_project_key,
-                        Integration.tenant_id == tenant_id,
-                        Integration.provider == "jira",
-                        Integration.is_active.is_(True),
-                    )
-                )
-            ).first()
-
-            if mapping:
-                _, integration = mapping
-
-                from app.integrations.credentials import decrypt_integration_credentials
-
-                jira_base = decrypt_integration_credentials(integration).get("base_url")
-
-                if isinstance(jira_base, str):
-                    normalized_base = jira_base.strip().rstrip("/")
-                    parsed = urlsplit(normalized_base)
-
-                    if (
-                        parsed.scheme in {"http", "https"}
-                        and parsed.netloc
-                        and parsed.username is None
-                        and parsed.password is None
-                    ):
-                        jira_url = f"{normalized_base}/browse/{quote(issue_key, safe='')}"
+        jira_bases = await _jira_base_urls_by_key(
+            session,
+            tenant_id,
+            actual_project_id,
+            {jira_project_key} if jira_project_key else set(),
+        )
+        jira_base = jira_bases.get(jira_project_key) if jira_project_key else None
+        jira_url = f"{jira_base}/browse/{quote(issue_key, safe='')}" if jira_base else None
         base = _to_response(
             change,
             risk,

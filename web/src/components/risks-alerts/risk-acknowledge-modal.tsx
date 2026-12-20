@@ -77,10 +77,10 @@ function MetaItem({
 }) {
   return (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-[2px]">
-      <span className="font-mono text-[9.5px] uppercase leading-[14px] tracking-[1.2px] text-[#8b95a5]">
+      <span className="font-mono text-[0.6875rem] uppercase leading-[0.875rem] tracking-[1.2px] text-[#8b95a5]">
         {label}
       </span>
-      <span className="truncate font-mono text-[12px] leading-[16px] text-[#f1f5f9]">
+      <span className="truncate font-mono text-[0.75rem] leading-[1rem] text-[#f1f5f9]">
         {children}
       </span>
     </div>
@@ -110,6 +110,12 @@ export function RiskAcknowledgeModal({
   const [note, setNote] = useState("");
   const [silenceEscalation, setSilenceEscalation] = useState(true);
   const [showNoteError, setShowNoteError] = useState(false);
+
+  useEffect(() => {
+    setNote("");
+    setSilenceEscalation(true);
+    setShowNoteError(false);
+  }, [open, summary?.reference]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -180,20 +186,20 @@ export function RiskAcknowledgeModal({
             <div className="flex flex-wrap items-center gap-x-[8px] gap-y-[4px]">
               <h2
                 id={titleId}
-                className="text-[20px] font-medium leading-[26px] tracking-[-0.03em] text-[#f8fafc]"
+                className="text-[1.25rem] font-medium leading-[1.625rem] tracking-[-0.03em] text-[#f8fafc]"
               >
                 Acknowledge Engineering Risk
               </h2>
               <span
                 data-testid="risk-acknowledge-mode-badge"
-                className="inline-flex h-[16px] items-center rounded-[2px] bg-[#1d2c3a] px-[8px] font-mono text-[9.5px] uppercase leading-none tracking-[1px] text-[#22d3ee]"
+                className="inline-flex h-[16px] items-center rounded-[2px] bg-[#1d2c3a] px-[8px] font-mono text-[0.6875rem] uppercase leading-none tracking-[1px] text-[#22d3ee]"
               >
                 Sign-off mode
               </span>
             </div>
             <p
               data-testid="risk-acknowledge-subtitle"
-              className="min-w-0 break-words font-mono text-[11px] leading-[16px] text-[#c3cad8]"
+              className="min-w-0 break-words font-mono text-[0.6875rem] leading-[1rem] text-[#c3cad8]"
             >
               <span
                 data-testid="risk-acknowledge-reference"
@@ -226,10 +232,10 @@ export function RiskAcknowledgeModal({
             <Info className="size-[12px] text-[#e2e8f0]" aria-hidden="true" />
           </span>
           <div className="flex min-w-0 flex-col gap-[4px]">
-            <h3 className="text-[12px] font-medium uppercase leading-[16px] text-[#f3e3c3]">
+            <h3 className="text-[0.75rem] font-medium uppercase leading-[1rem] text-[#f3e3c3]">
               Operational Governance Notice
             </h3>
-            <p className="text-[11.5px] leading-[18px] tracking-[-0.01em] text-[#cbd5e1]">
+            <p className="text-[0.71875rem] leading-[1.125rem] tracking-[-0.01em] text-[#cbd5e1]">
               Acknowledging this alert records your sign-off and stops
               escalation notifications.{" "}
               <strong className="font-semibold text-[#f8fafc]">
@@ -281,10 +287,10 @@ export function RiskAcknowledgeModal({
 
         {/* Action owner */}
         <div className="mt-[16px] flex items-center justify-between gap-[12px]">
-          <span className="text-[12px] leading-[16px] text-[#e2e8f0]">
+          <span className="text-[0.75rem] leading-[1rem] text-[#e2e8f0]">
             Action Owner
           </span>
-          <span className="inline-flex items-center gap-[5px] font-mono text-[10px] uppercase leading-[16px] tracking-[1px] text-[#00e599]">
+          <span className="inline-flex items-center gap-[5px] font-mono text-[0.6875rem] uppercase leading-[1rem] tracking-[1px] text-[#00e599]">
             <CheckCircle2 className="size-[11px]" aria-hidden="true" />
             Authenticated via SSO
           </span>
@@ -295,11 +301,11 @@ export function RiskAcknowledgeModal({
         >
           <span
             aria-hidden="true"
-            className="flex size-[20px] shrink-0 items-center justify-center rounded-full bg-[#2a3142] font-mono text-[8.5px] font-semibold text-[#00e599]"
+            className="flex size-[20px] shrink-0 items-center justify-center rounded-full bg-[#2a3142] font-mono text-[0.6875rem] font-semibold text-[#00e599]"
           >
             {initialsOf(owner.name)}
           </span>
-          <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px] text-[#f1f5f9]">
+          <span className="min-w-0 flex-1 truncate text-[0.8125rem] leading-[1.125rem] text-[#f1f5f9]">
             <span
               data-testid="risk-acknowledge-owner-name"
               className="font-medium"
@@ -325,7 +331,7 @@ export function RiskAcknowledgeModal({
         <div className="mt-[16px] flex items-center justify-between gap-[12px]">
           <label
             htmlFor={noteId}
-            className="text-[12px] leading-[16px] text-[#e2e8f0]"
+            className="text-[0.75rem] leading-[1rem] text-[#e2e8f0]"
           >
             Remediation Note / Expected ETA{" "}
             <span className="text-[#ff6b7a]" aria-hidden="true">
@@ -335,7 +341,7 @@ export function RiskAcknowledgeModal({
           <span
             data-testid="risk-acknowledge-counter"
             className={cn(
-              "font-mono text-[11px] leading-[16px]",
+              "font-mono text-[0.6875rem] leading-[1rem]",
               note.length >= MAX_REMEDIATION_NOTE_LENGTH
                 ? "text-[#ffb08a]"
                 : "text-[#8b95a5]",
@@ -359,7 +365,7 @@ export function RiskAcknowledgeModal({
           onChange={(event) => setNote(event.target.value)}
           onBlur={() => setShowNoteError(true)}
           className={cn(
-            "mt-[6px] block h-[78px] w-full resize-none rounded-[4px] border border-solid bg-[#1b202b] px-[12px] py-[12px] text-[12.5px] leading-[18px] text-[#f1f5f9] placeholder:text-[#5b6577] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-60",
+            "mt-[6px] block h-[78px] w-full resize-none rounded-[4px] border border-solid bg-[#1b202b] px-[12px] py-[12px] text-[0.78125rem] leading-[1.125rem] text-[#f1f5f9] placeholder:text-[#5b6577] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-60",
             visibleNoteError ? "border-[#ff6b7a]" : "border-transparent",
           )}
         />
@@ -368,12 +374,12 @@ export function RiskAcknowledgeModal({
             id={noteErrorId}
             role="alert"
             data-testid="risk-acknowledge-note-error"
-            className="mt-[6px] text-[11.5px] leading-[16px] text-[#fda4af]"
+            className="mt-[6px] text-[0.71875rem] leading-[1rem] text-[#fda4af]"
           >
             {visibleNoteError}
           </p>
         )}
-        <p className="mt-[10px] inline-flex items-center gap-[6px] font-mono text-[11px] leading-[16px] text-[#8b95a5]">
+        <p className="mt-[10px] inline-flex items-center gap-[6px] font-mono text-[0.6875rem] leading-[1rem] text-[#8b95a5]">
           <FileText className="size-[11px] shrink-0" aria-hidden="true" />
           Document reassignments, reviewer PTO handovers, or merge blocker
           dependencies.
@@ -411,10 +417,10 @@ export function RiskAcknowledgeModal({
             </svg>
           </span>
           <span className="flex min-w-0 flex-col gap-[2px]">
-            <span className="text-[12px] font-medium leading-[16px] text-[#f1f5f9]">
+            <span className="text-[0.75rem] font-medium leading-[1rem] text-[#f1f5f9]">
               Silence escalation alerts for 24 hours
             </span>
-            <span className="text-[12px] leading-[16px] text-[#aab2c3]">
+            <span className="text-[0.75rem] leading-[1rem] text-[#aab2c3]">
               Suppresses high-priority Slack, PagerDuty, and email alarms while
               remediation is underway. Auto-resumes at 24h if unresolved.
             </span>
@@ -425,7 +431,7 @@ export function RiskAcknowledgeModal({
           <p
             role="alert"
             data-testid="risk-acknowledge-error"
-            className="mt-[14px] rounded-[4px] border border-solid border-[rgba(255,107,122,0.4)] bg-[rgba(127,29,29,0.25)] px-[12px] py-[10px] text-[12px] leading-[17px] text-[#fda4af]"
+            className="mt-[14px] rounded-[4px] border border-solid border-[rgba(255,107,122,0.4)] bg-[rgba(127,29,29,0.25)] px-[12px] py-[10px] text-[0.75rem] leading-[1.0625rem] text-[#fda4af]"
           >
             {errorMessage}
           </p>
@@ -435,18 +441,18 @@ export function RiskAcknowledgeModal({
         <div className="mt-[28px] flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[12px]">
           <span
             data-testid="risk-acknowledge-policy"
-            className="inline-flex items-center gap-[6px] font-mono text-[11px] leading-[16px] text-[#8b95a5]"
+            className="inline-flex items-center gap-[6px] font-mono text-[0.6875rem] leading-[1rem] text-[#8b95a5]"
           >
             <FileText className="size-[11px] shrink-0" aria-hidden="true" />
             Policy: {ACKNOWLEDGE_POLICY_REFERENCE}
           </span>
-          <div className="flex items-center gap-[8px]">
+          <div className="flex flex-wrap items-center gap-[8px]">
             <button
               type="button"
               onClick={handleCancel}
               disabled={isSubmitting}
               data-testid="risk-acknowledge-cancel"
-              className="inline-flex h-[40px] min-w-[69px] items-center justify-center rounded-[4px] bg-[#252b38] px-[16px] text-[12px] font-medium text-[#e2e8f0] transition-colors hover:bg-[#2c3342] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
+              className="inline-flex h-[40px] min-w-[69px] items-center justify-center rounded-[4px] bg-[#252b38] px-[16px] text-[0.75rem] font-medium text-[#e2e8f0] transition-colors hover:bg-[#2c3342] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -456,7 +462,7 @@ export function RiskAcknowledgeModal({
               disabled={isSubmitting}
               aria-busy={isSubmitting}
               data-testid="risk-acknowledge-confirm"
-              className="inline-flex h-[40px] min-w-[204px] items-center justify-center gap-[8px] rounded-[4px] bg-[#1de9a0] px-[16px] text-[12px] font-semibold text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171b25] disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex h-[40px] min-w-0 items-center justify-center gap-[8px] rounded-[4px] bg-[#1de9a0] px-[16px] text-[0.75rem] font-semibold text-[#04281d] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171b25] disabled:cursor-not-allowed disabled:opacity-70 sm:min-w-[204px]"
             >
               {isSubmitting ? (
                 <Loader2
