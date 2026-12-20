@@ -13,6 +13,7 @@ enum class StreamConnectionStatus(val label: String) {
     Error("ERROR")
 }
 
+@Serializable
 data class AlertItem(
     val id: String,
     val seq: String,
@@ -36,15 +37,21 @@ data class AlertItem(
     val riskType: String? = null
 ) {
     val isPullRequest: Boolean
-        get() = riskType.equals("STALE_PR", ignoreCase = true) ||
-            eventType.startsWith("pull_request", ignoreCase = true) ||
-            eventType.contains("pr", ignoreCase = true) ||
-            badgeText.contains("Stale", ignoreCase = true) ||
-            badgeText.contains("PR", ignoreCase = true) ||
-            title.contains("PR", ignoreCase = true) ||
-            title.contains("Pull Request", ignoreCase = true) ||
-            summary.contains("PR", ignoreCase = true) ||
-            summary.contains("Pull Request", ignoreCase = true)
+        get() {
+            if (eventType.startsWith("deployment", ignoreCase = true) ||
+                eventType.contains("deploy", ignoreCase = true) ||
+                riskType?.contains("DEPLOY", ignoreCase = true) == true ||
+                title.contains("Deployment", ignoreCase = true)
+            ) {
+                return false
+            }
+            return riskType.equals("STALE_PR", ignoreCase = true) ||
+                eventType.startsWith("pull_request", ignoreCase = true) ||
+                eventType.equals("pr", ignoreCase = true) ||
+                badgeText.contains("Stale", ignoreCase = true) ||
+                title.contains("PR #", ignoreCase = true) ||
+                title.contains("Pull Request", ignoreCase = true)
+        }
 
     val hasActionablePullRequestId: Boolean
         get() = isPullRequest && !pullRequestId.isNullOrBlank()

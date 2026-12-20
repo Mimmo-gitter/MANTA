@@ -566,7 +566,7 @@ fun ActionsScreen(
                     }
                 }
                 is AdrUiState.Success -> {
-                    val adrItems = state.items
+                    val adrItems = state.items.sortedByDescending { it.createdAt }
                     var currentAdrPage by remember(selectedFilterId) { mutableIntStateOf(1) }
                     val adrPageSize = 6
                     val totalAdrPages =

@@ -70,7 +70,16 @@ class BiometricPromptManager(private val activity: FragmentActivity) {
         }
 
         if (result == -1) {
-            return BiometricStatus.Ready
+            @Suppress("DEPRECATION")
+            val fingerprintManager = FingerprintManagerCompat.from(activity)
+            val isSamsungOlderDevice = Build.MANUFACTURER.equals("samsung", ignoreCase = true) &&
+                Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
+
+            return if (isSamsungOlderDevice || fingerprintManager.isHardwareDetected) {
+                BiometricStatus.Ready
+            } else {
+                BiometricStatus.Unknown(-1)
+            }
         }
 
         return when (result) {

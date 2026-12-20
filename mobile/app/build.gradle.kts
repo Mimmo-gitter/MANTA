@@ -101,8 +101,6 @@ android {
     }
 }
 
-tasks.getByPath("preBuild").dependsOn("ktlintFormat")
-
 tasks.withType<Test>().configureEach {
     if (System.getProperty("os.name").contains("Windows", ignoreCase = true)) {
         jvmArgs("-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT")

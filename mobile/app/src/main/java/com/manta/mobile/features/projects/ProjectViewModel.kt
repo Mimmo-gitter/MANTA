@@ -50,38 +50,52 @@ class ProjectViewModel(
             webSocketClient.incomingFrames.collect { frame ->
                 if (frame.type == "event") {
                     val eventType = frame.eventType ?: return@collect
-                    if (eventType.startsWith("deployment.")) {
+                    if (eventType.startsWith("deployment", ignoreCase = true) ||
+                        eventType.contains("deploy", ignoreCase = true)
+                    ) {
                         val d = extractPayloadData(frame) ?: return@collect
                         val eventProjectId = d.str("project_id") ?: frame.projectId
-                        if (!eventProjectId.isNullOrBlank() && eventProjectId != currentProjectId) {
+                        if (!eventProjectId.isNullOrBlank() &&
+                            currentProjectId.isNotBlank() &&
+                            eventProjectId != currentProjectId
+                        ) {
                             return@collect
                         }
 
                         val env = d.str("environment") ?: "production"
-                        val status = when (eventType) {
-                            "deployment.failed" -> "FAILED"
-                            "deployment.succeeded" -> "SUCCESS"
-                            "deployment.recovered" -> "RECOVERED"
+                        val status = when {
+                            eventType.contains("failed", ignoreCase = true) -> "FAILED"
+                            eventType.contains("succeeded", ignoreCase = true) ||
+                                eventType.contains("success", ignoreCase = true) -> "SUCCESS"
+                            eventType.contains("recovered", ignoreCase = true) -> "RECOVERED"
                             else -> "IN_PROGRESS"
                         }
-                        val commitSha = d.str("commit_sha").orEmpty()
-                        val serviceName = d.str("service_name") ?: "service"
+                        val commitSha = d.str("commit_sha")
+                            ?: d.str("commit_hash")
+                            ?: "main"
+                        val serviceName = d.str("service_name")
+                            ?: d.str("service_tag")
+                            ?: "production"
 
-                        if (commitSha.isNotBlank()) {
-                            Log.d(
-                                TAG,
-                                "Received live deployment event: commit=$commitSha, status=$status, service=$serviceName"
-                            )
-                            val newDeployment = DeploymentStatusDto(
-                                id = d.str("deployment_id") ?: frame.eventId ?: frame.seq ?: "",
-                                environment = env,
-                                status = status,
-                                commitSha = commitSha,
-                                serviceName = serviceName,
-                                deployedAt = frame.occurredAt ?: "Just now"
-                            )
-                            dashboardSyncRepository.updateRecentDeployment(newDeployment)
-                        }
+                        Log.d(
+                            TAG,
+                            "Received live deployment event: commit=$commitSha, status=$status, service=$serviceName"
+                        )
+                        val newDeployment = DeploymentStatusDto(
+                            id = d.str("deployment_id")
+                                ?: frame.eventId
+                                ?: frame.seq
+                                ?: System.currentTimeMillis().toString(),
+                            environment = env,
+                            status = status,
+                            commitSha = commitSha,
+                            serviceName = serviceName,
+                            deployedAt = frame.occurredAt ?: "Just now"
+                        )
+                        dashboardSyncRepository.updateRecentDeployment(
+                            targetProjectId = eventProjectId ?: currentProjectId,
+                            newDeployment = newDeployment
+                        )
                     }
                 }
             }

@@ -49,7 +49,9 @@ import com.manta.mobile.core.theme.ui.InfoContainer
 import com.manta.mobile.core.theme.ui.SecondaryLight
 import com.manta.mobile.core.theme.ui.TextLight
 import com.manta.mobile.ui.buttons.PrimaryButton
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class ActionSeverity {
     Danger,
     Alert,

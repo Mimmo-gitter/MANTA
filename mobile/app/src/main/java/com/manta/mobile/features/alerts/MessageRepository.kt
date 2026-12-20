@@ -387,7 +387,7 @@ object MessageRepository {
 
         alertMap.remove(alertId)
         alertMap[alertId] = alertItem
-        _alertsFlow.value = alertMap.values.toList()
+        _alertsFlow.value = alertMap.values.sortedByDescending { it.occurredAt }
 
         persist(context ?: appContext)
     }

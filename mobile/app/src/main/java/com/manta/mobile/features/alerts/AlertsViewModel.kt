@@ -68,7 +68,7 @@ class AlertsViewModel(
                             currentList.add(0, localAlert)
                         }
                     }
-                    _alerts.value = currentList
+                    _alerts.value = currentList.sortedByDescending { it.occurredAt }
                 }
             }
         }
@@ -94,86 +94,87 @@ class AlertsViewModel(
 
             launch {
                 webSocketClient.incomingFrames.collect { frame ->
-                    when (frame.type) {
-                        "event" -> {
-                            val sessionTenant = (
-                                authRepository.authState.value as? AuthState.Authenticated
-                                )?.session?.tenantId
-                            if (!frame.tenantId.isNullOrBlank() &&
-                                !sessionTenant.isNullOrBlank() &&
-                                frame.tenantId != sessionTenant
-                            ) {
-                                Log.w(
-                                    TAG,
-                                    "Ignoring frame for foreign tenant '${frame.tenantId}' " +
-                                        "(session tenant is '$sessionTenant')"
-                                )
-                                return@collect
-                            }
+                    val isControlReplay = frame.type == "control" &&
+                        frame.data?.get("control_type")?.toString()?.removeSurrounding("\"") ==
+                        "REPLAY_GAP"
+                    val isReplayGap = frame.type == "REPLAY_GAP" ||
+                        frame.code == "REPLAY_GAP" ||
+                        frame.eventType == "REPLAY_GAP" ||
+                        isControlReplay
 
-                            val rawD = frame.data
-                            val eventId = frame.eventId
-                                ?: rawD?.get("event_id")?.toString()?.removeSurrounding("\"")
-                                ?: frame.seq
-                                ?: System.currentTimeMillis().toString()
-                            val seq = frame.seq ?: eventId
-                            val alertItem = parseAlertItem(frame)
-
-                            Log.d(
-                                TAG,
-                                "Parsed WebSocket AlertItem: id=${alertItem.id}, " +
-                                    "title='${alertItem.title}', " +
-                                    "isPR=${alertItem.isPullRequest}, " +
-                                    "riskType='${alertItem.riskType}'"
-                            )
-
-                            val currentList = _alerts.value.toMutableList()
-                            if (currentList.none {
-                                    it.id == alertItem.id ||
-                                        (seq.isNotBlank() && it.seq == seq)
-                                }
-                            ) {
-                                currentList.add(0, alertItem)
-                                _alerts.value = currentList
-                                MessageRepository.ingestWebSocketFrame(null, frame)
-
-                                val session =
-                                    (
-                                        authRepository.authState.value
-                                            as? AuthState.Authenticated
-                                        )?.session
-                                val tenantId = session?.tenantId
-                                    ?: JwtUtils.parseClaims(
-                                        authRepository.getAccessToken() ?: ""
-                                    )?.tenantId
-                                if (!tenantId.isNullOrBlank() && seq.isNotBlank()) {
-                                    authRepository.saveLastSeq(tenantId, seq)
-                                }
-                            }
+                    if (isReplayGap) {
+                        Log.w(
+                            TAG,
+                            "Received REPLAY_GAP control frame. Triggering snapshot resync."
+                        )
+                        val session =
+                            (
+                                authRepository.authState.value
+                                    as? AuthState.Authenticated
+                                )?.session
+                        val tenantId = session?.tenantId
+                            ?: JwtUtils.parseClaims(
+                                authRepository.getAccessToken() ?: ""
+                            )?.tenantId
+                        val lastSeq = if (!tenantId.isNullOrBlank()) {
+                            authRepository.getLastSeq(tenantId) ?: ""
+                        } else {
+                            ""
                         }
-                        "control" -> {
-                            val controlType = frame.data?.get("control_type")?.toString()
-                                ?.removeSurrounding("\"")
-                            if (controlType == "REPLAY_GAP" || frame.eventType == "REPLAY_GAP") {
-                                Log.w(
-                                    TAG,
-                                    "Received REPLAY_GAP control frame. Triggering snapshot resync."
-                                )
-                                val session =
-                                    (
-                                        authRepository.authState.value
-                                            as? AuthState.Authenticated
-                                        )?.session
-                                val tenantId = session?.tenantId
-                                    ?: JwtUtils.parseClaims(
-                                        authRepository.getAccessToken() ?: ""
-                                    )?.tenantId
-                                val lastSeq = if (!tenantId.isNullOrBlank()) {
-                                    authRepository.getLastSeq(tenantId) ?: ""
-                                } else {
-                                    ""
-                                }
-                                webSocketClient.reconnectWithLastSeq(lastSeq)
+                        webSocketClient.reconnectWithLastSeq(lastSeq)
+                    } else if (frame.type == "event") {
+                        val sessionTenant = (
+                            authRepository.authState.value as? AuthState.Authenticated
+                            )?.session?.tenantId
+                        if (!frame.tenantId.isNullOrBlank() &&
+                            !sessionTenant.isNullOrBlank() &&
+                            frame.tenantId != sessionTenant
+                        ) {
+                            Log.w(
+                                TAG,
+                                "Ignoring frame for foreign tenant '${frame.tenantId}' " +
+                                    "(session tenant is '$sessionTenant')"
+                            )
+                            return@collect
+                        }
+
+                        val rawD = frame.data
+                        val eventId = frame.eventId
+                            ?: rawD?.get("event_id")?.toString()?.removeSurrounding("\"")
+                            ?: frame.seq
+                            ?: System.currentTimeMillis().toString()
+                        val seq = frame.seq ?: eventId
+                        val alertItem = parseAlertItem(frame)
+
+                        Log.d(
+                            TAG,
+                            "Parsed WebSocket AlertItem: id=${alertItem.id}, " +
+                                "title='${alertItem.title}', " +
+                                "isPR=${alertItem.isPullRequest}, " +
+                                "riskType='${alertItem.riskType}'"
+                        )
+
+                        val currentList = _alerts.value.toMutableList()
+                        if (currentList.none {
+                                it.id == alertItem.id ||
+                                    (seq.isNotBlank() && it.seq == seq)
+                            }
+                        ) {
+                            currentList.add(0, alertItem)
+                            _alerts.value = currentList.sortedByDescending { it.occurredAt }
+                            MessageRepository.ingestWebSocketFrame(null, frame)
+
+                            val session =
+                                (
+                                    authRepository.authState.value
+                                        as? AuthState.Authenticated
+                                    )?.session
+                            val tenantId = session?.tenantId
+                                ?: JwtUtils.parseClaims(
+                                    authRepository.getAccessToken() ?: ""
+                                )?.tenantId
+                            if (!tenantId.isNullOrBlank() && seq.isNotBlank()) {
+                                authRepository.saveLastSeq(tenantId, seq)
                             }
                         }
                     }
@@ -266,7 +267,10 @@ class AlertsViewModel(
         val badgeText = d.str("badge_text", rawFallback)
             ?: extractField(rawString, "badge_text")
             ?: if (riskType.equals("STALE_PR", ignoreCase = true) ||
-                summary.contains("PR", ignoreCase = true)
+                (
+                    title.contains("PR #", ignoreCase = true) &&
+                        !eventType.startsWith("deployment", ignoreCase = true)
+                    )
             ) {
                 "⚠ $severityStr SLA breach"
             } else {

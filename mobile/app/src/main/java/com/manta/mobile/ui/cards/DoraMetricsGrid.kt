@@ -96,14 +96,20 @@ fun DoraMetricsGrid(modifier: Modifier = Modifier, dora: DoraMetricsResponseDto)
                 .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val freqNum = agg.deploymentFrequencyPerDay ?: 0.0
-            val freqVal = "%.1f".format(freqNum)
-            val freqTier = if (freqNum >= 1.0) {
-                "Elite Velocity"
-            } else if (freqNum >= 0.5) {
-                "High Velocity"
+            val freqNum = agg.deploymentFrequencyPerDay
+            val hasFreq = freqNum != null
+            val freqVal = if (hasFreq) "%.1f".format(freqNum) else "No data"
+            val freqUnit = if (hasFreq) "/ day" else ""
+            val freqTier = if (hasFreq) {
+                if (freqNum >= 1.0) {
+                    "Elite Velocity"
+                } else if (freqNum >= 0.5) {
+                    "High Velocity"
+                } else {
+                    "Standard"
+                }
             } else {
-                "Standard"
+                null
             }
 
             DoraMetricCardItem(
@@ -112,20 +118,30 @@ fun DoraMetricsGrid(modifier: Modifier = Modifier, dora: DoraMetricsResponseDto)
                     .fillMaxHeight(),
                 title = "Deployment Frequency",
                 value = freqVal,
-                unit = "/ day",
+                unit = freqUnit,
                 tier = freqTier,
-                trendIndicator = freqDelta,
-                description = "Rolling average of successful deployments.",
+                trendIndicator = if (hasFreq) freqDelta else null,
+                description = if (hasFreq) {
+                    "Rolling average of successful deployments."
+                } else {
+                    "No telemetry data available yet"
+                },
                 chartContent = {
-                    if (freqValues.isNotEmpty()) {
+                    if (hasFreq && freqValues.isNotEmpty()) {
                         DeployFrequencyBarChart(trendPoints = freqValues)
                     }
                 }
             )
 
-            val leadHours = agg.leadTimeHours ?: 0.0
-            val leadVal = "%.1f".format(leadHours)
-            val leadTier = if (leadHours <= 24.0) "Optimal Pace" else "Moderate Pace"
+            val leadHours = agg.leadTimeHours
+            val hasLead = leadHours != null
+            val leadVal = if (hasLead) "%.1f".format(leadHours) else "No data"
+            val leadUnit = if (hasLead) "hrs" else ""
+            val leadTier = if (hasLead) {
+                if (leadHours <= 24.0) "Optimal Pace" else "Moderate Pace"
+            } else {
+                null
+            }
 
             DoraMetricCardItem(
                 modifier = Modifier
@@ -133,12 +149,16 @@ fun DoraMetricsGrid(modifier: Modifier = Modifier, dora: DoraMetricsResponseDto)
                     .fillMaxHeight(),
                 title = "Lead Time\n(Commit-to-Prod)",
                 value = leadVal,
-                unit = "hrs",
+                unit = leadUnit,
                 tier = leadTier,
-                trendIndicator = leadDelta,
-                description = "Median time from first commit to production.",
+                trendIndicator = if (hasLead) leadDelta else null,
+                description = if (hasLead) {
+                    "Median time from first commit to production."
+                } else {
+                    "No telemetry data available yet"
+                },
                 chartContent = {
-                    if (leadValues.isNotEmpty()) {
+                    if (hasLead && leadValues.isNotEmpty()) {
                         CartesianChartHost(
                             chart = rememberCartesianChart(rememberLineCartesianLayer()),
                             modelProducer = lineProducer,
@@ -159,9 +179,15 @@ fun DoraMetricsGrid(modifier: Modifier = Modifier, dora: DoraMetricsResponseDto)
                 .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val cfrPct = agg.changeFailureRatePct ?: 0.0
-            val cfrVal = "%.1f".format(cfrPct)
-            val cfrTier = if (cfrPct <= 15.0) "Low Risk (<15%)" else "Moderate Risk"
+            val cfrPct = agg.changeFailureRatePct
+            val hasCfr = cfrPct != null
+            val cfrVal = if (hasCfr) "%.1f".format(cfrPct) else "No data"
+            val cfrUnit = if (hasCfr) "%" else ""
+            val cfrTier = if (hasCfr) {
+                if (cfrPct <= 15.0) "Low Risk (<15%)" else "Moderate Risk"
+            } else {
+                null
+            }
 
             DoraMetricCardItem(
                 modifier = Modifier
@@ -169,28 +195,47 @@ fun DoraMetricsGrid(modifier: Modifier = Modifier, dora: DoraMetricsResponseDto)
                     .fillMaxHeight(),
                 title = "Change Failure",
                 value = cfrVal,
-                unit = "%",
+                unit = cfrUnit,
                 tier = cfrTier,
                 trendIndicator = null,
-                description = "Percentage of production failures.",
+                description = if (hasCfr) {
+                    "Percentage of production failures."
+                } else {
+                    "No telemetry data available yet"
+                },
                 chartContent = {
-                    LinearProgressIndicator(
-                        progress = { (cfrPct / 100.0).toFloat().coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = Primary,
-                        trackColor = BorderDivider
-                    )
+                    if (hasCfr) {
+                        LinearProgressIndicator(
+                            progress = { (cfrPct / 100.0).toFloat().coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = Primary,
+                            trackColor = BorderDivider
+                        )
+                    }
                 }
             )
 
-            val mttrH = agg.mttrHours ?: 0.0
-            val mttrMin = (mttrH * 60.0).toInt()
-            val mttrVal = if (mttrMin >= 60) "%.1f".format(mttrH) else "$mttrMin"
-            val mttrUnit = if (mttrMin >= 60) "hrs" else "min"
-            val mttrTier = if (mttrH <= 1.0) "Elite Target" else "Standard Target"
+            val mttrH = agg.mttrHours
+            val hasMttr = mttrH != null
+            val mttrMin = if (hasMttr) (mttrH * 60.0).toInt() else 0
+            val mttrVal = if (hasMttr) {
+                if (mttrMin >= 60) "%.1f".format(mttrH) else "$mttrMin"
+            } else {
+                "No data"
+            }
+            val mttrUnit = if (hasMttr) {
+                if (mttrMin >= 60) "hrs" else "min"
+            } else {
+                ""
+            }
+            val mttrTier = if (hasMttr) {
+                if (mttrH <= 1.0) "Elite Target" else "Standard Target"
+            } else {
+                null
+            }
 
             DoraMetricCardItem(
                 modifier = Modifier
@@ -200,35 +245,38 @@ fun DoraMetricsGrid(modifier: Modifier = Modifier, dora: DoraMetricsResponseDto)
                 value = mttrVal,
                 unit = mttrUnit,
                 tier = mttrTier,
+                description = if (hasMttr) null else "No telemetry data available yet",
                 footerContent = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(Primary)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "99.98% Running",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = TextLight,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
+                    if (hasMttr) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Primary)
                                 )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "99.98% Running",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = TextLight,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Healthy",
+                                tint = Primary,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Healthy",
-                            tint = Primary,
-                            modifier = Modifier.size(16.dp)
-                        )
                     }
                 }
             )
@@ -290,6 +338,8 @@ fun DoraMetricCardItem(
         else -> Primary
     }
 
+    val isNoData = value == "No data"
+
     Card(
         modifier = modifier
             .border(1.dp, BorderDivider, RoundedCornerShape(12.dp)),
@@ -343,21 +393,31 @@ fun DoraMetricCardItem(
                 ) {
                     Text(
                         text = value,
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = TextLight,
-                            fontSize = 24.sp
+                        style = if (isNoData) {
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = GrayText,
+                                fontSize = 15.sp
+                            )
+                        } else {
+                            MaterialTheme.typography.headlineLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = TextLight,
+                                fontSize = 24.sp
+                            )
+                        }
+                    )
+                    if (unit.isNotBlank()) {
+                        Text(
+                            text = unit,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = GrayText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            modifier = Modifier.padding(bottom = 3.dp)
                         )
-                    )
-                    Text(
-                        text = unit,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = GrayText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        modifier = Modifier.padding(bottom = 3.dp)
-                    )
+                    }
                 }
 
                 if (!tier.isNullOrBlank()) {
