@@ -50,10 +50,10 @@ function NoAccess() {
       className="flex min-h-[320px] flex-col items-center justify-center gap-[8px] rounded-[12px] border border-[#262f3b] bg-[#171e26] px-[24px] text-center"
     >
       <Lock className="size-[22px] text-[#8b949e]" aria-hidden="true" />
-      <h2 className="text-[18px] font-semibold text-[#e6edf3]">
+      <h2 className="text-[1.125rem] font-semibold text-[#e6edf3]">
         Access restricted
       </h2>
-      <p className="max-w-[420px] text-[13px] text-[#8b949e]">
+      <p className="max-w-[420px] text-[0.8125rem] text-[#8b949e]">
         Scope creep alerts are available to Project Managers, Delivery Directors
         and Tenant Admins.
       </p>
@@ -117,22 +117,6 @@ function ScopeCreepContent() {
     return () => window.clearTimeout(handle);
   }, [searchInput]);
 
-  const updateFilters = useCallback((patch: Partial<ScopeAlertFilters>) => {
-    setFilters((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  const clearTableFilters = useCallback(() => {
-    setSearchInput("");
-    setFilters((prev) => ({
-      ...prev,
-      search: "",
-      severity: "ALL",
-      reviewStatus: "ALL",
-      stage2Status: "ALL",
-      page: 1,
-    }));
-  }, []);
-
   const setSelected = useCallback(
     (id: string | null, projectId?: string) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -151,6 +135,38 @@ function ScopeCreepContent() {
     [pathname, router, searchParams],
   );
 
+  const closeDrawer = useCallback(() => {
+    setReviewOpen(false);
+    setView("details");
+    setSelected(null);
+  }, [setSelected]);
+
+  const updateFilters = useCallback(
+    (patch: Partial<ScopeAlertFilters>) => {
+      if (
+        "projectId" in patch &&
+        patch.projectId !== filters.projectId &&
+        selectedId
+      ) {
+        closeDrawer();
+      }
+      setFilters((prev) => ({ ...prev, ...patch }));
+    },
+    [closeDrawer, filters.projectId, selectedId],
+  );
+
+  const clearTableFilters = useCallback(() => {
+    setSearchInput("");
+    setFilters((prev) => ({
+      ...prev,
+      search: "",
+      severity: "ALL",
+      reviewStatus: "ALL",
+      stage2Status: "ALL",
+      page: 1,
+    }));
+  }, []);
+
   const openAlert = useCallback(
     (item: ScopeAlertListItem) => {
       setView("details");
@@ -159,12 +175,6 @@ function ScopeCreepContent() {
     },
     [setSelected],
   );
-
-  const closeDrawer = useCallback(() => {
-    setReviewOpen(false);
-    setView("details");
-    setSelected(null);
-  }, [setSelected]);
 
   const confirmReview = useCallback(() => {
     if (!selectedId || !selectedProjectId || review.isPending) return;

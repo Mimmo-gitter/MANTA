@@ -1,7 +1,7 @@
 from typing import Optional
 import uuid
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
+from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response, status
 
 from app.auth.permissions import (
     Permission,
@@ -9,6 +9,7 @@ from app.auth.permissions import (
 )
 from app.auth.schemas import TokenClaims
 from app.blockers.acknowledge import (
+    AcknowledgeRiskRequest,
     AcknowledgeRiskResponse,
     acknowledge_risk,
 )
@@ -482,6 +483,7 @@ async def acknowledge_project_risk(
     project_id: uuid.UUID,
     risk_id: uuid.UUID,
     request: Request,
+    payload: AcknowledgeRiskRequest | None = Body(default=None),
     user: TokenClaims = Depends(require_project_member_dora),
 ):
     return await acknowledge_risk(
@@ -489,6 +491,7 @@ async def acknowledge_project_risk(
         project_id=project_id,
         risk_id=risk_id,
         request=request,
+        payload=payload,
     )
 
 
@@ -554,7 +557,7 @@ async def delete_project_wip_limit(
 
 
 # ==============================================================================
-# EXISTING STUB ENDPOINTS (PRESERVED)
+# SCOPE CREEP ALERTS & PROJECT MEMBERS ENDPOINTS
 # ==============================================================================
 
 
@@ -571,9 +574,17 @@ async def delete_project_wip_limit(
 async def get_scope_creep_alerts(
     project_id: uuid.UUID,
     include_resolved: bool = Query(default=False),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     user: TokenClaims = Depends(require_scope_alert_access),
 ) -> list[ScopeAlertResponse]:
-    return await list_scope_alerts(user.tenant_uuid, project_id, include_resolved=include_resolved)
+    return await list_scope_alerts(
+        user.tenant_uuid,
+        project_id,
+        include_resolved=include_resolved,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(

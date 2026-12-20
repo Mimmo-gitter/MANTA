@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Plus, RefreshCw, Users, UserPlus } from "lucide-react";
+import {
+  ModalCloseButton,
+  ProjectModalShell,
+} from "@/components/projects/project-modal-shell";
 import {
   assignProjectMember,
   getProjectMembers,
@@ -29,7 +33,9 @@ export function TeamMembersTab({
   const [selectedUserId, setSelectedUserId] = useState("");
   const [allocatedFte, setAllocatedFte] = useState("1");
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const assignTitleId = useId();
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -73,18 +79,19 @@ export function TeamMembersTab({
 
   const handleAssign = async () => {
     if (!selectedUserId) {
-      setError("Please select a Developer.");
+      setModalError("Please select a Developer.");
       return;
     }
 
     const fte = Number(allocatedFte);
 
     if (!Number.isFinite(fte) || fte < 0.1 || fte > 1) {
-      setError("Allocation must be between 0.1 and 1.0.");
+      setModalError("Allocation must be between 0.1 and 1.0.");
       return;
     }
 
     setSubmitting(true);
+    setModalError(null);
     setError(null);
     setSuccess(null);
 
@@ -95,13 +102,14 @@ export function TeamMembersTab({
       });
 
       setModalOpen(false);
+      setModalError(null);
       setSelectedUserId("");
       setAllocatedFte("1");
       setSuccess("Developer successfully assigned to the project.");
 
       await loadData();
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof Error ? err.message : "Failed to assign Developer.",
       );
     } finally {
@@ -149,6 +157,7 @@ export function TeamMembersTab({
               type="button"
               onClick={() => {
                 setError(null);
+                setModalError(null);
                 setSuccess(null);
                 setModalOpen(true);
               }}
@@ -198,7 +207,7 @@ export function TeamMembersTab({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left">
               <thead>
-                <tr className="border-b border-[#292e3d] font-mono text-[10px] uppercase tracking-wider text-[#929bad]">
+                <tr className="border-b border-[#292e3d] font-mono text-[0.6875rem] uppercase tracking-wider text-[#929bad]">
                   <th className="px-3 py-3">Developer</th>
                   <th className="px-3 py-3">Project Role</th>
                   <th className="px-3 py-3">Allocation</th>
@@ -222,7 +231,7 @@ export function TeamMembersTab({
                       )}
                     </td>
                     <td className="px-3 py-4">
-                      <span className="rounded-md border border-[#36d5df]/20 bg-[#36d5df]/10 px-2 py-1 text-[11px] text-[#36d5df]">
+                      <span className="rounded-md border border-[#36d5df]/20 bg-[#36d5df]/10 px-2 py-1 text-[0.6875rem] text-[#36d5df]">
                         {member.project_role}
                       </span>
                     </td>
@@ -240,97 +249,121 @@ export function TeamMembersTab({
         )}
       </div>
 
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !submitting) {
-              setModalOpen(false);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="assign-developer-title"
-            className="w-full max-w-md rounded-xl border border-[#292e3d] bg-[#171b26] p-5 shadow-2xl"
-          >
+      <ProjectModalShell
+        open={modalOpen}
+        onClose={() => {
+          if (!submitting) {
+            setModalError(null);
+            setModalOpen(false);
+          }
+        }}
+        titleId={assignTitleId}
+        dismissLocked={submitting}
+        maxWidthClassName="max-w-md"
+      >
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-[#103c32]">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#103c32]">
                 <UserPlus className="size-5 text-[#00e599]" />
               </div>
               <div>
-                <h3
-                  id="assign-developer-title"
+                <h2
+                  id={assignTitleId}
                   className="text-base font-semibold text-[#e2e8f0]"
                 >
                   Assign Developer
-                </h3>
+                </h2>
                 <p className="text-xs text-[#929bad]">
                   Add a workspace Developer to this project.
                 </p>
               </div>
             </div>
+            <ModalCloseButton
+              onClick={() => {
+                setModalError(null);
+                setModalOpen(false);
+              }}
+              disabled={submitting}
+            />
+          </div>
 
-            <div className="mt-5 space-y-4">
-              <label className="block">
-                <span className="mb-2 block text-xs font-medium text-[#cbd5e1]">
-                  Select Developer
-                </span>
-                <select
-                  value={selectedUserId}
-                  onChange={(event) => setSelectedUserId(event.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#292e3d] bg-[#0e121e] px-3 text-sm text-[#e2e8f0] outline-none focus:border-[#00e599]"
-                >
-                  <option value="">Choose a Developer...</option>
-                  {availableDevelopers.map((developer) => (
-                    <option key={developer.id} value={developer.id}>
-                      {developer.name} ({developer.email})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-xs font-medium text-[#cbd5e1]">
-                  Allocation (FTE)
-                </span>
-                <input
-                  type="number"
-                  min="0.1"
-                  max="1"
-                  step="0.1"
-                  value={allocatedFte}
-                  onChange={(event) => setAllocatedFte(event.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#292e3d] bg-[#0e121e] px-3 text-sm text-[#e2e8f0] outline-none focus:border-[#00e599]"
-                />
-                <span className="mt-1 block text-[11px] text-[#929bad]">
-                  1.0 = 100% allocation
-                </span>
-              </label>
+          {modalError && (
+            <div
+              role="alert"
+              className="mt-4 rounded-lg border border-[#f87171]/40 bg-[#f87171]/10 px-3.5 py-2.5 text-xs text-[#fca5a5]"
+            >
+              {modalError}
             </div>
+          )}
 
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => setModalOpen(false)}
-                className="h-9 rounded-lg border border-[#292e3d] px-4 text-xs text-[#cbd5e1] hover:bg-[#252d3d] disabled:opacity-50"
+          <div className="mt-5 space-y-4">
+            <label className="block">
+              <span className="mb-2 block text-xs font-medium text-[#cbd5e1]">
+                Select Developer
+              </span>
+              <select
+                value={selectedUserId}
+                onChange={(event) => {
+                  setSelectedUserId(event.target.value);
+                  setModalError(null);
+                }}
+                className="h-10 w-full rounded-lg border border-[#292e3d] bg-[#0e121e] px-3 text-sm text-[#e2e8f0] outline-none focus:border-[#00e599]"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={submitting || !selectedUserId}
-                onClick={() => void handleAssign()}
-                className="h-9 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting ? "Assigning..." : "Assign"}
-              </button>
-            </div>
+                <option value="">Choose a Developer...</option>
+                {availableDevelopers.map((developer) => (
+                  <option key={developer.id} value={developer.id}>
+                    {developer.name} ({developer.email})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="mb-2 block text-xs font-medium text-[#cbd5e1]">
+                Allocation (FTE)
+              </span>
+              <input
+                type="number"
+                min="0.1"
+                max="1"
+                step="0.1"
+                value={allocatedFte}
+                onChange={(event) => {
+                  setAllocatedFte(event.target.value);
+                  setModalError(null);
+                }}
+                className="h-10 w-full rounded-lg border border-[#292e3d] bg-[#0e121e] px-3 text-sm text-[#e2e8f0] outline-none focus:border-[#00e599]"
+              />
+              <span className="mt-1 block text-[0.6875rem] text-[#929bad]">
+                1.0 = 100% allocation
+              </span>
+            </label>
+          </div>
+
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setModalError(null);
+                setModalOpen(false);
+              }}
+              className="h-9 rounded-lg border border-[#292e3d] px-4 text-xs text-[#cbd5e1] hover:bg-[#252d3d] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting || !selectedUserId}
+              onClick={() => void handleAssign()}
+              className="h-9 rounded-lg bg-[#16d99b] px-4 text-xs font-semibold text-[#071b17] hover:bg-[#2aebb0] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? "Assigning..." : "Assign"}
+            </button>
           </div>
         </div>
-      )}
+      </ProjectModalShell>
     </section>
   );
 }

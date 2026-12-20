@@ -34,7 +34,7 @@ test.describe("Portal Layout & Navigation (SCRUM-266 & SCRUM-267)", () => {
     expect(sidebarBox?.width).toBeCloseTo(216, 1);
 
     await expect(sidebar.getByText("M.A.N.T.A.")).toBeVisible();
-    await expect(sidebar.getByText("v2.4.0")).toBeVisible();
+    await expect(sidebar.getByText("v3.0.0")).toBeVisible();
     await expect(sidebar.getByText("WORKSPACE", { exact: true })).toBeVisible();
     await expect(
       sidebar.getByText("ENGINEERING", { exact: true }),

@@ -315,6 +315,11 @@ async def handle_jira_event(db: AsyncSession, event: Any, tenant_id: uuid.UUID) 
     )
 
     if not applied:
+        event_integration_id = getattr(event, "integration_id", None)
+
+        if issue.integration_id != event_integration_id or issue.project_id != project_id:
+            return f"noop:issue_ownership_conflict:{issue.external_key}"
+
         return f"noop:stale_issue_version:{issue.external_key}"
 
     if (issue.issue_type or "").strip().lower() in _INCIDENT_ISSUE_TYPES:

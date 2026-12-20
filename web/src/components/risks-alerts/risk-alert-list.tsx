@@ -105,8 +105,8 @@ function StateShell({ testId, icon, title, body, children }: StateShellProps) {
       <span className="flex size-[40px] items-center justify-center rounded-full border border-[#252b3b] bg-[#0f131d]">
         {icon}
       </span>
-      <h2 className="text-[15px] font-semibold text-[#e2e8f0]">{title}</h2>
-      <p className="max-w-[460px] text-[12.5px] leading-[19px] text-[#8b95a5]">
+      <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">{title}</h2>
+      <p className="max-w-[460px] text-[0.78125rem] leading-[1.1875rem] text-[#8b95a5]">
         {body}
       </p>
       {children}
@@ -115,7 +115,7 @@ function StateShell({ testId, icon, title, body, children }: StateShellProps) {
 }
 
 const ACTION =
-  "mt-[6px] inline-flex h-[32px] items-center gap-[6px] rounded-[6px] border border-solid border-[#252b3b] bg-[#161b26] px-[12px] text-[12px] font-medium text-[#00e599] hover:border-[#00e599]/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]";
+  "mt-[6px] inline-flex h-[32px] items-center gap-[6px] rounded-[6px] border border-solid border-[#252b3b] bg-[#161b26] px-[12px] text-[0.75rem] font-medium text-[#00e599] hover:border-[#00e599]/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]";
 
 export function RiskEmptyState({ hasProjects }: { hasProjects: boolean }) {
   if (!hasProjects) {

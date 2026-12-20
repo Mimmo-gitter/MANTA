@@ -42,13 +42,13 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
     await expect(dialog.getByText("Assigned role")).toBeVisible();
     const roleTrigger = page.getByTestId("invite-role-trigger");
     await expect(roleTrigger).toBeVisible();
-    await expect(roleTrigger).toContainText("Project Manager / Scrum Master");
+    await expect(roleTrigger).toContainText("Project Manager");
 
     const previewCard = page.getByTestId("invite-role-preview");
     await expect(previewCard).toBeVisible();
     await expect(
       previewCard.getByText(
-        "Grants access to sprint velocity, burndown charts, blocked Jira tickets & WIP congestion limits.",
+        "Grants access to sprint velocity, delivery milestone tracking, and primary evaluation and resolution of Jira Acceptance Criteria scope creep alerts.",
       ),
     ).toBeVisible();
 
@@ -62,7 +62,7 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
     );
   });
 
-  test("State 2 (Figma 513:4861): Role Selector Dropdown with 5 official SRS roles", async ({
+  test("State 2 (Figma 513:4861): Role Selector Dropdown with all 9 canonical SRS roles", async ({
     page,
   }) => {
     const dialog = page.getByRole("dialog");
@@ -84,10 +84,22 @@ test.describe("Invite Member Modal — 6 Figma States & Real API Contracts", () 
       listbox.getByRole("option", { name: /Delivery Director/i }),
     ).toBeVisible();
     await expect(
-      listbox.getByRole("option", { name: /Project Manager \/ Scrum Master/i }),
+      listbox.getByRole("option", { name: /Top Management/i }),
+    ).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /Project Manager/i }),
+    ).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /Scrum Master/i }),
     ).toBeVisible();
     await expect(
       listbox.getByRole("option", { name: /Solution Architect/i }),
+    ).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /QA Engineer/i }),
+    ).toBeVisible();
+    await expect(
+      listbox.getByRole("option", { name: /DevOps Engineer/i }),
     ).toBeVisible();
     await expect(
       listbox.getByRole("option", { name: /Developer/i }),

@@ -10,25 +10,38 @@ import { CreateProjectModal } from "@/components/projects/create-project-modal";
 import { useDashboardStates } from "@/hooks/use-dashboard-state";
 import { useDashboardStream } from "@/hooks/use-dashboard-stream";
 import { cn } from "@/lib/utils";
+import { getEarliestStreamId, parseStreamId } from "@/lib/stream-seq";
 
 function getEarliestStreamSeq(
   sequences: Array<string | undefined>,
 ): string | undefined {
-  const validSequences = sequences.filter((seq): seq is string => Boolean(seq));
+  const validSequences = sequences.filter((seq): seq is string => {
+    if (!seq) return false;
+    try {
+      parseStreamId(seq);
+      return true;
+    } catch {
+      return false;
+    }
+  });
 
   if (validSequences.length === 0) return undefined;
 
-  return validSequences.reduce((earliest, current) => {
-    const [earliestMs, earliestIndex] = earliest.split("-");
-    const [currentMs, currentIndex] = current.split("-");
-    const earliestTime = BigInt(earliestMs);
-    const currentTime = BigInt(currentMs);
+  try {
+    return getEarliestStreamId(validSequences) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
 
-    if (currentTime < earliestTime) return current;
-    if (currentTime > earliestTime) return earliest;
+function getValidTimestamp(value: string): number {
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
 
-    return BigInt(currentIndex) < BigInt(earliestIndex) ? current : earliest;
-  });
+function formatRiskDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleString();
 }
 
 function formatMetric(value: number | null | undefined, suffix: string) {
@@ -69,12 +82,12 @@ function MetricCard({
   return (
     <article
       className={cn(
-        "group relative overflow-hidden rounded-xl border p-5 transition-colors hover:brightness-96",
+        "group relative overflow-hidden rounded-xl border p-5 transition-colors hover:brightness-95",
         accentStyles[accent].card,
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-[0.12em] text-[rgb(178 183 189)]">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#B2B7BD]">
           {label}
         </p>
         <span
@@ -93,12 +106,13 @@ function MetricCard({
       </div>
       <p
         className={cn(
-          "mt-5 font-mono text-[32px] font-semibold leading-none tracking-tight",
+          "mt-5 font-mono text-[2rem] font-semibold leading-none tracking-tight",
           accentStyles[accent].value,
         )}
       >
         {value}
       </p>
+      {note && <p className="mt-2 text-xs text-[#8B949E]">{note}</p>}
     </article>
   );
 }
@@ -118,7 +132,7 @@ function SectionHeading({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#10B981]">
+          <p className="mb-1 font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-[#10B981]">
             {eyebrow}
           </p>
         )}
@@ -182,7 +196,7 @@ export default function OverviewPage() {
 
   if (isLoading) {
     return (
-      <main
+      <div
         data-testid="overview-loading-state"
         aria-label="Loading Overview Telemetry"
         aria-busy="true"
@@ -206,13 +220,13 @@ export default function OverviewPage() {
         </div>
         <div className="h-72 animate-pulse rounded-xl border border-[#26323D] bg-[#171E26]" />
         <div className="h-56 animate-pulse rounded-xl border border-[#26323D] bg-[#171E26]" />
-      </main>
+      </div>
     );
   }
 
   if (isError) {
     return (
-      <main
+      <div
         data-testid="overview-error-state"
         aria-label="Error State: Unable to load overview"
         className="flex min-h-[calc(100vh-48px)] items-center justify-center p-5"
@@ -251,7 +265,7 @@ export default function OverviewPage() {
             <button
               type="button"
               data-testid="error-details-button"
-              aria-describedby="error-details-tooltip"
+              aria-controls="error-details-tooltip"
               aria-expanded={errorTooltipOpen}
               onClick={() => setErrorTooltipOpen((prev) => !prev)}
               className="h-10 rounded-lg border border-[#34414D] px-4 text-sm font-medium text-[#B1BAC4] transition hover:border-[#536170] hover:text-[#E6EDF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6EDF3]"
@@ -262,20 +276,20 @@ export default function OverviewPage() {
           {errorTooltipOpen && (
             <p
               id="error-details-tooltip"
-              role="tooltip"
+              role="status"
               className="mt-4 break-words rounded-lg border border-[#34414D] bg-[#182028] p-3 text-left text-xs leading-5 text-[#B1BAC4]"
             >
               {errorDetailsText}
             </p>
           )}
         </section>
-      </main>
+      </div>
     );
   }
 
   if (projectList.length === 0) {
     return (
-      <main
+      <div
         data-testid="overview-empty-state"
         aria-label="Empty State: No projects created"
         className="flex min-h-[calc(100vh-48px)] items-center justify-center p-5"
@@ -289,7 +303,7 @@ export default function OverviewPage() {
               className="size-6"
             />
           </div>
-          <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-[#10B981]">
+          <p className="mt-6 font-mono text-[0.6875rem] uppercase tracking-[0.18em] text-[#10B981]">
             Workspace setup
           </p>
           <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#E6EDF3]">
@@ -335,7 +349,7 @@ export default function OverviewPage() {
             existingProjects={projectList}
           />
         </section>
-      </main>
+      </div>
     );
   }
 
@@ -352,8 +366,7 @@ export default function OverviewPage() {
   );
 
   const sortedActiveRisks = [...activeRisks].sort(
-    (a, b) =>
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    (a, b) => getValidTimestamp(b.created_at) - getValidTimestamp(a.created_at),
   );
 
   const criticalRisks = activeRisks.filter(
@@ -361,7 +374,7 @@ export default function OverviewPage() {
   ).length;
 
   return (
-    <main className="min-h-[calc(100vh-48px)] w-full bg-[#0F1419]">
+    <div className="min-h-[calc(100vh-48px)] w-full bg-[#0F1419]">
       <section
         data-testid="overview-default-state"
         aria-label="Workspace Canvas"
@@ -369,7 +382,7 @@ export default function OverviewPage() {
       >
         <header className="flex flex-col justify-between gap-5 border-b border-[#26323D] pb-6 lg:flex-row lg:items-end">
           <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.04em] text-[#E6EDF3] md:text-[30px]">
+            <h1 className="text-2xl font-semibold tracking-[-0.04em] text-[#E6EDF3] md:text-[1.875rem]">
               Engineering Overview
             </h1>
             <p className="mt-2 text-sm text-[#8B949E]">
@@ -487,7 +500,16 @@ export default function OverviewPage() {
                         {project.name}
                       </h3>
                     </div>
-                    <span className="rounded-md border bg-[#18382E] px-2 py-1 font-mono text-[10px] tracking-wide">
+                    <span
+                      className={cn(
+                        "rounded-md border px-2 py-1 font-mono text-[0.6875rem] tracking-wide",
+                        query.isError
+                          ? "border-[#5B3034] bg-[#351E22] text-[#FF8585]"
+                          : query.isLoading
+                            ? "border-[#34414D] bg-[#1D2630] text-[#B1BAC4]"
+                            : "border-[#285442] bg-[#18382E] text-[#34D399]",
+                      )}
+                    >
                       {query.isLoading
                         ? "Syncing"
                         : query.isError
@@ -501,7 +523,7 @@ export default function OverviewPage() {
                       Could not load DORA metrics for this project.
                     </p>
                   ) : query.isLoading ? (
-                    <div className="grid grid-cols-2 gap-3 p-5">
+                    <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                       {[1, 2, 3, 4].map((item) => (
                         <div
                           key={item}
@@ -527,7 +549,7 @@ export default function OverviewPage() {
                         >
                           <p
                             className={cn(
-                              "text-[11px] font-medium",
+                              "text-[0.6875rem] font-medium",
                               metricIndex === 0
                                 ? "text-[#A7E6C7]"
                                 : metricIndex === 1
@@ -583,7 +605,7 @@ export default function OverviewPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-[#26323D] bg-[#171E26]">
-              <div className="hidden grid-cols-[minmax(0,1fr)_120px_130px] gap-4 border-b border-[#26323D] bg-[#1D2630] px-5 py-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#6E7681] sm:grid">
+              <div className="hidden grid-cols-[minmax(0,1fr)_120px_130px] gap-4 border-b border-[#26323D] bg-[#1D2630] px-5 py-3 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[#6E7681] sm:grid">
                 <span>Risk / project</span>
                 <span>Severity</span>
                 <span>Status</span>
@@ -626,18 +648,18 @@ export default function OverviewPage() {
                           <span className="px-1 text-[#536170]">/</span>{" "}
                           {risk.subject_type}: {risk.subject_id}
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-[#6E7681]">
-                          {new Date(risk.created_at).toLocaleString()}
+                        <p className="mt-1 font-mono text-[0.6875rem] text-[#6E7681]">
+                          {formatRiskDate(risk.created_at)}
                         </p>
                       </div>
                     </div>
                     <div className="sm:pl-0">
-                      <span className="text-[9px] uppercase tracking-wider text-[#6E7681] sm:hidden">
+                      <span className="text-[0.6875rem] uppercase tracking-wider text-[#6E7681] sm:hidden">
                         Severity ·{" "}
                       </span>
                       <span
                         className={cn(
-                          "inline-flex rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wide",
+                          "inline-flex rounded-md border px-2.5 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide",
                           severityClass,
                         )}
                       >
@@ -645,10 +667,10 @@ export default function OverviewPage() {
                       </span>
                     </div>
                     <div>
-                      <span className="text-[9px] uppercase tracking-wider text-[#6E7681] sm:hidden">
+                      <span className="text-[0.6875rem] uppercase tracking-wider text-[#6E7681] sm:hidden">
                         Status ·{" "}
                       </span>
-                      <span className="inline-flex rounded-md border border-[#3B6170] bg-[#1D3540] px-2.5 py-1 font-mono text-[10px] font-medium text-[#B9DFF0]">
+                      <span className="inline-flex rounded-md border border-[#3B6170] bg-[#1D3540] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#B9DFF0]">
                         {risk.status}
                       </span>
                     </div>
@@ -665,6 +687,6 @@ export default function OverviewPage() {
         onClose={() => setIsCreateModalOpen(false)}
         existingProjects={projectList}
       />
-    </main>
+    </div>
   );
 }

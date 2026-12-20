@@ -71,14 +71,6 @@
 @layer base {
   * {
     @apply border-border;
-    font-family:
-      "Plus Jakarta Sans",
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
-      sans-serif;
   }
   .font-mono {
     font-family:
@@ -96,6 +88,25 @@
   }
   html {
     color-scheme: dark;
+    font-size: 100%;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+  @media (min-width: 2200px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+  @media (min-width: 3000px) {
+    html {
+      font-size: 125%;
+    }
   }
   body {
     @apply bg-background text-foreground;
@@ -121,6 +132,8 @@
   input {
     color-scheme: dark;
     border-style: none;
+  }
+  input:focus:not(:focus-visible) {
     outline: none;
   }
 }
@@ -367,7 +380,7 @@ dialog::backdrop {
     display: inline-block;
     margin-inline-end: 0.5rem;
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-    font-size: 10px;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -423,6 +436,48 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .manta-scip-flow .react-flow__edge-path {
+    animation: none !important;
+  }
+}
+
+/* Custom subtle dark scrollbar utility */
+.manta-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+.manta-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.manta-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.manta-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.manta-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.4);
+}
+
+/* Shared toast countdown animation (used by RiskToasts) */
+@keyframes risk-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="risk-toast"] .origin-left {
     animation: none !important;
   }
 }

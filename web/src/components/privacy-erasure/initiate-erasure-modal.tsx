@@ -93,12 +93,12 @@ export function InitiateErasureModal({
       variant="modal"
       testId="initiate-erasure-modal"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-[#262d3d] px-6 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262d3d] px-4 py-4 sm:px-6">
         <div className="flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-lg border border-[#ef4444]/50 bg-[#3b1418]">
             <FileX2 className="size-4 text-[#f87171]" aria-hidden="true" />
           </span>
-          <h2 id={titleId} className="text-[16px] font-semibold text-[#f1f5f9]">
+          <h2 id={titleId} className="text-[1rem] font-semibold text-[#f1f5f9]">
             Initiate GDPR Erasure
           </h2>
         </div>
@@ -115,9 +115,9 @@ export function InitiateErasureModal({
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
         {activeContributors.length === 0 ? (
-          <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-4 py-3 text-[13px] text-[#94a3b8]">
+          <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-4 py-3 text-[0.8125rem] text-[#94a3b8]">
             There are no active contributors in this tenant. All loaded
             identities are already erased.
           </p>
@@ -136,7 +136,7 @@ export function InitiateErasureModal({
                   value={selectedId}
                   onChange={(event) => setPickedId(event.target.value)}
                   data-testid="initiate-contributor-select"
-                  className="h-10 w-full appearance-none rounded-lg border border-[#2b3344] bg-[#131824] pl-3 pr-9 font-mono text-[12.5px] text-[#e2e8f0] focus:border-[#00e599]/60 focus:outline-none focus:ring-1 focus:ring-[#00e599]"
+                  className="h-10 w-full appearance-none rounded-lg border border-[#2b3344] bg-[#131824] pl-3 pr-9 font-mono text-[0.78125rem] text-[#e2e8f0] focus:border-[#00e599]/60 focus:outline-none focus:ring-1 focus:ring-[#00e599]"
                 >
                   {activeContributors.map((c) => (
                     <option key={c.pseudonym_id} value={c.pseudonym_id}>
@@ -158,7 +158,7 @@ export function InitiateErasureModal({
                 <span className={cn(SECTION_LABEL_CLASS, "mb-1.5 block")}>
                   Provider
                 </span>
-                <div className="flex h-10 items-center rounded-lg border border-[#2b3344] bg-[#131824] px-3 text-[13px] text-[#e2e8f0]">
+                <div className="flex h-10 items-center rounded-lg border border-[#2b3344] bg-[#131824] px-3 text-[0.8125rem] text-[#e2e8f0]">
                   {selected ? formatProviderLabel(selected.provider) : "—"}
                 </div>
               </div>
@@ -167,7 +167,7 @@ export function InitiateErasureModal({
                   Tenant Context
                 </span>
                 <div
-                  className="flex h-10 items-center truncate rounded-lg border border-[#2b3344] bg-[#131824] px-3 text-[13px] text-[#e2e8f0]"
+                  className="flex h-10 items-center truncate rounded-lg border border-[#2b3344] bg-[#131824] px-3 text-[0.8125rem] text-[#e2e8f0]"
                   title={tenantName}
                 >
                   {tenantName || "Tenant unavailable"}
@@ -177,13 +177,13 @@ export function InitiateErasureModal({
 
             {selected && (
               <div className="space-y-2.5 rounded-lg border border-[#2b3344] bg-[#1e2432] px-4 py-2.5">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className={SECTION_LABEL_CLASS}>
                       Selected Pseudonym
                     </span>
                     <p
-                      className="mt-1 font-mono text-[12.5px] text-[#e2e8f0]"
+                      className="mt-1 font-mono text-[0.78125rem] text-[#e2e8f0]"
                       title={selected.pseudonym_id}
                     >
                       #{getPseudonymShortRef(selected.pseudonym_id)}
@@ -193,7 +193,7 @@ export function InitiateErasureModal({
                     <span className={SECTION_LABEL_CLASS}>Estimated Scope</span>
 
                     <p
-                      className="mt-1 font-mono text-[12px] text-[#fbbf24]"
+                      className="mt-1 font-mono text-[0.75rem] text-[#fbbf24]"
                       aria-live="polite"
                       data-testid="erasure-estimated-scope"
                     >
@@ -210,7 +210,7 @@ export function InitiateErasureModal({
                 {previewQuery.data?.breakdown && (
                   <dl
                     data-testid="erasure-scope-breakdown"
-                    className="grid grid-cols-3 gap-x-3 gap-y-1 border-t border-[#2b3344] pt-2 text-[11px]"
+                    className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[#2b3344] pt-2 text-[0.6875rem] sm:grid-cols-3"
                   >
                     {[
                       ["Salts", previewQuery.data.breakdown.salts],
@@ -236,10 +236,10 @@ export function InitiateErasureModal({
         )}
 
         <div className="rounded-xl border border-[#38bdf8]/45 bg-[#0f1f2c] px-4 py-3">
-          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#38bdf8]">
+          <p className="text-[0.75rem] font-medium uppercase tracking-[0.06em] text-[#38bdf8]">
             Security &amp; Compliance Notice
           </p>
-          <ul className="mt-2 space-y-1 pl-4 text-[12px] leading-[18px] text-[#cbd5e1]">
+          <ul className="mt-2 space-y-1 pl-4 text-[0.75rem] leading-[1.125rem] text-[#cbd5e1]">
             {ERASURE_CONSEQUENCES.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
@@ -247,7 +247,7 @@ export function InitiateErasureModal({
         </div>
       </div>
 
-      <footer className="flex justify-end gap-2.5 border-t border-[#262d3d] bg-[#151a24] px-6 py-4">
+      <footer className="flex flex-wrap justify-end gap-2.5 border-t border-[#262d3d] bg-[#151a24] px-4 py-4 sm:px-6">
         <button
           type="button"
           onClick={handleCancel}

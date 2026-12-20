@@ -12,7 +12,13 @@ import type {
 const COLUMN_WIDTH_PX = 300;
 const ROW_HEIGHT_PX = 128;
 const ORIGIN_X_PX = 40;
-const CENTER_Y_PX = 220;
+const ORIGIN_Y_PX = 40;
+const NODE_EST_WIDTH_PX = 252;
+const NODE_EST_HEIGHT_PX = 92;
+const COMPONENT_GAP_X_PX = 120;
+const COMPONENT_GAP_Y_PX = 96;
+const SHELF_MAX_WIDTH_PX = 1600;
+const ISOLATED_GRID_COLUMNS = 5;
 
 const DEFAULT_KIND_STYLE: ScipSymbolKindStyle = {
   label: "SYMBOL",
@@ -146,8 +152,149 @@ function assignColumnLayers(
   return layers;
 }
 
+function findConnectedComponents(
+  nodes: ScipGraphNode[],
+  incoming: Map<string, string[]>,
+  outgoing: Map<string, string[]>,
+): ScipGraphNode[][] {
+  const nodeById = new Map<string, ScipGraphNode>(nodes.map((n) => [n.id, n]));
+  const visited = new Set<string>();
+  const components: ScipGraphNode[][] = [];
+
+  for (const node of [...nodes].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (visited.has(node.id)) continue;
+    const queue: string[] = [node.id];
+    visited.add(node.id);
+    const component: ScipGraphNode[] = [];
+
+    while (queue.length > 0) {
+      const currentId = queue.shift() as string;
+      const currentNode = nodeById.get(currentId);
+      if (currentNode) component.push(currentNode);
+
+      const neighbors = [
+        ...(incoming.get(currentId) ?? []),
+        ...(outgoing.get(currentId) ?? []),
+      ];
+      for (const neighborId of neighbors) {
+        if (!visited.has(neighborId) && nodeById.has(neighborId)) {
+          visited.add(neighborId);
+          queue.push(neighborId);
+        }
+      }
+    }
+
+    components.push(component);
+  }
+
+  return components;
+}
+
+interface PositionedComponent {
+  width: number;
+  height: number;
+  items: Array<{
+    symbol: ScipGraphNode;
+    layer: number;
+    role: ScipSymbolRole;
+    localX: number;
+    localY: number;
+  }>;
+}
+
+function layoutConnectedComponent(
+  componentNodes: ScipGraphNode[],
+  rootId: string,
+  isFocusComponent: boolean,
+  incoming: Map<string, string[]>,
+  outgoing: Map<string, string[]>,
+): PositionedComponent {
+  const layers = assignColumnLayers(componentNodes, rootId, incoming, outgoing);
+  const minLayer = Math.min(...layers.values());
+  const maxLayer = Math.max(...layers.values());
+  const groupedByLayer = new Map<number, ScipGraphNode[]>();
+
+  for (const node of [...componentNodes].sort((a, b) => a.id.localeCompare(b.id))) {
+    const layer = layers.get(node.id) ?? 0;
+    const bucket = groupedByLayer.get(layer) ?? [];
+    bucket.push(node);
+    groupedByLayer.set(layer, bucket);
+  }
+
+  let maxBucketSize = 1;
+  for (const bucket of groupedByLayer.values()) {
+    if (bucket.length > maxBucketSize) {
+      maxBucketSize = bucket.length;
+    }
+  }
+
+  const maxSpanY = (maxBucketSize - 1) * ROW_HEIGHT_PX;
+  const items: PositionedComponent["items"] = [];
+
+  for (const [layer, bucket] of groupedByLayer.entries()) {
+    const columnIndex = layer - minLayer;
+    const totalHeight = (bucket.length - 1) * ROW_HEIGHT_PX;
+    const startY = (maxSpanY - totalHeight) / 2;
+
+    bucket.forEach((symbol, rowIndex) => {
+      const role: ScipSymbolRole =
+        isFocusComponent && symbol.id === rootId
+          ? "target"
+          : layer < 0
+            ? "caller"
+            : layer > 0
+              ? "callee"
+              : "neutral";
+
+      items.push({
+        symbol,
+        layer,
+        role,
+        localX: columnIndex * COLUMN_WIDTH_PX,
+        localY: Math.round(startY + rowIndex * ROW_HEIGHT_PX),
+      });
+    });
+  }
+
+  return {
+    width: (maxLayer - minLayer) * COLUMN_WIDTH_PX + NODE_EST_WIDTH_PX,
+    height: maxSpanY + NODE_EST_HEIGHT_PX,
+    items,
+  };
+}
+
 /**
- * Convert a backend `ScipGraphResponse` into deterministic, zero-overlap `@xyflow/react` nodes and edges.
+ * Compute node IDs belonging to the undirected connected component containing the focus symbol
+ * (or the highest-degree primary node when no focus symbol is provided).
+ */
+export function computeScipFocusClusterNodeIds(
+  graph: ScipGraphResponse,
+  focusSymbolId?: string | null,
+): Set<string> {
+  if (graph.nodes.length === 0) return new Set();
+  const nodeIds = new Set(graph.nodes.map((node) => node.id));
+  const incoming = new Map<string, string[]>();
+  const outgoing = new Map<string, string[]>();
+  for (const node of graph.nodes) {
+    incoming.set(node.id, []);
+    outgoing.set(node.id, []);
+  }
+  for (const edge of graph.edges) {
+    if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) continue;
+    outgoing.get(edge.source)?.push(edge.target);
+    incoming.get(edge.target)?.push(edge.source);
+  }
+  const focusId = pickPrimaryNodeId(graph.nodes, incoming, outgoing, focusSymbolId);
+  if (!focusId) return new Set();
+
+  const components = findConnectedComponents(graph.nodes, incoming, outgoing);
+  const focusComp = components.find((comp) => comp.some((n) => n.id === focusId));
+  return new Set((focusComp ?? []).map((n) => n.id));
+}
+
+/**
+ * Convert a backend `ScipGraphResponse` into deterministic, zero-overlap `@xyflow/react` nodes and edges
+ * using a 2D shelf layout grouped by undirected connected components.
  */
 export function buildScipFlowElements(
   graph: ScipGraphResponse,
@@ -191,54 +338,132 @@ export function buildScipFlowElements(
     return { nodes: [], edges: [], selectedNodeId: null };
   }
 
-  const layers = assignColumnLayers(graph.nodes, focusId, incoming, outgoing);
-  const minLayer = Math.min(...layers.values());
-  const groupedByLayer = new Map<number, ScipGraphNode[]>();
-
-  for (const node of [...graph.nodes].sort((a, b) => a.id.localeCompare(b.id))) {
-    const layer = layers.get(node.id) ?? 0;
-    const bucket = groupedByLayer.get(layer) ?? [];
-    bucket.push(node);
-    groupedByLayer.set(layer, bucket);
-  }
-
   const isStale = graph.freshness === "STALE";
   const flowNodes: ScipFlowNode[] = [];
 
-  for (const [layer, bucket] of groupedByLayer.entries()) {
-    const columnIndex = layer - minLayer;
-    const totalHeight = (bucket.length - 1) * ROW_HEIGHT_PX;
-    const startY = CENTER_Y_PX - totalHeight / 2;
+  const pushFlowNode = (
+    symbol: ScipGraphNode,
+    role: ScipSymbolRole,
+    x: number,
+    y: number,
+  ) => {
+    flowNodes.push({
+      id: symbol.id,
+      type: "scipSymbol",
+      position: { x, y },
+      data: {
+        symbol,
+        role,
+        isSelected: symbol.id === selectedId,
+        isStale,
+        isExpanded: options.expandedNodeIds?.has(symbol.id) ?? false,
+        isExpanding: options.expandingNodeIds?.has(symbol.id) ?? false,
+        kindStyle: resolveSymbolKindStyle(symbol.kind),
+        incomingCount: incoming.get(symbol.id)?.length ?? 0,
+        outgoingCount: outgoing.get(symbol.id)?.length ?? 0,
+      },
+    });
+  };
 
-    bucket.forEach((symbol, rowIndex) => {
-      const role: ScipSymbolRole =
-        symbol.id === focusId
-          ? "target"
-          : layer < 0
-            ? "caller"
-            : layer > 0
-              ? "callee"
-              : "neutral";
+  const components = findConnectedComponents(graph.nodes, incoming, outgoing);
+  const multiNodeComponents: ScipGraphNode[][] = [];
+  const isolatedNodes: ScipGraphNode[] = [];
+  let focusComponent: ScipGraphNode[] | null = null;
 
-      flowNodes.push({
-        id: symbol.id,
-        type: "scipSymbol",
-        position: {
-          x: ORIGIN_X_PX + columnIndex * COLUMN_WIDTH_PX,
-          y: Math.round(startY + rowIndex * ROW_HEIGHT_PX),
-        },
-        data: {
-          symbol,
-          role,
-          isSelected: symbol.id === selectedId,
-          isStale,
-          isExpanded: options.expandedNodeIds?.has(symbol.id) ?? false,
-          isExpanding: options.expandingNodeIds?.has(symbol.id) ?? false,
-          kindStyle: resolveSymbolKindStyle(symbol.kind),
-          incomingCount: incoming.get(symbol.id)?.length ?? 0,
-          outgoingCount: outgoing.get(symbol.id)?.length ?? 0,
-        },
-      });
+  for (const component of components) {
+    const containsFocus = component.some((node) => node.id === focusId);
+    if (containsFocus && (component.length > 1 || options.focusSymbolId)) {
+      focusComponent = component;
+    } else if (component.length > 1) {
+      multiNodeComponents.push(component);
+    } else {
+      isolatedNodes.push(component[0]);
+    }
+  }
+
+  let nextShelfY = ORIGIN_Y_PX;
+  let maxShelfWidth = SHELF_MAX_WIDTH_PX;
+
+  if (focusComponent) {
+    const focusLayout = layoutConnectedComponent(
+      focusComponent,
+      focusId,
+      true,
+      incoming,
+      outgoing,
+    );
+    for (const item of focusLayout.items) {
+      pushFlowNode(
+        item.symbol,
+        item.role,
+        ORIGIN_X_PX + item.localX,
+        ORIGIN_Y_PX + item.localY,
+      );
+    }
+    nextShelfY = ORIGIN_Y_PX + focusLayout.height + COMPONENT_GAP_Y_PX;
+    maxShelfWidth = Math.max(SHELF_MAX_WIDTH_PX, focusLayout.width);
+  }
+
+  if (multiNodeComponents.length > 0) {
+    multiNodeComponents.sort((a, b) => {
+      if (b.length !== a.length) return b.length - a.length;
+      const aRoot = pickPrimaryNodeId(a, incoming, outgoing) ?? "";
+      const bRoot = pickPrimaryNodeId(b, incoming, outgoing) ?? "";
+      return aRoot.localeCompare(bRoot);
+    });
+
+    let shelfX = ORIGIN_X_PX;
+    let shelfY = nextShelfY;
+    let shelfRowHeight = 0;
+
+    for (const component of multiNodeComponents) {
+      const compRootId =
+        pickPrimaryNodeId(component, incoming, outgoing) ?? component[0].id;
+      const compLayout = layoutConnectedComponent(
+        component,
+        compRootId,
+        false,
+        incoming,
+        outgoing,
+      );
+
+      if (
+        shelfX > ORIGIN_X_PX &&
+        shelfX + compLayout.width > ORIGIN_X_PX + maxShelfWidth
+      ) {
+        shelfX = ORIGIN_X_PX;
+        shelfY += shelfRowHeight + COMPONENT_GAP_Y_PX;
+        shelfRowHeight = 0;
+      }
+
+      for (const item of compLayout.items) {
+        pushFlowNode(
+          item.symbol,
+          item.role,
+          shelfX + item.localX,
+          shelfY + item.localY,
+        );
+      }
+
+      shelfX += compLayout.width + COMPONENT_GAP_X_PX;
+      shelfRowHeight = Math.max(shelfRowHeight, compLayout.height);
+    }
+
+    nextShelfY = shelfY + shelfRowHeight + COMPONENT_GAP_Y_PX;
+  }
+
+  if (isolatedNodes.length > 0) {
+    isolatedNodes.sort((a, b) => a.id.localeCompare(b.id));
+    isolatedNodes.forEach((symbol, index) => {
+      const col = index % ISOLATED_GRID_COLUMNS;
+      const row = Math.floor(index / ISOLATED_GRID_COLUMNS);
+      const role: ScipSymbolRole = symbol.id === focusId ? "target" : "neutral";
+      pushFlowNode(
+        symbol,
+        role,
+        ORIGIN_X_PX + col * COLUMN_WIDTH_PX,
+        nextShelfY + row * ROW_HEIGHT_PX,
+      );
     });
   }
 
@@ -299,12 +524,14 @@ export function mergeScipCallerLookupIntoGraph(
     upsertNode(callee);
   }
 
-  const pairKeys = new Set<string>();
+  const edgeKeys = new Set<string>();
+  const connectedPairs = new Set<string>();
   const nextEdges: ScipGraphEdge[] = [];
   for (const edge of graph.edges) {
-    const key = `${edge.source}__${edge.target}`;
-    if (!pairKeys.has(key)) {
-      pairKeys.add(key);
+    const key = `${edge.source}__${edge.relation}__${edge.target}`;
+    if (!edgeKeys.has(key)) {
+      edgeKeys.add(key);
+      connectedPairs.add(`${edge.source}__${edge.target}`);
       nextEdges.push(edge);
     }
   }
@@ -312,17 +539,21 @@ export function mergeScipCallerLookupIntoGraph(
   let addedEdgesCount = 0;
   const targetId = lookup.node.id;
   for (const caller of lookup.callers) {
-    const key = `${caller.id}__${targetId}`;
-    if (!pairKeys.has(key)) {
-      pairKeys.add(key);
+    const pairKey = `${caller.id}__${targetId}`;
+    const edgeKey = `${caller.id}__calls__${targetId}`;
+    if (!edgeKeys.has(edgeKey) && !connectedPairs.has(pairKey)) {
+      edgeKeys.add(edgeKey);
+      connectedPairs.add(pairKey);
       nextEdges.push({ source: caller.id, target: targetId, relation: "calls" });
       addedEdgesCount += 1;
     }
   }
   for (const callee of lookup.callees) {
-    const key = `${targetId}__${callee.id}`;
-    if (!pairKeys.has(key)) {
-      pairKeys.add(key);
+    const pairKey = `${targetId}__${callee.id}`;
+    const edgeKey = `${targetId}__calls__${callee.id}`;
+    if (!edgeKeys.has(edgeKey) && !connectedPairs.has(pairKey)) {
+      edgeKeys.add(edgeKey);
+      connectedPairs.add(pairKey);
       nextEdges.push({ source: targetId, target: callee.id, relation: "calls" });
       addedEdgesCount += 1;
     }

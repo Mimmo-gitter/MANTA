@@ -426,13 +426,14 @@ export async function fetchScopeAlerts(
   }));
   return {
     items: filtered.slice((page - 1) * pageSize, page * pageSize),
-    total: sprintItems.length,
+    total: filtered.length,
     scope_total: sprintItems.length,
     page,
     page_size: pageSize,
     pages,
     summary,
     facets: { projects: projectFacets, sprints: [...sprints.values()] },
+    // Backend list endpoint returns a plain array without a Redis stream cursor.
     last_seq: "",
     generated_at: new Date().toISOString(),
   };

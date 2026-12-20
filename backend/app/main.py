@@ -16,7 +16,7 @@ from app.config import settings
 from app.contributors.router import router as contributors_router
 from app.db.session import async_engine
 from app.dead_letters import dead_letters_router
-from app.deployments import deployments_router
+from app.deployments.router import router as deployments_router
 from app.dora import dora_router
 from app.integrations import integrations_router
 from app.observability import (
@@ -30,7 +30,7 @@ from app.observability import (
 )
 from app.adr.extraction_router import router as adr_extraction_router
 from app.pull_requests import pull_requests_router
-from app.projects import projects_router
+from app.projects.router import router as projects_router
 from app.refactoring import refactoring_router
 from app.search import search_router
 from app.tenants import router as tenants_router
@@ -122,7 +122,7 @@ app.include_router(invitations_router)
 
 # Member role management (SCRUM-317)
 app.include_router(members_router)
-# Include stub endpoints for future iteration actions (SCRUM-308)
+# Include domain feature routers
 app.include_router(dora_router)
 app.include_router(projects_router)
 app.include_router(deployments_router)

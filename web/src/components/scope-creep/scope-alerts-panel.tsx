@@ -39,10 +39,10 @@ const PANEL =
   "w-full overflow-hidden rounded-[12px] border border-[#272B38] bg-[#151C28]";
 
 const OUTLINE_BUTTON =
-  "inline-flex h-[30px] items-center justify-center gap-[6px] rounded-[7px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex h-[30px] items-center justify-center gap-[6px] rounded-[7px] border border-[#292E3B] bg-[#111522] px-[12px] text-[0.78125rem] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-not-allowed disabled:opacity-45";
 
 const PRIMARY_BUTTON =
-  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] bg-[#00D69B] px-[18px] text-[13.5px] font-semibold text-[#06251D] transition-colors hover:bg-[#19E3AA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D69B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#151C28] disabled:cursor-wait disabled:opacity-70";
+  "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] bg-[#00D69B] px-[18px] text-[0.84375rem] font-semibold text-[#06251D] transition-colors hover:bg-[#19E3AA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D69B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#151C28] disabled:cursor-wait disabled:opacity-70";
 
 const COLUMNS = [
   { key: "key", label: "Issue Key", width: "8%" },
@@ -104,7 +104,7 @@ function HeaderRow() {
             key={c.key}
             scope="col"
             className={cn(
-              "px-[10px] py-[13px] text-[11.5px] font-semibold uppercase leading-[16px] tracking-[0.3px] text-[#8B93A7]",
+              "px-[10px] py-[13px] text-[0.71875rem] font-semibold uppercase leading-[1rem] tracking-[0.3px] text-[#8B93A7]",
               c.align === "right" ? "text-right" : "text-left",
             )}
           >
@@ -141,7 +141,7 @@ function Row({
       <td className="px-3 py-4">
         <span
           className={cn(
-            "whitespace-nowrap font-mono text-[11px] transition-colors",
+            "whitespace-nowrap font-mono text-[0.6875rem] transition-colors",
             selected
               ? "text-[#B9C4D8]"
               : "text-[#8B93A7] group-hover:text-[#B9C4D8]",
@@ -159,20 +159,20 @@ function Row({
         {item.project_name}
       </td>
 
-      <td className="whitespace-nowrap px-3 py-4 font-mono text-[11px] text-[#8B93A7]">
+      <td className="whitespace-nowrap px-3 py-4 font-mono text-[0.6875rem] text-[#8B93A7]">
         {item.sprint_name ?? "—"}
       </td>
 
-      <td className="whitespace-nowrap px-3 py-4 font-mono text-[11px] text-[#8B93A7]">
+      <td className="whitespace-nowrap px-3 py-4 font-mono text-[0.6875rem] text-[#8B93A7]">
         <time className="font-mono" dateTime={item.changed_at}>
           {formatTableTimestamp(item.changed_at)}
         </time>
       </td>
 
-      <td className="px-3 py-4 text-[12.5px] leading-[18px] text-[#A0A8BA]">
+      <td className="px-3 py-4 text-[0.78125rem] leading-[1.125rem] text-[#A0A8BA]">
         {item.change_type_label}
         {item.change_types.length > 1 && (
-          <span className="ml-[4px] font-mono text-[11px] text-[#737D92]">
+          <span className="ml-[4px] font-mono text-[0.6875rem] text-[#737D92]">
             +{item.change_types.length - 1}
           </span>
         )}
@@ -208,7 +208,7 @@ function Row({
             onInspect(item);
           }}
           aria-label={`Inspect ${item.issue_key}`}
-          className="inline-flex h-[26px] items-center rounded-[6px] border border-[#303647] bg-[#111522] px-[10px] text-[12px] font-medium text-[#AEB6C8] transition-colors hover:border-[#3B4558] hover:bg-[#202433] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5]"
+          className="inline-flex h-[26px] items-center rounded-[6px] border border-[#303647] bg-[#111522] px-[10px] text-[0.75rem] font-medium text-[#AEB6C8] transition-colors hover:border-[#3B4558] hover:bg-[#202433] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5]"
         >
           Inspect
         </button>
@@ -386,17 +386,17 @@ export function ScopeAlertsPanel({
           <CloudOff className="size-[20px]" />
         </IconBox>
 
-        <h3 className="text-[18px] font-semibold leading-[24px] text-[#E5E7EB]">
+        <h3 className="text-[1.125rem] font-semibold leading-[1.5rem] text-[#E5E7EB]">
           Unable to Load Scope Creep Data
         </h3>
 
-        <p className="text-[13px] text-[#8B93A7]">
+        <p className="text-[0.8125rem] text-[#8B93A7]">
           The alert data could not be retrieved. Please try again.
         </p>
 
         <code
           data-testid="scope-error-code"
-          className="mt-[14px] block w-full max-w-[512px] whitespace-pre-wrap break-words rounded-[8px] border border-[#303647] bg-[#111522] px-[12px] py-[10px] text-left font-mono text-[12px] leading-[18px] text-[#ff6b6b]"
+          className="mt-[14px] block w-full max-w-[512px] whitespace-pre-wrap break-words rounded-[8px] border border-[#303647] bg-[#111522] px-[12px] py-[10px] text-left font-mono text-[0.75rem] leading-[1.125rem] text-[#ff6b6b]"
         >
           {state.code}
         </code>
@@ -452,11 +452,11 @@ export function ScopeAlertsPanel({
             <SearchX className="size-[20px]" />
           </IconBox>
 
-          <h3 className="text-[18px] font-semibold leading-[24px] text-[#E5E7EB]">
+          <h3 className="text-[1.125rem] font-semibold leading-[1.5rem] text-[#E5E7EB]">
             No Matching Results
           </h3>
 
-          <p className="text-[13px] text-[#8B93A7]">
+          <p className="text-[0.8125rem] text-[#8B93A7]">
             Try adjusting your search query or filters to find relevant scope
             creep alerts.
           </p>
@@ -466,7 +466,7 @@ export function ScopeAlertsPanel({
             onClick={onClearFilters}
             className={cn(
               PRIMARY_BUTTON,
-              "mt-[14px] h-[32px] px-[14px] text-[12.5px]",
+              "mt-[14px] h-[32px] px-[14px] text-[0.78125rem]",
             )}
             data-testid="scope-clear-filters-empty"
           >
@@ -482,11 +482,11 @@ export function ScopeAlertsPanel({
             <FileStack className="size-[20px]" />
           </IconBox>
 
-          <h3 className="text-[18px] font-semibold leading-[24px] text-[#E5E7EB]">
+          <h3 className="text-[1.125rem] font-semibold leading-[1.5rem] text-[#E5E7EB]">
             No Scope Creep Alerts
           </h3>
 
-          <p className="max-w-[440px] text-[13px] leading-[18px] text-[#8B93A7]">
+          <p className="max-w-[440px] text-[0.8125rem] leading-[1.125rem] text-[#8B93A7]">
             No acceptance criteria changes have been detected for the selected
             project and sprint.
           </p>
@@ -503,7 +503,7 @@ export function ScopeAlertsPanel({
       <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-[8px] border-t border-[#272B38] bg-[#151C28] px-[16px] py-[8px]">
         <p
           data-testid="scope-showing"
-          className="font-mono text-[12px] text-[#8B93A7]"
+          className="font-mono text-[0.75rem] text-[#8B93A7]"
           aria-live="polite"
         >
           {summaryText}
@@ -521,7 +521,7 @@ export function ScopeAlertsPanel({
           </button>
 
           <span
-            className="inline-flex h-[30px] items-center rounded-[7px] border border-[#303647] bg-[#111522] px-[12px] font-mono text-[12px] text-[#AEB6C8]"
+            className="inline-flex h-[30px] items-center rounded-[7px] border border-[#303647] bg-[#111522] px-[12px] font-mono text-[0.75rem] text-[#AEB6C8]"
             data-testid="scope-page"
           >
             {pageLabel(data)}
@@ -566,7 +566,7 @@ export function ScopeAlertsPanel({
 
           <h2
             id="scope-alerts-title"
-            className="text-[16px] font-semibold leading-[22px] text-[#E5E7EB]"
+            className="text-[1rem] font-semibold leading-[1.375rem] text-[#E5E7EB]"
           >
             Scope Creep Alerts
           </h2>
@@ -586,8 +586,8 @@ export function ScopeAlertsPanel({
             </MonoTag>
           )
         ) : (
-          <div className="flex items-center gap-[8px]">
-            <label className="relative block w-[256px] max-w-full">
+          <div className="flex w-full max-w-full flex-wrap items-center gap-[8px] sm:w-auto">
+            <label className="relative block w-full min-w-0 max-w-full sm:w-[256px]">
               <span className="sr-only">Search by issue key or title</span>
 
               {state.kind !== "loading" && (
@@ -610,9 +610,9 @@ export function ScopeAlertsPanel({
                     : "Search by issue key or title..."
                 }
                 className={cn(
-                  "h-[32px] w-full rounded-[8px] border border-[#292E3B] bg-[#111522] pl-[34px] pr-[10px] text-[13px] text-[#E5E7EB] placeholder:text-[#737D92] transition-colors focus:border-[#3B4558] focus:bg-[#171B29] focus:outline-none focus:ring-1 focus:ring-[#39C5D5] disabled:cursor-not-allowed",
+                  "h-[32px] w-full rounded-[8px] border border-[#292E3B] bg-[#111522] pl-[34px] pr-[10px] text-[0.8125rem] text-[#E5E7EB] placeholder:text-[#737D92] transition-colors focus:border-[#3B4558] focus:bg-[#171B29] focus:outline-none focus:ring-1 focus:ring-[#39C5D5] disabled:cursor-not-allowed",
                   filters.search.trim()
-                    ? "border-[#39C5D5] font-mono text-[12.5px]"
+                    ? "border-[#39C5D5] font-mono text-[0.78125rem]"
                     : "",
                 )}
               />
@@ -622,7 +622,7 @@ export function ScopeAlertsPanel({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className={OUTLINE_BUTTON}
+                className={cn(OUTLINE_BUTTON, "shrink-0 whitespace-nowrap")}
                 data-testid="scope-clear-filters"
               >
                 <FilterX className="size-[14px]" aria-hidden="true" />

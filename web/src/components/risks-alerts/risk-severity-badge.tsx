@@ -112,8 +112,8 @@ export function RiskSeverityTag({
       className={cn(
         "inline-flex shrink-0 items-center gap-[6px] rounded-[3px] border border-solid font-mono font-semibold uppercase tracking-[0.8px]",
         size === "lg"
-          ? "min-h-[24px] px-[8px] text-[10px] leading-[14px] tracking-[1px]"
-          : "px-[8px] py-[3px] text-[10px] leading-[14px]",
+          ? "min-h-[24px] px-[8px] text-[0.6875rem] leading-[0.875rem] tracking-[1px]"
+          : "px-[8px] py-[3px] text-[0.6875rem] leading-[0.875rem]",
         theme.tag,
       )}
     >
@@ -149,7 +149,7 @@ export function RiskStatusPill({
       data-testid="risk-status-pill"
       data-status={normalizeStatus(status)}
       className={cn(
-        "inline-flex shrink-0 items-center gap-[7px] rounded-full border border-solid px-[9px] py-[1px] font-mono text-[10px] font-semibold uppercase leading-[16px] tracking-[0.6px]",
+        "inline-flex shrink-0 items-center gap-[7px] rounded-full border border-solid px-[9px] py-[1px] font-mono text-[0.6875rem] font-semibold uppercase leading-[1rem] tracking-[0.6px]",
         acknowledged
           ? "border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.08)] text-[#00e599]"
           : cn(

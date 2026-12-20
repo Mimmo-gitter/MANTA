@@ -26,10 +26,14 @@ export function connectGitHub(
   });
 }
 
-export function connectJira(data: JiraConnectRequest): Promise<Integration> {
+export function connectJira(
+  data: JiraConnectRequest,
+  options?: { signal?: AbortSignal },
+): Promise<Integration> {
   return apiRequest<Integration>(`${INTEGRATIONS_ENDPOINT}/jira/connect`, {
     method: "POST",
     body: JSON.stringify(data),
+    signal: options?.signal,
   });
 }
 
@@ -78,10 +82,14 @@ export function deleteJiraProjectMapping(mappingId: string): Promise<void> {
   );
 }
 
-export function connectSlack(data: SlackConnectRequest): Promise<Integration> {
+export function connectSlack(
+  data: SlackConnectRequest,
+  options?: { signal?: AbortSignal },
+): Promise<Integration> {
   return apiRequest<Integration>(`${INTEGRATIONS_ENDPOINT}/slack/connect`, {
     method: "POST",
     body: JSON.stringify(data),
+    signal: options?.signal,
   });
 }
 

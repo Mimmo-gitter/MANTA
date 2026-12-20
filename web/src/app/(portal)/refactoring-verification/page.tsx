@@ -4,7 +4,7 @@ import { ScipIndexWorkspace } from "@/components/refactoring-verification/scip-i
 function ScipWorkspaceFallback() {
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4 px-4 py-5 sm:px-6">
-      <div className="h-14 w-80 animate-pulse rounded-[8px] bg-[#0f1422]" />
+      <div className="h-14 w-full max-w-80 animate-pulse rounded-[8px] bg-[#0f1422]" />
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((idx) => (
           <div

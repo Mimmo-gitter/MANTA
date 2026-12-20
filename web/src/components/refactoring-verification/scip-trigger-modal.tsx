@@ -137,24 +137,24 @@ export function ScipTriggerModal({
           onClose();
         }
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-dvh w-screen max-w-none overflow-hidden border-0 bg-transparent p-4 text-[#f8fafc] backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:items-center open:justify-center"
+      className="fixed inset-0 !m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden border-0 bg-transparent p-4 text-[#f8fafc] outline-none backdrop:bg-[#050811]/70 backdrop:backdrop-blur-[2px] open:flex open:items-center open:justify-center"
     >
       {item && (
         <div
           ref={panelRef}
-          className="w-full max-w-[520px] overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522] shadow-2xl"
+          className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[520px] flex-col overflow-hidden rounded-xl border border-[#292e3d] bg-[#111522] shadow-2xl"
         >
-          <header className="flex items-start justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-6 py-4">
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#292e3d] bg-[#1d2230] px-6 py-4">
             <div>
-              <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#00e599]">
+              <p className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#00e599]">
                 Manual SCIP Indexing · HTTP 202 Accepted
               </p>
-              <h1
+              <h2
                 id={titleId}
-                className="mt-1 text-[17px] font-semibold text-[#e2e4ef]"
+                className="mt-1 text-[1.0625rem] font-semibold text-[#e2e4ef]"
               >
                 Trigger SCIP Re-Index
-              </h1>
+              </h2>
             </div>
 
             <button
@@ -169,14 +169,14 @@ export function ScipTriggerModal({
             </button>
           </header>
 
-          <div className="p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto p-6">
             {/* Target Repo Summary */}
             <div className="flex items-center justify-between gap-3 rounded-lg border border-[#252d3d] bg-[#191e2b] px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-semibold text-[#e1e6f0]">
+                <p className="truncate text-[0.84375rem] font-semibold text-[#e1e6f0]">
                   {item.full_name}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#929bad]">
+                <p className="mt-0.5 truncate font-mono text-[0.6875rem] text-[#929bad]">
                   Indexed SHA {formatShortSha(item.commit_sha)} → HEAD{" "}
                   {formatShortSha(item.latest_commit_sha)} ({projectName})
                 </p>
@@ -189,7 +189,7 @@ export function ScipTriggerModal({
               <div>
                 <label
                   htmlFor={shaInputId}
-                  className="block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
+                  className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
                 >
                   Target Commit SHA (Optional)
                 </label>
@@ -214,12 +214,12 @@ export function ScipTriggerModal({
                 {shaError ? (
                   <p
                     data-testid="scip-trigger-sha-error"
-                    className="mt-1 text-[11px] font-medium text-[#f87171]"
+                    className="mt-1 text-[0.6875rem] font-medium text-[#f87171]"
                   >
                     {shaError}
                   </p>
                 ) : (
-                  <p className="mt-1 text-[11px] text-[#929bad]">
+                  <p className="mt-1 text-[0.6875rem] text-[#929bad]">
                     Leave empty to automatically resolve the latest commit SHA on{" "}
                     <code>{item.default_branch}</code>.
                   </p>
@@ -228,14 +228,14 @@ export function ScipTriggerModal({
 
               {/* ARQ Queue Priority Selector */}
               <fieldset className="space-y-1.5">
-                <legend className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#929bad]">
+                <legend className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]">
                   ARQ Worker Queue Priority
                 </legend>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <label
                     data-testid="scip-priority-card-default"
                     className={cn(
-                      "cursor-pointer rounded-lg border p-3 transition-colors",
+                      "cursor-pointer rounded-lg border p-3 transition-colors focus-within:ring-2 focus-within:ring-[#00e599]",
                       priority === "default"
                         ? "border-[#00e599]/55 bg-[#103c32]/70"
                         : "border-[#252d3d] bg-[#191e2b] hover:border-[#64748b]/50",
@@ -252,7 +252,7 @@ export function ScipTriggerModal({
                     />
                     <span
                       className={cn(
-                        "block text-[12.5px] font-semibold",
+                        "block text-[0.78125rem] font-semibold",
                         priority === "default"
                           ? "text-[#00e599]"
                           : "text-[#e1e6f0]",
@@ -262,7 +262,7 @@ export function ScipTriggerModal({
                     </span>
                     <span
                       className={cn(
-                        "mt-0.5 block font-mono text-[10px]",
+                        "mt-0.5 block font-mono text-[0.6875rem]",
                         priority === "default"
                           ? "text-[#00e599]"
                           : "text-[#929bad]",
@@ -275,7 +275,7 @@ export function ScipTriggerModal({
                   <label
                     data-testid="scip-priority-card-high"
                     className={cn(
-                      "cursor-pointer rounded-lg border p-3 transition-colors",
+                      "cursor-pointer rounded-lg border p-3 transition-colors focus-within:ring-2 focus-within:ring-[#00e599]",
                       priority === "high"
                         ? "border-[#00e599]/55 bg-[#103c32]/70"
                         : "border-[#252d3d] bg-[#191e2b] hover:border-[#64748b]/50",
@@ -292,7 +292,7 @@ export function ScipTriggerModal({
                     />
                     <span
                       className={cn(
-                        "block text-[12.5px] font-bold",
+                        "block text-[0.78125rem] font-bold",
                         priority === "high" ? "text-[#00e599]" : "text-[#e1e6f0]",
                       )}
                     >
@@ -300,7 +300,7 @@ export function ScipTriggerModal({
                     </span>
                     <span
                       className={cn(
-                        "mt-0.5 block font-mono text-[10px]",
+                        "mt-0.5 block font-mono text-[0.6875rem]",
                         priority === "high" ? "text-[#00e599]" : "text-[#929bad]",
                       )}
                     >
@@ -314,13 +314,13 @@ export function ScipTriggerModal({
                 <div
                   role="alert"
                   data-testid="scip-trigger-submit-error"
-                  className="rounded-lg border border-[#f87171]/45 bg-[#f87171]/10 px-3 py-2 text-[11.5px] font-medium text-[#fecaca]"
+                  className="rounded-lg border border-[#f87171]/45 bg-[#f87171]/10 px-3 py-2 text-[0.71875rem] font-medium text-[#fecaca]"
                 >
                   {submitError}
                 </div>
               )}
 
-              <footer className="flex items-center justify-end gap-2.5 pt-2">
+              <footer className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={onClose}

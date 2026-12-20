@@ -915,6 +915,152 @@ class TestJiraIssueIncidentIngestionLiveDB:
 
     @skip_without_live_db
     @pytest.mark.asyncio
+    async def test_live_db_issue_ownership_conflict_between_jira_integrations(self):
+        """A second Jira integration must not overwrite an issue owned by the first."""
+        tenant_id, _ = await register_test_tenant("jira-ing-owner")
+
+        project_a_id = uuid.uuid4()
+        project_b_id = uuid.uuid4()
+        integration_a_id = uuid.uuid4()
+        integration_b_id = uuid.uuid4()
+
+        # Create two projects, two Jira integrations and separate links
+        # for the same external Jira project key.
+        async with get_tenant_db_context(tenant_id) as session:
+            project_a = Project(
+                id=project_a_id,
+                tenant_id=tenant_id,
+                name="Jira Project A",
+                slug=f"jira-a-{project_a_id.hex[:6]}",
+            )
+            project_b = Project(
+                id=project_b_id,
+                tenant_id=tenant_id,
+                name="Jira Project B",
+                slug=f"jira-b-{project_b_id.hex[:6]}",
+            )
+
+            integration_a = Integration(
+                id=integration_a_id,
+                tenant_id=tenant_id,
+                project_id=None,
+                provider="jira",
+                external_account_id=f"jira-owner-a-{project_a_id.hex[:6]}",
+                webhook_secret_hash="test-jira-secret-a",
+                is_active=True,
+            )
+            integration_b = Integration(
+                id=integration_b_id,
+                tenant_id=tenant_id,
+                project_id=None,
+                provider="jira",
+                external_account_id=f"jira-owner-b-{project_b_id.hex[:6]}",
+                webhook_secret_hash="test-jira-secret-b",
+                is_active=True,
+            )
+
+            session.add_all(
+                [
+                    project_a,
+                    project_b,
+                    integration_a,
+                    integration_b,
+                ]
+            )
+            await session.flush()
+
+            session.add_all(
+                [
+                    ProjectLink(
+                        tenant_id=tenant_id,
+                        project_id=project_a_id,
+                        integration_id=integration_a_id,
+                        link_type="jira_project",
+                        external_id="MANTA",
+                    ),
+                    ProjectLink(
+                        tenant_id=tenant_id,
+                        project_id=project_b_id,
+                        integration_id=integration_b_id,
+                        link_type="jira_project",
+                        external_id="MANTA",
+                    ),
+                ]
+            )
+            await session.flush()
+
+        # First integration creates the issue.
+        first_payload = {
+            "webhookEvent": "jira:issue_created",
+            "issue": {
+                "id": "50001",
+                "key": "MANTA-999",
+                "fields": {
+                    "project": {"key": "MANTA"},
+                    "issuetype": {"name": "Story"},
+                    "summary": "Original issue from integration A",
+                    "status": {"name": "To Do"},
+                },
+            },
+            "changelog": {"id": "1001", "items": []},
+        }
+
+        async with get_tenant_db_context(tenant_id) as session:
+            first_result = await ingest_jira_event_in_session(
+                session,
+                tenant_id=tenant_id,
+                payload=first_payload,
+                event_id=uuid.uuid4(),
+                integration_id=integration_a_id,
+            )
+            assert first_result.startswith("persisted_issue:")
+
+        # Second integration sends the same external key with newer data.
+        second_payload = {
+            "webhookEvent": "jira:issue_updated",
+            "issue": {
+                "id": "60001",
+                "key": "MANTA-999",
+                "fields": {
+                    "project": {"key": "MANTA"},
+                    "issuetype": {"name": "Bug"},
+                    "summary": "Attempted overwrite from integration B",
+                    "status": {"name": "Done"},
+                },
+            },
+            "changelog": {"id": "2002", "items": []},
+        }
+
+        async with get_tenant_db_context(tenant_id) as session:
+            second_result = await ingest_jira_event_in_session(
+                session,
+                tenant_id=tenant_id,
+                payload=second_payload,
+                event_id=uuid.uuid4(),
+                integration_id=integration_b_id,
+            )
+
+            assert second_result == "noop:issue_ownership_conflict:MANTA-999"
+
+        # Verify that the original issue remains owned by integration A
+        # and none of integration B's data was applied.
+        async with get_tenant_db_context(tenant_id) as session:
+            stmt = select(Issue).where(
+                Issue.tenant_id == tenant_id,
+                Issue.external_key == "MANTA-999",
+            )
+            issue = (await session.execute(stmt)).scalar_one_or_none()
+
+            assert issue is not None
+            assert issue.integration_id == integration_a_id
+            assert issue.project_id == project_a_id
+            assert issue.external_issue_id == 50001
+            assert issue.title == "Original issue from integration A"
+            assert issue.status == "To Do"
+            assert issue.changelog_id == 1001
+
+    @skip_without_live_db
+    @pytest.mark.asyncio
     async def test_live_db_status_transition_audit_and_resolved_at(self):
         """TC-JIRA-TR-003: Sequential status transition history and duration calculation in live DB."""
         tenant_id, _ = await register_test_tenant("jira-ing-tr")

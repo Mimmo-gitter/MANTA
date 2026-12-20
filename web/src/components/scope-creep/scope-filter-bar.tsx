@@ -23,7 +23,7 @@ import type {
 } from "@/types/scope-creep";
 
 const CHIP =
-  "h-[32px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-normal text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB]";
+  "h-[32px] max-w-full rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[0.78125rem] font-normal text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB]";
 
 const PERIOD_OPTIONS: FilterDropdownOption<ScopePeriod>[] = [
   { value: "7d", label: "Last 7 days" },
@@ -200,7 +200,7 @@ export function ScopeFilterBar({
         testId="scope-filter-status"
         align="left"
         disabled={disabled}
-        triggerClassName={cn(CHIP, "min-w-[132px]")}
+        triggerClassName={cn(CHIP, "min-w-0 sm:min-w-[132px]")}
         isActive={filters.reviewStatus !== "ALL"}
       />
 
@@ -209,7 +209,7 @@ export function ScopeFilterBar({
           <span
             role="status"
             data-testid="scope-loading-indicator"
-            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#303647] bg-[#111522] px-[12px] font-mono text-[12px] text-[#39C5D5]"
+            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#303647] bg-[#111522] px-[12px] font-mono text-[0.75rem] text-[#39C5D5]"
           >
             <Loader2 className="size-[14px] animate-spin" aria-hidden="true" />
             Loading data...
@@ -220,7 +220,7 @@ export function ScopeFilterBar({
             data-testid="scope-refresh"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[12.5px] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-wait disabled:opacity-70"
+            className="inline-flex h-[32px] items-center gap-[8px] rounded-[8px] border border-[#292E3B] bg-[#111522] px-[12px] text-[0.78125rem] font-semibold text-[#AEB6C8] transition-colors hover:border-[#353B4A] hover:bg-[#1A1E2B] hover:text-[#E5E7EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#39C5D5] disabled:cursor-wait disabled:opacity-70"
           >
             <RefreshCw
               className={cn("size-[13px]", isRefreshing && "animate-spin")}

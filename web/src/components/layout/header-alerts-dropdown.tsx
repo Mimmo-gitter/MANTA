@@ -4,7 +4,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 
 import { RiskSeverityTag } from "@/components/risks-alerts/risk-severity-badge";
 import { useActiveAlertSummary } from "@/hooks/use-active-alert-summary";
@@ -146,16 +145,16 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
           role="dialog"
           aria-label="Notifications"
           data-testid="header-alerts-dropdown"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 flex w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-[10px] border border-solid border-[#252b3b] bg-[#161b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)]"
+          className="fixed inset-x-3 top-[56px] z-50 flex w-auto flex-col overflow-hidden rounded-[10px] border border-solid border-[#252b3b] bg-[#161b26] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.7)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[min(420px,calc(100vw-24px))]"
         >
           <div className="flex items-center gap-[10px] border-b border-[#252b3b] px-[16px] py-[14px]">
-            <h2 className="text-[14px] font-semibold leading-[20px] text-[#f1f5f9]">
+            <h2 className="text-[0.875rem] font-semibold leading-[1.25rem] text-[#f1f5f9]">
               Notifications
             </h2>
             {hasOpenAlerts && (
               <span
                 data-testid="header-alerts-count"
-                className="rounded-full border border-solid border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.1)] px-[9px] py-[1px] font-mono text-[10px] leading-[16px] text-[#00e599]"
+                className="rounded-full border border-solid border-[rgba(0,229,153,0.35)] bg-[rgba(0,229,153,0.1)] px-[9px] py-[1px] font-mono text-[0.6875rem] leading-[1rem] text-[#00e599]"
               >
                 {formatBadgeCount(openCount)} Unacknowledged
               </span>
@@ -167,7 +166,7 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
               <div
                 data-testid="header-alerts-loading"
                 role="status"
-                className="px-[16px] py-[22px] text-[12px] text-[#8b95a5]"
+                className="px-[16px] py-[22px] text-[0.75rem] text-[#8b95a5]"
               >
                 Loading risks…
               </div>
@@ -176,10 +175,10 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
                 data-testid="header-alerts-empty"
                 className="px-[16px] py-[26px] text-center"
               >
-                <p className="text-[13px] font-medium text-[#e2e8f0]">
+                <p className="text-[0.8125rem] font-medium text-[#e2e8f0]">
                   No unacknowledged risks
                 </p>
-                <p className="mt-[4px] text-[12px] leading-[17px] text-[#8b95a5]">
+                <p className="mt-[4px] text-[0.75rem] leading-[1.0625rem] text-[#8b95a5]">
                   New risks will appear here as they are detected.
                 </p>
               </div>
@@ -191,38 +190,30 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
                     data-testid="header-alert-item"
                     className="border-b border-[#252b3b] last:border-b-0"
                   >
-                    <Link
-                      href="/risks-alerts"
-                      className="flex flex-col gap-[8px] px-[16px] py-[14px] transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none"
-                    >
+                    <div className="flex flex-col gap-[8px] px-[16px] py-[14px]">
                       <span className="flex items-center gap-[10px]">
                         <RiskSeverityTag severity={alert.severity} />
-                        <span className="truncate text-[13px] font-semibold text-[#f1f5f9]">
+                        <span className="truncate text-[0.8125rem] font-semibold text-[#f1f5f9]">
                           {formatRiskTypeLabel(alert.type)}
                         </span>
                       </span>
-                      <span className="line-clamp-2 text-[12px] leading-[18px] text-[#aab2c3]">
+
+                      <span className="line-clamp-2 text-[0.75rem] leading-[1.125rem] text-[#aab2c3]">
                         {describeRiskType(
                           alert.type,
                           alert.subject_type,
                           alert.subject_id,
                         )}
                       </span>
-                      <span className="flex items-center justify-between gap-[10px] font-mono text-[10.5px] text-[#8b95a5]">
+
+                      <span className="flex items-center justify-between gap-[10px] font-mono text-[0.6875rem] text-[#8b95a5]">
                         <span className="truncate">
                           {alert.projectName ?? "Unknown project"} · Detected{" "}
                           {formatRelativeAgo(alert.created_at, nowMs) ??
                             "recently"}
                         </span>
-                        <span className="inline-flex shrink-0 items-center font-sans text-[11.5px] text-[#cbd5e1]">
-                          View Details
-                          <ChevronRight
-                            className="size-[12px]"
-                            aria-hidden="true"
-                          />
-                        </span>
                       </span>
-                    </Link>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -233,7 +224,7 @@ export function HeaderAlertsDropdown({ variant }: HeaderAlertsDropdownProps) {
             <Link
               href="/risks-alerts"
               data-testid="header-alerts-view-all"
-              className="text-[12.5px] font-medium text-[#00e599] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+              className="text-[0.78125rem] font-medium text-[#00e599] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
             >
               View All {activeCount} Risks &amp; Alerts Feed →
             </Link>

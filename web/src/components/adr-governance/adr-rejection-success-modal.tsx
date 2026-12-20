@@ -39,14 +39,14 @@ export function ADRRejectionSuccessModal({
           ADR Rejected
         </h2>
 
-        <span className="mt-2 inline-flex items-center gap-1.5 border border-[#71343c] bg-[#2b1c25] px-2 py-1 font-mono text-[10px] text-[#fca5a5]">
+        <span className="mt-2 inline-flex items-center gap-1.5 border border-[#71343c] bg-[#2b1c25] px-2 py-1 font-mono text-[0.6875rem] text-[#fca5a5]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#f87171]" />
           {displayId}
         </span>
 
         <p
           id={descriptionId}
-          className="mt-3 text-[11px] leading-5 text-[#8993a7]"
+          className="mt-3 text-[0.6875rem] leading-5 text-[#8993a7]"
         >
           The proposal has been marked as rejected. All policy drift flags and
           zero-trust verification criteria remain sealed in the compliance

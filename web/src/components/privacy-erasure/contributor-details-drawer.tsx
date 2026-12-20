@@ -168,7 +168,7 @@ export function ContributorDetailsDrawer({
               <h2
                 id={titleId}
                 className={cn(
-                  "font-mono text-[18px] font-semibold",
+                  "font-mono text-[1.125rem] font-semibold",
                   attempt?.kind === "error"
                     ? "text-[#f87171]"
                     : "text-[#38bdf8]",
@@ -193,7 +193,7 @@ export function ContributorDetailsDrawer({
                 <ContributorStatusBadge status={status} />
               )}
             </div>
-            <p className="mt-1 truncate text-[13px] text-[#94a3b8]">
+            <p className="mt-1 truncate text-[0.8125rem] text-[#94a3b8]">
               {getContributorDisplayName(contributor)} ·{" "}
               {formatProviderLabel(contributor.provider)} ·{" "}
               <span className="text-[#e2e8f0]">
@@ -226,7 +226,7 @@ export function ContributorDetailsDrawer({
               className="mt-0.5 size-5 shrink-0 animate-spin text-[#38bdf8]"
               aria-hidden="true"
             />
-            <div className="text-[13px] leading-5 text-[#cbd5e1]">
+            <div className="text-[0.8125rem] leading-5 text-[#cbd5e1]">
               <p className="font-semibold text-[#f1f5f9]">
                 Erasure Pipeline Active
               </p>
@@ -258,7 +258,7 @@ export function ContributorDetailsDrawer({
                         data-testid="erasure-verify-status"
                         className={cn(
                           SECONDARY_BUTTON_CLASS,
-                          "h-8 px-3 text-[12.5px]",
+                          "h-8 px-3 text-[0.78125rem]",
                         )}
                       >
                         <RefreshCw
@@ -271,14 +271,14 @@ export function ContributorDetailsDrawer({
                         Verify current status
                       </button>
                       {verifiedStatus && (
-                        <span className="text-[12.5px]" role="status">
+                        <span className="text-[0.78125rem]" role="status">
                           Server reports:{" "}
                           <ContributorStatusBadge status={verifiedStatus} />
                         </span>
                       )}
                       {verification.errorMessage && (
                         <span
-                          className="text-[12.5px] text-[#f87171]"
+                          className="text-[0.78125rem] text-[#f87171]"
                           role="status"
                         >
                           {verification.errorMessage}
@@ -299,7 +299,7 @@ export function ContributorDetailsDrawer({
                   className="mt-0.5 size-5 shrink-0 text-[#00e599]"
                   aria-hidden="true"
                 />
-                <div className="text-[13px] leading-5 text-[#cbd5e1]">
+                <div className="text-[0.8125rem] leading-5 text-[#cbd5e1]">
                   <p className="font-semibold text-[#f1f5f9]">
                     Contributor Erased
                   </p>
@@ -338,7 +338,7 @@ export function ContributorDetailsDrawer({
                 )}
                 <MetaField label="Provider / External ID">
                   <span>{formatProviderLabel(contributor.provider)}</span>{" "}
-                  <span className="break-all font-mono text-[12px] text-[#94a3b8]">
+                  <span className="break-all font-mono text-[0.75rem] text-[#94a3b8]">
                     {formatPiiField(
                       contributor.external_actor_id,
                       contributor.is_erased,
@@ -346,17 +346,17 @@ export function ContributorDetailsDrawer({
                   </span>
                 </MetaField>
                 <MetaField label="Pseudonym ID" className="sm:col-span-2">
-                  <span className="break-all font-mono text-[12px] text-[#94a3b8]">
+                  <span className="break-all font-mono text-[0.75rem] text-[#94a3b8]">
                     {contributor.pseudonym_id}
                   </span>
                 </MetaField>
                 <MetaField label="Tenant">
-                  <span className="text-[13px] text-[#00e599]">
+                  <span className="text-[0.8125rem] text-[#00e599]">
                     {tenantName || "Tenant name unavailable"}
                   </span>
                 </MetaField>
                 <MetaField label="Erased At">
-                  <span className="font-mono text-[12px]">
+                  <span className="font-mono text-[0.75rem]">
                     {contributor.is_erased
                       ? formatAuditUtcTimestamp(contributor.erased_at)
                       : "—"}
@@ -370,12 +370,12 @@ export function ContributorDetailsDrawer({
                 <PanelCard
                   title="Personal Data Scope"
                   trailing={
-                    <span className="font-mono text-[12px] text-[#38bdf8]">
+                    <span className="font-mono text-[0.75rem] text-[#38bdf8]">
                       Pseudonymized view
                     </span>
                   }
                 >
-                  <dl className="space-y-2.5 px-4 py-3.5 text-[13px]">
+                  <dl className="space-y-2.5 px-4 py-3.5 text-[0.8125rem]">
                     {[
                       ["Identity reference", `#${shortRef} (pseudonym)`],
                       [
@@ -397,7 +397,7 @@ export function ContributorDetailsDrawer({
                         className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
                       >
                         <dt className="text-[#94a3b8]">{label}</dt>
-                        <dd className="font-mono text-[12px] text-[#e2e8f0]">
+                        <dd className="font-mono text-[0.75rem] text-[#e2e8f0]">
                           {value}
                         </dd>
                       </div>
@@ -408,7 +408,7 @@ export function ContributorDetailsDrawer({
                 <PanelCard
                   title="Planned Erasure Operations"
                   trailing={
-                    <span className="font-mono text-[12px] text-[#94a3b8]">
+                    <span className="font-mono text-[0.75rem] text-[#94a3b8]">
                       {ERASURE_CASCADE_STEPS.length} steps
                     </span>
                   }
@@ -434,11 +434,11 @@ export function ContributorDetailsDrawer({
                             aria-hidden="true"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[13px] text-[#e2e8f0]">
+                            <p className="text-[0.8125rem] text-[#e2e8f0]">
                               {step.label}
                             </p>
                             {"detail" in step && (
-                              <p className="text-[12px] text-[#8a94a8]">
+                              <p className="text-[0.75rem] text-[#8a94a8]">
                                 {step.detail}
                               </p>
                             )}
@@ -446,7 +446,7 @@ export function ContributorDetailsDrawer({
                           {critical ? (
                             <Pill tone="red">Critical</Pill>
                           ) : (
-                            <span className="font-mono text-[11.5px] text-[#64748b]">
+                            <span className="font-mono text-[0.71875rem] text-[#64748b]">
                               Planned
                             </span>
                           )}
@@ -459,7 +459,7 @@ export function ContributorDetailsDrawer({
             )}
 
             {!canErase && !effectiveErased && (
-              <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-3.5 py-2.5 text-[12.5px] text-[#94a3b8]">
+              <p className="rounded-lg border border-[#262d3d] bg-[#131824] px-3.5 py-2.5 text-[0.78125rem] text-[#94a3b8]">
                 Erasure requires the{" "}
                 <span className="font-mono">ANONYMIZE_CONTRIBUTOR</span>{" "}
                 permission. You can inspect this contributor but cannot erase
