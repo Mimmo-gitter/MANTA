@@ -491,4 +491,281 @@ test.describe("SCIP Call Graph Explorer (TASK-408-1 / SCRUM-623)", () => {
     await expect(page.getByTestId("scip-explorer-retry-btn")).toHaveCount(0);
     await expect(page.getByTestId("scip-graph-node")).toHaveCount(0);
   });
+
+  test("6. Keeps viewport anchored when clicking a secondary lower-cluster node on desktop (no jump back to top focus cluster)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["SOLUTION_ARCHITECT"],
+      projects: SAMPLE_PROJECTS,
+    });
+
+    const clusterNodes: ScipGraphNode[] = [];
+    const clusterEdges: ScipGraphResponse["edges"] = [];
+
+    // Primary high-degree hub cluster (7 nodes) so initial auto-fit focuses this cluster only
+    const hubId = "scip-py python manta 1.0 hub/`primaryHub`().";
+    clusterNodes.push({
+      id: hubId,
+      display_name: "primaryHub()",
+      file_path: "src/hub/primary.py",
+      line: 10,
+      kind: "function",
+      enclosing_symbol: "hub",
+    });
+    for (let i = 0; i < 6; i++) {
+      const spokeId = `scip-py python manta 1.0 hub/\`spoke_${i}\`().`;
+      clusterNodes.push({
+        id: spokeId,
+        display_name: `spoke_${i}()`,
+        file_path: "src/hub/spokes.py",
+        line: 20 + i,
+        kind: "function",
+        enclosing_symbol: "hub",
+      });
+      clusterEdges.push({ source: hubId, target: spokeId, relation: "calls" });
+    }
+
+    // 6 secondary chains (30 nodes -> 37 total > 25 auto-fit threshold)
+    for (let c = 1; c <= 6; c++) {
+      for (let i = 0; i < 5; i++) {
+        const nodeId = `scip-py python manta 1.0 c${c}/\`c${c}_n${i}\`().`;
+        clusterNodes.push({
+          id: nodeId,
+          display_name: `c${c}_n${i}()`,
+          file_path: `src/clusters/c${c}.py`,
+          line: 10 + i * 5,
+          kind: "method",
+          enclosing_symbol: `Cluster${c}`,
+        });
+        if (i > 0) {
+          clusterEdges.push({
+            source: `scip-py python manta 1.0 c${c}/\`c${c}_n${i - 1}\`().`,
+            target: nodeId,
+            relation: "calls",
+          });
+        }
+      }
+    }
+
+    const targetNode = clusterNodes.find((n) => n.display_name === "c6_n2()")!;
+    const prevNode = clusterNodes.find((n) => n.display_name === "c6_n1()")!;
+    const newNeighbor: ScipGraphNode = {
+      id: "scip-py python manta 1.0 c6/`c6_expanded_leaf`().",
+      display_name: "c6_expanded_leaf()",
+      file_path: "src/clusters/c6_leaf.py",
+      line: 99,
+      kind: "function",
+      enclosing_symbol: "Cluster6",
+    };
+
+    const multiClusterGraph: ScipGraphResponse = {
+      project_id: PROJECT_PAYMENTS_ID,
+      repository_id: REPO_FRESH_ID,
+      commit_sha: SAMPLE_REPOS[0].commit_sha,
+      freshness: "FRESH",
+      symbols_count: 37,
+      lookup_ms: 0.65,
+      nodes: clusterNodes,
+      edges: clusterEdges,
+    };
+
+    await setupStatefulScipIndexApi(page, {
+      repositories: SAMPLE_REPOS,
+      graphsByRepo: {
+        [REPO_FRESH_ID]: multiClusterGraph,
+      },
+      callersByRepo: {
+        [REPO_FRESH_ID]: {
+          [targetNode.id]: {
+            repository_id: REPO_FRESH_ID,
+            commit_sha: SAMPLE_REPOS[0].commit_sha ?? "",
+            target_symbol: targetNode.id,
+            node: targetNode,
+            callers: [prevNode],
+            callees: [newNeighbor],
+            lookup_ms: 0.42,
+          },
+        },
+      },
+    });
+
+    await page.goto(`/refactoring-verification?view=graph&repo=${REPO_FRESH_ID}`);
+    await expect(page.getByTestId("scip-graph-node")).toHaveCount(37);
+    await expect(
+      page.getByTestId("scip-graph-focus-cluster-button"),
+    ).toBeVisible();
+
+    const viewport = page.locator(".react-flow__viewport");
+    await page.waitForTimeout(300);
+    const initialFocusTransform = await viewport.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+
+    // Fit All so the secondary lower cluster is clickable
+    await page.getByTestId("scip-graph-fit-view-button").click();
+    await page.waitForTimeout(450);
+
+    const transformBeforeClick = await viewport.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+    expect(transformBeforeClick).not.toBe(initialFocusTransform);
+
+    const secondaryNodeLocator = page.locator(
+      `[data-symbol-id="${targetNode.id}"]`,
+    );
+    await expect(secondaryNodeLocator).toBeVisible();
+    await secondaryNodeLocator.click();
+
+    await expect(page.getByTestId("scip-symbol-drawer")).toBeVisible();
+    await expect(page.getByTestId("scip-symbol-drawer-name")).toHaveText(
+      "c6_n2()",
+    );
+    // Neighbor expansion merged a new node (37 -> 38)
+    await expect(page.getByTestId("scip-graph-node")).toHaveCount(38);
+
+    // Wait long enough that any buggy fitView animation would have jumped back up
+    await page.waitForTimeout(450);
+
+    const transformAfterClick = await viewport.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+    expect(transformAfterClick).not.toBe(initialFocusTransform);
+
+    const canvasBox = await page
+      .getByTestId("scip-call-graph-canvas")
+      .boundingBox();
+    const nodeBox = await secondaryNodeLocator.boundingBox();
+    expect(canvasBox).not.toBeNull();
+    expect(nodeBox).not.toBeNull();
+    if (canvasBox && nodeBox) {
+      expect(nodeBox.x + nodeBox.width).toBeGreaterThan(canvasBox.x);
+      expect(nodeBox.x).toBeLessThan(canvasBox.x + canvasBox.width);
+      expect(nodeBox.y + nodeBox.height).toBeGreaterThan(canvasBox.y);
+      expect(nodeBox.y).toBeLessThan(canvasBox.y + canvasBox.height);
+    }
+  });
+
+  test("7. Renders Call Graph canvas with non-zero height, visible nodes, and non-overlapping toolbar controls on mobile (375px & 320px)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await mockAuthenticatedSession(page, {
+      roles: ["DEVELOPER"],
+      projects: SAMPLE_PROJECTS,
+    });
+
+    const isolatedNodes: ScipGraphNode[] = [
+      {
+        id: "scip-py python manta 1.0 utils/`orphanHelperA`().",
+        display_name: "orphanHelperA()",
+        file_path: "src/utils/orphan_a.py",
+        line: 5,
+        kind: "function",
+        enclosing_symbol: "utils",
+      },
+      {
+        id: "scip-py python manta 1.0 utils/`orphanHelperB`().",
+        display_name: "orphanHelperB()",
+        file_path: "src/utils/orphan_b.py",
+        line: 12,
+        kind: "function",
+        enclosing_symbol: "utils",
+      },
+    ];
+
+    await setupStatefulScipIndexApi(page, {
+      repositories: SAMPLE_REPOS,
+      graphsByRepo: {
+        [REPO_FRESH_ID]: {
+          ...INITIAL_FRESH_GRAPH,
+          nodes: [...INITIAL_FRESH_GRAPH.nodes, ...isolatedNodes],
+        },
+      },
+    });
+
+    await page.goto(`/refactoring-verification?view=graph&repo=${REPO_FRESH_ID}`);
+    await expect(page.getByTestId("scip-call-graph-explorer")).toBeVisible();
+    await expect(page.getByTestId("scip-call-graph-canvas")).toBeVisible();
+    await expect(page.getByTestId("scip-toggle-isolated-button")).toBeVisible();
+
+    const checkMobileLayout = async (minCanvasWidth: number) => {
+      const flowBox = await page
+        .getByTestId("scip-call-graph-canvas")
+        .locator(".react-flow")
+        .boundingBox();
+      expect(flowBox).not.toBeNull();
+      expect(flowBox!.height).toBeGreaterThanOrEqual(300);
+      expect(flowBox!.width).toBeGreaterThanOrEqual(minCanvasWidth);
+
+      const graphNodes = page.getByTestId("scip-graph-node");
+      await expect(graphNodes).toHaveCount(3);
+      await expect
+        .poll(async () => {
+          const allBoxes = await Promise.all(
+            [0, 1, 2].map((i) => graphNodes.nth(i).boundingBox()),
+          );
+          return allBoxes.every(
+            (box) =>
+              box !== null &&
+              box.width > 0 &&
+              box.height > 0 &&
+              box.x + box.width > flowBox!.x &&
+              box.x < flowBox!.x + flowBox!.width &&
+              box.y + box.height > flowBox!.y &&
+              box.y < flowBox!.y + flowBox!.height,
+          );
+        })
+        .toBe(true);
+
+      const controls = [
+        { name: "repo", locator: page.getByTestId("scip-explorer-repo-trigger") },
+        { name: "search", locator: page.getByTestId("scip-symbol-search-input") },
+        { name: "depth-1", locator: page.getByTestId("scip-depth-1") },
+        { name: "isolated", locator: page.getByTestId("scip-toggle-isolated-button") },
+        { name: "reset", locator: page.getByTestId("scip-explorer-reset-button") },
+      ];
+      const boxes: Array<{
+        name: string;
+        box: { x: number; y: number; width: number; height: number };
+      }> = [];
+      for (const control of controls) {
+        const box = await control.locator.boundingBox();
+        expect(box, `${control.name} should have bounding box`).not.toBeNull();
+        boxes.push({ name: control.name, box: box! });
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i].box;
+          const b = boxes[j].box;
+          const overlaps =
+            a.x < b.x + b.width - 1 &&
+            a.x + a.width > b.x + 1 &&
+            a.y < b.y + b.height - 1 &&
+            a.y + a.height > b.y + 1;
+          expect(
+            overlaps,
+            `Expected ${boxes[i].name} and ${boxes[j].name} not to overlap`,
+          ).toBe(false);
+        }
+      }
+
+      const hasOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    };
+
+    await checkMobileLayout(260);
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/refactoring-verification?view=graph&repo=${REPO_FRESH_ID}`);
+    await expect(page.getByTestId("scip-call-graph-explorer")).toBeVisible();
+    await expect(page.getByTestId("scip-call-graph-canvas")).toBeVisible();
+    await expect(page.getByTestId("scip-toggle-isolated-button")).toBeVisible();
+    await checkMobileLayout(220);
+  });
 });

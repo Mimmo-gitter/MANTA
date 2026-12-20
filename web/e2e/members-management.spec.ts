@@ -228,4 +228,64 @@ test.describe("Members Page & Invitation Flow (SCRUM-248 / US-12)", () => {
       "2 members",
     );
   });
+
+  test("Inline role selector and row context menu portal outside table overflow without clipping", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["TENANT_ADMIN"],
+      name: "Pavlo Zhuk",
+      email: "p.zhuk@company.com",
+    });
+    await mockMembersEndpoints(page, EIGHT_MEMBERS);
+
+    await page.goto("/access-roles");
+    await expect(page.getByTestId("members-page-title")).toBeVisible();
+
+    // Row 4 in default sort (current user m-001 sorted first) — use m-004 directly
+    const targetRow = page.getByTestId("member-row-m-004");
+    await expect(targetRow).toBeVisible();
+    await targetRow.getByRole("button", { name: /Developer/i }).click();
+
+    const popover = page.getByTestId("inline-role-popover-m-004");
+    await expect(popover).toBeVisible();
+    await expect(popover.getByRole("option")).toHaveCount(9);
+
+    const isPortaledOutsideOverflow = await popover.evaluate(
+      (el) => !el.closest(".overflow-x-auto"),
+    );
+    expect(isPortaledOutsideOverflow).toBe(true);
+
+    const popoverBox = await popover.boundingBox();
+    expect(popoverBox).not.toBeNull();
+    expect(popoverBox!.height).toBeGreaterThanOrEqual(240);
+    expect(popoverBox!.y).toBeGreaterThanOrEqual(0);
+    expect(popoverBox!.y + popoverBox!.height).toBeLessThanOrEqual(800);
+
+    // Click option that used to be clipped below row 4
+    await popover.getByRole("option", { name: /Project Manager/i }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Confirm Member Role Change")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+
+    // Context menu on the last visible row on page 1 (m-007)
+    const lastRow = page.getByTestId("member-row-m-007");
+    await lastRow.getByLabel(/More actions for/i).click();
+
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const menuPortaledOutsideOverflow = await menu.evaluate(
+      (el) => !el.closest(".overflow-x-auto"),
+    );
+    expect(menuPortaledOutsideOverflow).toBe(true);
+
+    const menuBox = await menu.boundingBox();
+    expect(menuBox).not.toBeNull();
+    expect(menuBox!.height).toBeGreaterThanOrEqual(120);
+    expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(800);
+  });
 });

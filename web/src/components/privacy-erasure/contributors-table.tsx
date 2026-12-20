@@ -287,19 +287,19 @@ export function ContributorsTable({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="max-h-[clamp(240px,calc(100dvh-21rem),560px)] overflow-auto manta-scrollbar">
             <table aria-describedby={captionId} className="w-full min-w-[940px] border-collapse text-left">
               <caption id={captionId} className="sr-only">
                 Tenant contributors with GDPR erasure status. Select Inspect to view details.
               </caption>
-              <thead>
+              <thead className="sticky top-0 z-10 bg-[#1a1f2b]">
                 <tr className="border-b border-[#262d3d]">
                   {COLUMNS.map((column) => (
                     <th
                       key={column}
                       scope="col"
                       className={cn(
-                        "px-4 py-3 text-[0.75rem] font-medium uppercase tracking-[0.05em] text-[#94a3b8]",
+                        "bg-[#1a1f2b] px-4 py-3 text-[0.75rem] font-medium uppercase tracking-[0.05em] text-[#94a3b8] shadow-[inset_0_-1px_0_#262d3d]",
                         column === "Action" && "text-right",
                       )}
                     >

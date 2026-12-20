@@ -205,15 +205,15 @@ export function DoraFilters({
   return (
     <div
       data-testid="dora-filters"
-      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-[12px] border border-[#1f2433] bg-[#131822] px-4 py-3"
+      className="flex flex-col gap-3 rounded-[12px] border border-[#1f2433] bg-[#131822] px-3 py-3 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-8"
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 sm:flex-initial">
-        <label htmlFor="dora-project-select" className={LABEL}>
+      <div className="flex w-full min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 lg:w-auto">
+        <label htmlFor="dora-project-select" className={cn(LABEL, "shrink-0")}>
           Project
         </label>
         <div
           ref={projectMenuRef}
-          className="relative min-w-0 flex-1 sm:w-[300px] sm:flex-initial"
+          className="relative w-full min-w-0 sm:w-[300px] sm:flex-initial"
         >
           <button
             type="button"
@@ -222,7 +222,7 @@ export function DoraFilters({
             aria-haspopup="listbox"
             aria-expanded={projectMenuOpen}
             onClick={() => setProjectMenuOpen((open) => !open)}
-            className="flex h-[44px] w-full min-w-0 items-center gap-3 rounded-[10px] border border-[#252b3b] bg-[#131822] px-3 text-left transition-colors hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22d3ee]"
+            className="flex h-[44px] w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-[10px] border border-[#252b3b] bg-[#131822] px-3 text-left transition-colors hover:border-[#374151] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22d3ee]"
           >
             <Network
               className="size-[16px] shrink-0 text-[#22d3ee]"
@@ -233,7 +233,7 @@ export function DoraFilters({
               {selected?.name ?? "Select project"}
             </span>
 
-            <span className="shrink-0 rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#22d3ee]">
+            <span className="shrink-0 whitespace-nowrap rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[0.6875rem] font-semibold text-[#22d3ee]">
               {selected?.repoCount ?? 0} repos
             </span>
 
@@ -250,7 +250,7 @@ export function DoraFilters({
             <div
               role="listbox"
               aria-labelledby="dora-project-select"
-              className="absolute left-0 top-[calc(100%+6px)] z-50 max-h-72 w-full overflow-y-auto rounded-[10px] border border-[#252b3b] bg-[#161b26] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+              className="absolute left-0 top-[calc(100%+6px)] z-50 max-h-72 w-full min-w-[220px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-[#252b3b] bg-[#161b26] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
             >
               {projects.map((project) => {
                 const isSelected = project.id === selectedProjectId;
@@ -276,7 +276,7 @@ export function DoraFilters({
                       {project.name}
                     </span>
 
-                    <span className="shrink-0 rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[0.6875rem] text-[#22d3ee]">
+                    <span className="shrink-0 whitespace-nowrap rounded-[5px] bg-[#1b2933] px-2 py-1 font-mono text-[0.6875rem] text-[#22d3ee]">
                       {project.repoCount} repos
                     </span>
 
@@ -291,7 +291,7 @@ export function DoraFilters({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span id="dora-timeframe-label" className={LABEL}>
           Timeframe
         </span>
@@ -323,18 +323,18 @@ export function DoraFilters({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
         <span className={LABEL}>Data status</span>
         <span
           data-testid="dora-data-status"
           role="status"
           className={cn(
-            "inline-flex h-[34px] items-center gap-2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-3 font-mono text-[0.6875rem]",
+            "inline-flex min-h-[34px] max-w-full items-center gap-2 rounded-[8px] border border-[#252b3b] bg-[#0f131d] px-3 py-1.5 font-mono text-[0.6875rem]",
             STATUS_TONE[dataStatus.tone],
           )}
         >
-          <RefreshCw className="size-3" aria-hidden="true" />
-          {dataStatus.label}
+          <RefreshCw className="size-3 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{dataStatus.label}</span>
         </span>
       </div>
     </div>

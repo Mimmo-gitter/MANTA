@@ -218,12 +218,12 @@ export function ComplianceAuditPanel({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="max-h-[clamp(240px,calc(100dvh-21rem),560px)] overflow-auto manta-scrollbar">
             <table className="w-full min-w-[860px] border-collapse text-left">
               <caption className="sr-only">
                 GDPR contributor erasure audit events
               </caption>
-              <thead>
+              <thead className="sticky top-0 z-10 bg-[#1a1f2b]">
                 <tr className="border-b border-[#262d3d]">
                   {[
                     "Timestamp",
@@ -236,7 +236,7 @@ export function ComplianceAuditPanel({
                       key={col}
                       scope="col"
                       className={cn(
-                        "px-4 py-3 text-[0.75rem] font-medium uppercase tracking-[0.05em] text-[#94a3b8]",
+                        "bg-[#1a1f2b] px-4 py-3 text-[0.75rem] font-medium uppercase tracking-[0.05em] text-[#94a3b8] shadow-[inset_0_-1px_0_#262d3d]",
                         col === "Result" && "text-right",
                       )}
                     >
