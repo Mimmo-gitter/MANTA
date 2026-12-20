@@ -209,18 +209,18 @@ fun ActionsScreen(
             ?: remember { mutableStateOf(AdrDiffUiState.Idle) }
         )
 
-    if (ownsActionsViewModel) {
-        LaunchedEffect(resolvedViewModel, resolvedAdrViewModel) {
-            resolvedViewModel?.userMessage?.collect { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-            }
+    LaunchedEffect(resolvedViewModel) {
+        resolvedViewModel?.userMessage?.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
         }
-        LaunchedEffect(resolvedAdrViewModel) {
-            resolvedAdrViewModel?.userMessage?.collect { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-            }
+    }
+    LaunchedEffect(resolvedAdrViewModel) {
+        resolvedAdrViewModel?.userMessage?.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
         }
+    }
 
+    if (ownsActionsViewModel) {
         LaunchedEffect(removedPrIds) {
             removedPrIds.forEach { id ->
                 resolvedAlertsViewModel?.removeAlert(id)
