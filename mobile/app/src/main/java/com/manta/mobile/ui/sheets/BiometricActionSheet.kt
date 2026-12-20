@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,7 +62,12 @@ import com.manta.mobile.core.theme.ui.SecondaryLight
 import com.manta.mobile.core.theme.ui.TextLight
 import com.manta.mobile.ui.buttons.PrimaryButton
 
-data class ReviewerOption(val handle: String, val status: String)
+data class ReviewerOption(
+    val handle: String,
+    val status: String,
+    val hasSlack: Boolean = true,
+    val hasDiscord: Boolean = true
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,10 +84,24 @@ fun BiometricActionSheet(
     reviewerHandle: String = "@thijn_lead (Idle)",
     impactText: String = "Target: Direct Slack DM.",
     reviewers: List<ReviewerOption>? = null,
-    buttonText: String = "Authorize & Dispatch Slack Nudge"
+    reviewerSectionTitle: String = "ASSIGN NEW REVIEWER",
+    buttonText: String = "Authorize & Dispatch Slack Nudge",
+    headerExtra: (@Composable () -> Unit)? = null
 ) {
-    var selectedReviewer by remember {
+    var selectedReviewer by remember(reviewers, reviewerHandle) {
         mutableStateOf(reviewers?.firstOrNull()?.handle ?: reviewerHandle)
+    }
+
+    val cleanSelected = selectedReviewer.substringBefore(" ").removePrefix("@").trim()
+    val canAuthorize = if (reviewers != null) {
+        reviewers.isNotEmpty() &&
+            cleanSelected.isNotBlank() &&
+            !cleanSelected.equals("lead", ignoreCase = true) &&
+            !cleanSelected.equals("system", ignoreCase = true)
+    } else {
+        cleanSelected.isNotBlank() &&
+            !cleanSelected.equals("lead", ignoreCase = true) &&
+            !cleanSelected.equals("system", ignoreCase = true)
     }
 
     ModalBottomSheet(
@@ -111,6 +131,10 @@ fun BiometricActionSheet(
                         tint = GrayText
                     )
                 }
+            }
+            if (headerExtra != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                headerExtra()
             }
             Box(
                 modifier = Modifier
@@ -188,57 +212,74 @@ fun BiometricActionSheet(
             if (reviewers != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "ASSIGN NEW REVIEWER",
+                    text = reviewerSectionTitle,
                     style = MaterialTheme.typography.labelMedium,
                     color = GrayText,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Column {
-                    reviewers.forEach { reviewer ->
-                        val isSelected = reviewer.handle == selectedReviewer
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (isSelected) {
-                                        InfoContainer
-                                    } else {
-                                        AppBackground
-                                    }
-                                )
-                                .border(
-                                    width = if (isSelected) 1.dp else 0.dp,
-                                    color = if (isSelected) Primary else Color.Transparent,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable { selectedReviewer = reviewer.handle }
-                                .padding(12.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = reviewer.handle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextLight,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = reviewer.status,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SecondaryLight
-                                )
-                                Spacer(modifier = Modifier.weight(1f))
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = "Selected",
-                                        tint = Primary,
-                                        modifier = Modifier.size(18.dp)
+                if (reviewers.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(AppBackground, shape = RoundedCornerShape(10.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = "No mapped reviewers found for this platform. " +
+                                "Ask a Tenant Admin to map GitHub handles in Web Portal → Integrations.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Danger,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                } else {
+                    Column {
+                        reviewers.forEach { reviewer ->
+                            val isSelected = reviewer.handle == selectedReviewer
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (isSelected) {
+                                            InfoContainer
+                                        } else {
+                                            AppBackground
+                                        }
                                     )
+                                    .border(
+                                        width = if (isSelected) 1.dp else 0.dp,
+                                        color = if (isSelected) Primary else Color.Transparent,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { selectedReviewer = reviewer.handle }
+                                    .padding(12.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = reviewer.handle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextLight,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = reviewer.status,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SecondaryLight
+                                    )
+                                    Spacer(modifier = Modifier.weight(1f))
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Selected",
+                                            tint = Primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -296,12 +337,14 @@ fun BiometricActionSheet(
             PrimaryButton(
                 text = buttonText,
                 onClick = { onAuthorizeClick(selectedReviewer) },
+                enabled = canAuthorize,
                 icon = Icons.Default.FlashOn
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
+                contentPadding = PaddingValues(0.dp),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, Danger),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)

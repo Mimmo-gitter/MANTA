@@ -21,7 +21,12 @@ import com.manta.mobile.core.theme.ui.GrayText
 import com.manta.mobile.core.theme.ui.Secondary
 import com.manta.mobile.core.theme.ui.TextLight
 
-data class FilterPillItem(val id: String, val label: String, val count: Int? = null)
+data class FilterPillItem(
+    val id: String,
+    val label: String,
+    val count: Int? = null,
+    val enabled: Boolean = true
+)
 
 @Composable
 fun FilterPillRow(
@@ -35,16 +40,24 @@ fun FilterPillRow(
         contentPadding = PaddingValues(horizontal = 4.dp)
     ) {
         items(items) { pill ->
-            val isSelected = pill.id == selectedId
-            val containerBg = if (isSelected) Secondary else DarkSurface
-            val textClr = if (isSelected) TextLight else GrayText
+            val isSelected = pill.id == selectedId && pill.enabled
+            val containerBg = when {
+                !pill.enabled -> DarkSurface.copy(alpha = 0.4f)
+                isSelected -> Secondary
+                else -> DarkSurface
+            }
+            val textClr = when {
+                !pill.enabled -> GrayText.copy(alpha = 0.4f)
+                isSelected -> TextLight
+                else -> GrayText
+            }
 
             Box(
                 modifier = Modifier
                     .padding(end = 8.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(containerBg)
-                    .clickable { onItemSelected(pill.id) }
+                    .clickable(enabled = pill.enabled) { onItemSelected(pill.id) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {

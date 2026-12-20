@@ -40,7 +40,15 @@ android {
             val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
             if (!keystorePath.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -92,8 +100,6 @@ android {
         }
     }
 }
-
-tasks.getByPath("preBuild").dependsOn("ktlintFormat")
 
 tasks.withType<Test>().configureEach {
     if (System.getProperty("os.name").contains("Windows", ignoreCase = true)) {

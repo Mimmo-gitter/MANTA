@@ -15,6 +15,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
@@ -47,7 +48,7 @@ class MainActivity : FragmentActivity() {
     private val pendingAlertId = MutableStateFlow<String?>(null)
 
     private var failedAttemptCount = 0
-    private var currentFcmToken: String? = null
+    private var currentFcmTokenState = mutableStateOf<String?>(null)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -82,7 +83,7 @@ class MainActivity : FragmentActivity() {
 
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                currentFcmToken = task.result
+                currentFcmTokenState.value = task.result
                 Log.d(TAG, "FCM Registration Token: ${task.result}")
             } else {
                 Log.w(TAG, "Fetching FCM registration token failed", task.exception)
@@ -146,6 +147,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val authState by authRepository.authState.collectAsState()
             val alertId by pendingAlertId.collectAsState()
+            val currentFcmToken by currentFcmTokenState
 
             MobileTheme {
                 when (val state = authState) {

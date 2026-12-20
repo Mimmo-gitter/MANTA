@@ -49,7 +49,9 @@ import com.manta.mobile.core.theme.ui.InfoContainer
 import com.manta.mobile.core.theme.ui.SecondaryLight
 import com.manta.mobile.core.theme.ui.TextLight
 import com.manta.mobile.ui.buttons.PrimaryButton
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class ActionSeverity {
     Danger,
     Alert,
@@ -75,7 +77,8 @@ fun ActionCard(
             "Security review hasn't progressed in 48 hours.",
     onInspectClick: (() -> Unit)? = null,
     onNudgeClick: (() -> Unit)? = null,
-    onReassignClick: (() -> Unit)? = null
+    onReassignClick: (() -> Unit)? = null,
+    isActionable: Boolean = true
 ) {
     val indicatorColor = when (severity) {
         ActionSeverity.Danger -> Danger
@@ -239,14 +242,15 @@ fun ActionCard(
                         )
                     }
                 } else {
-                    val isActionable = authorHandle.isNotBlank() &&
-                        authorHandle != "@system" &&
-                        reviewerHandle.isNotBlank() &&
-                        reviewerHandle != "@lead"
+                    val nudgeLabel = if (reviewerHandle.isBlank() || reviewerHandle == "@lead") {
+                        "Nudge Reviewer"
+                    } else {
+                        "Nudge $reviewerHandle"
+                    }
 
                     if (onNudgeClick != null) {
                         PrimaryButton(
-                            text = "Nudge $reviewerHandle",
+                            text = nudgeLabel,
                             onClick = onNudgeClick,
                             enabled = isActionable,
                             modifier = Modifier

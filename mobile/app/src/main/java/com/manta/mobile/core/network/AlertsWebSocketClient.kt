@@ -156,6 +156,7 @@ class AlertsWebSocketClient(
                 .build()
 
             Log.d(TAG, "Connecting to WebSocket: $fullWsUrl")
+            webSocket?.close(1000, "Reconnecting")
             webSocket = okHttpClient.newWebSocket(request, createListener())
         }
     }

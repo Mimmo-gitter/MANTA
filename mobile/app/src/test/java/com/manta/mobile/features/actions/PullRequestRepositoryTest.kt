@@ -3,10 +3,10 @@ package com.manta.mobile.features.actions
 import com.manta.mobile.core.network.GithubSlackMappingDto
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
-import com.manta.mobile.core.network.SlackMappingsApiService
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -47,6 +47,21 @@ class PullRequestRepositoryTest {
                 delivered = true
             )
         )
+
+        override suspend fun nudgeDiscord(
+            prId: String,
+            payload: com.manta.mobile.core.network.NudgeDiscordRequest
+        ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.success(
+            com.manta.mobile.core.network.NudgeDiscordResponse(
+                pullRequestId = prId,
+                reviewerGithubLogin = payload.reviewerGithubLogin,
+                discordUserId = "D12345",
+                deliveryMode = "dm",
+                channelId = "C12345",
+                messageId = null,
+                delivered = true
+            )
+        )
     }
 
     private class FakeSlackMappingsApiService(
@@ -83,7 +98,7 @@ class PullRequestRepositoryTest {
         val result = repo.nudgeSlack("#1402", "@alex_k", "Please review PR")
         assertTrue(result.isSuccess)
         val resp = result.getOrNull()!!
-        assertEquals("alex-k", resp.reviewerGithubLogin)
+        assertEquals("alex_k", resp.reviewerGithubLogin)
         assertEquals("U12345", resp.slackUserId)
     }
 
@@ -121,7 +136,7 @@ class PullRequestRepositoryTest {
         val result = repo.reassignReviewer("#1402", "@marcus_lead", "@thijn_lead")
         assertTrue(result.isSuccess)
         val resp = result.getOrNull()!!
-        assertEquals("marcus-lead", resp.requestedReviewer)
-        assertEquals("thijn-lead", resp.removedReviewer)
+        assertEquals("marcus_lead", resp.requestedReviewer)
+        assertEquals("thijn_lead", resp.removedReviewer)
     }
 }

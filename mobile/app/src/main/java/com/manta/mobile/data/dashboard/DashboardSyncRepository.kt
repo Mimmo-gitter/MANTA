@@ -6,8 +6,8 @@ import com.manta.mobile.core.network.DashboardRiskDto
 import com.manta.mobile.core.network.DashboardStateResponse
 import com.manta.mobile.core.network.DeploymentStatusDto
 import com.manta.mobile.core.network.DoraMetricsResponseDto
-import com.manta.mobile.core.network.ProjectApiService
 import com.manta.mobile.core.network.WebSocketControlEvent
+import com.manta.mobile.core.network.api.services.ProjectApiService
 import com.manta.mobile.data.auth.AuthState
 import com.manta.mobile.features.alerts.MessageRepository
 import com.manta.mobile.features.auth.AuthRepository
@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ProjectDashboardState(
@@ -44,11 +45,15 @@ class DashboardSyncRepository(
     private val _dashboardState = MutableStateFlow(ProjectDashboardState())
     val dashboardState: StateFlow<ProjectDashboardState> = _dashboardState.asStateFlow()
 
+    private val _projectRiskCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val projectRiskCounts: StateFlow<Map<String, Int>> = _projectRiskCounts.asStateFlow()
+
     private val _syncResult = MutableSharedFlow<Result<DashboardStateResponse>>()
     val syncResult: SharedFlow<Result<DashboardStateResponse>> = _syncResult.asSharedFlow()
 
     private var activeProjectId: String = ""
     private var fetchJob: Job? = null
+    private val projectDeploymentsMap = mutableMapOf<String, List<DeploymentStatusDto>>()
 
     init {
         scope.launch {
@@ -99,6 +104,8 @@ class DashboardSyncRepository(
 
                 if (response.isSuccessful && body != null) {
                     if (activeProjectId != projectId) return@launch
+
+                    _projectRiskCounts.update { it + (projectId to body.activeRisks.size) }
 
                     Log.d(
                         TAG,
@@ -165,25 +172,18 @@ class DashboardSyncRepository(
                             )
                         }
 
-                    val baseDeployments = if (body.recentDeployments.isNotEmpty()) {
-                        body.recentDeployments
-                    } else {
+                    val baseDeployments = body.recentDeployments.ifEmpty {
                         trendDeployments
                     }
 
-                    val existingDeployments = _dashboardState.value.recentDeployments
-                    val mergedDeployments = if (existingDeployments.isNotEmpty()) {
-                        (existingDeployments + baseDeployments).distinctBy { it.id }
-                    } else {
-                        baseDeployments
-                    }
+                    projectDeploymentsMap[projectId] = baseDeployments
 
                     _dashboardState.value = ProjectDashboardState(
                         projectId = body.projectId.ifBlank { projectId },
                         generatedAt = body.generatedAt,
                         dora = body.dora,
                         activeRisks = body.activeRisks,
-                        recentDeployments = mergedDeployments,
+                        recentDeployments = baseDeployments,
                         lastSeq = body.lastSeq,
                         isLoading = false,
                         isResyncing = false,
@@ -231,18 +231,31 @@ class DashboardSyncRepository(
         }
     }
 
-    fun updateRecentDeployment(newDeployment: DeploymentStatusDto) {
-        val current = _dashboardState.value
-        val list = current.recentDeployments.toMutableList()
-        val index = list.indexOfFirst { item ->
-            item.id == newDeployment.id || item.commitSha == newDeployment.commitSha
+    fun updateRecentDeployment(
+        targetProjectId: String = activeProjectId,
+        newDeployment: DeploymentStatusDto
+    ) {
+        val target = targetProjectId.ifBlank { activeProjectId }
+        val currentList = (
+            projectDeploymentsMap[target]
+                ?: _dashboardState.value.recentDeployments
+            ).toMutableList()
+        val index = currentList.indexOfFirst { item ->
+            (item.id.isNotBlank() && item.id == newDeployment.id) ||
+                (item.commitSha.isNotBlank() && item.commitSha == newDeployment.commitSha)
         }
         if (index >= 0) {
-            list[index] = newDeployment
+            currentList[index] = newDeployment
         } else {
-            list.add(0, newDeployment)
+            currentList.add(0, newDeployment)
         }
-        _dashboardState.value = current.copy(recentDeployments = list)
+        projectDeploymentsMap[target] = currentList
+
+        if (target == activeProjectId || activeProjectId.isBlank()) {
+            _dashboardState.value = _dashboardState.value.copy(
+                recentDeployments = currentList
+            )
+        }
     }
 
     companion object {

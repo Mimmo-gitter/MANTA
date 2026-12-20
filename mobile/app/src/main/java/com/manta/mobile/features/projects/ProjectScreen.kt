@@ -44,8 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.manta.mobile.core.network.AlertsWebSocketClient
-import com.manta.mobile.core.network.ProjectApiService
 import com.manta.mobile.core.network.RetrofitClientFactory
+import com.manta.mobile.core.network.api.services.ProjectApiService
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.CyanText
 import com.manta.mobile.core.theme.ui.Danger

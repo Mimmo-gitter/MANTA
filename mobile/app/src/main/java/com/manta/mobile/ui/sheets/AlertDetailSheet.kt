@@ -73,8 +73,18 @@ fun AlertDetailSheet(
     descriptionBody: String =
         "Deadlock risk in token invalidation handler during Redis failover. " +
             "Security review hasn't progressed in 48 hours.",
-    isPullRequest: Boolean = true
+    isPullRequest: Boolean = true,
+    isActionable: Boolean = true
 ) {
+    val cleanIdNumber = "#" + idNumber.removePrefix("#").substringBefore("-")
+    val cleanTitle = if (title.contains("PR #") && title.contains("-")) {
+        val beforeDash = title.substringBefore("-")
+        val afterColon = title.substringAfter(":", "")
+        if (afterColon.isNotBlank()) "$beforeDash:$afterColon" else beforeDash
+    } else {
+        title
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
@@ -96,7 +106,7 @@ fun AlertDetailSheet(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = idNumber,
+                    text = cleanIdNumber,
                     style = MaterialTheme.typography.titleMedium,
                     color = TextLight,
                     fontWeight = FontWeight.Bold
@@ -163,7 +173,7 @@ fun AlertDetailSheet(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = title,
+                        text = cleanTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = TextLight,
                         fontWeight = FontWeight.Bold
@@ -222,10 +232,11 @@ fun AlertDetailSheet(
             }
 
             if (isPullRequest) {
-                val isActionable = authorHandle.isNotBlank() &&
-                    authorHandle != "@system" &&
-                    reviewerHandle.isNotBlank() &&
-                    reviewerHandle != "@lead"
+                val nudgeLabel = if (reviewerHandle.isBlank() || reviewerHandle == "@lead") {
+                    "Nudge Reviewer"
+                } else {
+                    "Nudge ${reviewerHandle.substringBefore(" ")}"
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
@@ -243,7 +254,7 @@ fun AlertDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     PrimaryButton(
-                        text = "Nudge ${reviewerHandle.substringBefore(" ")}",
+                        text = nudgeLabel,
                         onClick = onNudgeClick,
                         enabled = isActionable,
                         icon = Icons.Default.FlashOn,

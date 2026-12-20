@@ -10,8 +10,8 @@ import androidx.core.net.toUri
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.manta.mobile.R
-import com.manta.mobile.core.network.DeviceApiService
 import com.manta.mobile.core.network.RetrofitClientFactory
+import com.manta.mobile.core.network.api.services.DeviceApiService
 import com.manta.mobile.core.security.EncryptedStorage
 import com.manta.mobile.data.push.PushRegistrationManager
 import com.manta.mobile.features.alerts.MessageRepository

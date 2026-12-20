@@ -3,10 +3,10 @@ package com.manta.mobile.features.actions
 import com.manta.mobile.core.network.GithubSlackMappingDto
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
-import com.manta.mobile.core.network.SlackMappingsApiService
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -50,6 +50,21 @@ class ActionsViewModelTest {
                 pullRequestId = prId,
                 reviewerGithubLogin = payload.reviewerGithubLogin,
                 slackUserId = "U999",
+                delivered = true
+            )
+        )
+
+        override suspend fun nudgeDiscord(
+            prId: String,
+            payload: com.manta.mobile.core.network.NudgeDiscordRequest
+        ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.success(
+            com.manta.mobile.core.network.NudgeDiscordResponse(
+                pullRequestId = prId,
+                reviewerGithubLogin = payload.reviewerGithubLogin,
+                discordUserId = "D999",
+                deliveryMode = "dm",
+                channelId = "C999",
+                messageId = null,
                 delivered = true
             )
         )

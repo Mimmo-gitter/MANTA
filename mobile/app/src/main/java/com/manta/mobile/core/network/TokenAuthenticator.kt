@@ -32,7 +32,7 @@ class TokenAuthenticator(
             return null
         }
 
-        if (response.priorResponse != null) {
+        if (response.priorResponse != null && response.priorResponse?.code == 401) {
             Log.e(
                 TAG,
                 "Replayed request with refreshed token still received 401 from backend. Aborting retry loop."
