@@ -653,4 +653,83 @@ test.describe("GDPR Privacy & Erasure Workspace (/privacy-erasure)", () => {
       aliceRow.getByTestId("contributor-status-badge"),
     ).toHaveAttribute("data-status", "ACTIVE");
   });
+
+  test("keeps contributors card cleanly below header when scrolled to bottom on mobile and desktop", async ({
+    page,
+  }) => {
+    const manyContributors: ContributorSummaryResponse[] = Array.from(
+      { length: 22 },
+      (_, idx) => {
+        const suffix = idx.toString(16).padStart(4, "0");
+        return {
+          pseudonym_id: `0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab${suffix}`,
+          tenant_id: TENANT_ID,
+          provider: idx % 2 === 0 ? "github" : "jira",
+          external_actor_id: String(100000 + idx),
+          raw_name: `Contributor ${idx + 1}`,
+          raw_email: `contributor.${idx + 1}@acme.io`,
+          raw_handle: `contrib_${idx + 1}`,
+          is_erased: false,
+          erased_at: null,
+        };
+      },
+    );
+
+    await mockAuthenticatedSession(page, { roles: ["TENANT_ADMIN"] });
+    await setupStatefulPrivacyErasureApi(page, {
+      roles: ["TENANT_ADMIN"],
+      contributors: manyContributors,
+    });
+
+    const verifyViewport = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/privacy-erasure", { timeout: 60_000 });
+      await expect(page.getByTestId("contributors-directory")).toBeVisible();
+      await expect(page.getByText("Showing 10 of 22 contributors")).toBeVisible();
+
+      await page.evaluate(() => {
+        const main = document.getElementById("main-content");
+        if (main) {
+          main.scrollTop = main.scrollHeight;
+        }
+      });
+      await page.waitForTimeout(150);
+
+      const headerBox = await page.getByTestId("portal-header").boundingBox();
+      const cardBox = await page
+        .getByTestId("contributors-directory")
+        .boundingBox();
+      const searchBox = await page
+        .getByTestId("contributors-search")
+        .boundingBox();
+      const paginationBox = await page
+        .getByText("Showing 10 of 22 contributors")
+        .boundingBox();
+
+      expect(headerBox).not.toBeNull();
+      expect(cardBox).not.toBeNull();
+      expect(searchBox).not.toBeNull();
+      expect(paginationBox).not.toBeNull();
+
+      expect(cardBox!.y).toBeGreaterThanOrEqual(
+        headerBox!.y + headerBox!.height + 8,
+      );
+      expect(searchBox!.y).toBeGreaterThanOrEqual(
+        headerBox!.y + headerBox!.height,
+      );
+      expect(paginationBox!.y + paginationBox!.height).toBeLessThanOrEqual(
+        height,
+      );
+
+      const hasOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    };
+
+    await verifyViewport(375, 812);
+    await verifyViewport(1280, 800);
+  });
 });
