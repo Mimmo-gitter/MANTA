@@ -16,7 +16,7 @@ import uuid
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 
 from app.blockers.service import (
     RiskSeverity,
@@ -425,12 +425,39 @@ async def list_scope_alerts(
         return results
 
 
+async def _resolve_reviewer_user(
+    session: Any,
+    tenant_id: uuid.UUID,
+    *,
+    reviewer_id: Optional[uuid.UUID] = None,
+    reviewer_sub: Optional[str] = None,
+    reviewer_email: Optional[str] = None,
+) -> Optional[User]:
+    """Map an authenticated reviewer claim to a same-tenant `users` row."""
+    predicates = []
+    if reviewer_id is not None:
+        predicates.append(User.id == reviewer_id)
+    if reviewer_sub and reviewer_sub.strip():
+        predicates.append(User.google_sub == reviewer_sub.strip())
+    if reviewer_email and reviewer_email.strip():
+        predicates.append(func.lower(User.email) == reviewer_email.strip().lower())
+    if not predicates:
+        return None
+    return (
+        await session.execute(
+            select(User).where(User.tenant_id == tenant_id, or_(*predicates)).limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def review_scope_alert(
     tenant_id: uuid.UUID,
     project_id: uuid.UUID,
     risk_id: uuid.UUID,
     *,
     reviewer_id: Optional[uuid.UUID],
+    reviewer_sub: Optional[str] = None,
+    reviewer_email: Optional[str] = None,
     decision: str,
 ) -> ScopeAlertResponse:
     """CONFIRMED -> risk ACKNOWLEDGED (real scope change); DISMISSED -> risk RESOLVED."""
@@ -479,12 +506,20 @@ async def review_scope_alert(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail="Scope alert is already resolved."
             )
-        change.reviewed_by = reviewer_id
+        reviewer = await _resolve_reviewer_user(
+            session,
+            tenant_id,
+            reviewer_id=reviewer_id,
+            reviewer_sub=reviewer_sub,
+            reviewer_email=reviewer_email,
+        )
+        resolved_reviewer_id = reviewer.id if reviewer is not None else None
+        change.reviewed_by = resolved_reviewer_id
         change.reviewed_at = datetime.now(timezone.utc)
         if risk and normalized == REVIEW_CONFIRMED:
             change.scope_expansion = True
             risk.status = RiskStatus.ACKNOWLEDGED.value
-            risk.acknowledged_by = reviewer_id
+            risk.acknowledged_by = resolved_reviewer_id
         elif risk:
             change.scope_expansion = False
             risk.status = RiskStatus.RESOLVED.value
@@ -508,6 +543,8 @@ async def review_scope_alert(
             from_version,
             to_version,
             project_id=actual_project_id,
+            reviewer_name=reviewer.full_name if reviewer else None,
+            reviewer_handle=reviewer.github_handle if reviewer else None,
         )
 
 
