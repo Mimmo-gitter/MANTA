@@ -639,6 +639,8 @@ async def review_scope_creep_alert(
         project_id,
         risk_id,
         reviewer_id=user.user_id,
+        reviewer_sub=user.sub,
+        reviewer_email=user.email,
         decision=payload.decision,
     )
 

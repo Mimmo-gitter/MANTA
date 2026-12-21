@@ -741,6 +741,7 @@ def test_build_mypy_command_disables_import_untyped() -> None:
     cmd = build_mypy_command(["backend/app/main.py"])
     assert "--ignore-missing-imports" in cmd
     assert "--disable-error-code=import-untyped" in cmd
+    assert "--explicit-package-bases" in cmd
     assert cmd[-1] == "backend/app/main.py"
 
 
