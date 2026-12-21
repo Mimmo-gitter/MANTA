@@ -22,6 +22,7 @@ export function LoginContent() {
     isSessionExpired;
 
   const [showSignedOut, setShowSignedOut] = useState(isSignedOutInitial);
+  const [dismissedSignedOut, setDismissedSignedOut] = useState(false);
 
   // Persist redirect target into sessionStorage for callback flow only when recovering from session expiration
   useEffect(() => {
@@ -80,18 +81,22 @@ export function LoginContent() {
               );
             }
           }
+          setDismissedSignedOut(true);
           setShowSignedOut(false);
           const target = redirectParam
             ? `/login?redirect=${encodeURIComponent(redirectParam)}`
             : "/login";
-          router.replace(target);
+          if (typeof window !== "undefined") {
+            window.history.replaceState(null, "", target);
+          }
         }}
         onDifferentOrganization={() => {
           if (typeof window !== "undefined") {
             window.sessionStorage.removeItem("user_signed_out");
+            window.history.replaceState(null, "", "/login");
           }
+          setDismissedSignedOut(true);
           setShowSignedOut(false);
-          router.replace("/login");
         }}
       />
     );
@@ -107,7 +112,7 @@ export function LoginContent() {
       defaultEmail={emailParam || ""}
       workspace={workspaceParam}
       isRegistered={registeredParam === "true"}
-      sessionExpired={isSessionExpired}
+      sessionExpired={isSessionExpired && !dismissedSignedOut}
     />
   );
 }

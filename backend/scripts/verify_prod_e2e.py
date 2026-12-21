@@ -161,10 +161,13 @@ def check_wss_upgrade(
     path: str,
     *,
     bearer_token: str | None = None,
+    require_auth: bool = False,
     port: int = 443,
     timeout: float = 5.0,
 ) -> tuple[bool, int | None, str]:
     """Perform a raw TLS WebSocket HTTP/1.1 Upgrade handshake and return status."""
+    if require_auth and not bearer_token:
+        return False, None, "Missing bearer token for authenticated WSS check"
     ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
     headers = [
         f"GET {path} HTTP/1.1",

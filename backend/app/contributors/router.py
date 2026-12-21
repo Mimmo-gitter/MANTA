@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 
 from app.auth.permissions import Permission, require_permission
@@ -57,11 +57,24 @@ async def get_contributor(
 @router.delete("/{pseudonym_id}/erase", response_model=ContributorErasureResponse)
 async def erase_contributor(
     pseudonym_id: str,
+    request: Request,
     user: TokenClaims = Depends(require_anonymize_contributor),
 ) -> ContributorErasureResponse:
     """Execute GDPR Article 17 cryptographic erasure for a contributor."""
+    kms_override = getattr(request.app.state, "kms_destroyer", None)
+    redis_override = getattr(request.app.state, "compliance_redis", None)
     async with get_tenant_db_context(user.tenant_uuid) as session:
-        erased = await erase_contributor_pii(session, user.tenant_uuid, pseudonym_id)
+        erased = await erase_contributor_pii(
+            session,
+            user.tenant_uuid,
+            pseudonym_id,
+            actor_sub=user.sub,
+            actor_email=user.email,
+            request=request,
+            kms_destroyer=kms_override,
+            redis_client=redis_override,
+            treat_already_erased_as_success=True,
+        )
         if not erased:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

@@ -271,12 +271,13 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
     activeThresholdNumber > 0;
 
   return (
-    <div
-      data-testid={
-        mode === "search" ? "semantic-search-view" : "adr-knowledge-base-view"
-      }
-      className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8"
-    >
+    <>
+      <div
+        data-testid={
+          mode === "search" ? "semantic-search-view" : "adr-knowledge-base-view"
+        }
+        className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8"
+      >
       <GovernancePageHeader
         breadcrumbs={[
           { label: "Governance & Audit" },
@@ -333,7 +334,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
             <span
               data-testid="adr-search-mode-pill"
               className={cn(
-                "inline-flex items-center gap-2.5 rounded-lg border px-3.5 py-2 font-mono text-[11px] font-medium",
+                "inline-flex items-center gap-2.5 rounded-lg border px-3.5 py-2 font-mono text-[0.6875rem] font-medium",
                 resolvedModePill.containerClass,
               )}
             >
@@ -451,7 +452,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
           <span
             data-testid="adr-search-count"
             className={cn(
-              "font-mono text-[10px] font-semibold",
+              "font-mono text-[0.6875rem] font-semibold",
               is503
                 ? "text-[#f87171]"
                 : data && data.total === 0
@@ -494,7 +495,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
                     : "Filter or run semantic query across approved ADRs..."
                 }
                 data-testid="adr-search-input"
-                className="min-w-0 flex-1 border-0 border-none bg-transparent p-0 text-[13px] font-medium text-[#e1e6f0] placeholder:text-[#69778f] shadow-none outline-none ring-0 focus:border-none focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
+                className="min-w-0 flex-1 border-0 border-none bg-transparent p-0 text-[0.8125rem] font-medium text-[#e1e6f0] placeholder:text-[#69778f] shadow-none outline-none ring-0 focus:border-none focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
                 style={{ border: "none", outline: "none", boxShadow: "none" }}
               />
               {draftQuery.length > 0 && (
@@ -508,7 +509,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
               )}
-              <span className="hidden rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[9.5px] font-medium text-[#9aa8bf] sm:inline-block">
+              <span className="hidden rounded border border-[#293651] bg-[#182033] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-[#9aa8bf] sm:inline-block">
                 TOP K=
                 {mode === "search"
                   ? ADR_SEARCH_DEFAULT_LIMIT
@@ -600,7 +601,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
                 onClick={() => updateFilters({ pattern: "" })}
                 data-testid="adr-pattern-chip-all"
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                  "rounded-md border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                   filters.pattern === ""
                     ? "border-[#00e599]/45 bg-[#103c32] font-semibold text-[#00e599]"
                     : "border-[#252d3d] bg-[#191e2b] text-[#929bad] hover:border-[#39d5e0]/40 hover:text-white",
@@ -619,7 +620,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
                     }
                     data-testid={`adr-pattern-chip-${pattern}`}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                      "rounded-md border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                       active
                         ? "border-[#00e599]/45 bg-[#103c32] font-semibold text-[#00e599]"
                         : "border-[#252d3d] bg-[#191e2b] text-[#929bad] hover:border-[#39d5e0]/40 hover:text-white",
@@ -663,15 +664,15 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
                 background: "linear-gradient(135deg, #211d27 0%, #29202a 100%)",
               }}
             >
-              <div className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-[#f87171]">
+              <div className="inline-flex items-center gap-1.5 rounded border border-[#f87171]/40 bg-[#f87171]/15 px-2 py-0.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[#f87171]">
                 <AlertTriangle className="size-3" aria-hidden="true" />
                 <span>HTTP 503 · Embedding Provider Unavailable</span>
               </div>
 
-              <h2 className="mt-2.5 text-[17px] font-semibold text-[#e2e8f0]">
+              <h2 className="mt-2.5 text-[1.0625rem] font-semibold text-[#e2e8f0]">
                 Semantic Vector Search Service Unreachable
               </h2>
-              <p className="mt-1.5 text-[12.5px] leading-[18px] text-[#cbd5e1]">
+              <p className="mt-1.5 text-[0.78125rem] leading-[1.125rem] text-[#cbd5e1]">
                 {searchQuery.error instanceof Error
                   ? searchQuery.error.message
                   : "The active embedding provider could not encode this query. No fallback to unranked results occurred."}
@@ -723,10 +724,10 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
             </div>
 
             <div className="rounded-xl border border-[#292e3d] bg-[#111522] p-4">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#39d5e0]">
+              <p className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#39d5e0]">
                 What still works without the embedding service
               </p>
-              <p className="mt-1 text-xs leading-[18px] text-[#929bad]">
+              <p className="mt-1 text-xs leading-[1.125rem] text-[#929bad]">
                 Catalog mode (<code>/adr-knowledge-base</code> without a
                 vector query) reads directly from PostgreSQL approved records
                 with pattern, visibility, and project filters — requiring zero
@@ -740,7 +741,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
             data-testid="adr-search-error"
             className="rounded-xl border border-[#f87171]/40 bg-[#111522] p-5"
           >
-            <h2 className="text-[15px] font-semibold text-[#e2e8f0]">
+            <h2 className="text-[0.9375rem] font-semibold text-[#e2e8f0]">
               Failed to load ADR search results
             </h2>
             <p className="mt-1 text-xs text-[#cbd5e1]">
@@ -766,7 +767,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
           aria-label="Empty ADR results"
           className="flex flex-col items-center rounded-xl border border-[#292e3d] bg-[#111522] px-6 py-10 text-center"
         >
-          <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#f4bd58]">
+          <span className="rounded border border-[#f4bd58]/40 bg-[#382d20] px-2.5 py-1 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#f4bd58]">
             {activeThresholdNumber > 0
               ? `Zero matches at ≥ ${Math.round(activeThresholdNumber * 100)}% similarity`
               : "No approved ADRs matched"}
@@ -816,7 +817,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
           </div>
 
           <div className="mt-6 flex flex-col items-center gap-2">
-            <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.08em] text-[#929bad]">
+            <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-[#929bad]">
               Try semantic concepts from tenant ADRs
             </span>
             <div className="flex flex-wrap justify-center gap-2">
@@ -829,7 +830,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
                     setDraftQuery(concept);
                     updateFilters({ q: concept });
                   }}
-                  className="rounded-md border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[11px] text-[#cbd5e1] transition-colors hover:border-[#00e599]/45 hover:text-[#00e599]"
+                  className="rounded-md border border-[#252d3d] bg-[#0e121e] px-2.5 py-1 font-mono text-[0.6875rem] text-[#cbd5e1] transition-colors hover:border-[#00e599]/45 hover:text-[#00e599]"
                 >
                   {concept}
                 </button>
@@ -870,6 +871,7 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
           ))}
         </section>
       )}
+      </div>
 
       {/* Anonymized ADR Detail Drawer */}
       <ADRDetailDrawer
@@ -881,6 +883,6 @@ export function ADRKnowledgeWorkspace({ mode }: ADRKnowledgeWorkspaceProps) {
         canAccessGovernance={canAccessGovernance}
         onClose={() => setSelectedAdr(null)}
       />
-    </div>
+    </>
   );
 }

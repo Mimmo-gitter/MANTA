@@ -49,13 +49,31 @@ export const SRS_ROLES: SrsRoleOption[] = [
       "Grants portfolio-wide visibility into cross-project delivery velocity, DORA engineering metrics, SLA risk forecasts, and organizational security posture.",
   },
   {
+    key: "TOP_MANAGEMENT",
+    label: "Top Management",
+    dotColor: "#fbbf24",
+    shortDesc:
+      "Read-only executive overview of portfolio health & DORA benchmarks",
+    permissionsPreview:
+      "Executive leadership view with read-only strategic oversight of portfolio delivery health, deadline risks, and high-level DORA benchmarks.",
+  },
+  {
     key: "PROJECT_MANAGER",
-    label: "Project Manager / Scrum Master",
+    label: "Project Manager",
     dotColor: "#00c2cb",
     shortDesc:
-      "Team velocity, sprint burndowns, blocked tickets & WIP congestion",
+      "Sprint planning, delivery milestones & scope creep alert resolution",
     permissionsPreview:
-      "Grants access to sprint velocity, burndown charts, blocked Jira tickets & WIP congestion limits. Cannot modify tenant integrations or trigger GDPR erasure.",
+      "Grants access to sprint velocity, delivery milestone tracking, and primary evaluation and resolution of Jira Acceptance Criteria scope creep alerts.",
+  },
+  {
+    key: "SCRUM_MASTER",
+    label: "Scrum Master",
+    dotColor: "#2dd4bf",
+    shortDesc:
+      "Team velocity, sprint burndowns, WIP limits & blocker mitigation",
+    permissionsPreview:
+      "Grants access to sprint velocity, team burndown charts, WIP limit monitoring, and operational roadblock mitigation including reviewer reassignment.",
   },
   {
     key: "SOLUTION_ARCHITECT",
@@ -81,7 +99,7 @@ export const SRS_ROLES: SrsRoleOption[] = [
     dotColor: "#38bdf8",
     shortDesc: "Verification evidence, test results & quality assurance",
     permissionsPreview:
-      "Grants access to verification evidence, test results, and quality assurance workflows.",
+      "Grants access to verification evidence review, test quality tracking, and deterministic sandbox check inspection.",
   },
   {
     key: "DEVOPS_ENGINEER",
@@ -89,67 +107,19 @@ export const SRS_ROLES: SrsRoleOption[] = [
     dotColor: "#f59e0b",
     shortDesc: "Deployment operations & dead-letter queue management",
     permissionsPreview:
-      "Grants access to deployment operations and dead-letter queue workflows.",
+      "Grants access to deployment signal ingestion, webhook Dead-Letter Queue inspection and replay, and pipeline stability.",
   },
 ];
 
 export const ROLE_CONFIGS: Record<
   string,
   { label: string; dotColor: string; description: string }
-> = {
-  TENANT_ADMIN: {
-    label: "Tenant Administrator",
-    dotColor: "#00e599",
-    description:
-      "Full workspace management, member invitations, and access control.",
-  },
-  SOLUTION_ARCHITECT: {
-    label: "Solution Architect",
-    dotColor: "#60a5fa",
-    description:
-      "Architectural decision records, tech debt, and verification rules.",
-  },
-  PROJECT_MANAGER: {
-    label: "Project Manager / Scrum Master",
-    dotColor: "#00c2cb",
-    description:
-      "Team velocity, sprint burndowns, blocked tickets & WIP congestion.",
-  },
-  SCRUM_MASTER: {
-    label: "Project Manager / Scrum Master",
-    dotColor: "#00c2cb",
-    description:
-      "Team velocity, sprint burndowns, blocked tickets & WIP congestion.",
-  },
-  DELIVERY_DIRECTOR: {
-    label: "Delivery Director",
-    dotColor: "#a78bfa",
-    description:
-      "Portfolio delivery health overview, DORA metrics & threat alerts.",
-  },
-  DEVELOPER: {
-    label: "Developer",
-    dotColor: "#cbd5e1",
-    description:
-      "Personal code quality metrics, AI refactoring PRs & sandbox tests.",
-  },
-  TOP_MANAGEMENT: {
-    label: "Top Management",
-    dotColor: "#fbbf24",
-    description:
-      "Executive high-level portfolio overview and organizational reporting.",
-  },
-  QA_ENGINEER: {
-    label: "QA Engineer",
-    dotColor: "#38bdf8",
-    description: "Verification evidence, test results, and quality assurance.",
-  },
-  DEVOPS_ENGINEER: {
-    label: "DevOps Engineer",
-    dotColor: "#f59e0b",
-    description: "Deployment operations and dead-letter queue management.",
-  },
-};
+> = Object.fromEntries(
+  SRS_ROLES.map((r) => [
+    r.key,
+    { label: r.label, dotColor: r.dotColor, description: r.shortDesc },
+  ]),
+);
 
 export function isValidEmail(email: string): boolean {
   if (!email || typeof email !== "string") return false;
@@ -247,10 +217,23 @@ export function InviteMemberDialog({
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [isSuccessView, setIsSuccessView] = useState(false);
   const [submittedRows, setSubmittedRows] = useState<MemberInviteRow[]>([]);
+  const [submittedInviteUrls, setSubmittedInviteUrls] = useState<
+    Record<string, string>
+  >({});
+  const [copiedInviteKey, setCopiedInviteKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   // Reset state when dialog opens
   useEffect(() => {
@@ -266,6 +249,8 @@ export function InviteMemberDialog({
       setDeliveryError(null);
       setIsSuccessView(false);
       setSubmittedRows([]);
+      setSubmittedInviteUrls({});
+      setCopiedInviteKey(null);
 
       const timer = setTimeout(() => {
         firstInputRef.current?.focus();
@@ -281,13 +266,20 @@ export function InviteMemberDialog({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        if (isRoleDropdownOpen || openBatchRowId !== null) {
+          setIsRoleDropdownOpen(false);
+          setOpenBatchRowId(null);
+          return;
+        }
+        if (!isSubmitting) {
+          onClose();
+        }
         return;
       }
       if (e.key !== "Tab" || !dialogRef.current) return;
 
       const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (focusable.length === 0) {
         e.preventDefault();
@@ -307,7 +299,7 @@ export function InviteMemberDialog({
 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isSubmitting, isRoleDropdownOpen, openBatchRowId]);
 
   // Outside click to close role dropdown
   useEffect(() => {
@@ -455,13 +447,19 @@ export function InviteMemberDialog({
     setDeliveryError(null);
 
     try {
+      const urls: Record<string, string> = {};
       for (const row of rows) {
-        await sendInvitation({
-          email: row.email.trim().toLowerCase(),
+        const normalizedEmail = row.email.trim().toLowerCase();
+        const res = await sendInvitation({
+          email: normalizedEmail,
           role: row.role,
         });
+        if (res.invite_url) {
+          urls[normalizedEmail] = res.invite_url;
+        }
       }
 
+      setSubmittedInviteUrls(urls);
       setSubmittedRows([...rows]);
       setIsSuccessView(true);
       onSuccess();
@@ -482,6 +480,8 @@ export function InviteMemberDialog({
       { id: "row-1", email: "", role: "PROJECT_MANAGER", touched: false },
     ]);
     setIsSuccessView(false);
+    setSubmittedInviteUrls({});
+    setCopiedInviteKey(null);
     setIsDeliveryFailed(false);
     setDeliveryError(null);
     setIsRoleDropdownOpen(false);
@@ -496,7 +496,7 @@ export function InviteMemberDialog({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-[90] !mt-0 flex items-start justify-center overflow-y-auto bg-[#05070b]/80 p-4 backdrop-blur-[3px] sm:items-center"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
@@ -508,7 +508,7 @@ export function InviteMemberDialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "flex w-full flex-col overflow-visible rounded-[12px] bg-[#171b26] pt-[22px] px-[24px] pb-[20px] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.85)] outline-none transition-all duration-200",
+          "my-auto flex w-full flex-col overflow-visible rounded-[12px] bg-[#171b26] px-4 pt-[22px] pb-[20px] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.85)] outline-none transition-all duration-200 sm:px-[24px]",
           isWidth590
             ? "max-w-[590px]"
             : isWidth560
@@ -529,7 +529,7 @@ export function InviteMemberDialog({
                   className="size-[5px] rounded-full bg-[#00e599]"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#00e599]">
+                <span className="font-mono text-[0.6875rem] font-bold tracking-[0.5px] text-[#00e599]">
                   INVITATION DISPATCHED · 48H ACTIVE
                 </span>
               </div>
@@ -539,7 +539,7 @@ export function InviteMemberDialog({
                   className="size-[5px] rounded-full bg-[#ff4d4d]"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#ff4d4d]">
+                <span className="font-mono text-[0.6875rem] font-bold tracking-[0.5px] text-[#ff4d4d]">
                   DELIVERY FAILED
                 </span>
               </div>
@@ -549,7 +549,7 @@ export function InviteMemberDialog({
                   className="size-[5px] rounded-full bg-[#ff4d4d]"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#ff4d4d]">
+                <span className="font-mono text-[0.6875rem] font-bold tracking-[0.5px] text-[#ff4d4d]">
                   VALIDATION BLOCKED · {activeErrorCount || 2} ISSUES
                 </span>
               </div>
@@ -559,7 +559,7 @@ export function InviteMemberDialog({
                   className="size-[5px] rounded-full bg-[#00e599]"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#00e599]">
+                <span className="font-mono text-[0.6875rem] font-bold tracking-[0.5px] text-[#00e599]">
                   BATCH INVITATION · {rows.length} QUEUED
                 </span>
               </div>
@@ -569,7 +569,7 @@ export function InviteMemberDialog({
                   className="size-[5px] rounded-full bg-[#00e599]"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#00e599]">
+                <span className="font-mono text-[0.6875rem] font-bold tracking-[0.5px] text-[#00e599]">
                   SELECT ROLE
                 </span>
               </div>
@@ -579,7 +579,7 @@ export function InviteMemberDialog({
                   className="size-[5px] rounded-full bg-[#00e599]"
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[9.5px] font-bold tracking-[0.5px] text-[#00e599]">
+                <span className="font-mono text-[0.6875rem] font-bold tracking-[0.5px] text-[#00e599]">
                   WORKSPACE INVITATION
                 </span>
               </div>
@@ -589,7 +589,7 @@ export function InviteMemberDialog({
             <h2
               id={titleId}
               aria-label="Invite Member"
-              className="font-sans text-[18px] font-bold leading-[23px] text-[#f8fafc]"
+              className="font-sans text-[1.125rem] font-bold leading-[1.4375rem] text-[#f8fafc]"
             >
               {isCurrentState4Sent
                 ? "Invitation Sent Successfully"
@@ -601,7 +601,7 @@ export function InviteMemberDialog({
             </h2>
 
             {/* Header Subtitle */}
-            <p className="font-sans text-[12px] leading-[15px] text-[#94a3b8]">
+            <p className="font-sans text-[0.75rem] leading-[0.9375rem] text-[#94a3b8]">
               {isCurrentState4Sent
                 ? `An onboarding email with a single-use magic token was dispatched to ${
                     submittedRows[0]?.email
@@ -645,50 +645,161 @@ export function InviteMemberDialog({
             </div>
 
             {/* Dispatched Recipient Summary */}
-            <div className="flex items-center justify-between rounded-[8px] border border-[rgba(0,229,153,0.35)] bg-[#0e131f] p-[12px_14px]">
-              <div className="flex items-center gap-[10px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[rgba(0,229,153,0.35)] bg-[#0e131f] p-[12px_14px]">
+              <div className="flex min-w-0 items-center gap-[10px]">
                 <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-[rgba(0,229,153,0.5)] bg-[rgba(0,229,153,0.16)] text-[#00e599]">
                   <Check className="size-4 stroke-[2.5]" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-sans text-[13px] font-bold text-[#f8fafc]">
-                    {submittedRows[0]?.email || ""}
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="break-all font-sans text-[0.8125rem] font-bold text-[#f8fafc]">
+                    {submittedRows.length > 1
+                      ? `${submittedRows.length} invitations dispatched`
+                      : submittedRows[0]?.email || ""}
                   </span>
-                  <span className="font-sans text-[11px] font-medium text-[#00c2cb]">
+                  <span className="font-sans text-[0.6875rem] font-medium text-[#00c2cb]">
                     Role:{" "}
-                    {ROLE_CONFIGS[submittedRows[0]?.role || "PROJECT_MANAGER"]
-                      ?.label || "Project Manager / Scrum Master"}
+                    {submittedRows.length > 1
+                      ? "Multiple roles assigned"
+                      : ROLE_CONFIGS[submittedRows[0]?.role || "PROJECT_MANAGER"]
+                          ?.label || "Project Manager"}
                   </span>
                 </div>
               </div>
               <div className="flex h-[22px] shrink-0 items-center justify-center rounded-[99px] border border-[rgba(0,194,203,0.35)] bg-[rgba(0,194,203,0.14)] px-[8px]">
-                <span className="font-mono text-[10.5px] font-medium leading-none text-[#00c2cb]">
+                <span className="font-mono text-[0.6875rem] font-medium leading-none text-[#00c2cb]">
                   Expires in 48h
                 </span>
               </div>
             </div>
 
-            {/* Direct One-Time Invite Link Notice (token is emailed by backend) */}
-            <div className="flex items-center justify-between gap-2.5 rounded-[4px] border border-[#262a35] bg-[#0a0e18] px-[14px] py-[8px]">
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-sans text-[10px] text-[#94a3b8]">
-                  One-time invitation delivery
-                </span>
-                <span className="truncate font-sans text-[12px] text-[#cbd5e1]">
-                  Single-use activation link sent directly to recipient inbox.
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title="Invitation tokens are sent via email and not exposed by POST /api/v1/invitations"
-                className="flex h-[34px] shrink-0 items-center gap-[5px] rounded-[8px] border border-[#262d3d] bg-[#111622] px-[10px] font-sans text-[11.5px] font-medium text-[#64748b] opacity-60 cursor-not-allowed"
-              >
-                <Copy className="size-3 stroke-[2]" aria-hidden="true" />
-                <span>Copy Link</span>
-              </button>
-            </div>
+            {/* Direct One-Time Invite Link(s) returned by POST /api/v1/invitations */}
+            {(() => {
+              const handleCopyDirectLink = async (key: string, url: string) => {
+                try {
+                  await navigator.clipboard?.writeText(url);
+                } catch {
+                  // Ignore clipboard errors in restricted environments
+                }
+                setCopiedInviteKey(key);
+                if (copyTimerRef.current !== null) {
+                  window.clearTimeout(copyTimerRef.current);
+                }
+                copyTimerRef.current = window.setTimeout(
+                  () => setCopiedInviteKey(null),
+                  2000,
+                );
+              };
+
+              if (submittedRows.length <= 1) {
+                const emailKey = (submittedRows[0]?.email || "")
+                  .trim()
+                  .toLowerCase();
+                const directUrl = submittedInviteUrls[emailKey];
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[4px] border border-[#262a35] bg-[#0a0e18] px-[14px] py-[8px]">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="font-sans text-[0.6875rem] text-[#94a3b8]">
+                        {directUrl
+                          ? "Direct one-time invitation link"
+                          : "One-time invitation delivery"}
+                      </span>
+                      <span className="truncate font-mono text-[0.75rem] text-[#cbd5e1]">
+                        {directUrl ||
+                          "Single-use activation link sent directly to recipient inbox."}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="invite-copy-link-btn"
+                      disabled={!directUrl}
+                      aria-disabled={!directUrl}
+                      onClick={() => {
+                        if (directUrl) {
+                          void handleCopyDirectLink(emailKey, directUrl);
+                        }
+                      }}
+                      title={
+                        directUrl
+                          ? "Copy one-time invitation link"
+                          : "No direct link was returned for this invitation"
+                      }
+                      className={cn(
+                        "flex h-[34px] shrink-0 items-center gap-[5px] rounded-[8px] border px-[10px] font-sans text-[0.71875rem] font-medium transition-colors",
+                        directUrl
+                          ? copiedInviteKey === emailKey
+                            ? "border-[#00e599]/50 bg-[#00e599]/10 text-[#00e599] cursor-pointer"
+                            : "border-[#00c2cb]/45 bg-[#0e131f] text-[#00c2cb] hover:bg-[#00c2cb]/10 cursor-pointer"
+                          : "border-[#262d3d] bg-[#111622] text-[#64748b] opacity-60 cursor-not-allowed",
+                      )}
+                    >
+                      {copiedInviteKey === emailKey ? (
+                        <Check className="size-3 stroke-[2.5]" aria-hidden="true" />
+                      ) : (
+                        <Copy className="size-3 stroke-[2]" aria-hidden="true" />
+                      )}
+                      <span>
+                        {copiedInviteKey === emailKey ? "Copied!" : "Copy Link"}
+                      </span>
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="flex flex-col gap-2">
+                  {submittedRows.map((row) => {
+                    const emailKey = row.email.trim().toLowerCase();
+                    const directUrl = submittedInviteUrls[emailKey];
+                    return (
+                      <div
+                        key={row.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#262a35] bg-[#0a0e18] px-[12px] py-[8px]"
+                      >
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="truncate font-mono text-[0.75rem] text-[#dfe2f1]">
+                            {row.email}
+                          </span>
+                          <span className="font-sans text-[0.6875rem] text-[#94a3b8]">
+                            {ROLE_CONFIGS[row.role]?.label || row.role}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!directUrl}
+                          onClick={() => {
+                            if (directUrl) {
+                              void handleCopyDirectLink(emailKey, directUrl);
+                            }
+                          }}
+                          title={
+                            directUrl
+                              ? "Copy one-time invitation link"
+                              : "No direct link was returned for this invitation"
+                          }
+                          className={cn(
+                            "flex h-[30px] shrink-0 items-center gap-[5px] rounded-[6px] border px-[9px] font-sans text-[0.6875rem] font-medium transition-colors",
+                            directUrl
+                              ? copiedInviteKey === emailKey
+                                ? "border-[#00e599]/50 bg-[#00e599]/10 text-[#00e599] cursor-pointer"
+                                : "border-[#00c2cb]/45 bg-[#0e131f] text-[#00c2cb] hover:bg-[#00c2cb]/10 cursor-pointer"
+                              : "border-[#262d3d] bg-[#111622] text-[#64748b] opacity-60 cursor-not-allowed",
+                          )}
+                        >
+                          {copiedInviteKey === emailKey ? (
+                            <Check className="size-3 stroke-[2.5]" aria-hidden="true" />
+                          ) : (
+                            <Copy className="size-3 stroke-[2]" aria-hidden="true" />
+                          )}
+                          <span>
+                            {copiedInviteKey === emailKey ? "Copied!" : "Copy Link"}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Security Callout */}
             <div className="flex items-start gap-[10px] rounded-[8px] border border-[#262d3d] bg-[#0a0e18] p-[10px_12px]">
@@ -696,7 +807,7 @@ export function InviteMemberDialog({
                 className="mt-0.5 size-4 shrink-0 text-[#00c2cb]"
                 aria-hidden="true"
               />
-              <p className="font-sans text-[11px] leading-[15px] text-[#94a3b8]">
+              <p className="font-sans text-[0.6875rem] leading-[0.9375rem] text-[#94a3b8]">
                 This link is cryptographically bound to{" "}
                 <span className="font-mono text-[#f8fafc]">
                   {submittedRows[0]?.email || ""}
@@ -707,13 +818,13 @@ export function InviteMemberDialog({
             </div>
 
             {/* Modal Footer */}
-            <footer className="mt-1 flex items-center justify-between border-t border-[#262d3d] pt-[12px]">
-              <span className="font-mono text-[11px] text-[#64748b]"> </span>
-              <div className="flex items-center gap-[10px]">
+            <footer className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-[#262d3d] pt-[12px]">
+              <span className="font-mono text-[0.6875rem] text-[#64748b]"> </span>
+              <div className="flex flex-wrap items-center gap-[10px]">
                 <button
                   type="button"
                   onClick={handleResetForAnother}
-                  className="flex h-[44px] items-center justify-center rounded-[12px] border border-[#262d3d] bg-[#0a0e18] px-[16px] font-sans text-[13px] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b]/50 hover:text-white cursor-pointer"
+                  className="flex h-[44px] items-center justify-center rounded-[12px] border border-[#262d3d] bg-[#0a0e18] px-[16px] font-sans text-[0.8125rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b]/50 hover:text-white cursor-pointer"
                 >
                   Invite Another
                 </button>
@@ -721,7 +832,7 @@ export function InviteMemberDialog({
                   type="button"
                   data-testid="invite-done-btn"
                   onClick={onClose}
-                  className="flex h-[44px] items-center justify-center rounded-[12px] bg-[#00e599] px-[20px] font-sans text-[13px] font-bold text-[#0a0e18] transition-colors hover:bg-[#2df0b0] cursor-pointer"
+                  className="flex h-[44px] items-center justify-center rounded-[12px] bg-[#00e599] px-[20px] font-sans text-[0.8125rem] font-bold text-[#0a0e18] transition-colors hover:bg-[#2df0b0] cursor-pointer"
                 >
                   Done
                 </button>
@@ -747,7 +858,7 @@ export function InviteMemberDialog({
                   className="size-4 shrink-0 text-[#ff4d4d]"
                   aria-hidden="true"
                 />
-                <span className="font-sans text-[11.5px] leading-[15px] text-[#fca5a5]">
+                <span className="font-sans text-[0.71875rem] leading-[0.9375rem] text-[#fca5a5]">
                   Cannot send invitations: {activeErrorCount || 2} recipient
                   addresses failed tenant policy checks.
                 </span>
@@ -765,11 +876,11 @@ export function InviteMemberDialog({
                     className="size-4 shrink-0 text-[#ff4d4d]"
                     aria-hidden="true"
                   />
-                  <span className="font-sans text-[12px] font-semibold text-[#fca5a5]">
+                  <span className="font-sans text-[0.75rem] font-semibold text-[#fca5a5]">
                     {deliveryError || "Unable to dispatch invitation email."}
                   </span>
                 </div>
-                <p className="font-sans text-[11px] leading-[14px] text-[#cbd5e1]">
+                <p className="font-sans text-[0.6875rem] leading-[0.875rem] text-[#cbd5e1]">
                   The invitation service could not complete this request. Verify
                   recipient details or SMTP delivery and retry.
                 </p>
@@ -816,11 +927,11 @@ export function InviteMemberDialog({
 
                   return (
                     <div key={row.id} className="flex flex-col gap-1">
-                      <div className="flex items-center gap-[8px]">
+                      <div className="flex flex-col gap-[8px] sm:flex-row sm:items-center">
                         {/* Work email field */}
                         <div
                           className={cn(
-                            "flex h-[56px] flex-1 flex-col justify-between rounded-[4px] bg-[#0a0e18] px-[14px] py-[8px] transition-colors",
+                            "flex h-[56px] w-full min-w-0 flex-1 flex-col justify-between rounded-[4px] bg-[#0a0e18] px-[14px] py-[8px] transition-colors",
                             isRowError
                               ? "border border-[#ff4d4d]"
                               : isRowFocused
@@ -832,7 +943,7 @@ export function InviteMemberDialog({
                             <div className="flex items-center gap-[3px]">
                               <span
                                 className={cn(
-                                  "font-sans text-[10px]",
+                                  "font-sans text-[0.6875rem]",
                                   isRowError
                                     ? "text-[#ff7878]"
                                     : "text-[#94a3b8]",
@@ -842,7 +953,7 @@ export function InviteMemberDialog({
                                   ? `Work email (Recipient ${index + 1})`
                                   : "Work email"}
                               </span>
-                              <span className="font-sans text-[10px] text-[#ff4d4d]">
+                              <span className="font-sans text-[0.6875rem] text-[#ff4d4d]">
                                 *
                               </span>
                             </div>
@@ -871,7 +982,7 @@ export function InviteMemberDialog({
                             onBlur={() => handleBlur(row.id)}
                             placeholder="colleague@company.com"
                             aria-invalid={isRowError ? "true" : "false"}
-                            className="w-full border-0 border-none bg-transparent p-0 m-0 font-mono text-[13.5px] leading-tight text-[#dfe2f1] placeholder-[#475569] shadow-none outline-none ring-0 focus:border-none focus:outline-none focus:ring-0"
+                            className="w-full border-0 border-none bg-transparent p-0 m-0 font-mono text-[0.84375rem] leading-tight text-[#dfe2f1] placeholder-[#475569] shadow-none outline-none ring-0 focus:border-none focus:outline-none focus:ring-0"
                             style={{
                               border: "none",
                               outline: "none",
@@ -880,11 +991,12 @@ export function InviteMemberDialog({
                           />
                         </div>
 
-                        {/* Assigned role dropdown field */}
-                        <div
-                          data-role-selector-root
-                          className="relative w-[210px] shrink-0"
-                        >
+                        <div className="flex w-full shrink-0 items-center gap-[8px] sm:w-auto">
+                          {/* Assigned role dropdown field */}
+                          <div
+                            data-role-selector-root
+                            className="relative min-w-0 flex-1 sm:w-[210px] sm:flex-none"
+                          >
                           <button
                             type="button"
                             aria-haspopup="listbox"
@@ -900,10 +1012,10 @@ export function InviteMemberDialog({
                             )}
                           >
                             <div className="flex items-center gap-[3px]">
-                              <span className="font-sans text-[10px] text-[#94a3b8]">
+                              <span className="font-sans text-[0.6875rem] text-[#94a3b8]">
                                 Assigned role
                               </span>
-                              <span className="font-sans text-[10px] text-[#ff4d4d]">
+                              <span className="font-sans text-[0.6875rem] text-[#ff4d4d]">
                                 *
                               </span>
                             </div>
@@ -916,7 +1028,7 @@ export function InviteMemberDialog({
                                   }}
                                   aria-hidden="true"
                                 />
-                                <span className="truncate font-sans text-[12.5px] text-[#dfe2f1]">
+                                <span className="truncate font-sans text-[0.78125rem] text-[#dfe2f1]">
                                   {rowRoleCfg.label}
                                 </span>
                               </div>
@@ -934,7 +1046,7 @@ export function InviteMemberDialog({
                           {isRowRoleOpen && (
                             <div
                               role="listbox"
-                              className="absolute right-0 top-[calc(100%+4px)] z-50 w-[280px] rounded-[8px] border border-[rgba(0,229,153,0.65)] bg-[#0a0e18] p-[6px] shadow-[0px_10px_30px_rgba(0,0,0,0.85)]"
+                              className="absolute left-0 top-[calc(100%+4px)] z-50 max-h-[280px] w-[min(280px,calc(100vw-48px))] overflow-y-auto rounded-[8px] border border-[rgba(0,229,153,0.65)] bg-[#0a0e18] p-[6px] shadow-[0px_10px_30px_rgba(0,0,0,0.85)] sm:left-auto sm:right-0"
                             >
                               {SRS_ROLES.map((roleOpt) => {
                                 const isSelected = row.role === roleOpt.key;
@@ -962,7 +1074,7 @@ export function InviteMemberDialog({
                                             backgroundColor: roleOpt.dotColor,
                                           }}
                                         />
-                                        <span className="font-sans text-[12px] font-semibold text-[#dfe2f1]">
+                                        <span className="font-sans text-[0.75rem] font-semibold text-[#dfe2f1]">
                                           {roleOpt.label}
                                         </span>
                                       </div>
@@ -973,7 +1085,7 @@ export function InviteMemberDialog({
                                         />
                                       )}
                                     </div>
-                                    <span className="font-sans text-[10px] text-[#94a3b8]">
+                                    <span className="font-sans text-[0.6875rem] text-[#94a3b8]">
                                       {roleOpt.shortDesc}
                                     </span>
                                   </button>
@@ -992,6 +1104,7 @@ export function InviteMemberDialog({
                         >
                           <Trash2 className="size-3.5" aria-hidden="true" />
                         </button>
+                        </div>
                       </div>
 
                       {/* Error feedback line */}
@@ -1003,7 +1116,7 @@ export function InviteMemberDialog({
                               : `invite-email-error-${index}`
                           }
                           role="alert"
-                          className="font-sans text-[11px] leading-[14px] text-[#ff7878]"
+                          className="font-sans text-[0.6875rem] leading-[0.875rem] text-[#ff7878]"
                         >
                           {errorMsg}
                         </p>
@@ -1035,7 +1148,7 @@ export function InviteMemberDialog({
                       <div className="flex items-center gap-[3px]">
                         <span
                           className={cn(
-                            "font-sans text-[10px]",
+                            "font-sans text-[0.6875rem]",
                             isCurrentState5Blocked ||
                               (singleRow.touched && rowErrors[0])
                               ? "text-[#ff7878]"
@@ -1046,7 +1159,7 @@ export function InviteMemberDialog({
                             ? "Work email (Recipient 1)"
                             : "Work email"}
                         </span>
-                        <span className="font-sans text-[10px] text-[#ff4d4d]">
+                        <span className="font-sans text-[0.6875rem] text-[#ff4d4d]">
                           *
                         </span>
                       </div>
@@ -1077,7 +1190,7 @@ export function InviteMemberDialog({
                           ? "true"
                           : "false"
                       }
-                      className="w-full border-0 border-none bg-transparent p-0 m-0 font-mono text-[14px] leading-tight text-[#dfe2f1] placeholder-[#475569] shadow-none outline-none ring-0 focus:border-none focus:outline-none focus:ring-0"
+                      className="w-full border-0 border-none bg-transparent p-0 m-0 font-mono text-[0.875rem] leading-tight text-[#dfe2f1] placeholder-[#475569] shadow-none outline-none ring-0 focus:border-none focus:outline-none focus:ring-0"
                       style={{
                         border: "none",
                         outline: "none",
@@ -1092,7 +1205,7 @@ export function InviteMemberDialog({
                     <p
                       data-testid="invite-email-error"
                       role="alert"
-                      className="font-sans text-[11px] leading-[14px] text-[#ff7878]"
+                      className="font-sans text-[0.6875rem] leading-[0.875rem] text-[#ff7878]"
                     >
                       {rowErrors[0]}
                     </p>
@@ -1118,10 +1231,10 @@ export function InviteMemberDialog({
                     )}
                   >
                     <div className="flex items-center gap-[3px]">
-                      <span className="font-sans text-[10px] text-[#94a3b8]">
+                      <span className="font-sans text-[0.6875rem] text-[#94a3b8]">
                         Assigned role
                       </span>
-                      <span className="font-sans text-[10px] text-[#ff4d4d]">
+                      <span className="font-sans text-[0.6875rem] text-[#ff4d4d]">
                         *
                       </span>
                     </div>
@@ -1134,7 +1247,7 @@ export function InviteMemberDialog({
                           }}
                           aria-hidden="true"
                         />
-                        <span className="font-sans text-[13px] text-[#dfe2f1]">
+                        <span className="font-sans text-[0.8125rem] text-[#dfe2f1]">
                           {currentRoleConfig.label}
                         </span>
                       </div>
@@ -1149,11 +1262,11 @@ export function InviteMemberDialog({
                     </div>
                   </button>
 
-                  {/* State 2: Expanded 5-Role SRS Dropdown List (Figma 513:4889) */}
+                  {/* State 2: Expanded Canonical Role Dropdown List */}
                   {isCurrentState2SelectRole && (
                     <div
                       role="listbox"
-                      className="flex w-full flex-col gap-[3px] rounded-[8px] border border-[rgba(0,229,153,0.65)] bg-[#0a0e18] p-[6px]"
+                      className="flex max-h-[260px] w-full flex-col gap-[3px] overflow-y-auto rounded-[8px] border border-[rgba(0,229,153,0.65)] bg-[#0a0e18] p-[6px]"
                     >
                       {SRS_ROLES.map((roleOpt) => {
                         const isSelected = singleRow.role === roleOpt.key;
@@ -1179,11 +1292,11 @@ export function InviteMemberDialog({
                                   className="size-[7px] shrink-0 rounded-full"
                                   style={{ backgroundColor: roleOpt.dotColor }}
                                 />
-                                <span className="font-sans text-[12.5px] font-semibold text-[#dfe2f1]">
+                                <span className="font-sans text-[0.78125rem] font-semibold text-[#dfe2f1]">
                                   {roleOpt.label}
                                 </span>
                               </div>
-                              <span className="font-sans text-[10.5px] text-[#94a3b8]">
+                              <span className="font-sans text-[0.6875rem] text-[#94a3b8]">
                                 {roleOpt.shortDesc}
                               </span>
                             </div>
@@ -1205,10 +1318,10 @@ export function InviteMemberDialog({
                       data-testid="invite-role-preview"
                       className="flex flex-col gap-[4px] rounded-[8px] border border-[rgba(0,194,203,0.35)] bg-[#0e131f] p-[10px_12px]"
                     >
-                      <span className="font-sans text-[11px] font-semibold text-[#00c2cb]">
+                      <span className="font-sans text-[0.6875rem] font-semibold text-[#00c2cb]">
                         {currentRoleConfig.label}
                       </span>
-                      <p className="font-sans text-[11px] leading-[14px] text-[#94a3b8]">
+                      <p className="font-sans text-[0.6875rem] leading-[0.875rem] text-[#94a3b8]">
                         {currentRoleConfig.permissionsPreview}
                       </p>
                     </div>
@@ -1224,7 +1337,7 @@ export function InviteMemberDialog({
                   type="button"
                   data-testid="invite-batch-add-btn"
                   onClick={handleAddRow}
-                  className="inline-flex items-center gap-[6px] font-sans text-[12px] font-semibold text-[#00e599] transition-colors hover:text-[#2df0b0] cursor-pointer"
+                  className="inline-flex items-center gap-[6px] font-sans text-[0.75rem] font-semibold text-[#00e599] transition-colors hover:text-[#2df0b0] cursor-pointer"
                 >
                   <Plus className="size-3.5 stroke-[2.5]" aria-hidden="true" />
                   <span>
@@ -1243,7 +1356,7 @@ export function InviteMemberDialog({
                   className="size-4 shrink-0 text-[#00c2cb]"
                   aria-hidden="true"
                 />
-                <p className="font-sans text-[11px] leading-[14px] text-[#94a3b8]">
+                <p className="font-sans text-[0.6875rem] leading-[0.875rem] text-[#94a3b8]">
                   {isBatchMode
                     ? "Each recipient receives a unique single-use 48-hour cryptographic token locked to their email and assigned role."
                     : "Single-use invitation token expires in 48 hours."}
@@ -1252,9 +1365,9 @@ export function InviteMemberDialog({
             )}
 
             {/* Modal Footer (Figma 513:4448, 513:4922, 513:5418, 513:6787, 513:7227) */}
-            <footer className="mt-1 flex items-center justify-between border-t border-[#262d3d] pt-[12px]">
+            <footer className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-[#262d3d] pt-[12px]">
               {/* Left Info Text */}
-              <div className="font-mono text-[11px]">
+              <div className="font-mono text-[0.6875rem]">
                 {isCurrentState6DeliveryFailed ? (
                   <span className="text-[#64748b]">
                     Safe to retry · 0 duplicates
@@ -1277,13 +1390,13 @@ export function InviteMemberDialog({
               </div>
 
               {/* Right Action Buttons */}
-              <div className="flex items-center gap-[10px]">
+              <div className="flex flex-wrap items-center gap-[10px]">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
                   data-testid="invite-cancel-btn"
-                  className="flex h-[44px] items-center justify-center rounded-[12px] border border-[#262d3d] bg-[#0a0e18] px-[16px] font-sans text-[13px] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b]/50 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 cursor-pointer"
+                  className="flex h-[44px] items-center justify-center rounded-[12px] border border-[#262d3d] bg-[#0a0e18] px-[16px] font-sans text-[0.8125rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#64748b]/50 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1293,7 +1406,7 @@ export function InviteMemberDialog({
                   disabled={isSubmitDisabled}
                   data-testid="invite-submit-btn"
                   className={cn(
-                    "flex h-[44px] items-center justify-center gap-2 rounded-[12px] px-[20px] font-sans text-[13px] font-bold transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
+                    "flex h-[44px] items-center justify-center gap-2 rounded-[12px] px-[20px] font-sans text-[0.8125rem] font-bold transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]",
                     isSubmitDisabled
                       ? "cursor-not-allowed border border-[#262d3d] bg-[#1a202c] text-[#64748b]"
                       : "bg-[#00e599] text-[#0a0e18] shadow-[0px_4px_12px_rgba(0,229,153,0.25)] hover:bg-[#2df0b0] cursor-pointer",

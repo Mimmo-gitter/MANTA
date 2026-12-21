@@ -2,7 +2,7 @@ import type { DashboardRisk } from "@/types/dashboard-state";
 
 export type RiskSeverityLevel = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 
-export type SeverityFilter = "ALL" | "CRITICAL" | "HIGH" | "MEDIUM";
+export type SeverityFilter = "ALL" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 
 /** OPEN is shown to the user as "Unacknowledged". RESOLVED is never loaded. */
 export type StatusFilter = "OPEN" | "ACKNOWLEDGED" | "ALL";

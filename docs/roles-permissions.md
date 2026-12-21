@@ -10,7 +10,7 @@
   - `SCRUM-384` (Create test scenarios for deployment signal selection persistence and DORA response reporting — see [`docs/deployment-signal-selection-persistence-and-dora-response-reporting-test-scenarios.md`](deployment-signal-selection-persistence-and-dora-response-reporting-test-scenarios.md))
 - **Version:** `1.0.0`
 - **Status:** Approved / Baseline Established
-- **Authoritative Machine-Readable Source:** [`docs/roles-permissions.json`](file:///c:/MANTA/MANTA/docs/roles-permissions.json)
+- **Authoritative Machine-Readable Source:** [`docs/roles-permissions.json`](roles-permissions.json)
 - **Governing Specifications:**
   - AI-Augmented Engineering Intelligence Platform Architectural Blueprint & Defensible Technical Specification (v3.0) §6.2, §6.5, §7.5, §10.3, §11.1, §11.2
   - M.A.N.T.A. Software Requirements Specification (SRS v1.0) §1.2, §2.3, §2.4.1, §3.1.1, §3.2.1, §3.2.5, §3.2.6, §3.2.7, §3.2.8, §3.2.9, §3.2.11
@@ -19,7 +19,7 @@
 
 ## 1. Executive Summary & Architectural Invariants
 
-Authorization in the M.A.N.T.A. platform is enforced **strictly on the server-side** (FastAPI backend); the web client (Next.js 15) and mobile client (Flutter 3.x companion) are untrusted and never relied upon to enforce security boundaries.
+Authorization in the M.A.N.T.A. platform is enforced **strictly on the server-side** (FastAPI backend); the web client (Next.js 15) and mobile client (Android companion) are untrusted and never relied upon to enforce security boundaries.
 
 Permissions are evaluated dynamically across a combination of:
 1. **Authenticated Identity (`sub`):** Verified via RS256 JWKS asymmetric signatures against the enterprise Identity Provider (Keycloak / corporate OIDC IdP).

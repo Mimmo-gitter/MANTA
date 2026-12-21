@@ -424,4 +424,139 @@ test.describe("Delivery Analytics DORA Dashboard UI Verification (US-31 / Task 3
       signalCard.getByText("Pending configuration"),
     ).toBeVisible();
   });
+
+  test("TC-DORA-MOBILE-001: Project selector and dropdown menu render cleanly without overlap or horizontal overflow on mobile (375px & 320px)", async ({
+    page,
+  }) => {
+    const makeRepo = (projectId: string, idx: number, fullName: string) => ({
+      id: `22222222-2222-2222-2222-00000000000${idx}`,
+      tenant_id: "11111111-1111-1111-1111-111111111111",
+      project_id: projectId,
+      integration_id: null,
+      external_repo_id: 1000 + idx,
+      full_name: fullName,
+      default_branch: "main",
+      is_private: true,
+      created_at: "2026-11-10T10:00:00Z",
+    });
+
+    const projects = [
+      makeMockProject({
+        id: "11111111-1111-1111-1111-000000000001",
+        name: "Core Payments",
+        slug: "core-payments",
+        authoritative_deployment_signal: "github_deployments_api",
+        repositories: [
+          makeRepo("11111111-1111-1111-1111-000000000001", 1, "acme/core-payments"),
+        ],
+      }),
+      makeMockProject({
+        id: "11111111-1111-1111-1111-000000000002",
+        name: "Order Platform",
+        slug: "order-platform",
+        authoritative_deployment_signal: "github_deployments_api",
+        repositories: [
+          makeRepo("11111111-1111-1111-1111-000000000002", 2, "acme/order-platform"),
+        ],
+      }),
+      makeMockProject({
+        id: "11111111-1111-1111-1111-000000000003",
+        name: "Analytics Engine",
+        slug: "analytics-engine",
+        authoritative_deployment_signal: "github_deployments_api",
+        repositories: [
+          makeRepo("11111111-1111-1111-1111-000000000003", 3, "acme/analytics-engine"),
+        ],
+      }),
+    ];
+
+    await mockAuthenticatedSession(page, {
+      roles: ["TENANT_ADMIN"],
+      projects,
+    });
+    await setupStatefulProjectsApi(page, projects);
+
+    await page.route("**/api/v1/projects/*/dora-metrics*", async (route) => {
+      const url = new URL(route.request().url());
+      const days = Number(url.searchParams.get("timeframe_days") ?? 30);
+      const match = url.pathname.match(/\/projects\/([^/]+)\/dora-metrics/);
+      const projectId = match?.[1] ?? projects[0].id;
+      await fulfillCorsJson(
+        route,
+        200,
+        buildDoraApiResponse({ projectId, windowDays: days }),
+      );
+    });
+
+    const verifyAtViewport = async (
+      width: number,
+      height: number,
+      minWidth: number,
+    ) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/delivery-analytics?projectId=" + projects[0].id + "&window=30d");
+      await expect(page.getByTestId("dora-filters")).toBeVisible({
+        timeout: 15000,
+      });
+
+      const trigger = page.getByTestId("dora-project-select");
+      await expect(trigger).toBeVisible();
+      const triggerBox = await trigger.boundingBox();
+      expect(triggerBox).not.toBeNull();
+      expect(triggerBox!.width).toBeGreaterThanOrEqual(minWidth);
+
+      const triggerLabelBox = await trigger.locator("span.truncate").boundingBox();
+      expect(triggerLabelBox).not.toBeNull();
+      expect(triggerLabelBox!.width).toBeGreaterThan(40);
+
+      const timeframeBox = await page.getByTestId("dora-timeframe-14d").boundingBox();
+      const statusBox = await page.getByTestId("dora-data-status").boundingBox();
+      expect(timeframeBox).not.toBeNull();
+      expect(statusBox).not.toBeNull();
+
+      const overlaps = (
+        a: { x: number; y: number; width: number; height: number },
+        b: { x: number; y: number; width: number; height: number },
+      ) =>
+        a.x < b.x + b.width - 1 &&
+        a.x + a.width > b.x + 1 &&
+        a.y < b.y + b.height - 1 &&
+        a.y + a.height > b.y + 1;
+
+      expect(overlaps(triggerBox!, timeframeBox!)).toBe(false);
+      expect(overlaps(triggerBox!, statusBox!)).toBe(false);
+
+      await trigger.click();
+      const listbox = page.getByRole("listbox");
+      await expect(listbox).toBeVisible();
+      const listboxBox = await listbox.boundingBox();
+      expect(listboxBox).not.toBeNull();
+      expect(listboxBox!.width).toBeGreaterThanOrEqual(minWidth);
+
+      const options = listbox.getByRole("option");
+      await expect(options).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        const optionTextBox = await options
+          .nth(i)
+          .locator("span.truncate")
+          .boundingBox();
+        expect(optionTextBox).not.toBeNull();
+        expect(optionTextBox!.width).toBeGreaterThan(40);
+      }
+
+      await listbox.getByRole("option", { name: /Order Platform/i }).click();
+      await expect(listbox).toBeHidden();
+      await expect(trigger).toContainText("Order Platform");
+
+      const hasOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    };
+
+    await verifyAtViewport(375, 812, 240);
+    await verifyAtViewport(320, 640, 200);
+  });
 });

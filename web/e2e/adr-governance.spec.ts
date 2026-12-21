@@ -213,9 +213,7 @@ test.describe("TASK-318-3: ADR Governance Approval Gate E2E (US-43 / SCRUM-578)"
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("user-role-badge")).toHaveText("Developer");
-    await expect(
-      page.getByTestId("nav-link-adr-governance"),
-    ).not.toBeVisible();
+    await expect(page.getByTestId("nav-link-adr-governance")).not.toBeVisible();
 
     // Direct URL access is gated by portal RBAC and redirects back to /
     await page.goto("/adr-governance", { waitUntil: "domcontentloaded" });
@@ -345,9 +343,25 @@ test.describe("TASK-318-3: ADR Governance Approval Gate E2E (US-43 / SCRUM-578)"
     await expect(page).toHaveURL(`/adr-governance/${ADR_APPROVE_ID}/diff`);
 
     // Verify side-by-side columns & raw vs sanitized content
-    await expect(page.getByText("SIDE-BY-SIDE DIFF VIEWER")).toBeVisible();
+    await expect(
+      page.getByText("DIFF VIEWER", { exact: false }).first(),
+    ).toBeVisible();
     await expect(page.getByText("Original ADR", { exact: true })).toBeVisible();
-    await expect(page.getByText("Sanitized ADR", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Sanitized ADR", { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: /1\. Database Connection Pooling Strategy/ })
+      .click();
+    const sectionHeaderTops = await page
+      .locator("#diff-section-0 > article")
+      .evaluateAll((headers) =>
+        headers.map((header) => header.getBoundingClientRect().top),
+      );
+    expect(sectionHeaderTops).toHaveLength(2);
+    expect(Math.abs(sectionHeaderTops[0] - sectionHeaderTops[1])).toBeLessThan(
+      1,
+    );
     await expect(
       page.getByText("Connect pgBouncer at 10.240.12.4:6432 for AlphaBank."),
     ).toBeVisible();
@@ -358,18 +372,22 @@ test.describe("TASK-318-3: ADR Governance Approval Gate E2E (US-43 / SCRUM-578)"
     ).toBeVisible();
     await expect(page.getByText("MASKING SUMMARY:")).toBeVisible();
 
-    // Filter diff tokens & toggle Show Changes Only
-    await page.getByRole("button", { name: "Show Changes Only" }).click();
-    await page
-      .getByPlaceholder("Filter diff tokens...")
-      .fill("INTERNAL_GATEWAY");
+    // Filter diff tokens using the current Diff Viewer controls
+    const diffFilter = page.getByPlaceholder("Filter diff tokens...");
+
+    await diffFilter.fill("INTERNAL_GATEWAY");
+
     await expect(
       page.getByText(
         "Route service traffic via [INTERNAL_GATEWAY] for [TENANT_CORE].",
       ),
     ).toBeVisible();
-    await page.getByPlaceholder("Filter diff tokens...").fill("");
-    await page.getByRole("button", { name: "Show All" }).click();
+
+    await expect(
+      page.getByText("Connect pgBouncer at 10.240.12.4:6432 for AlphaBank."),
+    ).not.toBeVisible();
+
+    await diffFilter.fill("");
 
     // Approve ADR modal validation & vectorization trigger
     await page.getByRole("button", { name: "Approve ADR" }).click();
@@ -383,13 +401,13 @@ test.describe("TASK-318-3: ADR Governance Approval Gate E2E (US-43 / SCRUM-578)"
     await expect(confirmApprovalBtn).toBeDisabled();
 
     await page
-      .getByPlaceholder("Explain why this ADR is safe and suitable for approval...")
+      .getByPlaceholder(
+        "Explain why this ADR is safe and suitable for approval...",
+      )
       .fill("Verified Presidio scrubbed IP, org, and internal email.");
     await expect(confirmApprovalBtn).toBeDisabled();
 
-    await page
-      .getByRole("checkbox")
-      .check();
+    await page.getByRole("checkbox").check();
     await expect(confirmApprovalBtn).toBeEnabled();
 
     await confirmApprovalBtn.click();
@@ -407,9 +425,7 @@ test.describe("TASK-318-3: ADR Governance Approval Gate E2E (US-43 / SCRUM-578)"
     ]);
 
     // Return to ADR Governance queue & verify updated state
-    await page
-      .getByRole("button", { name: "Return to ADR Review" })
-      .click();
+    await page.getByRole("button", { name: "Return to ADR Review" }).click();
     await expect(page).toHaveURL("/adr-governance");
     await expect(
       page.getByText("Database Connection Pooling Strategy"),

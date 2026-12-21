@@ -18,8 +18,8 @@
 - [`web/src/components/dora/dora-cards.tsx`](../web/src/components/dora/dora-cards.tsx)  
 - [`web/src/hooks/use-dora-dashboard.ts`](../web/src/hooks/use-dora-dashboard.ts)  
 - [`web/src/lib/dora/dora-utils.ts`](../web/src/lib/dora/dora-utils.ts)  
-- [`web/src/lib/dora/dora-api.ts`](../web/src/lib/dora/dora-api.ts)  
-- [`web/src/lib/dora/mocks/dora-mock-data.ts`](../web/src/lib/dora/mocks/dora-mock-data.ts)  
+- [`web/src/lib/dora/dora-api.ts`](../web/src/lib/dora/dora-api.ts) \
+- [`web/src/lib/dora/dora-api.ts`](../web/src/lib/dora/dora-api.ts) \
 - [`web/src/types/dora.ts`](../web/src/types/dora.ts)  
 **Authoritative Automated Test Suites:**  
 - `web/e2e/delivery-analytics.spec.ts` (Playwright E2E suite covering gauge rendering, chart gaps, 'No data', timeframe toggle, and signal badge)  

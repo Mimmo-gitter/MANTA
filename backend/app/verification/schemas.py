@@ -20,6 +20,8 @@ SANDBOX_USER_UID_GID: str = "65534:65534"
 class TestRunStatus(StrEnum):
     """Canonical lifecycle states for PostgreSQL `test_runs.status`."""
 
+    __test__ = False
+
     UNVERIFIED = "UNVERIFIED"
     PENDING = "PENDING"
     RUNNING = "RUNNING"
@@ -200,6 +202,20 @@ class TierEvidenceSummary(BaseModel):
     duration_ms: int = Field(default=0, ge=0)
 
 
+class SurvivingMutantEvidence(BaseModel):
+    """Diagnostic entry for a surviving Tier-4 AST mutant inside Architecture §9.5 evidence."""
+
+    mutant_id: str
+    file_path: str
+    line: int = Field(..., ge=1)
+    end_line: Optional[int] = None
+    operator: str
+    original_code: str
+    mutated_code: str
+    covering_tests: list[str] = Field(default_factory=list)
+    uncovered: bool = False
+
+
 class MutationEvidenceSummary(BaseModel):
     """Tier-4 AST mutation testing summary inside Architecture §9.5 evidence report."""
 
@@ -212,6 +228,7 @@ class MutationEvidenceSummary(BaseModel):
     survived_mutants: int = Field(default=0, ge=0)
     timed_out_mutants: int = Field(default=0, ge=0)
     duration_ms: int = Field(default=0, ge=0)
+    surviving_mutants: list[SurvivingMutantEvidence] = Field(default_factory=list)
 
 
 class VerificationEvidenceReport(BaseModel):

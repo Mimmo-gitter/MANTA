@@ -120,7 +120,7 @@ function SecretField({
     <div>
       <label
         htmlFor={id}
-        className="mb-2 block text-[11px] font-medium leading-[16px] text-[#e2e8f0]"
+        className="mb-2 block text-[0.6875rem] font-medium leading-[1rem] text-[#e2e8f0]"
       >
         {label}
         {required && (
@@ -145,7 +145,7 @@ function SecretField({
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          className="h-[44px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] pl-3.5 pr-10 font-mono text-[12px] text-[#e2e8f0] placeholder:text-[#4b5266] focus-visible:border-[#00e599]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
+          className="h-[44px] w-full rounded-[6px] border border-[#252b3b] bg-[#0a0d14] pl-3.5 pr-10 font-mono text-[0.75rem] text-[#e2e8f0] placeholder:text-[#4b5266] focus-visible:border-[#00e599]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]/40"
         />
         <button
           type="button"
@@ -163,7 +163,7 @@ function SecretField({
       </div>
       <p
         id={helperId}
-        className="mt-2 text-[10px] leading-[14px] text-[#7c839b]"
+        className="mt-2 text-[0.6875rem] leading-[0.875rem] text-[#7c839b]"
       >
         {helper}
       </p>
@@ -206,7 +206,7 @@ function IntroStep({
           type="submit"
           form={formId}
           disabled={!canSubmit}
-          className="h-[40px] w-full text-[12px]"
+          className="h-[40px] w-full text-[0.75rem]"
         >
           Connect GitHub
           <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -248,7 +248,7 @@ function IntroStep({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h3 className="text-[11px] font-medium leading-[16px] text-[#e2e8f0]">
+            <h3 className="text-[0.6875rem] font-medium leading-[1rem] text-[#e2e8f0]">
               Zero-Trust Security &amp; Verification
             </h3>
             <ul className="mt-1.5 space-y-1">
@@ -258,7 +258,7 @@ function IntroStep({
               ].map((line) => (
                 <li
                   key={line}
-                  className="flex items-start gap-2 text-[10px] leading-[15px] text-[#a3acc2]"
+                  className="flex items-start gap-2 text-[0.6875rem] leading-[0.9375rem] text-[#a3acc2]"
                 >
                   <span
                     aria-hidden="true"
@@ -291,10 +291,10 @@ function MetricCell({
   const pending = status === "Pending";
   return (
     <li className="flex flex-col gap-1.5 rounded-[6px] border border-[#1f2433] bg-[#161b26] px-3 py-2.5">
-      <span className="text-[10px] leading-[14px] text-[#a3acc2]">{label}</span>
+      <span className="text-[0.6875rem] leading-[0.875rem] text-[#a3acc2]">{label}</span>
       <span
         className={cn(
-          "inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold",
+          "inline-flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold",
           pending ? "text-[#fbbf24]" : "text-[#00e599]",
         )}
       >
@@ -355,14 +355,14 @@ function ConnectedStep({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate font-mono text-[13px] font-semibold text-[#e2e8f0]">
+                <p className="truncate font-mono text-[0.8125rem] font-semibold text-[#e2e8f0]">
                   {connection.account}
                 </p>
-                <span className="rounded-[4px] border border-[#252b3b] bg-[#0a0d14] px-1.5 py-0.5 font-mono text-[9px] leading-[12px] text-[#7c839b]">
+                <span className="rounded-[4px] border border-[#252b3b] bg-[#0a0d14] px-1.5 py-0.5 font-mono text-[0.6875rem] leading-[12px] text-[#7c839b]">
                   PAT: {connection.tokenMask}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] leading-[16px] text-[#7c839b]">
+              <p className="mt-0.5 text-[0.6875rem] leading-[1rem] text-[#7c839b]">
                 Personal Access Token &bull; Read-only telemetry access
               </p>
             </div>
@@ -397,7 +397,7 @@ function ConnectedStep({
         </section>
 
         {/* Zero-trust note */}
-        <p className="flex items-center gap-2 rounded-[6px] border border-[#1f2433] bg-[#0f131d] px-3 py-2.5 text-[10px] leading-[14px] text-[#a3acc2]">
+        <p className="flex items-center gap-2 rounded-[6px] border border-[#1f2433] bg-[#0f131d] px-3 py-2.5 text-[0.6875rem] leading-[0.875rem] text-[#a3acc2]">
           <ShieldCheck
             className="size-3.5 shrink-0 text-[#00e599]"
             aria-hidden="true"
@@ -421,6 +421,7 @@ export function GitHubConnectDialog({
 }: GitHubConnectDialogProps) {
   const [step, setStep] = useState<Step>("intro");
   const [progress, setProgress] = useState(0);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [token, setToken] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
   const [connection, setConnection] = useState<GitHubConnection | null>(null);
@@ -431,6 +432,7 @@ export function GitHubConnectDialog({
     if (open) {
       setStep("intro");
       setProgress(0);
+      setErrorDetail(null);
       setToken("");
       setWebhookSecret("");
       setConnection(null);
@@ -452,6 +454,7 @@ export function GitHubConnectDialog({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    setErrorDetail(null);
     setProgress(8);
     setStep("connecting");
 
@@ -468,8 +471,13 @@ export function GitHubConnectDialog({
       setConnection(result);
       setProgress(100);
       setStep("connected");
-    } catch {
+    } catch (reason) {
       if (controller.signal.aborted) return;
+      setErrorDetail(
+        reason instanceof Error && reason.message.trim().length > 0
+          ? reason.message
+          : null,
+      );
       setStep("failed");
     }
   }, [token, webhookSecret]);
@@ -526,8 +534,13 @@ export function GitHubConnectDialog({
         <FailedStep
           icon={<GitHubMark className="size-[20px]" />}
           providerName="GitHub"
+          errorDetail={errorDetail}
           onClose={close}
-          onRetry={start}
+          onRetry={() => {
+            setErrorDetail(null);
+            setProgress(0);
+            setStep("intro");
+          }}
         />
       );
   }

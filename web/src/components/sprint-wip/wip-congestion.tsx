@@ -11,24 +11,29 @@ interface WipCongestionProps {
 
 function WipRow({ item }: { item: WipItem }) {
   const ratio = item.limit > 0 ? item.count / item.limit : 0;
-  const overLimit = ratio > 1;
+  const overLimit = item.limit > 0 && item.count > item.limit;
+  const atLimit = item.limit > 0 && item.count === item.limit;
   const progress = Math.min(100, ratio * 100);
 
   const color =
     overLimit || item.tone === "red"
       ? "#fb7185"
-      : item.tone === "green"
-        ? "#37d9a5"
-        : item.tone === "cyan"
-          ? "#43d6df"
-          : "#9bd8e9";
+      : atLimit
+        ? "#f6c453"
+        : item.tone === "green"
+          ? "#37d9a5"
+          : item.tone === "cyan"
+            ? "#43d6df"
+            : "#9bd8e9";
 
   return (
     <div
       className={`rounded-lg border px-3 py-3 ${
         overLimit
           ? "border-[#71333a] bg-[#20212d]"
-          : "border-[#252f40] bg-[#191e2a]"
+          : atLimit
+            ? "border-[#66502b] bg-[#24211b]"
+            : "border-[#252f40] bg-[#191e2a]"
       }`}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -51,8 +56,16 @@ function WipRow({ item }: { item: WipItem }) {
         />
       </div>
 
-      <div className="mt-2 flex justify-between gap-2 text-[10px]">
-        <span className={overLimit ? "text-[#fb7185]" : "text-[#42e6b2]"}>
+      <div className="mt-2 flex justify-between gap-2 text-[0.6875rem]">
+        <span
+          className={
+            overLimit
+              ? "text-[#fb7185]"
+              : atLimit
+                ? "text-[#f6c453]"
+                : "text-[#42e6b2]"
+          }
+        >
           {overLimit
             ? `${item.count - item.limit} over limit`
             : `${Math.round(ratio * 100)}% capacity`}
@@ -61,7 +74,9 @@ function WipRow({ item }: { item: WipItem }) {
         <span className="text-[#879487]">
           {overLimit
             ? "Limit exceeded"
-            : `${Math.max(0, item.limit - item.count)} Slots Open`}
+            : atLimit
+              ? "At limit"
+              : `${Math.max(0, item.limit - item.count)} Slots Open`}
         </span>
       </div>
     </div>
@@ -69,6 +84,7 @@ function WipRow({ item }: { item: WipItem }) {
 }
 
 export function WipCongestion({ items, status }: WipCongestionProps) {
+  const isEmpty = items.length === 0;
   const isCritical = status === "critical";
   const isHealthy = status === "healthy";
   const isWarning = status === "warning";
@@ -76,16 +92,22 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
   const hasExceededLimit = items.some(
     (item) => item.limit > 0 && item.count > item.limit,
   );
+  const hasAtLimit = items.some(
+    (item) => item.limit > 0 && item.count === item.limit,
+  );
 
   const isOverLimit = isCritical || hasExceededLimit;
+  const isAtRisk = !isOverLimit && (isWarning || hasAtLimit);
 
-  const diagnosticMessage = isOverLimit
-    ? "One or more workflow stages have exceeded their configured WIP limits. Consider redistributing assignments to reduce bottlenecks."
-    : isWarning
-      ? "Kanban WIP limits are fully respected across active lanes. The current schedule lag is caused by story size underestimation and scope inflation rather than execution stalls or review bottlenecks."
-      : isHealthy
-        ? "Kanban WIP limits are strictly respected across all active lanes. Cycle times are optimal with no bottleneck stages detected."
-        : "Some workflow stages are approaching their configured capacity. Prioritize finishing active work before starting additional issues.";
+  const diagnosticMessage = isEmpty
+    ? "No active workflow stage metrics are currently available for this sprint."
+    : isOverLimit
+      ? "One or more workflow stages have exceeded their configured WIP limits. Consider redistributing assignments to reduce bottlenecks."
+      : isAtRisk
+        ? "One or more workflow stages have reached their configured WIP limit. Prioritize finishing active work before starting additional issues."
+        : isHealthy
+          ? "Kanban WIP limits are respected across all active lanes with no stages at or above capacity."
+          : "Some workflow stages are approaching their configured capacity. Prioritize finishing active work before starting additional issues.";
 
   return (
     <section className="min-w-0 rounded-[10px] border border-[#202738] bg-[#191e2a] p-4">
@@ -96,31 +118,39 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
         </div>
 
         <span
-          className={`shrink-0 rounded-sm border px-2 py-1 text-center font-mono text-[10px] font-bold leading-tight tracking-wider ${
-            isOverLimit
-              ? "border-[#71333a] bg-[#321e27] text-[#fb7185]"
-              : isHealthy
-                ? "border-[#145b4b] bg-[#0d332d] text-[#42e6b2]"
-                : "border-[#66502b] bg-[#30291d] text-[#f6c453]"
+          className={`shrink-0 rounded-sm border px-2 py-1 text-center font-mono text-[0.6875rem] font-bold leading-tight tracking-wider ${
+            isEmpty
+              ? "border-[#344156] bg-[#202938] text-[#aab7c9]"
+              : isOverLimit
+                ? "border-[#71333a] bg-[#321e27] text-[#fb7185]"
+                : isAtRisk
+                  ? "border-[#66502b] bg-[#30291d] text-[#f6c453]"
+                  : "border-[#145b4b] bg-[#0d332d] text-[#42e6b2]"
           }`}
         >
-          {isOverLimit ? (
+          {isEmpty ? (
+            <>
+              NO
+              <br />
+              DATA
+            </>
+          ) : isOverLimit ? (
             <>
               LIMIT
               <br />
               EXCEEDED
             </>
-          ) : isHealthy ? (
+          ) : isAtRisk ? (
+            <>
+              AT
+              <br />
+              LIMIT
+            </>
+          ) : (
             <>
               WITHIN
               <br />
               LIMITS
-            </>
-          ) : (
-            <>
-              AT
-              <br />
-              RISK
             </>
           )}
         </span>
@@ -130,11 +160,17 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
         Active stage limits &amp; pipeline flow.
       </p>
 
-      <div className="space-y-2.5">
-        {items.map((item) => (
-          <WipRow key={item.name} item={item} />
-        ))}
-      </div>
+      {isEmpty ? (
+        <div className="rounded-lg border border-dashed border-[#252f40] bg-[#151a25] px-4 py-6 text-center text-xs text-[#8290a6]">
+          No WIP stage data available yet.
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {items.map((item) => (
+            <WipRow key={item.name} item={item} />
+          ))}
+        </div>
+      )}
 
       {/* Diagnostic Summary */}
       <div
@@ -144,7 +180,7 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
             : "border border-transparent bg-[#0d121c]"
         }`}
       >
-        <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold tracking-wider text-[#dce5f0]">
+        <div className="mb-2 flex items-center gap-2 text-[0.6875rem] font-semibold tracking-wider text-[#dce5f0]">
           {isOverLimit ? (
             <AlertTriangle className="size-3.5 text-[#fb7185]" />
           ) : (
@@ -155,7 +191,7 @@ export function WipCongestion({ items, status }: WipCongestionProps) {
         </div>
 
         <p
-          className={`text-[11px] leading-relaxed ${
+          className={`text-[0.6875rem] leading-relaxed ${
             isOverLimit ? "text-[#aab7c9]" : "text-[#aeb9b5]"
           }`}
         >

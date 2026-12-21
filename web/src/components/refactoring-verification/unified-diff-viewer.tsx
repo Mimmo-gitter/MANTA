@@ -62,7 +62,7 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
   return (
     <div data-testid={testId ?? "proposal-diff-viewer"} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[0.6875rem]">
           <span className="text-[#9aa8bf]">
             {parsed.files.length} {parsed.files.length === 1 ? "file" : "files"}
           </span>
@@ -78,7 +78,7 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
           type="button"
           onClick={() => void copyText(diff ?? "")}
           data-testid="proposal-copy-diff-btn"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
         >
           {copied ? (
             <>
@@ -100,23 +100,28 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
           data-testid={`proposal-diff-file-${fileIdx}`}
           className="overflow-hidden rounded-lg border border-[#292e3d] bg-[#0c111b]"
         >
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#151a28] px-3.5 py-2">
-            <span className="inline-flex min-w-0 items-center gap-2 font-mono text-xs font-semibold text-[#e2e8f0]">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292e3d] bg-[#151a28] px-3 py-2 sm:px-3.5">
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2 font-mono text-xs font-semibold text-[#e2e8f0]">
               <FileCode2
                 className="size-3.5 shrink-0 text-[#39d5e0]"
                 aria-hidden="true"
               />
-              <span className="truncate">{file.path}</span>
+              <span className="min-w-0 break-all sm:truncate sm:break-normal">{file.path}</span>
             </span>
 
-            <div className="flex items-center gap-2 font-mono text-[10px]">
+            <div className="flex items-center gap-2 font-mono text-[0.6875rem]">
               <span className="text-[#00e599]">+{file.additions}</span>
               <span className="text-[#f87171]">-{file.deletions}</span>
             </div>
           </header>
 
-          <div className="max-h-[420px] overflow-auto">
-            <table className="w-full border-collapse font-mono text-[11.5px] leading-[19px]">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={`Unified diff for ${file.path}`}
+            className="max-h-[420px] overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+          >
+            <table className="w-full border-collapse font-mono text-[0.71875rem] leading-[1.1875rem]">
               <tbody>
                 {file.lines.map((line, lineIdx) => {
                   const rowBg =
@@ -132,10 +137,10 @@ export function UnifiedDiffViewer({ diff, testId }: UnifiedDiffViewerProps) {
 
                   return (
                     <tr key={lineIdx} className={rowBg}>
-                      <td className="w-10 select-none border-r border-[#1e293b] px-2 py-0.5 text-right text-[10px] text-[#69778f]">
+                      <td className="w-8 select-none border-r border-[#1e293b] px-1.5 py-0.5 text-right text-[0.6875rem] text-[#69778f] sm:w-10 sm:px-2">
                         {line.oldLine ?? ""}
                       </td>
-                      <td className="w-10 select-none border-r border-[#1e293b] px-2 py-0.5 text-right text-[10px] text-[#69778f]">
+                      <td className="w-8 select-none border-r border-[#1e293b] px-1.5 py-0.5 text-right text-[0.6875rem] text-[#69778f] sm:w-10 sm:px-2">
                         {line.newLine ?? ""}
                       </td>
                       <td className="px-3 py-0.5 whitespace-pre">
@@ -185,7 +190,7 @@ export function GeneratedUnitTestsViewer({
   return (
     <div data-testid={testId ?? "proposal-tests-viewer"} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#9aa8bf]">
+        <div className="inline-flex items-center gap-2 font-mono text-[0.6875rem] text-[#9aa8bf]">
           <FlaskConical
             className="size-3.5 text-[#00e599]"
             aria-hidden="true"
@@ -197,7 +202,7 @@ export function GeneratedUnitTestsViewer({
           type="button"
           onClick={() => void copyText(code ?? "")}
           data-testid="proposal-copy-tests-btn"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#292e3d] bg-[#1d2230] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
         >
           {copied ? (
             <>
@@ -213,12 +218,17 @@ export function GeneratedUnitTestsViewer({
         </button>
       </div>
 
-      <div className="max-h-[440px] overflow-auto rounded-lg border border-[#292e3d] bg-[#0c111b]">
-        <table className="w-full border-collapse font-mono text-[11.5px] leading-[19px]">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Generated regression unit tests code"
+        className="max-h-[440px] overflow-auto rounded-lg border border-[#292e3d] bg-[#0c111b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+      >
+        <table className="w-full border-collapse font-mono text-[0.71875rem] leading-[1.1875rem]">
           <tbody>
             {lines.map((line, idx) => (
               <tr key={idx} className="hover:bg-[#191e2b]/60">
-                <td className="w-11 select-none border-r border-[#1e293b] px-2.5 py-0.5 text-right text-[10px] text-[#69778f]">
+                <td className="w-11 select-none border-r border-[#1e293b] px-2.5 py-0.5 text-right text-[0.6875rem] text-[#69778f]">
                   {idx + 1}
                 </td>
                 <td className="px-3.5 py-0.5 whitespace-pre text-[#e2e8f0]">

@@ -41,7 +41,7 @@ export function RiskStatusBar({
   return (
     <footer
       data-testid="risk-status-bar"
-      className="flex w-full flex-wrap items-center justify-between gap-x-[24px] gap-y-[10px] rounded-[6px] bg-[#101520] px-[16px] py-[12px] font-mono text-[11px] leading-[16px] text-[#c3cad8]"
+      className="flex w-full flex-wrap items-center justify-between gap-x-[24px] gap-y-[10px] rounded-[6px] bg-[#101520] px-[16px] py-[12px] font-mono text-[0.6875rem] leading-[1rem] text-[#c3cad8]"
     >
       <div className="flex min-w-0 items-center gap-[12px]">
         <span
@@ -81,7 +81,7 @@ export function RiskStatusBar({
           data-testid="risk-refresh-button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex h-[26px] items-center gap-[6px] rounded-[4px] border border-[#2a3145] bg-[#1b2130] px-[9px] font-sans text-[11px] font-medium text-[#2dd4bf] hover:border-[#2dd4bf]/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-60"
+          className="inline-flex h-[26px] items-center gap-[6px] rounded-[4px] border border-[#2a3145] bg-[#1b2130] px-[9px] font-sans text-[0.6875rem] font-medium text-[#2dd4bf] hover:border-[#2dd4bf]/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599] disabled:opacity-60"
         >
           <RefreshCw
             className={cn("size-[11px]", isRefreshing && "animate-spin")}

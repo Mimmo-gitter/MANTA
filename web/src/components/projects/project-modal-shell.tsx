@@ -67,7 +67,7 @@ export function ProjectModalShell({
     return () => {
       dialog.removeEventListener("click", handleBackdropClick);
     };
-  }, [dismissLocked, onClose]);
+  }, [open, dismissLocked, onClose]);
 
   if (!open) {
     return null;

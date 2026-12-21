@@ -6,7 +6,7 @@ import { RegisterStep1Card, Step1Data } from "@/components/auth/register-step1-c
 import { RegisterStep2Card, Step2Data } from "@/components/auth/register-step2-card";
 import { RegisterStep3Card, Step3Data } from "@/components/auth/register-step3-card";
 import { RegisterSuccessCard } from "@/components/auth/register-success-card";
-import { getApiBaseUrl } from "@/lib/runtime-config";
+import { isApiHttpError, publicApiRequest } from "@/lib/api-client";
 
 export type RegisterStep = 1 | 2 | 3 | "success";
 
@@ -48,7 +48,6 @@ export function RegisterContent() {
     setGeneralError(null);
     setDuplicateError(null);
 
-    const apiUrl = getApiBaseUrl();
     const cleanInvites = teamInvites
       .map((email) => email.trim().toLowerCase())
       .filter((email) => email.length > 0);
@@ -65,48 +64,16 @@ export function RegisterContent() {
     };
 
     try {
-      const response = await fetch(`${apiUrl}/tenants/register`, {
+      const result = await publicApiRequest<{
+        tenant_id?: string;
+        slug?: string;
+        name?: string;
+        admin_email?: string;
+      }>("/tenants/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify(payload),
       });
 
-      if (response.status === 409) {
-        // Figma 491:1188: duplicate detected, navigate back to step 1
-        const conflictData = await response.json().catch(() => null);
-        const detailMsg =
-          conflictData?.detail ||
-          "Organization name or tenant slug is already taken. Please choose a different slug.";
-        setDuplicateError(detailMsg);
-        setStep(1);
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (response.status === 422) {
-        const errorData = await response.json().catch(() => null);
-        let errorDetail = "Invalid registration data. Please verify your fields.";
-        if (Array.isArray(errorData?.detail)) {
-          errorDetail = errorData.detail.map((err: any) => err.msg || err.message).join(", ");
-        } else if (typeof errorData?.detail === "string") {
-          errorDetail = errorData.detail;
-        }
-        setGeneralError(errorDetail);
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (!response.ok) {
-        setGeneralError(
-          "We could not provision your workspace due to a server error. Please try again or contact support."
-        );
-        setIsSubmitting(false);
-        return;
-      }
-
-      const result = await response.json();
       setRegisteredResult({
         tenant_id: result.tenant_id,
         slug: result.slug || formData.tenantSlug,
@@ -114,9 +81,32 @@ export function RegisterContent() {
         admin_email: result.admin_email || formData.adminEmail,
       });
       setStep("success");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      if (isApiHttpError(err)) {
+        if (err.status === 409) {
+          // Figma 491:1188: duplicate detected, navigate back to step 1
+          setDuplicateError(
+            err.detail ||
+              "Organization name or tenant slug is already taken. Please choose a different slug.",
+          );
+          setStep(1);
+          return;
+        }
+        if (err.status === 422) {
+          setGeneralError(
+            err.detail ||
+              "Invalid registration data. Please verify your fields.",
+          );
+          return;
+        }
+        setGeneralError(
+          "We could not provision your workspace due to a server error. Please try again or contact support.",
+        );
+        return;
+      }
+
       setGeneralError(
-        "Network connection failed. Please ensure the backend service is running and try again."
+        "Network connection failed. Please ensure the backend service is running and try again.",
       );
     } finally {
       setIsSubmitting(false);

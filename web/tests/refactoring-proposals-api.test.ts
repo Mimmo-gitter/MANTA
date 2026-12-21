@@ -228,6 +228,14 @@ describe("refactoring-proposals-api helpers & HTTP client", () => {
 
     assert.equal(
       isVerificationEndpointPendingError(new ApiHttpError(404, "Not found")),
+      false,
+    );
+    assert.equal(
+      isVerificationEndpointPendingError(new ApiHttpError(405, "Method not allowed")),
+      true,
+    );
+    assert.equal(
+      isVerificationEndpointPendingError(new ApiHttpError(501, "Not implemented")),
       true,
     );
     assert.equal(
@@ -364,8 +372,21 @@ describe("refactoring-proposals-api helpers & HTTP client", () => {
       },
     );
 
-    const verified = await triggerSuggestionVerification("sugg-1");
+    const verified = await triggerSuggestionVerification("sugg-1", {
+      workspace_path: "/workspaces/repo-1",
+      commit_sha: " 8F31C0D4 ",
+      baseline_mutation_score: 0.9,
+      skip_mutation: false,
+    });
     assert.equal(verified.verdict, "VERIFIED_AGAINST_DEFINED_CHECKS");
     assert.equal(verified.run_id, "run-999");
+    const verifyCall = calls.find((c) => c.url.endsWith("/verify"));
+    assert.ok(verifyCall?.body);
+    assert.deepEqual(JSON.parse(verifyCall.body), {
+      workspace_path: "/workspaces/repo-1",
+      commit_sha: "8f31c0d4",
+      baseline_mutation_score: 0.9,
+      skip_mutation: false,
+    });
   });
 });
