@@ -87,6 +87,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Build production release AAB (bundleProdRelease)
+        run: ./gradlew bundleProdRelease --no-daemon
+
+      - name: Upload production release AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-prod-release-aab
+          path: mobile/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v4
