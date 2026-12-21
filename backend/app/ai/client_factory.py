@@ -35,6 +35,27 @@ CLOUD_ZDR_EMBEDDING_DIMENSIONS = 1536
 _RETRYABLE_HTTP_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 _EMBEDDING_MAX_ATTEMPTS = 2
 _EMBEDDING_RETRY_DELAY_SECONDS = 0.5
+_CHAT_MAX_RETRY_PASSES = 3
+_CHAT_RETRY_BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.5)
+_GEMINI_DEFAULT_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+)
+
+
+def _parse_fallback_models(raw_fallback: str | None, *, primary_model: str) -> tuple[str, ...]:
+    """Parse a comma-separated fallback model string into a deduplicated tuple excluding primary."""
+    if not raw_fallback:
+        return ()
+    result: list[str] = []
+    seen: set[str] = {primary_model.strip()}
+    for item in raw_fallback.split(","):
+        cleaned = item.strip()
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            result.append(cleaned)
+    return tuple(result)
+
 
 _SINGLE_LABEL_HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 _TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
@@ -400,9 +421,12 @@ class BaseAIClient(ABC):
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.llm_model = llm_model
-        cleaned_fallback = (llm_fallback_model or "").strip()
-        self.llm_fallback_model = (
-            cleaned_fallback if cleaned_fallback and cleaned_fallback != llm_model else None
+        self.llm_fallback_models: tuple[str, ...] = _parse_fallback_models(
+            llm_fallback_model,
+            primary_model=llm_model,
+        )
+        self.llm_fallback_model: str | None = (
+            self.llm_fallback_models[0] if self.llm_fallback_models else None
         )
         self.embedding_model = embedding_model
         self._http = httpx.AsyncClient(
@@ -488,41 +512,90 @@ class BaseAIClient(ABC):
         response_format: dict[str, Any] | None = None,
         temperature: float = 0.0,
     ) -> ChatCompletionResult:
-        """Execute an OpenAI-compatible chat completion with automatic overload fallback."""
-        models_to_try = [self.llm_model]
-        if self.llm_fallback_model:
-            models_to_try.append(self.llm_fallback_model)
-
+        """Execute an OpenAI-compatible chat completion with multi-model fallback and retry backoff."""
+        active_models: list[str] = [self.llm_model, *self.llm_fallback_models]
         response: httpx.Response | None = None
         selected_model = self.llm_model
-        for idx, candidate_model in enumerate(models_to_try):
-            body: dict[str, Any] = {
-                "model": candidate_model,
-                "messages": messages,
-                "temperature": temperature,
-            }
-            if response_format is not None:
-                body["response_format"] = response_format
+        last_exc: Exception | None = None
 
-            try:
-                response = await self._http.post("chat/completions", json=body)
-                response.raise_for_status()
-                selected_model = candidate_model
-                break
-            except Exception as exc:
-                has_fallback = idx + 1 < len(models_to_try)
-                is_fallback_eligible = self._is_retryable_error(exc) or (
-                    isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404
-                )
-                if has_fallback and is_fallback_eligible:
-                    logger.warning(
-                        "Primary LLM model '%s' overloaded/unavailable (%s); falling back to '%s'",
-                        candidate_model,
-                        exc,
-                        models_to_try[idx + 1],
+        for retry_pass in range(_CHAT_MAX_RETRY_PASSES):
+            if retry_pass > 0:
+                delay = _CHAT_RETRY_BACKOFF_SECONDS[
+                    min(retry_pass - 1, len(_CHAT_RETRY_BACKOFF_SECONDS) - 1)
+                ]
+                await asyncio.sleep(delay)
+
+            next_pass_models: list[str] = []
+            for idx, candidate_model in enumerate(active_models):
+                body: dict[str, Any] = {
+                    "model": candidate_model,
+                    "messages": messages,
+                    "temperature": temperature,
+                }
+                if response_format is not None:
+                    body["response_format"] = response_format
+
+                try:
+                    candidate_response = await self._http.post("chat/completions", json=body)
+                    candidate_response.raise_for_status()
+                    response = candidate_response
+                    selected_model = candidate_model
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    is_404 = (
+                        isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404
                     )
-                    continue
-                raise
+                    is_retryable = self._is_retryable_error(exc)
+                    snippet = ""
+                    if isinstance(exc, httpx.HTTPStatusError):
+                        with_body = (exc.response.text or "").strip().replace("\n", " ")[:300]
+                        if with_body:
+                            snippet = f" body={with_body!r}"
+
+                    if is_404:
+                        has_more_in_pass = idx + 1 < len(active_models)
+                        logger.warning(
+                            "LLM model '%s' returned 404 (pass %d/%d)%s;%s",
+                            candidate_model,
+                            retry_pass + 1,
+                            _CHAT_MAX_RETRY_PASSES,
+                            snippet,
+                            " trying next fallback model."
+                            if (has_more_in_pass or next_pass_models)
+                            else " no fallback models remain.",
+                        )
+                        if has_more_in_pass:
+                            continue
+                        if next_pass_models and retry_pass + 1 < _CHAT_MAX_RETRY_PASSES:
+                            continue
+                        raise
+
+                    if is_retryable:
+                        next_pass_models.append(candidate_model)
+                        logger.warning(
+                            "LLM model '%s' transient failure (%s, pass %d/%d)%s; continuing fallback chain.",
+                            candidate_model,
+                            type(exc).__name__
+                            + (
+                                f" HTTP {exc.response.status_code}"
+                                if isinstance(exc, httpx.HTTPStatusError)
+                                else ""
+                            ),
+                            retry_pass + 1,
+                            _CHAT_MAX_RETRY_PASSES,
+                            snippet,
+                        )
+                        continue
+
+                    raise
+
+            if response is not None:
+                break
+            if not next_pass_models or retry_pass + 1 >= _CHAT_MAX_RETRY_PASSES:
+                assert last_exc is not None
+                raise last_exc
+            active_models = next_pass_models
 
         assert response is not None
         payload = response.json()
@@ -753,9 +826,20 @@ class CloudZDRAIClient(BaseAIClient):
             if llm_fallback_model is not None
             else settings.CLOUD_ZDR_LLM_FALLBACK_MODEL
         )
+        effective_primary = llm_model or settings.CLOUD_ZDR_LLM_MODEL
+        if transport is None and parsed.hostname.lower().endswith("googleapis.com"):
+            parsed_fallbacks = list(
+                _parse_fallback_models(resolved_fallback, primary_model=effective_primary)
+            )
+            seen_models = {effective_primary.strip(), *parsed_fallbacks}
+            for default_fb in _GEMINI_DEFAULT_FALLBACK_MODELS:
+                if default_fb not in seen_models:
+                    parsed_fallbacks.append(default_fb)
+                    seen_models.add(default_fb)
+            resolved_fallback = ",".join(parsed_fallbacks) if parsed_fallbacks else None
         super().__init__(
             base_url=raw_url,
-            llm_model=llm_model or settings.CLOUD_ZDR_LLM_MODEL,
+            llm_model=effective_primary,
             llm_fallback_model=resolved_fallback,
             embedding_model=embedding_model or settings.CLOUD_ZDR_EMBEDDING_MODEL,
             headers={

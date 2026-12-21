@@ -962,3 +962,132 @@ async def test_bug3_bug5_bug6_pr_head_sha_fallback_stage0_findings_and_422(
         app.state.verification_mutation_engine = orig_mut
         await admin_engine.dispose()
         await _cleanup_tenants([tenant_id])
+
+
+@pytest.mark.asyncio
+async def test_unit_full_pipeline_real_runner_without_policy_and_aborted_run_finalizer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify real EphemeralSandboxRunner (no .policy attr) works and aborted runs are marked VERIFICATION_FAILED."""
+    import app.verification.service as verif_service
+    from app.verification.runner import EphemeralSandboxRunner
+
+    ws = _create_mini_workspace(tmp_path)
+    tenant_id = uuid.uuid4()
+    proj_id = uuid.uuid4()
+    repo_id = uuid.uuid4()
+    sug_id = uuid.uuid4()
+
+    real_runner = EphemeralSandboxRunner()
+    assert not hasattr(real_runner, "policy")
+
+    recorded_test_run_updates: list[dict[str, object]] = []
+    recorded_suggestion_updates: list[dict[str, object]] = []
+    added_objects: list[object] = []
+
+    class _FakeScalarResult:
+        def all(self):
+            return []
+
+    class _FakeDB:
+        async def execute(self, stmt):
+            params = stmt.compile().params
+            tbl_name = getattr(getattr(stmt, "table", None), "name", None)
+            if tbl_name == "test_runs":
+                recorded_test_run_updates.append(dict(params))
+            elif tbl_name == "refactoring_suggestions":
+                recorded_suggestion_updates.append(dict(params))
+            return _FakeScalarResult()
+
+        async def scalar(self, _stmt):
+            return None
+
+        def add(self, obj):
+            added_objects.append(obj)
+
+        async def flush(self):
+            return None
+
+    @asynccontextmanager
+    async def _fake_session_ctx(_tid: uuid.UUID):
+        yield _FakeDB()
+
+    monkeypatch.setattr(verif_service, "publish_pending_status", mock.AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        verif_service, "publish_final_status_and_pr", mock.AsyncMock(return_value=None)
+    )
+
+    # 1. Real EphemeralSandboxRunner (no .policy) succeeds without AttributeError
+    ev = await execute_full_verification_pipeline(
+        FullVerificationRequest(
+            tenant_id=tenant_id,
+            repository_id=repo_id,
+            suggestion_id=sug_id,
+            project_id=proj_id,
+            commit_sha="a" * 40,
+            workspace_path=str(ws),
+            image=PINNED_TEST_IMAGE,
+            skip_mutation=True,
+        ),
+        sandbox_runner=real_runner,
+        stage0_runner=_PassStage0Runner(),  # type: ignore[arg-type]
+        tiered_orchestrator=mock.AsyncMock(
+            execute=mock.AsyncMock(
+                return_value=verif_service.TieredExecutionReport(
+                    status=TestRunStatus.PASSED,
+                    passed=True,
+                    total_duration_ms=12,
+                    plan=verif_service.TieredTestPlan()
+                    if hasattr(verif_service, "TieredTestPlan")
+                    else __import__(
+                        "app.verification.tiered_selector", fromlist=["TieredTestPlan"]
+                    ).TieredTestPlan(),
+                    tiers=[],
+                )
+            )
+        ),  # type: ignore[arg-type]
+        tenant_session_factory=_fake_session_ctx,
+    )
+    assert ev.verdict == VerificationVerdict.VERIFIED_AGAINST_DEFINED_CHECKS
+    assert recorded_test_run_updates
+    assert recorded_test_run_updates[-1]["sandbox_runtime"] == SandboxRuntimeMode.RUNC.value
+    assert recorded_test_run_updates[-1]["status"] == "VERIFIED_AGAINST_DEFINED_CHECKS"
+
+    # 2. Exception during Phase 2 marks TestRun + RefactoringSuggestion as VERIFICATION_FAILED
+    recorded_test_run_updates.clear()
+    recorded_suggestion_updates.clear()
+    added_objects.clear()
+
+    class _ExplodingStage0Runner:
+        async def run(self, _req, *, test_run_id=None):
+            raise RuntimeError("boom in stage0")
+
+    with pytest.raises(RuntimeError, match="boom in stage0"):
+        await execute_full_verification_pipeline(
+            FullVerificationRequest(
+                tenant_id=tenant_id,
+                repository_id=repo_id,
+                suggestion_id=sug_id,
+                project_id=proj_id,
+                commit_sha="b" * 40,
+                workspace_path=str(ws),
+                image=PINNED_TEST_IMAGE,
+            ),
+            sandbox_runner=real_runner,
+            stage0_runner=_ExplodingStage0Runner(),  # type: ignore[arg-type]
+            tenant_session_factory=_fake_session_ctx,
+        )
+
+    assert len(recorded_test_run_updates) == 1
+    upd = recorded_test_run_updates[0]
+    assert upd["status"] == TestRunStatus.VERIFICATION_FAILED.value
+    assert upd["verdict"] == VerificationVerdict.VERIFICATION_FAILED.value
+    assert upd["completed_at"] is not None
+    assert upd["failure_code"] == SandboxFailureCode.SANDBOX_RUNTIME_ERROR.value
+    assert upd["evidence_report"]["verdict"] == VerificationVerdict.VERIFICATION_FAILED.value
+    assert any(
+        isinstance(obj, TestResult) and obj.test_name == "__pipeline_error__"
+        for obj in added_objects
+    )
+    assert len(recorded_suggestion_updates) == 1
+    assert recorded_suggestion_updates[0]["status"] == VerificationVerdict.VERIFICATION_FAILED.value

@@ -117,6 +117,7 @@ class Settings(BaseSettings):
     CLOUD_ZDR_LLM_MODEL: str = "gpt-4o-mini"
     CLOUD_ZDR_LLM_FALLBACK_MODEL: str | None = None
     CLOUD_ZDR_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    CLOUD_ZDR_FALLBACK_TO_LOCAL_ON_OUTAGE: bool = True
     AI_REQUEST_TIMEOUT_SECONDS: float = 90.0
     SCOPE_VERIFIER_TIMEOUT_SECONDS: float = 8.0
     AI_REINDEX_STATUS_TTL_SECONDS: int = 86400
