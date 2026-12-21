@@ -12,6 +12,7 @@ import re
 from typing import Any
 import uuid
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +24,8 @@ from app.ai.client_factory import (
     AI_MODE_LOCAL_ONLY,
     AIClientFactory,
     BaseAIClient,
+    ChatCompletionResult,
+    generate_deterministic_local_refactoring_json,
 )
 from app.config import settings
 from app.db.models.models import CodeAnalysis, RefactoringSuggestion, Tenant
@@ -1034,11 +1037,36 @@ async def generate_and_persist_refactoring_proposal(
                 repo_full_name=repo_full_name,
                 tech_debt_score=tech_debt_score,
             )
-            completion = await client.chat_complete_with_usage(
-                messages,
-                response_format=response_format,
-                temperature=0.0,
-            )
+            try:
+                completion = await client.chat_complete_with_usage(
+                    messages,
+                    response_format=response_format,
+                    temperature=0.0,
+                )
+            except (httpx.TimeoutException, httpx.ConnectError, httpx.HTTPStatusError) as exc:
+                is_transient_status = not isinstance(
+                    exc, httpx.HTTPStatusError
+                ) or exc.response.status_code in {429, 500, 502, 503, 504}
+                if (
+                    effective_mode == AI_MODE_CLOUD_ZDR
+                    and settings.CLOUD_ZDR_FALLBACK_TO_LOCAL_ON_OUTAGE
+                    and is_transient_status
+                ):
+                    logger.warning(
+                        "Cloud ZDR LLM unavailable for refactoring synthesis (%s%s); "
+                        "serving deterministic SCIP-grounded local fallback with zero data egress.",
+                        type(exc).__name__,
+                        f" HTTP {exc.response.status_code}"
+                        if isinstance(exc, httpx.HTTPStatusError)
+                        else "",
+                    )
+                    fallback_content = generate_deterministic_local_refactoring_json(messages)
+                    completion = ChatCompletionResult(
+                        content=fallback_content,
+                        model="deterministic-local-outage-fallback",
+                    )
+                else:
+                    raise
             try:
                 validated = SynthesizedRefactoringProposal.model_validate_json(
                     completion.content.strip()
