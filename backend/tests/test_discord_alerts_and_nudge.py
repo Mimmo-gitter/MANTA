@@ -578,6 +578,7 @@ async def test_nudge_discord_unmapped_handle_returns_422_without_calling_discord
     assert detail["code"] == "GITHUB_HANDLE_UNMAPPED"
     assert detail["github_login"] == "ghost-dev"
 
+
 @pytest.mark.asyncio
 async def test_handle_discord_alert_outcomes(monkeypatch) -> None:
     m_ignored = _make_msg("deployment.succeeded", {})
@@ -630,6 +631,7 @@ async def test_handle_discord_alert_outcomes(monkeypatch) -> None:
             _FakeSession([channel_proj]), m_valid, http_client=client
         )
         assert result == "permanent_failure"
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
