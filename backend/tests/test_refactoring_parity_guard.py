@@ -718,6 +718,100 @@ async def test_unit_analyze_openapi_schema_declares_409_and_non_stub() -> None:
     assert "409" in op["responses"]
 
 
+@pytest.mark.asyncio
+async def test_unit_analyze_maps_upstream_llm_errors_to_504_502_with_cors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify httpx.TimeoutException -> 504 and HTTPStatusError -> 502 with CORS headers."""
+    import httpx
+    import app.refactoring.router as ref_router
+
+    tenant_id = uuid.uuid4()
+    project_id = uuid.uuid4()
+    repo_id = uuid.uuid4()
+    sha = _new_sha()
+    fake_redis = _InMemoryQueueRedis()
+    private_key, orig_jwks, orig_redis = _setup_auth_and_redis(fake_redis)
+    token = _create_jwt(private_key, tenant_id=tenant_id, user_id=uuid.uuid4(), role="TENANT_ADMIN")
+
+    fake_proj = SimpleNamespace(id=project_id, tenant_id=tenant_id)
+    parity_entry = RepositoryScipParity(
+        repository_id=repo_id,
+        project_id=project_id,
+        full_name="acme/timeout-repo",
+        repository_head_sha=sha,
+        scip_index_metadata_sha=sha,
+        scip_index_id=uuid.uuid4(),
+        scip_storage_uri="local://fake.scip",
+        symbols_count=5,
+        freshness="FRESH",
+    )
+
+    class _FakeResult:
+        def first(self):
+            return fake_proj
+
+    class _FakeDB:
+        async def scalars(self, _stmt):
+            return _FakeResult()
+
+    @asynccontextmanager
+    async def _fake_ctx(_tid: uuid.UUID):
+        yield _FakeDB()
+
+    monkeypatch.setattr(ref_router, "get_tenant_db_context", _fake_ctx)
+    monkeypatch.setattr(
+        ref_router,
+        "evaluate_project_scip_parity",
+        mock.AsyncMock(return_value=[parity_entry]),
+    )
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            monkeypatch.setattr(
+                ref_router,
+                "execute_refactoring_analysis",
+                mock.AsyncMock(side_effect=httpx.ReadTimeout("upstream timed out")),
+            )
+            r_timeout = await ac.post(
+                f"/api/v1/refactoring/projects/{project_id}/analyze",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Origin": "http://localhost:3000",
+                },
+                json={"repository_id": str(repo_id)},
+            )
+            assert r_timeout.status_code == 504
+            assert r_timeout.json()["detail"]["code"] == "AI_UPSTREAM_TIMEOUT"
+            assert r_timeout.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+            bad_req = httpx.Request("POST", "https://llm.example/v1/chat/completions")
+            bad_resp = httpx.Response(503, request=bad_req)
+            monkeypatch.setattr(
+                ref_router,
+                "execute_refactoring_analysis",
+                mock.AsyncMock(
+                    side_effect=httpx.HTTPStatusError(
+                        "service unavailable", request=bad_req, response=bad_resp
+                    )
+                ),
+            )
+            r_upstream = await ac.post(
+                f"/api/v1/refactoring/projects/{project_id}/analyze",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Origin": "http://localhost:3000",
+                },
+                json={"repository_id": str(repo_id)},
+            )
+            assert r_upstream.status_code == 502
+            assert r_upstream.json()["detail"]["code"] == "AI_UPSTREAM_ERROR"
+            assert r_upstream.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    finally:
+        app.state.jwks_client = orig_jwks
+        app.state.scip_redis = orig_redis
+
+
 # ==============================================================================
 # Full PostgreSQL RLS + Valkey Queue Integration Tests (CI / Docker PostgreSQL)
 # ==============================================================================

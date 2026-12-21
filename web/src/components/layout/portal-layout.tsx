@@ -16,7 +16,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
-  const [tabletCollapsed, setTabletCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Use matchMedia so virtual keyboard resizes don't force-collapse the tablet sidebar
   // and tablet range (768px - 1023px) aligns cleanly with Tailwind's `lg:` (1024px).
@@ -32,7 +32,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
 
       setIsMobile(mobile);
       setIsTablet(tablet);
-      setTabletCollapsed(tablet);
+      setSidebarCollapsed(tablet);
       if (!mobile) {
         setMobileOpen(false);
       }
@@ -75,9 +75,9 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           mobileOpen={mobileOpen}
           isMobile={isMobile}
           onMobileClose={() => setMobileOpen(false)}
-          collapsed={tabletCollapsed}
+          collapsed={sidebarCollapsed}
           isTablet={isTablet}
-          onToggleCollapse={() => setTabletCollapsed((prev) => !prev)}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         />
 
         {/* Main Area: Top Bar + Page Content */}
@@ -85,7 +85,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           <PortalHeader
             mobileOpen={mobileOpen}
             onMobileMenuToggle={() => setMobileOpen((prev) => !prev)}
-            isTabletCollapsed={tabletCollapsed}
+            isTabletCollapsed={sidebarCollapsed}
             isTablet={isTablet}
           />
 

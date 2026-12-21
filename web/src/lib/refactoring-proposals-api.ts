@@ -128,7 +128,7 @@ export async function analyzeRefactoring(
 }
 
 export interface TriggerVerificationRequest {
-  workspace_path: string;
+  workspace_path?: string;
   commit_sha?: string;
   baseline_mutation_score?: number;
   skip_mutation?: boolean;

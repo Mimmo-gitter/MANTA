@@ -349,10 +349,6 @@ export function RefactoringProposalsPanel({
     if (!verifyTargetProposal || !canTrigger || verifyMutation.isPending) return;
 
     const trimmedPath = workspacePath.trim();
-    if (!trimmedPath) {
-      setVerifyModalError("workspace_path is required to execute sandbox verification.");
-      return;
-    }
 
     let parsedBaseline: number | undefined;
     const rawScore = baselineMutationScore.trim();
@@ -372,7 +368,7 @@ export function RefactoringProposalsPanel({
       const response = await verifyMutation.mutateAsync({
         suggestionId: proposal.id,
         payload: {
-          workspace_path: trimmedPath,
+          ...(trimmedPath ? { workspace_path: trimmedPath } : {}),
           commit_sha: verifyCommitSha.trim() || undefined,
           baseline_mutation_score: parsedBaseline,
           skip_mutation: skipMutation,
@@ -1105,23 +1101,22 @@ export function RefactoringProposalsPanel({
                   htmlFor={workspacePathInputId}
                   className="block font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#929bad]"
                 >
-                  Workspace Path <span className="text-[#f87171]">*</span>
+                  Workspace Path Override (Optional)
                 </label>
                 <input
                   id={workspacePathInputId}
                   type="text"
-                  required
                   value={workspacePath}
                   onChange={(e) => {
                     setWorkspacePath(e.target.value);
                     if (verifyModalError) setVerifyModalError(null);
                   }}
-                  placeholder="/workspaces/my-repo"
+                  placeholder="Auto-checked out from repository if blank"
                   data-testid="verify-workspace-path-input"
                   className="mt-1.5 w-full rounded-lg border border-[#252d3d] bg-[#0e121e] px-3 py-2 font-mono text-xs text-[#e1e6f0] placeholder:text-[#69778f] focus:border-[#00e599] focus:outline-none focus:ring-1 focus:ring-[#00e599]/40"
                 />
                 <p className="mt-1 text-[0.6875rem] text-[#929bad]">
-                  Absolute path to the checked-out repository workspace mounted into the sandbox.
+                  Leave blank to automatically check out the repository into an isolated ephemeral sandbox workspace.
                 </p>
               </div>
 
