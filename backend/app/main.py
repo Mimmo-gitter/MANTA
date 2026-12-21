@@ -1,9 +1,12 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.auth.members_router import router as members_router
 from app.notifications.router import router as invitations_router
 
@@ -42,6 +45,45 @@ from app.ws import WebSocketGatewayManager, ws_router
 from app.reconciliation import reconciliation_router
 from app.slack_mappings import slack_mappings_router
 from app.discord_mappings import discord_mappings_router
+
+
+logger = logging.getLogger("app.main")
+
+
+class UnhandledExceptionJSONMiddleware:
+    """Catch unhandled exceptions inside CORSMiddleware so 500 responses preserve CORS headers."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        response_started = False
+
+        async def _send(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, _send)
+        except Exception:
+            logger.exception(
+                "Unhandled exception during %s %s",
+                scope.get("method", "?"),
+                scope.get("path", "?"),
+            )
+            if response_started:
+                raise
+            response = JSONResponse(
+                status_code=500,
+                content={"detail": "Internal server error"},
+            )
+            await response(scope, receive, send)
 
 
 @asynccontextmanager
@@ -83,6 +125,10 @@ app.add_middleware(JWTAuthMiddleware)
 # Instrument HTTP requests & webhook ACK latency before CORS so CORS stays outermost (TASK-302-1)
 setup_prometheus_instrumentation(app)
 instrument_fastapi_app(app)
+
+# Convert unhandled exceptions into JSON 500 responses INSIDE CORSMiddleware so Starlette's
+# outer ServerErrorMiddleware never strips Access-Control-Allow-Origin headers.
+app.add_middleware(UnhandledExceptionJSONMiddleware)
 
 # Register CORS middleware LAST so it wraps outermost in Starlette's middleware stack.
 # This ensures that ALL responses (including preflight OPTIONS and 401/403/500 errors from inner middlewares)

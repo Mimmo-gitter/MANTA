@@ -172,9 +172,9 @@ export function Sidebar({
       : String(projects?.length ?? 0);
 
   // ---------------------------------------------------------------------------
-  // 1. TABLET COLLAPSED SIDEBAR (72px wide — Figma 338:12871)
+  // 1. COLLAPSED SIDEBAR RAIL (72px wide — Tablet & Desktop)
   // ---------------------------------------------------------------------------
-  if (isTablet && collapsed && !mobileOpen) {
+  if (!isMobile && collapsed && !mobileOpen) {
     return (
       <aside
         id="portal-sidebar"
@@ -190,6 +190,8 @@ export function Sidebar({
                 type="button"
                 onClick={onToggleCollapse}
                 aria-label="Expand sidebar navigation"
+                aria-expanded={false}
+                aria-controls="portal-sidebar"
                 data-testid="sidebar-collapse-toggle"
                 className="bg-[#0a0e18] border border-[rgba(0,229,153,0.3)] border-solid drop-shadow-[0px_0px_6px_rgba(0,229,153,0.15)] flex items-center justify-center p-px relative rounded-[8px] shrink-0 size-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
               >
@@ -274,6 +276,8 @@ export function Sidebar({
                   type="button"
                   onClick={onToggleCollapse}
                   aria-label="Collapse sidebar navigation"
+                  aria-expanded={true}
+                  aria-controls="portal-sidebar"
                   data-testid="sidebar-collapse-toggle"
                   className="bg-[#0a0e18] border border-[#00e599] border-solid drop-shadow-[0px_0px_8px_rgba(0,229,153,0.35)] flex items-center justify-center min-w-[40px] p-px relative rounded-[8px] shrink-0 size-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171b26]"
                 >
@@ -439,21 +443,35 @@ export function Sidebar({
         <div className="flex-1 min-h-0 flex flex-col items-start overflow-clip relative w-full">
           {/* Brand Header (Compact height 3rem — Figma 325:2707) */}
           <div className="bg-[rgba(23,27,38,0.3)] border-[rgba(37,43,59,0.6)] border-b border-solid flex gap-[8px] h-[3rem] items-center pb-px px-[14px] relative shrink-0 w-full">
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-label="Toggle sidebar navigation"
-              data-testid="sidebar-collapse-toggle"
-              className="border border-[#252b3b] border-solid relative rounded-[4px] shrink-0 size-[20px] flex items-center justify-center p-px bg-[#0a0e18] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
-            >
-              <div className="border border-[#262c3d] border-solid pointer-events-none relative rounded-[6px] shrink-0 size-[24px] bg-[#0a0e18] overflow-hidden shadow-[inset_0px_2px_4px_0px_rgba(0,0,0,0.05)]">
-                <img
-                  alt="M.A.N.T.A. Logo"
-                  className="block max-w-none size-full object-cover"
-                  src="/icons/shell/f14d9.png"
-                />
+            {isMobile ? (
+              <div className="border border-[#252b3b] border-solid relative rounded-[4px] shrink-0 size-[20px] flex items-center justify-center p-px bg-[#0a0e18]">
+                <div className="border border-[#262c3d] border-solid pointer-events-none relative rounded-[6px] shrink-0 size-[24px] bg-[#0a0e18] overflow-hidden shadow-[inset_0px_2px_4px_0px_rgba(0,0,0,0.05)]">
+                  <img
+                    alt="M.A.N.T.A. Logo"
+                    className="block max-w-none size-full object-cover"
+                    src="/icons/shell/f14d9.png"
+                  />
+                </div>
               </div>
-            </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Toggle sidebar navigation"
+                aria-expanded={true}
+                aria-controls="portal-sidebar"
+                data-testid="sidebar-collapse-toggle"
+                className="border border-[#252b3b] border-solid relative rounded-[4px] shrink-0 size-[20px] flex items-center justify-center p-px bg-[#0a0e18] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00e599]"
+              >
+                <div className="border border-[#262c3d] border-solid pointer-events-none relative rounded-[6px] shrink-0 size-[24px] bg-[#0a0e18] overflow-hidden shadow-[inset_0px_2px_4px_0px_rgba(0,0,0,0.05)]">
+                  <img
+                    alt="M.A.N.T.A. Logo"
+                    className="block max-w-none size-full object-cover"
+                    src="/icons/shell/f14d9.png"
+                  />
+                </div>
+              </button>
+            )}
 
             <Link
               href="/"

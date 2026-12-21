@@ -768,4 +768,54 @@ test.describe("SCIP Call Graph Explorer (TASK-408-1 / SCRUM-623)", () => {
     await expect(page.getByTestId("scip-toggle-isolated-button")).toBeVisible();
     await checkMobileLayout(220);
   });
+
+  test("lookup with plain symbol name renders graph without blanking canvas", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockAuthenticatedSession(page, {
+      roles: ["SOLUTION_ARCHITECT"],
+      projects: SAMPLE_PROJECTS,
+    });
+    await setupStatefulScipIndexApi(page, {
+      repositories: SAMPLE_REPOS,
+      graphsByRepo: {
+        [REPO_FRESH_ID]: INITIAL_FRESH_GRAPH,
+      },
+      callersByRepo: {
+        [REPO_FRESH_ID]: {
+          ...CALLERS_MAP_FRESH,
+          emitLockWaitMetric: {
+            repository_id: REPO_FRESH_ID,
+            commit_sha: SAMPLE_REPOS[0].commit_sha ?? "",
+            target_symbol: NODE_EXPANDED_CALLEE.id,
+            node: NODE_EXPANDED_CALLEE,
+            callers: [NODE_LOCK],
+            callees: [],
+            lookup_ms: 0.4,
+          },
+          [NODE_EXPANDED_CALLEE.id]: {
+            repository_id: REPO_FRESH_ID,
+            commit_sha: SAMPLE_REPOS[0].commit_sha ?? "",
+            target_symbol: NODE_EXPANDED_CALLEE.id,
+            node: NODE_EXPANDED_CALLEE,
+            callers: [NODE_LOCK],
+            callees: [],
+            lookup_ms: 0.4,
+          },
+        },
+      },
+    });
+
+    await page.goto(`/refactoring-verification?view=graph&repo=${REPO_FRESH_ID}`);
+    await expect(page.getByTestId("scip-call-graph-canvas")).toBeVisible();
+
+    await page.getByTestId("scip-symbol-search-input").fill("emitLockWaitMetric");
+    await page.getByTestId("scip-symbol-lookup-button").click();
+
+    await expect(page.getByTestId("scip-call-graph-canvas")).toBeVisible();
+    await expect(
+      page.locator(`[data-symbol-id="${NODE_EXPANDED_CALLEE.id}"]`),
+    ).toBeVisible();
+  });
 });

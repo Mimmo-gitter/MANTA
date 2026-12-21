@@ -292,6 +292,8 @@ async def shallow_clone_github_repository(
     access_token: Optional[str] = None,
     github_base_url: Optional[str] = None,
     timeout_seconds: Optional[float] = None,
+    parent_dir: Path | str | None = None,
+    world_readable: bool = False,
 ) -> AsyncIterator[tuple[Path, str]]:
     """
     Create an authenticated shallow (`--depth 1`) checkout of a GitHub repository in a temporary
@@ -308,7 +310,15 @@ async def shallow_clone_github_repository(
     )
     branch = (default_branch or "main").strip() or "main"
 
-    with tempfile.TemporaryDirectory(prefix="manta-scip-clone-") as tmp_dir:
+    tmp_parent: Optional[str] = None
+    if parent_dir is not None:
+        parent_path = Path(parent_dir)
+        parent_path.mkdir(parents=True, exist_ok=True)
+        tmp_parent = str(parent_path)
+
+    with tempfile.TemporaryDirectory(prefix="manta-scip-clone-", dir=tmp_parent) as tmp_dir:
+        if world_readable:
+            os.chmod(tmp_dir, 0o755)
         clone_dir = Path(tmp_dir) / "repo"
         cloned_exact = False
         if has_target_sha and norm_sha is not None:
@@ -384,6 +394,18 @@ async def shallow_clone_github_repository(
             timeout_seconds=timeout,
             access_token=access_token,
         )
+        if world_readable:
+            os.chmod(clone_dir, 0o755)
+            for root, dirs, files in os.walk(clone_dir):
+                root_path = Path(root)
+                for dirname in dirs:
+                    target_dir = root_path / dirname
+                    if not target_dir.is_symlink():
+                        os.chmod(target_dir, target_dir.stat().st_mode | 0o555)
+                for filename in files:
+                    target_file = root_path / filename
+                    if not target_file.is_symlink():
+                        os.chmod(target_file, target_file.stat().st_mode | 0o444)
         yield clone_dir, (normalize_commit_sha(resolved_head) or norm_sha or ZERO_COMMIT_SHA)
 
 

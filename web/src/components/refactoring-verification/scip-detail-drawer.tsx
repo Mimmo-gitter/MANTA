@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { AlertTriangle, CheckCircle2, GitBranch, X } from "lucide-react";
 import {
   formatShortSha,
@@ -38,12 +38,30 @@ export function ScipDetailDrawer({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const closingRef = useRef(false);
+
+  const handleClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    try {
+      const dialog = dialogRef.current;
+      if (dialog?.open) {
+        dialog.close();
+      }
+      onClose();
+    } finally {
+      window.setTimeout(() => {
+        closingRef.current = false;
+      }, 0);
+    }
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (open && item) {
+      closingRef.current = false;
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -51,6 +69,19 @@ export function ScipDetailDrawer({
       dialog.close();
     }
   }, [open, item]);
+
+  // Explicit Escape key dismissal fallback across Chromium top-layer quirks
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, handleClose]);
 
   // Fallback for browsers without native HTMLDialogElement `closedby="any"`
   useEffect(() => {
@@ -95,8 +126,17 @@ export function ScipDetailDrawer({
       data-testid="scip-detail-drawer"
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}
+      onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) {
+          handleClose();
+        }
+      }}
       onClose={() => {
-        if (open) {
+        if (open && !closingRef.current) {
           onClose();
         }
       }}
@@ -131,10 +171,10 @@ export function ScipDetailDrawer({
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="Close SCIP detail drawer"
                 data-testid="scip-drawer-close-icon"
-                className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[#293651] bg-[#111522] text-[#929bad] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+                className="relative z-10 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#293651] bg-[#111522] text-[#929bad] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -364,9 +404,9 @@ export function ScipDetailDrawer({
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               data-testid="scip-drawer-close-button"
-              className="rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 py-2 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
+              className="cursor-pointer rounded-lg border border-[#292e3d] bg-[#1d2230] px-4 py-2 text-xs font-semibold text-[#e2e8f0] transition-colors hover:border-[#64748b]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e599]"
             >
               Close Drawer
             </button>

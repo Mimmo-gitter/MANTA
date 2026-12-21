@@ -16,11 +16,13 @@ from app.auth.permissions import resolve_caller_roles
 from app.auth.schemas import TokenClaims
 from app.config import settings
 from app.db.models.models import (
+    CodeAnalysis,
     FlakyTest,
     ProjectMember,
     PullRequest,
     RefactoringSuggestion,
     Repository,
+    ScipIndex,
     TestResult,
     TestRun,
     User,
@@ -29,6 +31,11 @@ from app.db.session import get_tenant_db_context
 from app.observability.tracing import inject_trace_carrier
 from app.outbox.service import record_outbox_event
 from app.projects import access as project_access
+from app.refactoring.scip_service import (
+    ScipCloneError,
+    _load_github_access_token,
+    shallow_clone_github_repository,
+)
 from app.refactoring.symbol_graph import InMemorySymbolGraph
 from app.verification.github_status import (
     publish_final_status_and_pr,
@@ -1179,49 +1186,120 @@ async def trigger_suggestion_verification(
         project_id = sug.project_id
         repository_id = sug.repository_id
         pull_request_id = sug.pull_request_id
+        analysis_id = sug.analysis_id
         proposed_diff = sug.proposed_diff
 
     await project_access.assert_project_access(user, project_id)
 
-    if not body.workspace_path or not body.workspace_path.strip():
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="workspace_path is required to execute sandbox verification.",
+    async def _run_pipeline(resolved_workspace_path: str, resolved_commit_sha: str | None):
+        try:
+            evidence = await execute_full_verification_pipeline(
+                FullVerificationRequest(
+                    tenant_id=user.tenant_uuid,
+                    repository_id=repository_id,
+                    suggestion_id=suggestion_id,
+                    project_id=project_id,
+                    pull_request_id=pull_request_id,
+                    commit_sha=resolved_commit_sha,
+                    unified_diff=proposed_diff or "",
+                    workspace_path=resolved_workspace_path,
+                    image=body.image,
+                    baseline_mutation_score=body.baseline_mutation_score,
+                    timeout_seconds=body.timeout_seconds,
+                    skip_mutation=body.skip_mutation,
+                ),
+                sandbox_runner=sandbox_runner,
+                stage0_runner=stage0_runner,
+                tiered_orchestrator=tiered_orchestrator,
+                mutation_engine=mutation_engine,
+                symbol_graph=symbol_graph,
+                tenant_session_factory=tenant_session_factory,
+            )
+        except (SandboxPolicyError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+        return await get_verification_run_detail(
+            user,
+            evidence.run_id,
+            tenant_session_factory=tenant_session_factory,
+        )
+
+    if body.workspace_path is not None:
+        explicit_workspace = body.workspace_path.strip()
+        if not explicit_workspace:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="workspace_path must not be empty when explicitly provided.",
+            )
+        return await _run_pipeline(explicit_workspace, body.commit_sha)
+
+    async with tenant_session_factory(user.tenant_uuid) as db:
+        repo = await db.scalar(
+            select(Repository).where(
+                Repository.tenant_id == user.tenant_uuid,
+                Repository.id == repository_id,
+            )
+        )
+        if repo is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Repository '{repository_id}' not found for suggestion '{suggestion_id}'.",
+            )
+        repo_full_name = repo.full_name
+        default_branch = repo.default_branch or "main"
+
+        target_sha: str | None = (
+            body.commit_sha.strip() if body.commit_sha and body.commit_sha.strip() else None
+        )
+        if target_sha is None and pull_request_id is not None:
+            target_sha = await db.scalar(
+                select(PullRequest.head_sha).where(
+                    PullRequest.tenant_id == user.tenant_uuid,
+                    PullRequest.id == pull_request_id,
+                )
+            )
+        if target_sha is None and analysis_id is not None:
+            target_sha = await db.scalar(
+                select(CodeAnalysis.commit_sha).where(
+                    CodeAnalysis.tenant_id == user.tenant_uuid,
+                    CodeAnalysis.id == analysis_id,
+                )
+            )
+        if target_sha is None:
+            target_sha = await db.scalar(
+                select(ScipIndex.commit_sha)
+                .where(
+                    ScipIndex.tenant_id == user.tenant_uuid,
+                    ScipIndex.repository_id == repository_id,
+                )
+                .order_by(ScipIndex.created_at.desc())
+                .limit(1)
+            )
+
+        access_token = await _load_github_access_token(
+            db,
+            tenant_id=user.tenant_uuid,
+            project_id=project_id,
+            integration_id=getattr(repo, "integration_id", None),
         )
 
     try:
-        evidence = await execute_full_verification_pipeline(
-            FullVerificationRequest(
-                tenant_id=user.tenant_uuid,
-                repository_id=repository_id,
-                suggestion_id=suggestion_id,
-                project_id=project_id,
-                pull_request_id=pull_request_id,
-                commit_sha=body.commit_sha,
-                unified_diff=proposed_diff or "",
-                workspace_path=body.workspace_path.strip(),
-                image=body.image,
-                baseline_mutation_score=body.baseline_mutation_score,
-                timeout_seconds=body.timeout_seconds,
-                skip_mutation=body.skip_mutation,
-            ),
-            sandbox_runner=sandbox_runner,
-            stage0_runner=stage0_runner,
-            tiered_orchestrator=tiered_orchestrator,
-            mutation_engine=mutation_engine,
-            symbol_graph=symbol_graph,
-            tenant_session_factory=tenant_session_factory,
-        )
-    except SandboxPolicyError as exc:
+        async with shallow_clone_github_repository(
+            repo_full_name=repo_full_name,
+            commit_sha=target_sha,
+            default_branch=default_branch,
+            access_token=access_token,
+            parent_dir=settings.SANDBOX_WORKSPACE_ROOT,
+            world_readable=True,
+        ) as (cloned_dir, cloned_sha):
+            return await _run_pipeline(str(cloned_dir), body.commit_sha or cloned_sha)
+    except ScipCloneError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=str(exc),
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to check out repository '{repo_full_name}' for verification: {exc}",
         ) from exc
-    return await get_verification_run_detail(
-        user,
-        evidence.run_id,
-        tenant_session_factory=tenant_session_factory,
-    )
 
 
 __all__ = [

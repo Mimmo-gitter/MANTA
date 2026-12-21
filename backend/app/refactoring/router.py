@@ -7,6 +7,7 @@ from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
+import httpx
 from sqlalchemy import desc, select
 
 from app.ai.client_factory import (
@@ -25,7 +26,11 @@ from app.auth.schemas import StubEndpointResponse, TokenClaims
 from app.db.models.models import CodeAnalysis, Commit, Project, RefactoringSuggestion, Repository
 from app.db.session import get_tenant_db_context
 from app.projects import access as project_access
-from app.refactoring.proposal_service import ContextOverflowError, ProposalSchemaError
+from app.refactoring.proposal_service import (
+    ContextOverflowError,
+    ProposalSchemaError,
+    RefactoringProposalError,
+)
 from app.refactoring.schemas import (
     AnalyzeRefactoringRequest,
     RefactoringAnalysisResponse,
@@ -524,6 +529,38 @@ async def trigger_refactor_analysis(
             },
         ) from exc
     except ProposalSchemaError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={"code": "REFACTORING_SYNTHESIS_INVALID", "message": str(exc)},
+        ) from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail={
+                "code": "AI_UPSTREAM_TIMEOUT",
+                "message": f"Refactoring analysis timed out waiting for the AI provider: {exc}",
+            },
+        ) from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "code": "AI_UPSTREAM_ERROR",
+                "message": (
+                    f"AI provider returned HTTP {exc.response.status_code} "
+                    "during refactoring analysis."
+                ),
+            },
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "code": "AI_UPSTREAM_UNAVAILABLE",
+                "message": f"AI provider request failed during refactoring analysis: {exc}",
+            },
+        ) from exc
+    except (RefactoringProposalError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail={"code": "REFACTORING_SYNTHESIS_INVALID", "message": str(exc)},

@@ -623,4 +623,37 @@ test.describe("Projects Directory, Repository Linking & Deployment Signal (SCRUM
     await page.getByTestId("create-project-submit").click();
     await expect(page).toHaveURL("/projects/core-payments-v2/settings");
   });
+
+  test("Page Guide tooltip dismisses on Escape and on second click of ? trigger", async ({
+    page,
+  }) => {
+    const existing = makeMockProject({
+      id: "11111111-1111-1111-1111-000000000001",
+      name: "Core Payments",
+      slug: "core-payments",
+    });
+
+    await mockAuthenticatedSession(page, { roles: ["TENANT_ADMIN"] });
+    await setupStatefulProjectsApi(page, [existing]);
+
+    await page.goto("/projects/core-payments/settings");
+
+    const trigger = page.getByTestId("page-help-trigger");
+    const popover = page.getByTestId("page-help-popover");
+    await expect(trigger).toBeVisible();
+
+    await trigger.click();
+    await expect(popover).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    await page.keyboard.press("Escape");
+    await expect(popover).not.toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await trigger.click();
+    await expect(popover).toBeVisible();
+    await trigger.click();
+    await expect(popover).not.toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
 });

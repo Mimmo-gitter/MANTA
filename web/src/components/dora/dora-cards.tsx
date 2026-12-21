@@ -738,7 +738,7 @@ export function TrendChartCard({
           run.endIndex > run.startIndex
             ? {
                 value: "No data",
-                position: "insideTop",
+                position: "center",
                 fill: "#7c839b",
                 fontSize: 10,
               }
@@ -760,6 +760,7 @@ export function TrendChartCard({
           ? {
               value: threshold.label,
               position: "insideTopRight",
+              dy: -4,
               fill: "#ff6b6b",
               fontSize: 10,
             }
@@ -771,7 +772,14 @@ export function TrendChartCard({
   const suffix = unitSuffix(trend.unit);
   const yDomain: [number, (dataMax: number) => number] = [
     0,
-    (dataMax: number) => Math.max(dataMax, threshold?.value ?? 0),
+    (dataMax: number) => {
+      const thresholdVal = threshold?.value ?? 0;
+      const ceiling = Math.max(dataMax, thresholdVal);
+      if (thresholdVal > 0 && ceiling <= thresholdVal * 1.15) {
+        return Math.ceil(thresholdVal * 1.25);
+      }
+      return ceiling;
+    },
   ];
 
   const axes = [
