@@ -38,9 +38,10 @@ from app.verification.schemas import (
 
 ALL_VERIFICATION_TIERS: tuple[str, ...] = ("tier_1", "tier_2", "tier_3", "tier_4")
 DEFAULT_RUFF_SELECT: tuple[str, ...] = ("E", "F", "W", "S", "B")
+DEFAULT_RUFF_IGNORE: tuple[str, ...] = ("E501", "B008", "S101")
 
 _RUFF_TEXT_RE = re.compile(
-    r"^(?P<file>[^\s:]+):(?P<line>\d+):(?:(?P<col>\d+):)?\s*(?P<code>[A-Z]+\d+)\s+(?P<msg>.+)$"
+    r"^(?P<file>.+?):(?P<line>\d+):(?:(?P<col>\d+):)?\s*(?P<code>[A-Z]+\d+)\s+(?:\[\*\]\s+)?(?P<msg>.+)$"
 )
 _MYPY_TEXT_RE = re.compile(
     r"^(?P<file>.+?):(?P<line>\d+):(?:(?P<col>\d+):)?\s*"
@@ -98,18 +99,40 @@ def cmp_ver(a, b):
 
 def affected(ver, adv):
     first_fix = None
+    has_git_fix = False
     for r in adv.get("ranges") or []:
-        for ev in r.get("events") or []:
+        if not isinstance(r, dict):
+            continue
+        r_type = str(r.get("type", "ECOSYSTEM")).upper()
+        events = r.get("events") or []
+        if r_type == "GIT":
+            if any(isinstance(ev, dict) and "fixed" in ev for ev in events):
+                has_git_fix = True
+            continue
+        if r_type not in ("ECOSYSTEM", "SEMVER"):
+            continue
+        for ev in events:
             if isinstance(ev, dict) and "fixed" in ev and first_fix is None:
                 first_fix = str(ev["fixed"])
     for ev_ver in adv.get("versions") or []:
         if cmp_ver(ver, str(ev_ver)) == 0 or str(ev_ver).strip() == ver.strip():
             return True, first_fix
     for r in adv.get("ranges") or []:
+        if not isinstance(r, dict):
+            continue
         if str(r.get("type", "ECOSYSTEM")).upper() not in ("ECOSYSTEM", "SEMVER"):
             continue
+        events = r.get("events") or []
+        has_upper_bound = any(
+            isinstance(ev, dict) and ("fixed" in ev or "last_affected" in ev)
+            for ev in events
+        )
+        if not has_upper_bound and has_git_fix:
+            continue
         in_rng, matched, fix = False, False, None
-        for ev in r.get("events") or []:
+        for ev in events:
+            if not isinstance(ev, dict):
+                continue
             if "introduced" in ev:
                 intro = str(ev["introduced"])
                 in_rng = (intro == "0") or ((cmp_ver(ver, intro) or -1) >= 0 and cmp_ver(ver, intro) is not None)
@@ -203,6 +226,8 @@ for rel, ln, pkg, spec, cand in entries:
     if not cand:
         continue
     for adv in db.get(pkg, []):
+        if adv.get("withdrawn"):
+            continue
         ok, fix = affected(cand, adv)
         if ok:
             sev = adv.get("severity") or []
@@ -301,6 +326,7 @@ class Stage0VerificationRequest(BaseModel):
     image: str | None = None
     target_paths: list[str] = Field(default_factory=lambda: ["."])
     ruff_select: list[str] = Field(default_factory=lambda: list(DEFAULT_RUFF_SELECT))
+    ruff_ignore: list[str] = Field(default_factory=lambda: list(DEFAULT_RUFF_IGNORE))
     mypy_args: list[str] = Field(default_factory=list)
     dependency_files: list[str] | None = None
     timeout_seconds: float = Field(
@@ -363,21 +389,26 @@ def _tail(text: str, limit: int = FAILURE_TAIL_BYTES) -> str:
 def build_ruff_sast_command(
     target_paths: Sequence[str] = (".",),
     ruff_select: Sequence[str] = DEFAULT_RUFF_SELECT,
+    ruff_ignore: Sequence[str] = DEFAULT_RUFF_IGNORE,
 ) -> list[str]:
     """Build deterministic Ruff SAST + lint CLI invocation inside `/workspace`."""
     targets = [t.strip() for t in target_paths if t.strip()] or ["."]
     rules = ",".join(r.strip() for r in ruff_select if r.strip()) or ",".join(DEFAULT_RUFF_SELECT)
-    return [
+    ignores = ",".join(r.strip() for r in ruff_ignore if r.strip())
+    cmd = [
         "ruff",
         "check",
         "--output-format",
-        "json",
+        "concise",
         "--cache-dir",
         "/tmp/.ruff_cache",
-        "--select",
+        "--extend-select",
         rules,
-        *targets,
     ]
+    if ignores:
+        cmd.extend(["--extend-ignore", ignores])
+    cmd.extend(targets)
+    return cmd
 
 
 def build_mypy_command(
@@ -395,6 +426,7 @@ def build_mypy_command(
         "--show-error-codes",
         "--no-color-output",
         "--ignore-missing-imports",
+        "--disable-error-code=import-untyped",
         *extra,
         *targets,
     ]
@@ -406,33 +438,57 @@ def build_offline_cve_command(dependency_files: Sequence[str] | None = None) -> 
     return ["python", "-c", _SANDBOX_OFFLINE_CVE_SCRIPT]
 
 
+def _ruff_finding_from_json_item(item: dict[str, Any]) -> StaticGateFinding:
+    loc = item.get("location") or {}
+    code = str(item.get("code") or "RUFF_ERROR")
+    return StaticGateFinding(
+        gate=StaticGateName.RUFF_SAST,
+        rule_id=code,
+        severity="ERROR",
+        message=str(item.get("message") or "Ruff violation"),
+        file_path=_normalize_workspace_file(item.get("filename")),
+        line=int(loc["row"]) if loc.get("row") is not None else None,
+        column=int(loc["column"]) if loc.get("column") is not None else None,
+    )
+
+
+def _decode_truncated_ruff_json_array(stripped: str) -> list[StaticGateFinding]:
+    """Recover complete JSON diagnostic objects from a truncated Ruff JSON array."""
+    findings: list[StaticGateFinding] = []
+    decoder = json.JSONDecoder()
+    idx = 1  # skip opening '['
+    length = len(stripped)
+    while idx < length:
+        while idx < length and stripped[idx] in " \t\r\n,":
+            idx += 1
+        if idx >= length or stripped[idx] == "]":
+            break
+        try:
+            item, next_idx = decoder.raw_decode(stripped, idx)
+        except json.JSONDecodeError:
+            break
+        if isinstance(item, dict):
+            findings.append(_ruff_finding_from_json_item(item))
+        idx = next_idx
+    return findings
+
+
 def parse_ruff_output(stdout: str, stderr: str = "") -> list[StaticGateFinding]:
-    """Parse Ruff JSON (or fallback plain-text) output into structured findings."""
+    """Parse Ruff JSON (including truncated arrays) or concise/plain-text output into findings."""
     findings: list[StaticGateFinding] = []
     stripped = stdout.strip()
     if stripped:
         try:
             payload = json.loads(stripped)
             if isinstance(payload, list):
-                for item in payload:
-                    if not isinstance(item, dict):
-                        continue
-                    loc = item.get("location") or {}
-                    code = str(item.get("code") or "RUFF_ERROR")
-                    findings.append(
-                        StaticGateFinding(
-                            gate=StaticGateName.RUFF_SAST,
-                            rule_id=code,
-                            severity="ERROR",
-                            message=str(item.get("message") or "Ruff violation"),
-                            file_path=_normalize_workspace_file(item.get("filename")),
-                            line=int(loc["row"]) if loc.get("row") is not None else None,
-                            column=int(loc["column"]) if loc.get("column") is not None else None,
-                        )
-                    )
-                return findings
+                return [
+                    _ruff_finding_from_json_item(item) for item in payload if isinstance(item, dict)
+                ]
         except json.JSONDecodeError:
-            pass
+            if stripped.startswith("["):
+                recovered = _decode_truncated_ruff_json_array(stripped)
+                if recovered:
+                    return recovered
 
     for line in f"{stdout}\n{stderr}".splitlines():
         match = _RUFF_TEXT_RE.match(line.strip())
@@ -692,7 +748,11 @@ class Stage0StaticGateRunner:
         gate_specs: list[tuple[StaticGateName, list[str], dict[str, str] | None]] = [
             (
                 StaticGateName.RUFF_SAST,
-                build_ruff_sast_command(request.target_paths, request.ruff_select),
+                build_ruff_sast_command(
+                    request.target_paths,
+                    request.ruff_select,
+                    request.ruff_ignore,
+                ),
                 None,
             ),
             (
@@ -878,6 +938,7 @@ class Stage0StaticGateRunner:
 
 __all__ = [
     "ALL_VERIFICATION_TIERS",
+    "DEFAULT_RUFF_IGNORE",
     "DEFAULT_RUFF_SELECT",
     "GateStatus",
     "Stage0StaticGateRunner",

@@ -57,6 +57,8 @@ def index_advisories_by_package(records: list[dict[str, Any]]) -> dict[str, list
     for raw in records:
         if not isinstance(raw, dict):
             continue
+        if raw.get("withdrawn"):
+            continue
         compacted = compact_advisory(raw)
         if not compacted["id"] or not compacted["affected"]:
             continue

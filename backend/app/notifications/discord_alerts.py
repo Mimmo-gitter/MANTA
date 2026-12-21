@@ -190,7 +190,14 @@ def build_embed(
         "description": summary[:4096],
         "color": SEVERITY_COLOR.get(severity, 0xF5A524),
         "fields": embed_fields,
-        "url": build_dashboard_url(project_id),
+        "url": build_dashboard_url(
+            project_id,
+            alert_type,
+            requirement_change_id=(
+                str(data["requirement_change_id"]) if data.get("requirement_change_id") else None
+            ),
+            run_id=str(data["run_id"]) if data.get("run_id") else None,
+        ),
         "timestamp": _resolve_embed_timestamp(msg.occurred_at),
         "footer": {"text": f"M.A.N.T.A. alert • {alert_type}"[:2048]},
     }

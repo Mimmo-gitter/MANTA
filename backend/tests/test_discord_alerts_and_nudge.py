@@ -189,7 +189,15 @@ def test_five_critical_event_types_parity_across_discord_slack_fcm(
     assert embed["title"] == expected_title
     assert embed["color"] == expected_color
     assert embed["timestamp"] == "2026-12-14T12:00:00+00:00"
-    assert embed["url"] == slack_alerts.build_dashboard_url(PROJECT_ID)
+    assert f"/projects/{PROJECT_ID}/dashboard" not in embed["url"]
+    if event_type == "deployment.failed":
+        assert embed["url"].endswith("/delivery-analytics")
+    elif event_type == "verification.failed":
+        assert embed["url"].endswith(f"/verification/{data['run_id']}")
+    elif data.get("risk_type") == "POSSIBLE_SCOPE_CHANGE":
+        assert embed["url"].endswith(f"/scope-creep?project={PROJECT_ID}")
+    else:
+        assert embed["url"].endswith("/risks-alerts")
     dumped_embed = json.dumps(embed)
     assert "Payments API" in dumped_embed
     for token in expected_tokens:
@@ -197,6 +205,41 @@ def test_five_critical_event_types_parity_across_discord_slack_fcm(
 
     assert slack_alert is not None
     assert fcm_push_obj is not None
+    assert fcm_push_obj.data["dashboard_url"] == embed["url"]
+
+
+def test_scope_change_alert_deep_link_includes_project_and_change_id() -> None:
+    change_id = str(uuid.uuid4())
+    msg = _make_msg(
+        "risk.detected",
+        {
+            "risk_type": "POSSIBLE_SCOPE_CHANGE",
+            "severity": "CRITICAL",
+            "issue_key": "SCRUM-690",
+            "requirement_change_id": change_id,
+            "reason": "Expanded PII export scope",
+            "verified_by": "llm",
+        },
+    )
+    expected_suffix = f"/scope-creep?project={PROJECT_ID}&change={change_id}"
+
+    embed = discord_alerts.build_embed(msg, "TestDeployMANTA1", PROJECT_ID)
+    assert embed is not None
+    assert embed["url"].endswith(expected_suffix)
+
+    slack_alert = slack_alerts.build_alert_from_message(msg)
+    assert slack_alert is not None
+    slack_url = slack_alerts.build_dashboard_url(
+        slack_alert.project_id,
+        slack_alert.alert_type,
+        requirement_change_id=slack_alert.requirement_change_id,
+        run_id=slack_alert.run_id,
+    )
+    assert slack_url.endswith(expected_suffix)
+
+    push = fcm_push.build_push_from_message(msg, "TestDeployMANTA1")
+    assert push is not None
+    assert push.data["dashboard_url"].endswith(expected_suffix)
 
 
 @pytest.mark.asyncio

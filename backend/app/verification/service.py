@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 import logging
+from pathlib import Path
 from typing import Any, Optional
 import uuid
 
@@ -48,6 +49,7 @@ from app.verification.mutation_engine import (
     MutationScope,
     MutationVerificationRequest,
     MutationVerificationResult,
+    parse_unified_diff,
 )
 from app.verification.policy import (
     SandboxPolicyError,
@@ -810,6 +812,36 @@ def _mutation_evidence_from_result(res: MutationVerificationResult) -> MutationE
     )
 
 
+def _resolve_stage0_target_paths(
+    workspace_path: str,
+    requested_target_paths: Sequence[str],
+    changed_files: Sequence[str],
+    unified_diff: str,
+) -> list[str]:
+    """Scope Stage-0 targets to existing changed `.py` files inside the workspace."""
+    requested = list(requested_target_paths)
+    if requested != ["."]:
+        return requested
+
+    candidates: list[str] = list(changed_files)
+    if unified_diff:
+        candidates.extend(parse_unified_diff(unified_diff).keys())
+    if not candidates:
+        return requested
+
+    ws_root = Path(workspace_path).resolve()
+    scoped: set[str] = set()
+    for raw in candidates:
+        cleaned = raw.strip().replace("\\", "/")
+        if not cleaned or not cleaned.endswith(".py"):
+            continue
+        cand = (ws_root / cleaned).resolve()
+        if ws_root in cand.parents and cand.is_file():
+            scoped.add(cand.relative_to(ws_root).as_posix())
+
+    return sorted(scoped) if scoped else requested
+
+
 async def execute_full_verification_pipeline(
     request: FullVerificationRequest,
     *,
@@ -923,13 +955,19 @@ async def execute_full_verification_pipeline(
         failure_summary = ""
         total_duration_ms = 0
 
+        stage0_target_paths = _resolve_stage0_target_paths(
+            request.workspace_path,
+            request.target_paths,
+            request.changed_files,
+            effective_diff,
+        )
         stage0_req = Stage0VerificationRequest(
             tenant_id=request.tenant_id,
             repository_id=request.repository_id,
             workspace_path=request.workspace_path,
             suggestion_id=request.suggestion_id,
             image=pinned.canonical,
-            target_paths=request.target_paths,
+            target_paths=stage0_target_paths,
             timeout_seconds=request.timeout_seconds,
         )
         stage0_res = await active_stage0.run(stage0_req, test_run_id=run_id)

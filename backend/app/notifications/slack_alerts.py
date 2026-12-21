@@ -91,6 +91,17 @@ class SlackAlert:
     project_id: uuid.UUID
     summary: str
     details: list[tuple[str, str]]
+    requirement_change_id: Optional[str] = None
+    run_id: Optional[str] = None
+
+
+def _normalize_uuid_str(value: Any) -> Optional[str]:
+    if not value:
+        return None
+    try:
+        return str(uuid.UUID(str(value).strip()))
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 def build_alert_from_message(msg: OutboxStreamMessage) -> Optional[SlackAlert]:
@@ -181,6 +192,7 @@ def build_alert_from_message(msg: OutboxStreamMessage) -> Optional[SlackAlert]:
                 data.get("summary") or "Candidate verification failed in ephemeral sandbox."
             ),
             details=details,
+            run_id=str(data["run_id"]) if data.get("run_id") else None,
         )
     if msg.event_type == "risk.detected":
         extended = describe_extended_risk(data)
@@ -191,13 +203,39 @@ def build_alert_from_message(msg: OutboxStreamMessage) -> Optional[SlackAlert]:
                 project_id=project_id,
                 summary=extended.summary,
                 details=extended.details,
+                requirement_change_id=(
+                    str(data["requirement_change_id"])
+                    if data.get("requirement_change_id")
+                    else None
+                ),
             )
     return None
 
 
-def build_dashboard_url(project_id: uuid.UUID) -> str:
+def build_dashboard_url(
+    project_id: uuid.UUID,
+    alert_type: Optional[str] = None,
+    *,
+    requirement_change_id: Optional[str] = None,
+    run_id: Optional[str] = None,
+) -> str:
     base = str(getattr(settings, "WEB_BASE_URL", "http://localhost:3000")).rstrip("/")
-    return f"{base}/projects/{project_id}/dashboard"
+    norm_type = (alert_type or "").strip().upper()
+    if norm_type == ALERT_POSSIBLE_SCOPE_CHANGE:
+        change_id = _normalize_uuid_str(requirement_change_id)
+        if change_id:
+            return f"{base}/scope-creep?project={project_id}&change={change_id}"
+        return f"{base}/scope-creep?project={project_id}"
+    if norm_type == ALERT_VERIFICATION_FAILED:
+        valid_run = _normalize_uuid_str(run_id)
+        if valid_run:
+            return f"{base}/verification/{valid_run}"
+        return f"{base}/verification"
+    if norm_type == "WIP_CONGESTION":
+        return f"{base}/sprint-wip"
+    if norm_type == ALERT_DEPLOYMENT_FAILED:
+        return f"{base}/delivery-analytics"
+    return f"{base}/risks-alerts"
 
 
 def build_slack_blocks(
@@ -343,7 +381,16 @@ async def handle_slack_alert(
         logger.warning("slack alert skipped: tenant %s has no Slack bot token", msg.tenant_id)
         return "no_token"
 
-    blocks = build_slack_blocks(alert, project.name, build_dashboard_url(alert.project_id))
+    blocks = build_slack_blocks(
+        alert,
+        project.name,
+        build_dashboard_url(
+            alert.project_id,
+            alert.alert_type,
+            requirement_change_id=alert.requirement_change_id,
+            run_id=alert.run_id,
+        ),
+    )
     alert_title = TITLE_BY_ALERT.get(alert.alert_type, alert.alert_type)
     fallback_text = f"[{alert.severity}] {alert_title} in {project.name}"
     try:
