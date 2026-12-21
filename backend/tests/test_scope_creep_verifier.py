@@ -679,3 +679,128 @@ async def test_live_scope_alert_detail_has_both_revisions_and_is_tenant_scoped()
     with pytest.raises(HTTPException) as foreign:
         await get_scope_alert_detail(other, pid, alert.risk_id)
     assert foreign.value.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Unit tests: review_scope_alert resolves Keycloak sub/email to tenant User.id
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("user_found", [True, False])
+async def test_review_scope_alert_resolves_reviewer_user_fk(
+    monkeypatch: pytest.MonkeyPatch, user_found: bool
+) -> None:
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from app.scope_creep import service as scope_service
+
+    tid = uuid.uuid4()
+    pid = uuid.uuid4()
+    issue_id = uuid.uuid4()
+    change_id = uuid.uuid4()
+    risk_id = uuid.uuid4()
+    keycloak_sub = uuid.uuid4()
+    db_user_id = uuid.uuid4()
+
+    change = SimpleNamespace(
+        id=change_id,
+        tenant_id=tid,
+        issue_id=issue_id,
+        from_version_id=None,
+        to_version_id=uuid.uuid4(),
+        risk_id=risk_id,
+        reviewed_by=None,
+        reviewed_at=None,
+        scope_expansion=True,
+        ai_summary="Expanded export requirements",
+        change_types=["volume_expansion"],
+        constraint_changes=[],
+        volume_change_ratio=0.5,
+        diff_elapsed_ms=2.0,
+        changed_at=NOW,
+    )
+    risk = SimpleNamespace(
+        id=risk_id,
+        project_id=pid,
+        severity="CRITICAL",
+        status="OPEN",
+        acknowledged_by=None,
+        created_at=NOW,
+    )
+    actor = SimpleNamespace(
+        id=db_user_id,
+        tenant_id=tid,
+        google_sub=str(keycloak_sub),
+        email="vadym.karban@nure.ua",
+        full_name="Vadym Karban",
+        github_handle="vkarban",
+    )
+
+    class _FakeResult:
+        def __init__(self, row=None, scalar=None, items=None) -> None:
+            self._row = row
+            self._scalar = scalar
+            self._items = items or []
+
+        def first(self):
+            return self._row
+
+        def scalar_one_or_none(self):
+            return self._scalar
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return self._items
+
+    class _FakeSession:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def execute(self, _stmt):
+            self.calls += 1
+            if self.calls == 1:
+                return _FakeResult(
+                    row=(change, risk, "SCRUM-691", "Dashboard Report Filters", "Proj", None, pid)
+                )
+            if self.calls == 2:
+                return _FakeResult(scalar=actor if user_found else None)
+            return _FakeResult(items=[])
+
+        async def flush(self) -> None:
+            return None
+
+    fake_session = _FakeSession()
+
+    @asynccontextmanager
+    async def _fake_ctx(_tenant_id):
+        yield fake_session
+
+    monkeypatch.setattr(scope_service, "get_tenant_db_context", _fake_ctx)
+
+    resp = await scope_service.review_scope_alert(
+        tid,
+        pid,
+        risk_id,
+        reviewer_id=keycloak_sub,  # Keycloak sub UUID != users.id
+        reviewer_sub=str(keycloak_sub),
+        reviewer_email="Vadym.Karban@nure.ua",
+        decision="CONFIRMED",
+    )
+
+    assert resp.status == "ACKNOWLEDGED"
+    if user_found:
+        assert change.reviewed_by == db_user_id
+        assert risk.acknowledged_by == db_user_id
+        assert resp.reviewed_by == db_user_id
+        assert resp.reviewer_name == "Vadym Karban"
+        assert resp.reviewer_handle == "vkarban"
+    else:
+        assert change.reviewed_by is None
+        assert risk.acknowledged_by is None
+        assert resp.reviewed_by is None
+        assert resp.reviewer_name is None
+        assert resp.reviewer_handle is None

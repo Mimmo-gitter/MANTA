@@ -427,6 +427,7 @@ def build_mypy_command(
         "--no-color-output",
         "--ignore-missing-imports",
         "--disable-error-code=import-untyped",
+        "--explicit-package-bases",
         *extra,
         *targets,
     ]
