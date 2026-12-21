@@ -74,6 +74,8 @@ function GovernanceHelpTooltip({
   const [isOpen, setIsOpen] = useState(false);
   const [clickPinned, setClickPinned] = useState(false);
   const clickPinnedRef = useRef(false);
+  const suppressFocusOpenRef = useRef(false);
+  const suppressHoverUntilLeaveRef = useRef(false);
   useEffect(() => {
     clickPinnedRef.current = clickPinned;
   }, [clickPinned]);
@@ -186,17 +188,6 @@ function GovernanceHelpTooltip({
     const panel = panelRef.current;
     if (!panel) return;
 
-    const probe = document.createElement("div");
-    probe.popover = "hint";
-    const supportsHint = probe.popover === "hint";
-
-    const handleBeforeToggle = (event: Event) => {
-      const toggleEvent = event as Event & { newState?: string };
-      if (!supportsHint && toggleEvent.newState === "open") {
-        panel.popover = "auto";
-      }
-    };
-
     const handleToggle = (event: Event) => {
       const toggleEvent = event as Event & { newState?: string };
       const nextOpen = toggleEvent.newState === "open";
@@ -209,11 +200,9 @@ function GovernanceHelpTooltip({
       }
     };
 
-    panel.addEventListener("beforetoggle", handleBeforeToggle);
     panel.addEventListener("toggle", handleToggle);
 
     return () => {
-      panel.removeEventListener("beforetoggle", handleBeforeToggle);
       panel.removeEventListener("toggle", handleToggle);
     };
   }, [updatePosition]);
@@ -223,6 +212,9 @@ function GovernanceHelpTooltip({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        suppressFocusOpenRef.current = true;
         closePopover();
         triggerRef.current?.focus();
       }
@@ -266,12 +258,8 @@ function GovernanceHelpTooltip({
         aria-label={help.triggerLabel ?? `About ${labelTitle}`}
         aria-expanded={isOpen}
         aria-controls={popoverId}
-        {...({
-          interestfor: popoverId,
-          popoverTarget: popoverId,
-          popoverTargetAction: "show",
-        } as Record<string, string>)}
         onMouseEnter={() => {
+          if (suppressHoverUntilLeaveRef.current) return;
           if (closeTimerRef.current !== null) {
             window.clearTimeout(closeTimerRef.current);
             closeTimerRef.current = null;
@@ -283,11 +271,26 @@ function GovernanceHelpTooltip({
             }, 80);
           }
         }}
-        onMouseLeave={scheduleClose}
-        onFocus={() => {
+        onMouseLeave={() => {
+          suppressHoverUntilLeaveRef.current = false;
+          scheduleClose();
+        }}
+        onFocus={(event) => {
+          if (suppressFocusOpenRef.current) {
+            suppressFocusOpenRef.current = false;
+            return;
+          }
+          try {
+            if (!event.currentTarget.matches(":focus-visible")) {
+              return;
+            }
+          } catch {
+            // Fallback for environments without :focus-visible selector support
+          }
           openPopover();
         }}
         onBlur={(event) => {
+          suppressFocusOpenRef.current = false;
           const related = event.relatedTarget as Node | null;
           if (
             related &&
@@ -301,6 +304,7 @@ function GovernanceHelpTooltip({
         onClick={(event) => {
           event.preventDefault();
           if (isOpen && clickPinnedRef.current) {
+            suppressHoverUntilLeaveRef.current = true;
             closePopover();
           } else {
             openPopover(true);
@@ -321,7 +325,7 @@ function GovernanceHelpTooltip({
         id={popoverId}
         role="tooltip"
         data-testid="page-help-popover"
-        {...({ popover: "hint" } as Record<string, string>)}
+        {...({ popover: "manual" } as Record<string, string>)}
         onMouseEnter={() => {
           if (closeTimerRef.current !== null) {
             window.clearTimeout(closeTimerRef.current);

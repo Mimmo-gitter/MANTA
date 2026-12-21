@@ -167,7 +167,18 @@ test.describe("Refactoring & Verification — SCIP Index Status (TASK-320-2 / SC
       "s3://manta-scip/tenants/acme/4a19e72.scip",
     );
 
-    // Transition from full-height drawer to trigger modal
+    // Close via top-right X button and re-open, then close via Escape key
+    await page.getByTestId("scip-drawer-close-icon").click();
+    await expect(drawer).not.toBeVisible();
+
+    await page.getByTestId(`scip-repo-inspect-${staleRepo.repository_id}`).click();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).not.toBeVisible();
+
+    // Re-open and transition from full-height drawer to trigger modal
+    await page.getByTestId(`scip-repo-inspect-${staleRepo.repository_id}`).click();
+    await expect(drawer).toBeVisible();
     await page.getByTestId("scip-drawer-trigger-button").click();
     const modal = page.getByTestId("scip-trigger-modal");
     await expect(modal).toBeVisible();

@@ -1,8 +1,11 @@
+import logging
 import os
 import re
 from urllib.parse import urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("app.config")
 
 _DEV_LOCALHOST_CORS_REGEX = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
 _DEV_DEFAULT_ENCRYPTION_MASTER_KEY = (
@@ -114,7 +117,7 @@ class Settings(BaseSettings):
     CLOUD_ZDR_LLM_MODEL: str = "gpt-4o-mini"
     CLOUD_ZDR_LLM_FALLBACK_MODEL: str | None = None
     CLOUD_ZDR_EMBEDDING_MODEL: str = "text-embedding-3-small"
-    AI_REQUEST_TIMEOUT_SECONDS: float = 30.0
+    AI_REQUEST_TIMEOUT_SECONDS: float = 90.0
     SCOPE_VERIFIER_TIMEOUT_SECONDS: float = 8.0
     AI_REINDEX_STATUS_TTL_SECONDS: int = 86400
 
@@ -148,6 +151,7 @@ class Settings(BaseSettings):
 
     # Refactoring Sandbox Execution & SCIP Indexing (US-46 & US-48)
     SANDBOX_RUNTIME: str = "runsc"
+    SANDBOX_WORKSPACE_ROOT: str = "/tmp/manta-sandbox-workspaces"
     SANDBOX_IMAGE_DIGEST: str = ""
     SANDBOX_SECCOMP_PROFILE: str | None = None
     SANDBOX_TIMEOUT_SECONDS: float = 120.0
@@ -276,6 +280,11 @@ class Settings(BaseSettings):
                 parse_and_validate_pinned_image(configured_digest)
             except UnpinnedImageError as exc:
                 errors.append(f"SANDBOX_IMAGE_DIGEST is invalid: {exc}")
+        else:
+            logger.warning(
+                "SANDBOX_IMAGE_DIGEST is empty in production; sandbox verification requests "
+                "without an explicit pinned image will fail closed."
+            )
 
         return errors
 

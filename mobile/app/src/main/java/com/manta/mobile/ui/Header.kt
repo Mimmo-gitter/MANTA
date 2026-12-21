@@ -41,9 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.manta.mobile.core.network.ProjectApiService
-import com.manta.mobile.core.network.ProjectItemResponse
 import com.manta.mobile.core.network.RetrofitClientFactory
+import com.manta.mobile.core.network.api.services.ProjectApiService
+import com.manta.mobile.core.network.api.services.ProjectItemResponse
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.DarkSurface
 import com.manta.mobile.core.theme.ui.GrayText
@@ -61,6 +61,7 @@ fun AppHeader(
     authRepository: AuthRepository? = null,
     selectedProjectName: String = "Select Project",
     onProjectSelected: (ProjectItemResponse) -> Unit = {},
+    projectRiskCounts: Map<String, Int> = emptyMap(),
     notificationCount: Int = 0,
     onNotificationClick: () -> Unit = {}
 ) {
@@ -217,6 +218,8 @@ fun AppHeader(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
+                                        val riskCount =
+                                            projectRiskCounts[proj.id] ?: proj.alertCount
                                         Box(
                                             modifier = Modifier
                                                 .background(
@@ -226,8 +229,11 @@ fun AppHeader(
                                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
+                                            val builder = StringBuilder()
+                                            builder.append("$riskCount ")
+                                            builder.append(if (riskCount == 1) "risk" else "risks")
                                             Text(
-                                                text = "${proj.alertCount} risks",
+                                                text = builder.toString(),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = TextLight,
                                                 fontSize = 10.sp,

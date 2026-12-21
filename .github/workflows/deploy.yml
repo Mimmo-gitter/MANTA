@@ -365,6 +365,9 @@ jobs:
               echo "Verified pinned sandbox image digest available for rollout: $SANDBOX_IMAGE_DIGEST"
             fi
 
+            mkdir -p "${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}"
+            chmod 755 "${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}" || true
+
             COMPOSE=(
               docker compose
               --env-file backend/.env.prod

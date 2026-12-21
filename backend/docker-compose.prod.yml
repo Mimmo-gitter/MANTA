@@ -155,9 +155,19 @@ services:
       - CLOUD_ZDR_LLM_MODEL=${CLOUD_ZDR_LLM_MODEL:-gemini-4-hydrogen}
       - CLOUD_ZDR_LLM_FALLBACK_MODEL=${CLOUD_ZDR_LLM_FALLBACK_MODEL:-gemini-3.5-flash-lite}
       - CLOUD_ZDR_EMBEDDING_MODEL=${CLOUD_ZDR_EMBEDDING_MODEL:-gemini-embedding-001}
+      - AI_REQUEST_TIMEOUT_SECONDS=${AI_REQUEST_TIMEOUT_SECONDS:-90}
+      - DOCKER_HOST=${SANDBOX_DOCKER_HOST:-tcp://docker-socket-proxy:2375}
+      - SANDBOX_WORKSPACE_ROOT=${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}
+      - SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-runsc}
+      - SANDBOX_ALLOW_DOCKER_FALLBACK=${SANDBOX_ALLOW_DOCKER_FALLBACK:-false}
+      - SANDBOX_IMAGE_DIGEST=${SANDBOX_IMAGE_DIGEST:-}
+      - SANDBOX_SECCOMP_PROFILE=${SANDBOX_SECCOMP_PROFILE:-/sandbox/seccomp/manta-sandbox-seccomp.json}
+      - SANDBOX_TIMEOUT_SECONDS=${SANDBOX_TIMEOUT_SECONDS:-120}
     ports: !reset []
     volumes: !override
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
+      - ../sandbox/seccomp:/sandbox/seccomp:ro
+      - ${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/var/lib/manta-sandbox-workspaces}
       - scipdata:/tmp/manta_scip_indexes
     depends_on: !override
       db-init:
@@ -216,6 +226,7 @@ services:
       - CLOUD_ZDR_LLM_MODEL=${CLOUD_ZDR_LLM_MODEL:-gemini-4-hydrogen}
       - CLOUD_ZDR_LLM_FALLBACK_MODEL=${CLOUD_ZDR_LLM_FALLBACK_MODEL:-gemini-3.5-flash-lite}
       - CLOUD_ZDR_EMBEDDING_MODEL=${CLOUD_ZDR_EMBEDDING_MODEL:-gemini-embedding-001}
+      - AI_REQUEST_TIMEOUT_SECONDS=${AI_REQUEST_TIMEOUT_SECONDS:-90}
     restart: unless-stopped
 
   outbox-relay:

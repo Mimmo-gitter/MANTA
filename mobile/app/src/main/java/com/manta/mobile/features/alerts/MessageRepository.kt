@@ -2,6 +2,7 @@ package com.manta.mobile.features.alerts
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import com.manta.mobile.core.network.DashboardRiskDto
 import com.manta.mobile.core.network.WebSocketIncomingFrame
 import com.manta.mobile.ui.cards.ActionSeverity
@@ -23,6 +24,7 @@ data class NotificationDeepLink(
 object MessageRepository {
     private const val PREFS_NAME = "manta_fcm_alerts_prefs"
     private const val KEY_ALERTS_JSON = "saved_alerts_json"
+    private const val KEY_REMOVED_IDS = "saved_removed_ids"
     private const val TAG = "MessageRepository"
 
     private val json = Json {
@@ -34,6 +36,7 @@ object MessageRepository {
     private var appContext: Context? = null
     private var isInitialized = false
     private val alertMap = mutableMapOf<String, AlertItem>()
+    private val removedIdsSet = mutableSetOf<String>()
     private val _alertsFlow = MutableStateFlow<List<AlertItem>>(emptyList())
     val alertsFlow: StateFlow<List<AlertItem>> = _alertsFlow.asStateFlow()
 
@@ -49,14 +52,25 @@ object MessageRepository {
         if (isInitialized) return
         try {
             val prefs = appContext!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val removedJson = prefs.getString(KEY_REMOVED_IDS, null)
+            if (!removedJson.isNullOrBlank()) {
+                val set = json.decodeFromString<Set<String>>(removedJson)
+                removedIdsSet.addAll(set)
+            }
             val jsonStr = prefs.getString(KEY_ALERTS_JSON, null)
             if (!jsonStr.isNullOrBlank()) {
                 val savedList = json.decodeFromString<List<AlertItem>>(jsonStr)
                 savedList.forEach { item ->
-                    alertMap.putIfAbsent(item.id, item)
+                    val cleanId = item.id.trim().removePrefix("#")
+                    val cleanPrId = item.pullRequestId?.trim()?.removePrefix("#")
+                    if (!removedIdsSet.contains(cleanId) &&
+                        (cleanPrId == null || !removedIdsSet.contains(cleanPrId))
+                    ) {
+                        alertMap.putIfAbsent(item.id, item)
+                    }
                 }
                 _alertsFlow.value = alertMap.values.toList()
-                Log.d(TAG, "Loaded ${savedList.size} alerts from persistent storage")
+                Log.d(TAG, "Loaded ${alertMap.size} alerts from persistent storage")
             }
             isInitialized = true
         } catch (e: Exception) {
@@ -70,7 +84,7 @@ object MessageRepository {
             val prefs = targetContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val list = alertMap.values.toList()
             val jsonStr = json.encodeToString(list)
-            prefs.edit().putString(KEY_ALERTS_JSON, jsonStr).apply()
+            prefs.edit { putString(KEY_ALERTS_JSON, jsonStr) }
             Log.d(TAG, "Persisted ${list.size} alerts to disk")
         } catch (e: Exception) {
             Log.e(TAG, "Error persisting alerts: ${e.message}", e)
@@ -125,6 +139,11 @@ object MessageRepository {
         val tenantId = data["tenant_id"] ?: ""
         val occurredAt = data["occurred_at"] ?: "Just now"
 
+        val pullRequestId = data["pull_request_id"]?.takeIf { it.isNotBlank() }
+            ?: data["subject_id"]?.takeIf {
+                it.isNotBlank() && riskType.equals("STALE_PR", ignoreCase = true)
+            }
+
         saveAlert(
             context = context,
             alertId = alertId,
@@ -140,7 +159,8 @@ object MessageRepository {
             sourcePlatform = sourcePlatform,
             projectId = projectId,
             tenantId = tenantId,
-            occurredAt = occurredAt
+            occurredAt = occurredAt,
+            pullRequestId = pullRequestId
         )
         updateDeepLink(
             NotificationDeepLink(
@@ -166,6 +186,13 @@ object MessageRepository {
             val riskType = risk.type.ifBlank { "RISK_DETECTED" }
             val isPr = riskType.equals("STALE_PR", ignoreCase = true) ||
                 risk.subjectType.equals("PULL_REQUEST", ignoreCase = true)
+
+            val prIdVal = if (isPr) risk.subjectId.takeIf { it.isNotBlank() } else null
+            if (removedIdsSet.contains(alertId.removePrefix("#")) ||
+                (prIdVal != null && removedIdsSet.contains(prIdVal.removePrefix("#")))
+            ) {
+                continue
+            }
 
             val title = when {
                 isPr -> {
@@ -196,7 +223,8 @@ object MessageRepository {
                 sourcePlatform = if (isPr) "GitHub" else "System",
                 projectId = defaultProjectId,
                 tenantId = "",
-                occurredAt = risk.createdAt.ifBlank { "Just now" }
+                occurredAt = risk.createdAt.ifBlank { "Just now" },
+                pullRequestId = prIdVal
             )
         }
     }
@@ -205,8 +233,7 @@ object MessageRepository {
         (context ?: appContext)?.let { init(it) }
         if (frame.type != "event") return null
 
-        val rawData = frame.data
-        val d = if (rawData is JsonObject) rawData else null
+        val d = frame.data
 
         val alertId = frame.eventId
             ?: d.str("event_id")
@@ -216,6 +243,14 @@ object MessageRepository {
 
         val eventType = frame.eventType ?: d.str("event_type") ?: "event"
         val riskType = d.str("risk_type") ?: d.str("alert_type")
+
+        val subjectType = d.str("subject_type")
+        val pullRequestId = d.str("pull_request_id")
+            ?: d.str("subject_id")?.takeIf {
+                subjectType.equals("pull_request", ignoreCase = true) ||
+                    subjectType.equals("PULL_REQUEST", ignoreCase = true) ||
+                    riskType.equals("STALE_PR", ignoreCase = true)
+            }
 
         val summary = d.str("summary")
             ?: d.str("body")
@@ -270,28 +305,27 @@ object MessageRepository {
             sourcePlatform = sourcePlatform,
             projectId = frame.projectId ?: d.str("project_id"),
             tenantId = frame.tenantId ?: d.str("tenant_id") ?: "",
-            occurredAt = frame.occurredAt ?: d.str("occurred_at") ?: "Just now"
+            occurredAt = frame.occurredAt ?: d.str("occurred_at") ?: "Just now",
+            pullRequestId = pullRequestId
         )
         return alertId
     }
 
     private fun JsonObject?.str(key: String): String? {
-        val element = this?.get(key)
-        return when (element) {
-            is JsonPrimitive -> element.content.takeIf { it != "null" && it.isNotBlank() }
-            is JsonNull -> null
-            else -> element?.toString()?.removeSurrounding("\"")?.takeIf {
+        val element = this?.get(key) ?: return null
+        if (element is JsonNull) return null
+        return if (element is JsonPrimitive) {
+            element.content.takeIf { it != "null" && it.isNotBlank() }
+        } else {
+            element.toString().removeSurrounding("\"").takeIf {
                 it != "null" && it.isNotBlank()
             }
         }
     }
 
-    private fun JsonObject?.intVal(key: String): Int? {
-        val element = this?.get(key)
-        return when (element) {
-            is JsonPrimitive -> element.content.toIntOrNull()
-            else -> element?.toString()?.removeSurrounding("\"")?.toIntOrNull()
-        }
+    private fun JsonObject?.intVal(key: String): Int? = when (val element = this?.get(key)) {
+        is JsonPrimitive -> element.content.toIntOrNull()
+        else -> element?.toString()?.removeSurrounding("\"")?.toIntOrNull()
     }
 
     fun saveAlert(
@@ -309,7 +343,8 @@ object MessageRepository {
         sourcePlatform: String = "System",
         projectId: String? = null,
         tenantId: String = "",
-        occurredAt: String = "Just now"
+        occurredAt: String = "Just now",
+        pullRequestId: String? = null
     ) {
         (context ?: appContext)?.let { init(it) }
 
@@ -325,6 +360,8 @@ object MessageRepository {
             "⚠ $severity"
         }
 
+        val calculatedTimeAgo = computeTimeAgo(occurredAt)
+
         val alertItem = AlertItem(
             id = alertId,
             seq = "0",
@@ -335,11 +372,13 @@ object MessageRepository {
             projectId = projectId,
             tenantId = tenantId,
             occurredAt = occurredAt,
+            eventId = alertId,
+            pullRequestId = pullRequestId,
             description = body,
             serviceTag = serviceTag,
             badgeText = badgeText,
             sourcePlatform = sourcePlatform,
-            timeAgo = "Just now",
+            timeAgo = calculatedTimeAgo,
             authorHandle = authorHandle,
             pingPongCycles = pingPongCycles,
             reviewerHandle = reviewerHandle,
@@ -348,9 +387,42 @@ object MessageRepository {
 
         alertMap.remove(alertId)
         alertMap[alertId] = alertItem
-        _alertsFlow.value = alertMap.values.toList()
+        _alertsFlow.value = alertMap.values.sortedByDescending { it.occurredAt }
 
         persist(context ?: appContext)
+    }
+
+    private fun computeTimeAgo(occurredAt: String): String {
+        val trimmed = occurredAt.trim()
+        if (trimmed.isBlank() || trimmed.equals("Just now", ignoreCase = true)) {
+            return "Just now"
+        }
+
+        return try {
+            val instant = runCatching {
+                java.time.Instant.parse(trimmed)
+            }.getOrElse {
+                val isoPadded = if (!trimmed.contains("Z") && !trimmed.contains("+")) {
+                    "${trimmed}Z"
+                } else {
+                    trimmed
+                }
+                java.time.Instant.parse(isoPadded)
+            }
+
+            val now = java.time.Instant.now()
+            val seconds = java.time.Duration.between(instant, now).seconds
+
+            when {
+                seconds < 0 -> "Just now"
+                seconds < 60 -> "Just now"
+                seconds < 3600 -> "${seconds / 60}m ago"
+                seconds < 86400 -> "${seconds / 3600}h ago"
+                else -> "${seconds / 86400}d ago"
+            }
+        } catch (_: Exception) {
+            trimmed
+        }
     }
 
     fun removeAlert(alertId: String, context: Context? = null) {
@@ -366,16 +438,28 @@ object MessageRepository {
         val keysToRemove = alertMap.filter { (key, item) ->
             val itemCleanId = item.id.trim().removePrefix("#")
             val itemCleanEventId = item.eventId.trim().removePrefix("#")
+            val itemCleanPrId = item.pullRequestId?.trim()?.removePrefix("#")
             key.equals(raw, ignoreCase = true) ||
                 key.equals(cleanId, ignoreCase = true) ||
                 key.equals(prefixedId, ignoreCase = true) ||
                 itemCleanId.equals(cleanId, ignoreCase = true) ||
-                itemCleanEventId.equals(cleanId, ignoreCase = true)
+                itemCleanEventId.equals(cleanId, ignoreCase = true) ||
+                itemCleanPrId?.equals(cleanId, ignoreCase = true) == true
         }.keys.toList()
 
         if (keysToRemove.isNotEmpty()) {
-            keysToRemove.forEach { alertMap.remove(it) }
+            keysToRemove.forEach { key ->
+                val item = alertMap[key]
+                alertMap.remove(key)
+                item?.id?.let { removedIdsSet.add(it.removePrefix("#")) }
+                item?.pullRequestId?.let { removedIdsSet.add(it.removePrefix("#")) }
+            }
             _alertsFlow.value = alertMap.values.toList()
+            try {
+                val prefs = effectiveContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val removedJson = json.encodeToString(removedIdsSet)
+                prefs?.edit { putString(KEY_REMOVED_IDS, removedJson) }
+            } catch (_: Exception) {}
             persist(effectiveContext)
             Log.d(TAG, "Removed alert(s) $keysToRemove for id=$alertId")
         }

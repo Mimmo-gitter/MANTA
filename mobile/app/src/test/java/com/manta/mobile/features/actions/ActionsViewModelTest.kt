@@ -1,12 +1,16 @@
 package com.manta.mobile.features.actions
 
+import com.manta.mobile.core.network.GithubDiscordMappingDto
 import com.manta.mobile.core.network.GithubSlackMappingDto
+import com.manta.mobile.core.network.NudgeDiscordRequest
+import com.manta.mobile.core.network.NudgeDiscordResponse
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
-import com.manta.mobile.core.network.SlackMappingsApiService
+import com.manta.mobile.core.network.api.services.DiscordMappingsApiService
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,6 +57,21 @@ class ActionsViewModelTest {
                 delivered = true
             )
         )
+
+        override suspend fun nudgeDiscord(
+            prId: String,
+            payload: NudgeDiscordRequest
+        ): Response<NudgeDiscordResponse> = Response.success(
+            NudgeDiscordResponse(
+                pullRequestId = prId,
+                reviewerGithubLogin = payload.reviewerGithubLogin,
+                discordUserId = "D999",
+                deliveryMode = "dm",
+                channelId = "C999",
+                messageId = null,
+                delivered = true
+            )
+        )
     }
 
     private class FakeSlackMappingsApi : SlackMappingsApiService {
@@ -61,6 +80,16 @@ class ActionsViewModelTest {
                 listOf(
                     GithubSlackMappingDto("1", "dev_a", "U100"),
                     GithubSlackMappingDto("2", "dev_b", "U200")
+                )
+            )
+    }
+
+    private class FakeDiscordMappingsApi : DiscordMappingsApiService {
+        override suspend fun listDiscordMappings(): Response<List<GithubDiscordMappingDto>> =
+            Response.success(
+                listOf(
+                    GithubDiscordMappingDto("d1", "dev_b", "D200"),
+                    GithubDiscordMappingDto("d2", "dev_c", "D300")
                 )
             )
     }
@@ -76,13 +105,36 @@ class ActionsViewModelTest {
     }
 
     @Test
-    fun viewModel_loadsReviewersFromSlackMappings() = runTest(testDispatcher) {
-        val repo = PullRequestRepository(FakePrApi(), FakeSlackMappingsApi(), testDispatcher)
+    fun viewModel_loadsReviewersFromSlackAndDiscordMappings() = runTest(testDispatcher) {
+        val repo =
+            PullRequestRepository(
+                FakePrApi(),
+                FakeSlackMappingsApi(),
+                testDispatcher,
+                FakeDiscordMappingsApi()
+            )
         val viewModel = ActionsViewModel(repo)
 
         val reviewers = viewModel.reviewers.value
-        assertEquals(2, reviewers.size)
-        assertEquals("@dev_a", reviewers[0].handle)
+        assertEquals(3, reviewers.size)
+        assertTrue(viewModel.hasSlackMappings.value)
+        assertTrue(viewModel.hasDiscordMappings.value)
+    }
+
+    @Test
+    fun viewModel_setSelectedProvider_updatesProviderState() = runTest(testDispatcher) {
+        val repo =
+            PullRequestRepository(
+                FakePrApi(),
+                FakeSlackMappingsApi(),
+                testDispatcher,
+                FakeDiscordMappingsApi()
+            )
+        val viewModel = ActionsViewModel(repo)
+
+        assertEquals(NudgeProvider.Slack, viewModel.selectedProvider.value)
+        viewModel.setSelectedProvider(NudgeProvider.Discord)
+        assertEquals(NudgeProvider.Discord, viewModel.selectedProvider.value)
     }
 
     @Test
@@ -94,7 +146,8 @@ class ActionsViewModelTest {
             type = ActionType.Nudge,
             prId = "#1402",
             targetReviewer = "@dev-a",
-            message = "Nudge msg"
+            message = "Nudge msg",
+            provider = NudgeProvider.Slack
         )
         viewModel.executePendingActionOnBiometricSuccess()
 
@@ -102,7 +155,36 @@ class ActionsViewModelTest {
         assertTrue(state is ActionExecutionState.Success)
         val successState = state as ActionExecutionState.Success
         assertTrue(successState.message.contains("@dev-a"))
+        assertTrue(successState.message.contains("Slack"))
     }
+
+    @Test
+    fun viewModel_nudgeDiscord_dispatchesPendingActionOnBiometricSuccess() =
+        runTest(testDispatcher) {
+            val repo =
+                PullRequestRepository(
+                    FakePrApi(),
+                    FakeSlackMappingsApi(),
+                    testDispatcher,
+                    FakeDiscordMappingsApi()
+                )
+            val viewModel = ActionsViewModel(repo)
+
+            viewModel.setPendingAction(
+                type = ActionType.Nudge,
+                prId = "#1402",
+                targetReviewer = "@dev-b",
+                message = "Discord Nudge msg",
+                provider = NudgeProvider.Discord
+            )
+            viewModel.executePendingActionOnBiometricSuccess()
+
+            val state = viewModel.executionState.value
+            assertTrue(state is ActionExecutionState.Success)
+            val successState = state as ActionExecutionState.Success
+            assertTrue(successState.message.contains("@dev-b"))
+            assertTrue(successState.message.contains("Discord"))
+        }
 
     @Test
     fun viewModel_reassignReviewer_dispatchesPendingActionOnBiometricSuccess() =

@@ -26,11 +26,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.manta.mobile.core.network.AlertsWebSocketClient
-import com.manta.mobile.core.network.ProjectApiService
-import com.manta.mobile.core.network.ProjectItemResponse
-import com.manta.mobile.core.network.PullRequestApiService
 import com.manta.mobile.core.network.RetrofitClientFactory
-import com.manta.mobile.core.network.SlackMappingsApiService
+import com.manta.mobile.core.network.api.services.AdrApiService
+import com.manta.mobile.core.network.api.services.DiscordMappingsApiService
+import com.manta.mobile.core.network.api.services.ProjectApiService
+import com.manta.mobile.core.network.api.services.ProjectItemResponse
+import com.manta.mobile.core.network.api.services.PullRequestApiService
+import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import com.manta.mobile.core.security.BiometricPromptManager
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.MutedText
@@ -42,7 +44,10 @@ import com.manta.mobile.data.dashboard.DashboardSyncRepository
 import com.manta.mobile.features.actions.ActionType
 import com.manta.mobile.features.actions.ActionsScreen
 import com.manta.mobile.features.actions.ActionsViewModel
+import com.manta.mobile.features.actions.NudgeProvider
 import com.manta.mobile.features.actions.PullRequestRepository
+import com.manta.mobile.features.adr.AdrApprovalViewModel
+import com.manta.mobile.features.adr.AdrRepository
 import com.manta.mobile.features.alerts.AlertsScreen
 import com.manta.mobile.features.alerts.AlertsViewModel
 import com.manta.mobile.features.alerts.MessageRepository
@@ -152,8 +157,29 @@ fun NavShell(
                         .createAuthenticatedService<PullRequestApiService>(repo)
                     val slackApi = RetrofitClientFactory
                         .createAuthenticatedService<SlackMappingsApiService>(repo)
-                    val repository = PullRequestRepository(prApi, slackApi)
+                    val discordApi = RetrofitClientFactory
+                        .createAuthenticatedService<DiscordMappingsApiService>(repo)
+                    val repository = PullRequestRepository(
+                        prApi,
+                        slackApi,
+                        kotlinx.coroutines.Dispatchers.IO,
+                        discordApi
+                    )
                     return ActionsViewModel(repository) as T
+                }
+            }
+        )
+    }
+
+    val sharedAdrViewModel: AdrApprovalViewModel? = authRepository?.let { repo ->
+        androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    val adrApi = RetrofitClientFactory
+                        .createAuthenticatedService<AdrApiService>(repo)
+                    val repository = AdrRepository(adrApi)
+                    return AdrApprovalViewModel(repository) as T
                 }
             }
         )
@@ -170,13 +196,47 @@ fun NavShell(
             ?: remember { mutableStateOf(emptySet()) }
         )
 
+    val selectedProvider by (
+        sharedActionsViewModel?.selectedProvider?.collectAsState()
+            ?: remember { mutableStateOf(NudgeProvider.Slack) }
+        )
+
+    val slackReviewers by (
+        sharedActionsViewModel?.slackReviewers?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
+    val discordReviewers by (
+        sharedActionsViewModel?.discordReviewers?.collectAsState()
+            ?: remember { mutableStateOf(emptyList()) }
+        )
+
+    val hasSlackMappings by (
+        sharedActionsViewModel?.hasSlackMappings?.collectAsState()
+            ?: remember { mutableStateOf(true) }
+        )
+
+    val hasDiscordMappings by (
+        sharedActionsViewModel?.hasDiscordMappings?.collectAsState()
+            ?: remember { mutableStateOf(true) }
+        )
+
+    val projectRiskCounts by (
+        sharedDashboardSyncRepository?.projectRiskCounts?.collectAsState()
+            ?: remember { mutableStateOf(emptyMap()) }
+        )
+
     val notificationCount = remember(liveAlerts, fcmAlerts, removedPrIds) {
-        val uniqueIds = buildSet {
-            liveAlerts.forEach { add(it.id.removePrefix("#")) }
-            fcmAlerts.forEach { add(it.id.removePrefix("#")) }
-        }
-        uniqueIds.count { cleanId ->
-            !removedPrIds.contains(cleanId) && !removedPrIds.contains("#$cleanId")
+        val activeAlerts = (liveAlerts + fcmAlerts).distinctBy { it.id.removePrefix("#") }
+        activeAlerts.count { alert ->
+            val cleanId = alert.id.removePrefix("#")
+            val cleanPrId = alert.pullRequestId?.removePrefix("#")
+            !removedPrIds.contains(cleanId) &&
+                !removedPrIds.contains("#$cleanId") &&
+                (
+                    cleanPrId == null ||
+                        (!removedPrIds.contains(cleanPrId) && !removedPrIds.contains("#$cleanPrId"))
+                    )
         }
     }
 
@@ -209,11 +269,12 @@ fun NavShell(
         }
     }
 
-    LaunchedEffect(biometricPromptManager, sharedActionsViewModel) {
+    LaunchedEffect(biometricPromptManager, sharedActionsViewModel, sharedAdrViewModel) {
         biometricPromptManager?.promptResults?.collect { result ->
             when (result) {
                 is BiometricPromptManager.BiometricResult.AuthenticationSuccess -> {
                     sharedActionsViewModel?.executePendingActionOnBiometricSuccess()
+                    sharedAdrViewModel?.executePendingActionOnBiometricSuccess()
                 }
                 is BiometricPromptManager.BiometricResult.AuthenticationFailed -> {
                     Toast.makeText(
@@ -241,6 +302,7 @@ fun NavShell(
                 onProjectSelected = { proj ->
                     selectedProject = proj
                 },
+                projectRiskCounts = projectRiskCounts,
                 notificationCount = notificationCount,
                 onNotificationClick = {
                     navController.navigate(NavItem.Alerts.route) {
@@ -331,7 +393,8 @@ fun NavShell(
                     authRepository = authRepository,
                     biometricPromptManager = biometricPromptManager,
                     actionsViewModel = sharedActionsViewModel,
-                    alertsViewModel = sharedAlertsViewModel
+                    alertsViewModel = sharedAlertsViewModel,
+                    adrApprovalViewModel = sharedAdrViewModel
                 )
             }
             composable(NavItem.Settings.route) {
@@ -357,8 +420,8 @@ fun NavShell(
     }
 
     if (selectedAlert != null) {
-        val displayPrNumber = Regex("#\\d+").find(selectedAlert.title)?.value
-            ?: "#${selectedAlert.id.takeLast(4)}"
+        val rawId = selectedAlert.id.removePrefix("#")
+        val displayPrNumber = "#" + rawId.substringBefore("-")
 
         AlertDetailSheet(
             onDismissRequest = {
@@ -386,7 +449,8 @@ fun NavShell(
             reviewerHandle = selectedAlert.reviewerHandle,
             pingPongCycles = selectedAlert.pingPongCycles,
             descriptionBody = selectedAlert.description,
-            isPullRequest = selectedAlert.isPullRequest
+            isPullRequest = selectedAlert.isPullRequest,
+            isActionable = selectedAlert.isPullRequest && selectedAlert.hasActionablePullRequestId
         )
 
         val triggerBiometricOrExecute: () -> Unit = {
@@ -421,12 +485,22 @@ fun NavShell(
                 prTitle = selectedAlert.title,
                 authorHandle = selectedAlert.authorHandle,
                 reviewerHandle = selectedAlert.reviewerHandle,
+                reviewers = reviewersList,
+                slackReviewers = slackReviewers,
+                discordReviewers = discordReviewers,
+                hasSlackMappings = hasSlackMappings,
+                hasDiscordMappings = hasDiscordMappings,
+                selectedProvider = selectedProvider,
+                onProviderSelected = { provider ->
+                    sharedActionsViewModel?.setSelectedProvider(provider)
+                },
                 onDismissRequest = { activeSheetMode = null },
                 onAuthorizeClick = { targetReviewer ->
                     sharedActionsViewModel?.setPendingAction(
                         type = ActionType.Nudge,
-                        prId = selectedAlert.id,
-                        targetReviewer = targetReviewer
+                        prId = selectedAlert.pullRequestId ?: selectedAlert.id,
+                        targetReviewer = targetReviewer,
+                        provider = selectedProvider
                     )
                     triggerBiometricOrExecute()
                 }
@@ -442,9 +516,11 @@ fun NavShell(
                 onAuthorizeClick = { targetReviewer ->
                     sharedActionsViewModel?.setPendingAction(
                         type = ActionType.Reassign,
-                        prId = selectedAlert.id,
+                        prId = selectedAlert.pullRequestId ?: selectedAlert.id,
                         targetReviewer = targetReviewer,
-                        previousReviewer = selectedAlert.reviewerHandle
+                        previousReviewer = selectedAlert.reviewerHandle.takeUnless {
+                            it == "@lead" || it.isBlank()
+                        }
                     )
                     triggerBiometricOrExecute()
                 }

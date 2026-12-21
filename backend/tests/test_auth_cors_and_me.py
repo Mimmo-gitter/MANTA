@@ -152,3 +152,55 @@ async def test_get_me_unauthorized_without_token(auth_fixture):
         )
     assert resp.status_code == 401
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+@pytest.mark.asyncio
+async def test_unhandled_500_preserves_cors_headers():
+    """Verify unhandled exceptions inside routes still emit JSON 500 with CORS headers."""
+    from fastapi import Depends
+    from app.auth.permissions import Permission, require_permission
+
+    route_path = "/api/v1/_test_unhandled_500_cors_probe"
+
+    async def _boom() -> dict[str, str]:
+        raise RuntimeError("simulated unexpected failure")
+
+    app.add_api_route(
+        route_path,
+        _boom,
+        methods=["GET"],
+        include_in_schema=False,
+        dependencies=[Depends(require_permission(Permission.VIEW_OWN_CODE_QUALITY))],
+    )
+    private_key, jwk = generate_keypair("cors-500-key")
+    mock_idp = MockJWKSServer(jwk)
+    client = JWKSClient(
+        jwks_url="http://mock-idp/certs",
+        ttl_seconds=300.0,
+        transport=httpx.MockTransport(mock_idp.handle_request),
+    )
+    original_client = getattr(app.state, "jwks_client", None)
+    app.state.jwks_client = client
+    token = make_token(private_key, kid="cors-500-key")
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app, raise_app_exceptions=False),
+            base_url="http://test",
+        ) as ac:
+            resp = await ac.get(
+                route_path,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Origin": "http://localhost:3000",
+                },
+            )
+    finally:
+        app.state.jwks_client = original_client
+        app.router.routes[:] = [
+            r for r in app.router.routes if getattr(r, "path", None) != route_path
+        ]
+
+    assert resp.status_code == 500
+    assert resp.json() == {"detail": "Internal server error"}
+    assert resp.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert resp.headers.get("access-control-allow-credentials") == "true"

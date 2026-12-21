@@ -511,7 +511,10 @@ class BaseAIClient(ABC):
                 break
             except Exception as exc:
                 has_fallback = idx + 1 < len(models_to_try)
-                if has_fallback and self._is_retryable_error(exc):
+                is_fallback_eligible = self._is_retryable_error(exc) or (
+                    isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404
+                )
+                if has_fallback and is_fallback_eligible:
                     logger.warning(
                         "Primary LLM model '%s' overloaded/unavailable (%s); falling back to '%s'",
                         candidate_model,

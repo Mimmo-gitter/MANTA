@@ -143,12 +143,12 @@ export function ScipCallGraphExplorer({
     enabled: canQueryGraph,
   });
 
-  // Hydrate working graph when a new slice payload arrives
+  // Hydrate working graph when a new or cached slice payload arrives
   useEffect(() => {
     const data = scipGraphQuery.data;
-    if (!data || !activeRepoId) return;
+    if (!data || !activeRepoId || scipGraphQuery.isPlaceholderData) return;
     if (data.repository_id && data.repository_id !== activeRepoId) return;
-    if (hydratedSliceKeyRef.current === sliceKey) return;
+    if (hydratedSliceKeyRef.current === sliceKey && activeGraph !== null) return;
 
     hydratedSliceKeyRef.current = sliceKey;
 
@@ -178,7 +178,16 @@ export function ScipCallGraphExplorer({
         setSelectedSymbolId(resolvedRoot);
       }
     }
-  }, [activeRepoId, lookupCache, rootSymbol, scipGraphQuery.data, sliceKey]);
+  }, [
+    activeGraph,
+    activeRepoId,
+    lookupCache,
+    rootSymbol,
+    scipGraphQuery.data,
+    scipGraphQuery.dataUpdatedAt,
+    scipGraphQuery.isPlaceholderData,
+    sliceKey,
+  ]);
 
   // Close autocomplete dropdown on outside click
   useEffect(() => {
@@ -359,6 +368,11 @@ export function ScipCallGraphExplorer({
         node.id.toLowerCase() === qLower ||
         node.display_name.toLowerCase() === qLower
       ) {
+        if (node.id === rootSymbol && activeGraph !== null) {
+          setSelectedSymbolId(node.id);
+          setSearchInput(node.display_name);
+          return;
+        }
         handlePickSymbol(node);
         return;
       }
@@ -381,6 +395,21 @@ export function ScipCallGraphExplorer({
       }
 
       const resolvedNode = lookup.node;
+      const seededBase: ScipGraphResponse = {
+        project_id: activeProjectId,
+        repository_id: activeRepo.repository_id,
+        commit_sha: lookup.commit_sha ?? activeRepo.commit_sha ?? null,
+        freshness: activeRepo.freshness,
+        symbols_count: activeRepo.symbols_count ?? 0,
+        nodes: [],
+        edges: [],
+        lookup_ms: lookup.lookup_ms ?? 0,
+      };
+      const seededGraph = mergeScipCallerLookupIntoGraph(
+        seededBase,
+        lookup,
+      ).graph;
+
       setKnownSymbols((prev) => {
         const next = new Map(prev);
         next.set(resolvedNode.id, resolvedNode);
@@ -394,7 +423,7 @@ export function ScipCallGraphExplorer({
       }));
       hydratedSliceKeyRef.current = null;
       setRootSymbol(resolvedNode.id);
-      setActiveGraph(null);
+      setActiveGraph(seededGraph);
       setSelectedSymbolId(resolvedNode.id);
       setExpandedNodeIds(new Set([resolvedNode.id]));
       setExpandingNodeIds(new Set());
@@ -883,7 +912,7 @@ export function ScipCallGraphExplorer({
             </button>
           )}
         </div>
-      ) : scipGraphQuery.isPending && !activeGraph ? (
+      ) : (scipGraphQuery.isPending || scipGraphQuery.isFetching || isLookingUpSymbol) && !activeGraph ? (
         <div
           data-testid="scip-explorer-loading"
           aria-busy="true"
@@ -1005,7 +1034,31 @@ export function ScipCallGraphExplorer({
             />
           )}
         </div>
-      ) : null}
+      ) : (
+        <div
+          data-testid="scip-explorer-empty-state"
+          className="flex min-h-[420px] flex-col items-center justify-center gap-3 px-6 py-12 text-center"
+        >
+          <p className="text-sm font-semibold text-[#e2e8f0]">
+            No call graph slice loaded
+          </p>
+          <p className="max-w-md text-xs text-[#929bad]">
+            Search for a symbol from the index or reset the view to inspect the default subgraph.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              resetSliceState(null, "");
+              setHideIsolatedOverride(null);
+            }}
+            data-testid="scip-explorer-empty-reset-btn"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#292e3d] bg-[#191e2b] px-3.5 py-2 text-xs font-semibold text-[#cbd5e1] transition-colors hover:border-[#39d5e0]/50 hover:text-white"
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            <span>Reset View</span>
+          </button>
+        </div>
+      )}
       </div>
     </section>
   );

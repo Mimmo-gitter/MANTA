@@ -123,7 +123,9 @@ object RetrofitClientFactory {
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
 
-        configureSslSocketFactory(builder)
+        if (BuildConfig.DEBUG) {
+            configureSslSocketFactory(builder)
+        }
 
         if (authInterceptor != null) {
             builder.addInterceptor(authInterceptor)

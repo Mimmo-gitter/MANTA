@@ -233,6 +233,27 @@ test.describe("Portal Layout & Navigation (SCRUM-266 & SCRUM-267)", () => {
       .click({ position: { x: 300, y: 100 } });
     await expect(sidebar).toHaveClass(/-translate-x-full/);
   });
+
+  test("desktop viewport collapses and expands sidebar via toggle button", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+
+    const sidebar = page.getByTestId("portal-sidebar");
+    const toggle = page.getByTestId("sidebar-collapse-toggle");
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveCSS("width", "216px");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await toggle.click();
+    await expect(sidebar).toHaveCSS("width", "72px");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await toggle.click();
+    await expect(sidebar).toHaveCSS("width", "216px");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
 });
 
 test("login page remains full-screen isolated without sidebar", async ({

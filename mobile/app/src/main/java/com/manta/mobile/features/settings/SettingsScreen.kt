@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.manta.mobile.core.network.UserProfileResponse
+import com.manta.mobile.core.network.api.services.UserProfileResponse
 import com.manta.mobile.core.theme.ui.AppBackground
 import com.manta.mobile.core.theme.ui.GrayText
 import com.manta.mobile.core.theme.ui.TextLight

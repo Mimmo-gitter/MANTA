@@ -203,8 +203,9 @@ fun TimeLogCard(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+                val durationText = if (duration.isNotBlank()) " ($duration)" else ""
                 Text(
-                    text = "🕒 Deployed • $timeAgo (Duration: $duration)",
+                    text = "🕒 Deployed • $timeAgo$durationText",
                     style = MaterialTheme.typography.bodySmall,
                     color = GrayText
                 )

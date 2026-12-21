@@ -154,14 +154,24 @@ services:
       - CLOUD_ZDR_LLM_MODEL=${CLOUD_ZDR_LLM_MODEL:-gpt-4o-mini}
       - CLOUD_ZDR_LLM_FALLBACK_MODEL=${CLOUD_ZDR_LLM_FALLBACK_MODEL:-}
       - CLOUD_ZDR_EMBEDDING_MODEL=${CLOUD_ZDR_EMBEDDING_MODEL:-text-embedding-3-small}
+      - AI_REQUEST_TIMEOUT_SECONDS=${AI_REQUEST_TIMEOUT_SECONDS:-90}
+      - DOCKER_HOST=${SANDBOX_DOCKER_HOST:-tcp://docker-socket-proxy:2375}
+      - SANDBOX_WORKSPACE_ROOT=${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}
+      - SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-runsc}
+      - SANDBOX_IMAGE_DIGEST=${SANDBOX_IMAGE_DIGEST:-}
+      - SANDBOX_SECCOMP_PROFILE=${SANDBOX_SECCOMP_PROFILE:-/sandbox/seccomp/manta-sandbox-seccomp.json}
+      - SANDBOX_TIMEOUT_SECONDS=${SANDBOX_TIMEOUT_SECONDS:-120}
     volumes:
       - ../docs/roles-permissions.json:/docs/roles-permissions.json:ro
       - ../infra/keycloak/realm-export.json:/infra/keycloak/realm-export.json:ro
+      - ../sandbox/seccomp:/sandbox/seccomp:ro
+      - ${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/tmp/manta-sandbox-workspaces}
       - scipdata:/tmp/manta_scip_indexes
     ports:
       - "${APP_PORT:-8000}:8000"
     networks:
       - manta_net
+      - manta_sandbox_ctl
     depends_on:
       db-init:
         condition: service_completed_successfully

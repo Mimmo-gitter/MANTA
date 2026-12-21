@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
 import time
+from unittest import mock
 import uuid
 import warnings
 
@@ -894,6 +896,30 @@ async def test_bug3_bug5_bug6_pr_head_sha_fallback_stage0_findings_and_422(
                 ("pending", expected_head_sha),
                 ("final", expected_head_sha),
             ]
+
+            # Auto-checkout when workspace_path is omitted
+            clone_calls: list[dict[str, object]] = []
+
+            @asynccontextmanager
+            async def _fake_clone(**kwargs):
+                clone_calls.append(kwargs)
+                yield ws, expected_head_sha
+
+            monkeypatch.setattr(verif_service, "shallow_clone_github_repository", _fake_clone)
+            monkeypatch.setattr(
+                verif_service, "_load_github_access_token", mock.AsyncMock(return_value="ghs_test")
+            )
+            r_auto = await ac.post(
+                f"/api/v1/verification/suggestions/{sug_id}/verify",
+                json={"image": PINNED_TEST_IMAGE},
+                headers={"Authorization": f"Bearer {admin_tok}"},
+            )
+            assert r_auto.status_code == 200, r_auto.text
+            assert len(clone_calls) == 1
+            assert clone_calls[0]["repo_full_name"] == "acme/bugfix-repo"
+            assert clone_calls[0]["commit_sha"] == expected_head_sha
+            assert clone_calls[0]["world_readable"] is True
+            assert clone_calls[0]["parent_dir"] == settings.SANDBOX_WORKSPACE_ROOT
 
         # Bug 5b: Stage-0 failure in full pipeline persists formatted findings to TestResult.failure_message
         ev_fail = await execute_full_verification_pipeline(
