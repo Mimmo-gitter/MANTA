@@ -13,11 +13,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.manta.mobile.core.network.GithubDiscordMappingDto
 import com.manta.mobile.core.network.GithubSlackMappingDto
+import com.manta.mobile.core.network.NudgeDiscordRequest
+import com.manta.mobile.core.network.NudgeDiscordResponse
 import com.manta.mobile.core.network.NudgeSlackRequest
 import com.manta.mobile.core.network.NudgeSlackResponse
 import com.manta.mobile.core.network.ReassignReviewerRequest
 import com.manta.mobile.core.network.ReassignReviewerResponse
+import com.manta.mobile.core.network.api.services.DiscordMappingsApiService
 import com.manta.mobile.core.network.api.services.PullRequestApiService
 import com.manta.mobile.core.network.api.services.SlackMappingsApiService
 import com.manta.mobile.core.theme.ui.MobileTheme
@@ -154,8 +158,8 @@ class OneTapMitigationComposeTest {
 
             override suspend fun nudgeDiscord(
                 prId: String,
-                payload: com.manta.mobile.core.network.NudgeDiscordRequest
-            ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.error(
+                payload: NudgeDiscordRequest
+            ): Response<NudgeDiscordResponse> = Response.error(
                 422,
                 errorJson.toResponseBody()
             )
@@ -206,9 +210,9 @@ class OneTapMitigationComposeTest {
 
             override suspend fun nudgeDiscord(
                 prId: String,
-                payload: com.manta.mobile.core.network.NudgeDiscordRequest
-            ): Response<com.manta.mobile.core.network.NudgeDiscordResponse> = Response.success(
-                com.manta.mobile.core.network.NudgeDiscordResponse(
+                payload: NudgeDiscordRequest
+            ): Response<NudgeDiscordResponse> = Response.success(
+                NudgeDiscordResponse(
                     pullRequestId = prId,
                     reviewerGithubLogin = payload.reviewerGithubLogin,
                     discordUserId = "D12345",
@@ -242,6 +246,69 @@ class OneTapMitigationComposeTest {
         val successState = state as ActionExecutionState.Success
         assertTrue(successState.message.contains("Slack Nudge delivered"))
         assertTrue(viewModel.removedPrIds.value.contains("pr-success-402"))
+    }
+
+    @Test
+    fun realActionsScreen_discordNudgeDispatch_succeedsAndRemovesResolvedPr() {
+        val prApi = object : PullRequestApiService {
+            override suspend fun reassignReviewer(
+                prId: String,
+                payload: ReassignReviewerRequest
+            ): Response<ReassignReviewerResponse> = Response.success(
+                ReassignReviewerResponse(prId, payload.newReviewerGithubLogin, null)
+            )
+
+            override suspend fun nudgeSlack(
+                prId: String,
+                payload: NudgeSlackRequest
+            ): Response<NudgeSlackResponse> = Response.success(
+                NudgeSlackResponse(prId, payload.reviewerGithubLogin, "U12345", true)
+            )
+
+            override suspend fun nudgeDiscord(
+                prId: String,
+                payload: NudgeDiscordRequest
+            ): Response<NudgeDiscordResponse> = Response.success(
+                NudgeDiscordResponse(
+                    pullRequestId = prId,
+                    reviewerGithubLogin = payload.reviewerGithubLogin,
+                    discordUserId = "D99999",
+                    deliveryMode = "dm",
+                    channelId = "C99999",
+                    messageId = null,
+                    delivered = true
+                )
+            )
+        }
+
+        val slackApi = object : SlackMappingsApiService {
+            override suspend fun listSlackMappings(): Response<List<GithubSlackMappingDto>> =
+                Response.success(emptyList())
+        }
+
+        val discordApi = object : DiscordMappingsApiService {
+            override suspend fun listDiscordMappings(): Response<List<GithubDiscordMappingDto>> =
+                Response.success(
+                    listOf(GithubDiscordMappingDto("id-d1", "olena_dev", "D99999"))
+                )
+        }
+
+        val repository = PullRequestRepository(prApi, slackApi, testDispatcher, discordApi)
+        val viewModel = ActionsViewModel(repository)
+
+        viewModel.setPendingAction(
+            type = ActionType.Nudge,
+            prId = "pr-discord-success-500",
+            targetReviewer = "@olena_dev",
+            provider = NudgeProvider.Discord
+        )
+        viewModel.executePendingActionOnBiometricSuccess()
+
+        val state = viewModel.executionState.value
+        assertTrue(state is ActionExecutionState.Success)
+        val successState = state as ActionExecutionState.Success
+        assertTrue(successState.message.contains("Discord Nudge"))
+        assertTrue(viewModel.removedPrIds.value.contains("pr-discord-success-500"))
     }
 }
 

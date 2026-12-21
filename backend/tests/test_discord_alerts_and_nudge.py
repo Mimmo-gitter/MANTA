@@ -580,6 +580,60 @@ async def test_nudge_discord_unmapped_handle_returns_422_without_calling_discord
 
 
 @pytest.mark.asyncio
+async def test_handle_discord_alert_outcomes(monkeypatch) -> None:
+    m_ignored = _make_msg("deployment.succeeded", {})
+    assert await discord_alerts.handle_discord_alert(None, m_ignored) == "ignored"
+
+    m_valid = _make_msg("verification.failed", {"failed_stage": "tier_4"})
+    no_channel_proj = SimpleNamespace(id=PROJECT_ID, name="Core", discord_channel_id=None)
+    assert (
+        await discord_alerts.handle_discord_alert(_FakeSession([no_channel_proj]), m_valid)
+        == "no_channel"
+    )
+
+    channel_proj = SimpleNamespace(
+        id=PROJECT_ID, name="Core", discord_channel_id="123456789012345678"
+    )
+
+    async def no_creds(_session, *, tenant_id):
+        return None
+
+    async def no_provider_creds(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(discord_alerts, "load_discord_guild_credentials", no_creds)
+    monkeypatch.setattr(discord_alerts, "load_provider_credentials", no_provider_creds)
+
+    assert (
+        await discord_alerts.handle_discord_alert(_FakeSession([channel_proj]), m_valid)
+        == "no_token"
+    )
+
+    async def has_creds(_session, *, tenant_id):
+        return (_synthetic_bot_token(), "123456789012345678")
+
+    monkeypatch.setattr(discord_alerts, "load_discord_guild_credentials", has_creds)
+
+    def mock_post(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"id": "msg-111"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(mock_post)) as client:
+        result = await discord_alerts.handle_discord_alert(
+            _FakeSession([channel_proj]), m_valid, http_client=client
+        )
+        assert result == "sent"
+
+    def mock_perm_error(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(403, json={"message": "Missing Access", "code": 50001})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(mock_perm_error)) as client:
+        result = await discord_alerts.handle_discord_alert(
+            _FakeSession([channel_proj]), m_valid, http_client=client
+        )
+        assert result == "permanent_failure"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("role", "expected_status"),
     [
