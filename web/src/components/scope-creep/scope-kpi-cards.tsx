@@ -24,8 +24,8 @@ function KpiCard({ spec }: { spec: CardSpec }) {
       aria-label={spec.label}
       className={CARD}
     >
-      <div className="flex min-h-[20px] items-start justify-between gap-3">
-        <h2 className="max-w-[155px] text-[0.6875rem] font-medium uppercase leading-[1rem] tracking-[0.45px] text-[#8B93A7]">
+      <div className="flex min-h-[32px] items-start justify-between gap-3">
+        <h2 className="min-w-0 flex-1 text-[0.6875rem] font-medium uppercase leading-[1rem] tracking-[0.45px] text-[#8B93A7]">
           {spec.label}
         </h2>
 
@@ -140,8 +140,8 @@ export function ScopeKpiCardsError() {
           aria-label={label}
           className={cn(CARD, "min-h-[150px]")}
         >
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="max-w-[155px] text-[0.6875rem] font-medium uppercase leading-[1rem] tracking-[0.45px] text-[#8B93A7]">
+          <div className="flex min-h-[32px] items-start justify-between gap-3">
+            <h2 className="min-w-0 flex-1 text-[0.6875rem] font-medium uppercase leading-[1rem] tracking-[0.45px] text-[#8B93A7]">
               {label}
             </h2>
 
