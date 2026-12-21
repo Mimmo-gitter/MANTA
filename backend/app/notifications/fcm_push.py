@@ -74,7 +74,6 @@ def build_push_from_message(
         "event_type": msg.event_type,
         "event_id": str(msg.event_id),
         "project_id": str(parsed_project_id or raw_project_id or ""),
-        "dashboard_url": build_dashboard_url(parsed_project_id) if parsed_project_id else "",
     }
 
     if msg.event_type == "deployment.failed":
@@ -82,7 +81,15 @@ def build_push_from_message(
         return PushNotification(
             title=f"Deployment failed: {project_name}",
             body=f"A {env} deployment failed.",
-            data={**base_data, "alert_type": "DEPLOYMENT_FAILED"},
+            data={
+                **base_data,
+                "dashboard_url": (
+                    build_dashboard_url(parsed_project_id, "DEPLOYMENT_FAILED")
+                    if parsed_project_id
+                    else ""
+                ),
+                "alert_type": "DEPLOYMENT_FAILED",
+            },
         )
 
     if msg.event_type == "risk.detected":
@@ -93,7 +100,15 @@ def build_push_from_message(
             return PushNotification(
                 title=f"Incident spike: {project_name}",
                 body=f"{count} incidents in the last {window} minutes.",
-                data={**base_data, "alert_type": "INCIDENT_SPIKE"},
+                data={
+                    **base_data,
+                    "dashboard_url": (
+                        build_dashboard_url(parsed_project_id, "INCIDENT_SPIKE")
+                        if parsed_project_id
+                        else ""
+                    ),
+                    "alert_type": "INCIDENT_SPIKE",
+                },
             )
         if risk_type == "STALE_PR":
             try:
@@ -108,6 +123,11 @@ def build_push_from_message(
                 body=f"PR #{pr_number} has had no activity for {int(idle_hours)} hours.",
                 data={
                     **base_data,
+                    "dashboard_url": (
+                        build_dashboard_url(parsed_project_id, "STALE_PR")
+                        if parsed_project_id
+                        else ""
+                    ),
                     "alert_type": "STALE_PR",
                     "pull_request_id": str(data.get("pull_request_id", "")),
                 },
@@ -116,10 +136,20 @@ def build_push_from_message(
     if msg.event_type == "verification.failed":
         failed_stage = str(data.get("failed_stage") or "verification")
         commit_sha = str(data.get("commit_sha") or "")
+        run_id_str = str(data.get("run_id") or "")
         push_data: dict[str, str] = {
             **base_data,
+            "dashboard_url": (
+                build_dashboard_url(
+                    parsed_project_id,
+                    "VERIFICATION_FAILED",
+                    run_id=run_id_str or None,
+                )
+                if parsed_project_id
+                else ""
+            ),
             "alert_type": "VERIFICATION_FAILED",
-            "run_id": str(data.get("run_id") or ""),
+            "run_id": run_id_str,
             "failed_stage": failed_stage,
             "commit_sha": commit_sha,
             "verdict": str(data.get("verdict") or "VERIFICATION_FAILED"),
@@ -141,14 +171,26 @@ def build_push_from_message(
         extended = describe_extended_risk(data)
         if extended is not None:
             issue_key = str(data.get("issue_key") or "an issue")
+            change_id_str = (
+                str(data["requirement_change_id"]) if data.get("requirement_change_id") else None
+            )
             scope_data: dict[str, str] = {
                 **base_data,
+                "dashboard_url": (
+                    build_dashboard_url(
+                        parsed_project_id,
+                        RISK_POSSIBLE_SCOPE_CHANGE,
+                        requirement_change_id=change_id_str,
+                    )
+                    if parsed_project_id
+                    else ""
+                ),
                 "alert_type": RISK_POSSIBLE_SCOPE_CHANGE,
                 "issue_key": issue_key,
                 "severity": extended.severity,
             }
-            if data.get("requirement_change_id"):
-                scope_data["requirement_change_id"] = str(data["requirement_change_id"])
+            if change_id_str:
+                scope_data["requirement_change_id"] = change_id_str
             if data.get("reason"):
                 scope_data["reason"] = str(data["reason"])[:200]
             return PushNotification(
