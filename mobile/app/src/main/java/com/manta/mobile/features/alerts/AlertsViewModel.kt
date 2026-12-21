@@ -229,7 +229,13 @@ class AlertsViewModel(
 
         val severityStr = d.str("severity", rawFallback)
             ?: extractField(rawString, "severity")
-            ?: if (eventType == "deployment.failed") "CRITICAL" else "HIGH"
+            ?: when {
+                eventType.contains("failed", ignoreCase = true) -> "CRITICAL"
+                eventType.contains("succeeded", ignoreCase = true) ||
+                    eventType.contains("success", ignoreCase = true) ||
+                    eventType.contains("recovered", ignoreCase = true) -> "SUCCESS"
+                else -> "HIGH"
+            }
 
         val severity = when (severityStr.uppercase()) {
             "CRITICAL", "HIGH", "SEV-1", "DANGER" -> ActionSeverity.Danger
@@ -266,15 +272,25 @@ class AlertsViewModel(
 
         val badgeText = d.str("badge_text", rawFallback)
             ?: extractField(rawString, "badge_text")
-            ?: if (riskType.equals("STALE_PR", ignoreCase = true) ||
-                (
-                    title.contains("PR #", ignoreCase = true) &&
-                        !eventType.startsWith("deployment", ignoreCase = true)
-                    )
-            ) {
-                "⚠ $severityStr SLA breach"
-            } else {
-                "⚠ $severityStr"
+            ?: when {
+                riskType.equals("STALE_PR", ignoreCase = true) ||
+                    (
+                        title.contains("PR #", ignoreCase = true) &&
+                            !eventType.startsWith("deployment", ignoreCase = true)
+                        ) -> {
+                    "⚠ $severityStr SLA breach"
+                }
+                eventType.contains("succeeded", ignoreCase = true) ||
+                    eventType.contains("success", ignoreCase = true) ||
+                    eventType.contains("recovered", ignoreCase = true) -> {
+                    "✓ Success"
+                }
+                eventType.contains("failed", ignoreCase = true) -> {
+                    "⚠ Failed"
+                }
+                else -> {
+                    "⚠ $severityStr"
+                }
             }
 
         val alertId = frame.eventId

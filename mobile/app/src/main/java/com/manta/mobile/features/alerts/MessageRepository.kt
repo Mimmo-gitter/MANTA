@@ -354,10 +354,21 @@ object MessageRepository {
             else -> ActionSeverity.Info
         }
 
-        val badgeText = if (riskType.equals("STALE_PR", ignoreCase = true)) {
-            "⚠ $severity SLA breach"
-        } else {
-            "⚠ $severity"
+        val badgeText = when {
+            riskType.equals("STALE_PR", ignoreCase = true) -> {
+                "⚠ $severity SLA breach"
+            }
+            eventType.contains("succeeded", ignoreCase = true) ||
+                eventType.contains("success", ignoreCase = true) ||
+                eventType.contains("recovered", ignoreCase = true) -> {
+                "✓ Success"
+            }
+            eventType.contains("failed", ignoreCase = true) -> {
+                "⚠ Failed"
+            }
+            else -> {
+                "⚠ $severity"
+            }
         }
 
         val calculatedTimeAgo = computeTimeAgo(occurredAt)
