@@ -50,10 +50,6 @@ class AuthRepository(
     suspend fun getIdToken(): String? = encryptedStorage.readString(KEY_ID_TOKEN)
 
     suspend fun fetchCurrentUser(): Result<UserProfileResponse> = withContext(Dispatchers.IO) {
-        val currentToken = getAccessToken()
-        if (currentToken != null) {
-            Log.d(TAG, "Current JWT Payload: ${JwtUtils.getRawPayload(currentToken)}")
-        }
         try {
             val response = activeAuthApiService.getCurrentUser()
             val body = response.body()

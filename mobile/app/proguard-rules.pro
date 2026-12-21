@@ -22,6 +22,13 @@
 -keep class com.google.firebase.** { *; }
 -dontwarn com.google.firebase.**
 
+# WorkManager, Room Database & App Startup
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.work.impl.** { *; }
+-keep class androidx.startup.** { *; }
+-dontwarn androidx.work.impl.**
+-dontwarn androidx.room.**
+
 # Biometric & Fragment
 -keep class androidx.biometric.** { *; }
 -keep class androidx.fragment.** { *; }
