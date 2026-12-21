@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timezone
+import logging
 from typing import Any, Optional
 import uuid
 
@@ -66,6 +67,7 @@ from app.verification.schemas import (
     SandboxExecutionRequest,
     SandboxExecutionResult,
     SandboxFailureCode,
+    SandboxRuntimeMode,
     Stage0EvidenceMatrix,
     SurvivingMutantEvidence,
     TestResultItem,
@@ -95,7 +97,126 @@ from app.verification.tiered_selector import (
 from app.webhooks.enqueue import get_redis
 from workers.worker import QUEUE_DEFAULT, QUEUE_HIGH, enqueue_job, serialize_job_payload
 
+logger = logging.getLogger("app.verification.service")
+
 SANDBOX_VERIFICATION_JOB_TYPE = "verification.sandbox"
+
+
+def _resolve_sandbox_runtime(
+    runner: Any,
+    *,
+    stage0_res: Any = None,
+    mut_res: Any = None,
+) -> str:
+    """Resolve sandbox runtime label safely without assuming runner exposes `.policy`."""
+    for candidate in (stage0_res, mut_res):
+        if candidate is None:
+            continue
+        rt = getattr(candidate, "runtime", None)
+        if rt is not None:
+            return str(rt.value if hasattr(rt, "value") else rt)
+
+    policy = getattr(runner, "policy", None)
+    policy_rt = getattr(policy, "runtime", None)
+    if policy_rt is not None:
+        return str(policy_rt.value if hasattr(policy_rt, "value") else policy_rt)
+
+    preferred = getattr(runner, "preferred_runtime", None)
+    if isinstance(preferred, str) and preferred.strip():
+        return preferred.strip()
+    return settings.SANDBOX_RUNTIME or SandboxRuntimeMode.RUNSC.value
+
+
+async def _finalize_aborted_test_run(
+    *,
+    tenant_session_factory: Callable[[uuid.UUID], Any],
+    tenant_id: uuid.UUID,
+    repository_id: uuid.UUID,
+    run_id: uuid.UUID,
+    image_digest: str,
+    started_at: datetime,
+    exc: BaseException,
+    failed_stage: str,
+    sandbox_runtime: str | None = None,
+    project_id: uuid.UUID | None = None,
+    pull_request_id: uuid.UUID | None = None,
+    suggestion_id: uuid.UUID | None = None,
+    commit_sha: str | None = None,
+    include_evidence: bool = False,
+) -> None:
+    """Mark an in-flight TestRun as VERIFICATION_FAILED so it is never orphaned as UNVERIFIED/RUNNING."""
+    completed_at = datetime.now(timezone.utc)
+    duration_ms = max(0, int((completed_at - started_at).total_seconds() * 1000))
+    err_code = (
+        exc.failure_code.value
+        if isinstance(exc, SandboxPolicyError)
+        else SandboxFailureCode.SANDBOX_RUNTIME_ERROR.value
+    )
+    failure_details: dict[str, Any] = {
+        "error": str(exc)[:2000],
+        "exception_type": type(exc).__name__,
+        "stage": failed_stage,
+    }
+    update_values: dict[str, Any] = {
+        "status": TestRunStatus.VERIFICATION_FAILED.value,
+        "verdict": VerificationVerdict.VERIFICATION_FAILED.value,
+        "duration_ms": duration_ms,
+        "sandbox_runtime": sandbox_runtime,
+        "sandbox_image_digest": image_digest,
+        "exit_code": 1,
+        "failure_code": err_code,
+        "failure_details": failure_details,
+        "completed_at": completed_at,
+    }
+    if include_evidence:
+        evidence = VerificationEvidenceReport(
+            run_id=run_id,
+            tenant_id=tenant_id,
+            repository_id=repository_id,
+            project_id=project_id,
+            pull_request_id=pull_request_id,
+            suggestion_id=suggestion_id,
+            commit_sha=commit_sha,
+            verdict=VerificationVerdict.VERIFICATION_FAILED,
+            failed_stage=failed_stage,
+            failure_code=err_code,
+            summary=f"Verification aborted ({type(exc).__name__}): {exc}"[:1000],
+            total_duration_ms=duration_ms,
+            generated_at=completed_at,
+        )
+        update_values["evidence_report"] = evidence.model_dump(mode="json")
+
+    try:
+        async with tenant_session_factory(tenant_id) as db:
+            await db.execute(
+                update(TestRun)
+                .where(TestRun.tenant_id == tenant_id, TestRun.id == run_id)
+                .values(**update_values)
+            )
+            db.add(
+                TestResult(
+                    id=uuid.uuid4(),
+                    tenant_id=tenant_id,
+                    test_run_id=run_id,
+                    test_name="__pipeline_error__",
+                    status="ERROR",
+                    duration_ms=duration_ms,
+                    failure_message=f"{type(exc).__name__}: {exc}"[:4096],
+                    created_at=completed_at,
+                )
+            )
+            if suggestion_id is not None:
+                await db.execute(
+                    update(RefactoringSuggestion)
+                    .where(
+                        RefactoringSuggestion.tenant_id == tenant_id,
+                        RefactoringSuggestion.id == suggestion_id,
+                    )
+                    .values(status=VerificationVerdict.VERIFICATION_FAILED.value)
+                )
+            await db.flush()
+    except Exception:
+        logger.exception("Failed to finalize aborted verification run %s", run_id)
 
 
 async def execute_sandbox_test_run(
@@ -137,18 +258,37 @@ async def execute_sandbox_test_run(
         )
 
     # Phase 2: execute ephemeral sandbox outside DB transaction
-    result = await active_runner.execute(request, test_run_id=run_id)
-    completed_at = datetime.now(timezone.utc)
+    phase3_committed = False
+    try:
+        result = await active_runner.execute(request, test_run_id=run_id)
+        completed_at = datetime.now(timezone.utc)
 
-    # Phase 3: persist terminal outcome (`PASSED` or `VERIFICATION_FAILED`) under tenant RLS
-    async with tenant_session_factory(request.tenant_id) as db:
-        await _finalize_test_run(
-            db,
-            run_id=run_id,
-            request=request,
-            result=result,
-            completed_at=completed_at,
-        )
+        # Phase 3: persist terminal outcome (`PASSED` or `VERIFICATION_FAILED`) under tenant RLS
+        async with tenant_session_factory(request.tenant_id) as db:
+            await _finalize_test_run(
+                db,
+                run_id=run_id,
+                request=request,
+                result=result,
+                completed_at=completed_at,
+            )
+        phase3_committed = True
+    except BaseException as exc:
+        if not phase3_committed:
+            logger.exception("Sandbox verification run %s aborted unexpectedly", run_id)
+            await _finalize_aborted_test_run(
+                tenant_session_factory=tenant_session_factory,
+                tenant_id=request.tenant_id,
+                repository_id=request.repository_id,
+                run_id=run_id,
+                image_digest=pinned.canonical,
+                started_at=started_at,
+                exc=exc,
+                failed_stage="sandbox_execution",
+                sandbox_runtime=_resolve_sandbox_runtime(active_runner),
+                suggestion_id=request.suggestion_id,
+            )
+        raise
 
     return result.model_copy(update={"test_run_id": run_id})
 
@@ -360,69 +500,88 @@ async def execute_stage0_verification_run(
         await db.flush()
 
     # Phase 2: execute Stage-0 static gates outside DB transaction
-    gate_runner = Stage0StaticGateRunner(runner=active_runner)
-    result = await gate_runner.run(request, test_run_id=run_id)
-    completed_at = datetime.now(timezone.utc)
+    phase3_committed = False
+    try:
+        gate_runner = Stage0StaticGateRunner(runner=active_runner)
+        result = await gate_runner.run(request, test_run_id=run_id)
+        completed_at = datetime.now(timezone.utc)
 
-    # Phase 3: persist outcome, per-gate TestResult rows, and suggestion status on failure
-    failure_code = result.failure_code.value if result.failure_code is not None else None
-    failure_details = None if result.passed else result.model_dump(mode="json")
+        # Phase 3: persist outcome, per-gate TestResult rows, and suggestion status on failure
+        failure_code = result.failure_code.value if result.failure_code is not None else None
+        failure_details = None if result.passed else result.model_dump(mode="json")
 
-    async with tenant_session_factory(request.tenant_id) as db:
-        await db.execute(
-            update(TestRun)
-            .where(
-                TestRun.tenant_id == request.tenant_id,
-                TestRun.id == run_id,
-            )
-            .values(
-                status=result.status.value,
-                verdict=canonical_verdict_from_status(result.status).value,
-                duration_ms=result.total_duration_ms,
-                sandbox_runtime=result.runtime.value,
-                sandbox_image_digest=result.image_digest,
-                exit_code=0 if result.passed else 1,
-                failure_code=failure_code,
-                failure_details=failure_details,
-                completed_at=completed_at,
-            )
-        )
-
-        for gate_res in result.gates:
-            if gate_res.status == GateStatus.PASSED:
-                tr_status = "PASSED"
-            elif gate_res.status == GateStatus.SKIPPED:
-                tr_status = "SKIPPED"
-            elif gate_res.status == GateStatus.ERROR:
-                tr_status = "ERROR"
-            else:
-                tr_status = "FAILED"
-            msg = _format_stage0_gate_failure_message(gate_res)
-
-            db.add(
-                TestResult(
-                    id=uuid.uuid4(),
-                    tenant_id=request.tenant_id,
-                    test_run_id=run_id,
-                    test_name=f"__stage0_{gate_res.gate.value}__",
-                    status=tr_status,
-                    duration_ms=gate_res.duration_ms,
-                    failure_message=msg,
-                    created_at=completed_at,
-                )
-            )
-
-        if not result.passed and request.suggestion_id is not None:
+        async with tenant_session_factory(request.tenant_id) as db:
             await db.execute(
-                update(RefactoringSuggestion)
+                update(TestRun)
                 .where(
-                    RefactoringSuggestion.tenant_id == request.tenant_id,
-                    RefactoringSuggestion.id == request.suggestion_id,
+                    TestRun.tenant_id == request.tenant_id,
+                    TestRun.id == run_id,
                 )
-                .values(status="VERIFICATION_FAILED")
+                .values(
+                    status=result.status.value,
+                    verdict=canonical_verdict_from_status(result.status).value,
+                    duration_ms=result.total_duration_ms,
+                    sandbox_runtime=result.runtime.value,
+                    sandbox_image_digest=result.image_digest,
+                    exit_code=0 if result.passed else 1,
+                    failure_code=failure_code,
+                    failure_details=failure_details,
+                    completed_at=completed_at,
+                )
             )
 
-        await db.flush()
+            for gate_res in result.gates:
+                if gate_res.status == GateStatus.PASSED:
+                    tr_status = "PASSED"
+                elif gate_res.status == GateStatus.SKIPPED:
+                    tr_status = "SKIPPED"
+                elif gate_res.status == GateStatus.ERROR:
+                    tr_status = "ERROR"
+                else:
+                    tr_status = "FAILED"
+                msg = _format_stage0_gate_failure_message(gate_res)
+
+                db.add(
+                    TestResult(
+                        id=uuid.uuid4(),
+                        tenant_id=request.tenant_id,
+                        test_run_id=run_id,
+                        test_name=f"__stage0_{gate_res.gate.value}__",
+                        status=tr_status,
+                        duration_ms=gate_res.duration_ms,
+                        failure_message=msg,
+                        created_at=completed_at,
+                    )
+                )
+
+            if not result.passed and request.suggestion_id is not None:
+                await db.execute(
+                    update(RefactoringSuggestion)
+                    .where(
+                        RefactoringSuggestion.tenant_id == request.tenant_id,
+                        RefactoringSuggestion.id == request.suggestion_id,
+                    )
+                    .values(status="VERIFICATION_FAILED")
+                )
+
+            await db.flush()
+        phase3_committed = True
+    except BaseException as exc:
+        if not phase3_committed:
+            logger.exception("Stage-0 verification run %s aborted unexpectedly", run_id)
+            await _finalize_aborted_test_run(
+                tenant_session_factory=tenant_session_factory,
+                tenant_id=request.tenant_id,
+                repository_id=request.repository_id,
+                run_id=run_id,
+                image_digest=pinned.canonical,
+                started_at=started_at,
+                exc=exc,
+                failed_stage="stage0_static",
+                sandbox_runtime=_resolve_sandbox_runtime(active_runner),
+                suggestion_id=request.suggestion_id,
+            )
+        raise
 
     return result.model_copy(update={"test_run_id": run_id})
 
@@ -513,60 +672,78 @@ async def execute_tiered_verification_run(
         )
         await db.flush()
 
-    report = await active_orchestrator.execute(
-        request,
-        flaky_rates=flaky_rates,
-        test_run_id=run_id,
-    )
-    completed_at = datetime.now(timezone.utc)
-    verdict = canonical_verdict_from_status(report.status)
-    failure_code = report.failure_code.value if report.failure_code is not None else None
-    failure_details = None if report.passed else report.model_dump(mode="json")
-
-    async with tenant_session_factory(request.tenant_id) as db:
-        await db.execute(
-            update(TestRun)
-            .where(TestRun.tenant_id == request.tenant_id, TestRun.id == run_id)
-            .values(
-                status=report.status.value,
-                verdict=verdict.value,
-                duration_ms=report.total_duration_ms,
-                sandbox_runtime=active_runner.policy.runtime.value,
-                sandbox_image_digest=pinned.canonical,
-                exit_code=0 if report.passed else 1,
-                failure_code=failure_code,
-                failure_details=failure_details,
-                completed_at=completed_at,
-            )
+    phase3_committed = False
+    try:
+        report = await active_orchestrator.execute(
+            request,
+            flaky_rates=flaky_rates,
+            test_run_id=run_id,
         )
-        for tier_res in report.tiers:
-            summary_msg = tier_res.failure_message
-            if not summary_msg and tier_res.flaky_quarantined:
-                summary_msg = (
-                    f"Quarantined flaky tests after retry: {', '.join(tier_res.flaky_quarantined)}"
-                )
-            db.add(
-                TestResult(
-                    id=uuid.uuid4(),
-                    tenant_id=request.tenant_id,
-                    test_run_id=run_id,
-                    test_name=f"__{tier_res.tier.value}__",
-                    status=tier_res.status.value,
-                    duration_ms=tier_res.duration_ms,
-                    failure_message=summary_msg[:4096] if summary_msg else None,
-                    created_at=completed_at,
-                )
-            )
-        if not report.passed and request.suggestion_id is not None:
+        completed_at = datetime.now(timezone.utc)
+        verdict = canonical_verdict_from_status(report.status)
+        failure_code = report.failure_code.value if report.failure_code is not None else None
+        failure_details = None if report.passed else report.model_dump(mode="json")
+        resolved_runtime = _resolve_sandbox_runtime(active_runner)
+
+        async with tenant_session_factory(request.tenant_id) as db:
             await db.execute(
-                update(RefactoringSuggestion)
-                .where(
-                    RefactoringSuggestion.tenant_id == request.tenant_id,
-                    RefactoringSuggestion.id == request.suggestion_id,
+                update(TestRun)
+                .where(TestRun.tenant_id == request.tenant_id, TestRun.id == run_id)
+                .values(
+                    status=report.status.value,
+                    verdict=verdict.value,
+                    duration_ms=report.total_duration_ms,
+                    sandbox_runtime=resolved_runtime,
+                    sandbox_image_digest=pinned.canonical,
+                    exit_code=0 if report.passed else 1,
+                    failure_code=failure_code,
+                    failure_details=failure_details,
+                    completed_at=completed_at,
                 )
-                .values(status=VerificationVerdict.VERIFICATION_FAILED.value)
             )
-        await db.flush()
+            for tier_res in report.tiers:
+                summary_msg = tier_res.failure_message
+                if not summary_msg and tier_res.flaky_quarantined:
+                    summary_msg = f"Quarantined flaky tests after retry: {', '.join(tier_res.flaky_quarantined)}"
+                db.add(
+                    TestResult(
+                        id=uuid.uuid4(),
+                        tenant_id=request.tenant_id,
+                        test_run_id=run_id,
+                        test_name=f"__{tier_res.tier.value}__",
+                        status=tier_res.status.value,
+                        duration_ms=tier_res.duration_ms,
+                        failure_message=summary_msg[:4096] if summary_msg else None,
+                        created_at=completed_at,
+                    )
+                )
+            if not report.passed and request.suggestion_id is not None:
+                await db.execute(
+                    update(RefactoringSuggestion)
+                    .where(
+                        RefactoringSuggestion.tenant_id == request.tenant_id,
+                        RefactoringSuggestion.id == request.suggestion_id,
+                    )
+                    .values(status=VerificationVerdict.VERIFICATION_FAILED.value)
+                )
+            await db.flush()
+        phase3_committed = True
+    except BaseException as exc:
+        if not phase3_committed:
+            logger.exception("Tiered verification run %s aborted unexpectedly", run_id)
+            await _finalize_aborted_test_run(
+                tenant_session_factory=tenant_session_factory,
+                tenant_id=request.tenant_id,
+                repository_id=request.repository_id,
+                run_id=run_id,
+                image_digest=pinned.canonical,
+                started_at=started_at,
+                exc=exc,
+                failed_stage="tiered_tests",
+                sandbox_runtime=_resolve_sandbox_runtime(active_runner),
+                suggestion_id=request.suggestion_id,
+            )
+        raise
 
     return report
 
@@ -725,258 +902,306 @@ async def execute_full_verification_pipeline(
         )
         await db.flush()
 
-    await publish_pending_status(
-        tenant_id=request.tenant_id,
-        repository_id=request.repository_id,
-        project_id=resolved_project_id,
-        commit_sha=resolved_commit_sha,
-        run_id=run_id,
-        tenant_session_factory=tenant_session_factory,
-    )
-
-    # Phase 2: execute Stage 0 -> Tiers 1-3 -> Tier 4 outside DB transaction
-    failed_stage: str | None = None
-    failure_code_val: str | None = None
-    failure_summary = ""
-    total_duration_ms = 0
-
-    stage0_req = Stage0VerificationRequest(
-        tenant_id=request.tenant_id,
-        repository_id=request.repository_id,
-        workspace_path=request.workspace_path,
-        suggestion_id=request.suggestion_id,
-        image=pinned.canonical,
-        target_paths=request.target_paths,
-        timeout_seconds=request.timeout_seconds,
-    )
-    stage0_res = await active_stage0.run(stage0_req, test_run_id=run_id)
-    stage0_matrix = _stage0_evidence_from_result(stage0_res)
-    total_duration_ms += stage0_res.total_duration_ms
-
-    tiers_matrix: dict[str, TierEvidenceSummary] = {}
-    mutation_matrix: MutationEvidenceSummary | None = None
-    tiered_res: TieredExecutionReport | None = None
+    phase3_committed = False
+    current_stage = "stage0_static"
+    stage0_res: Stage0VerificationResult | None = None
     mut_res: MutationVerificationResult | None = None
 
-    if not stage0_res.passed:
-        failed_stage = (
-            stage0_res.failure_code.value.lower()
-            if stage0_res.failure_code is not None
-            else "stage0_static"
+    try:
+        await publish_pending_status(
+            tenant_id=request.tenant_id,
+            repository_id=request.repository_id,
+            project_id=resolved_project_id,
+            commit_sha=resolved_commit_sha,
+            run_id=run_id,
+            tenant_session_factory=tenant_session_factory,
         )
-        failure_code_val = stage0_res.failure_code.value if stage0_res.failure_code else None
-        failure_summary = f"Stage-0 static gate failed ({failed_stage})."
-        for skipped_tier in ("tier_1", "tier_2", "tier_3"):
-            tiers_matrix[skipped_tier] = TierEvidenceSummary(
-                tier=skipped_tier, status=TierStatus.SKIPPED.value
-            )
-        mutation_matrix = MutationEvidenceSummary(
-            status=TierStatus.SKIPPED.value,
-            passed=False,
-            mutation_score=0.0,
-            baseline_mutation_score=request.baseline_mutation_score,
-        )
-    else:
-        tiered_req = TieredSelectionRequest(
+
+        # Phase 2: execute Stage 0 -> Tiers 1-3 -> Tier 4 outside DB transaction
+        failed_stage: str | None = None
+        failure_code_val: str | None = None
+        failure_summary = ""
+        total_duration_ms = 0
+
+        stage0_req = Stage0VerificationRequest(
             tenant_id=request.tenant_id,
             repository_id=request.repository_id,
             workspace_path=request.workspace_path,
             suggestion_id=request.suggestion_id,
-            unified_diff=effective_diff,
-            changed_files=request.changed_files,
-            changed_symbols=request.changed_symbols,
-            coverage_map=request.coverage_map,
             image=pinned.canonical,
+            target_paths=request.target_paths,
             timeout_seconds=request.timeout_seconds,
         )
-        tiered_res = await active_tiered.execute(
-            tiered_req, flaky_rates=flaky_rates, test_run_id=run_id
-        )
-        total_duration_ms += tiered_res.total_duration_ms
-        for t in tiered_res.tiers:
-            tiers_matrix[t.tier.value] = TierEvidenceSummary(
-                tier=t.tier.value,
-                status=t.status.value,
-                selected_tests=t.selected_targets,
-                executed=t.executed,
-                passed=t.passed,
-                failed=t.failed,
-                skipped=t.skipped,
-                flaky_quarantined=t.flaky_quarantined,
-                duration_ms=t.duration_ms,
-            )
+        stage0_res = await active_stage0.run(stage0_req, test_run_id=run_id)
+        stage0_matrix = _stage0_evidence_from_result(stage0_res)
+        total_duration_ms += stage0_res.total_duration_ms
 
-        if not tiered_res.passed:
-            failed_stage = tiered_res.failed_stage or "tiered_tests"
-            failure_code_val = tiered_res.failure_code.value if tiered_res.failure_code else None
-            failure_summary = f"Tiered sandbox test suite failed at {failed_stage}."
+        tiers_matrix: dict[str, TierEvidenceSummary] = {}
+        mutation_matrix: MutationEvidenceSummary | None = None
+        tiered_res: TieredExecutionReport | None = None
+
+        if not stage0_res.passed:
+            failed_stage = (
+                stage0_res.failure_code.value.lower()
+                if stage0_res.failure_code is not None
+                else "stage0_static"
+            )
+            failure_code_val = stage0_res.failure_code.value if stage0_res.failure_code else None
+            failure_summary = f"Stage-0 static gate failed ({failed_stage})."
+            for skipped_tier in ("tier_1", "tier_2", "tier_3"):
+                tiers_matrix[skipped_tier] = TierEvidenceSummary(
+                    tier=skipped_tier, status=TierStatus.SKIPPED.value
+                )
             mutation_matrix = MutationEvidenceSummary(
                 status=TierStatus.SKIPPED.value,
                 passed=False,
                 mutation_score=0.0,
                 baseline_mutation_score=request.baseline_mutation_score,
             )
-        elif request.skip_mutation:
-            mutation_matrix = MutationEvidenceSummary(
-                status=TierStatus.SKIPPED.value,
-                passed=True,
-                mutation_score=1.0,
-                baseline_mutation_score=request.baseline_mutation_score,
-            )
         else:
-            mut_req = MutationVerificationRequest(
+            current_stage = "tiered_tests"
+            tiered_req = TieredSelectionRequest(
                 tenant_id=request.tenant_id,
                 repository_id=request.repository_id,
                 workspace_path=request.workspace_path,
                 suggestion_id=request.suggestion_id,
                 unified_diff=effective_diff,
-                scope=MutationScope.DIFF_TARGETED,
+                changed_files=request.changed_files,
+                changed_symbols=request.changed_symbols,
+                coverage_map=request.coverage_map,
                 image=pinned.canonical,
-                baseline_mutation_score=request.baseline_mutation_score,
                 timeout_seconds=request.timeout_seconds,
             )
-            mut_res = await active_mutation.run(mut_req, test_run_id=run_id)
-            total_duration_ms += mut_res.total_duration_ms
-            mutation_matrix = _mutation_evidence_from_result(mut_res)
-            if not mut_res.passed:
-                failed_stage = "tier_4_mutation"
-                failure_code_val = mut_res.failure_code.value if mut_res.failure_code else None
-                failure_summary = (
-                    mut_res.failure_message
-                    or f"Mutation score {mut_res.mutation_score:.4f} below baseline {request.baseline_mutation_score:.4f}."
+            tiered_res = await active_tiered.execute(
+                tiered_req, flaky_rates=flaky_rates, test_run_id=run_id
+            )
+            total_duration_ms += tiered_res.total_duration_ms
+            for t in tiered_res.tiers:
+                tiers_matrix[t.tier.value] = TierEvidenceSummary(
+                    tier=t.tier.value,
+                    status=t.status.value,
+                    selected_tests=t.selected_targets,
+                    executed=t.executed,
+                    passed=t.passed,
+                    failed=t.failed,
+                    skipped=t.skipped,
+                    flaky_quarantined=t.flaky_quarantined,
+                    duration_ms=t.duration_ms,
                 )
 
-    overall_passed = failed_stage is None
-    verdict = (
-        VerificationVerdict.VERIFIED_AGAINST_DEFINED_CHECKS
-        if overall_passed
-        else VerificationVerdict.VERIFICATION_FAILED
-    )
-    if overall_passed:
-        failure_summary = "All Stage-0 static gates, Tiers 1-3 tests, and mutation checks passed."
+            if not tiered_res.passed:
+                failed_stage = tiered_res.failed_stage or "tiered_tests"
+                failure_code_val = (
+                    tiered_res.failure_code.value if tiered_res.failure_code else None
+                )
+                failure_summary = f"Tiered sandbox test suite failed at {failed_stage}."
+                mutation_matrix = MutationEvidenceSummary(
+                    status=TierStatus.SKIPPED.value,
+                    passed=False,
+                    mutation_score=0.0,
+                    baseline_mutation_score=request.baseline_mutation_score,
+                )
+            elif request.skip_mutation:
+                mutation_matrix = MutationEvidenceSummary(
+                    status=TierStatus.SKIPPED.value,
+                    passed=True,
+                    mutation_score=1.0,
+                    baseline_mutation_score=request.baseline_mutation_score,
+                )
+            else:
+                current_stage = "tier_4_mutation"
+                mut_req = MutationVerificationRequest(
+                    tenant_id=request.tenant_id,
+                    repository_id=request.repository_id,
+                    workspace_path=request.workspace_path,
+                    suggestion_id=request.suggestion_id,
+                    unified_diff=effective_diff,
+                    scope=MutationScope.DIFF_TARGETED,
+                    image=pinned.canonical,
+                    baseline_mutation_score=request.baseline_mutation_score,
+                    timeout_seconds=request.timeout_seconds,
+                )
+                mut_res = await active_mutation.run(mut_req, test_run_id=run_id)
+                total_duration_ms += mut_res.total_duration_ms
+                mutation_matrix = _mutation_evidence_from_result(mut_res)
+                if not mut_res.passed:
+                    failed_stage = "tier_4_mutation"
+                    failure_code_val = mut_res.failure_code.value if mut_res.failure_code else None
+                    failure_summary = (
+                        mut_res.failure_message
+                        or f"Mutation score {mut_res.mutation_score:.4f} below baseline {request.baseline_mutation_score:.4f}."
+                    )
 
-    completed_at = datetime.now(timezone.utc)
-    evidence_report = VerificationEvidenceReport(
-        run_id=run_id,
-        tenant_id=request.tenant_id,
-        repository_id=request.repository_id,
-        project_id=resolved_project_id,
-        pull_request_id=resolved_pr_id,
-        suggestion_id=request.suggestion_id,
-        commit_sha=resolved_commit_sha,
-        verdict=verdict,
-        failed_stage=failed_stage,
-        failure_code=failure_code_val,
-        summary=failure_summary,
-        stage0=stage0_matrix,
-        tiers=tiers_matrix,
-        tier_4_mutation=mutation_matrix,
-        total_duration_ms=total_duration_ms,
-        generated_at=completed_at,
-    )
-    evidence_payload = evidence_report.model_dump(mode="json")
-
-    # Phase 3: persist evidence_report, TestResult rows, suggestion status, and atomic OutboxEvent
-    async with tenant_session_factory(request.tenant_id) as db:
-        await db.execute(
-            update(TestRun)
-            .where(TestRun.tenant_id == request.tenant_id, TestRun.id == run_id)
-            .values(
-                status=verdict.value,
-                verdict=verdict.value,
-                evidence_report=evidence_payload,
-                commit_sha=resolved_commit_sha,
-                duration_ms=total_duration_ms,
-                sandbox_runtime=active_runner.policy.runtime.value,
-                sandbox_image_digest=pinned.canonical,
-                exit_code=0 if overall_passed else 1,
-                failure_code=failure_code_val,
-                failure_details=None if overall_passed else evidence_payload,
-                completed_at=completed_at,
+        overall_passed = failed_stage is None
+        verdict = (
+            VerificationVerdict.VERIFIED_AGAINST_DEFINED_CHECKS
+            if overall_passed
+            else VerificationVerdict.VERIFICATION_FAILED
+        )
+        if overall_passed:
+            failure_summary = (
+                "All Stage-0 static gates, Tiers 1-3 tests, and mutation checks passed."
             )
+
+        completed_at = datetime.now(timezone.utc)
+        evidence_report = VerificationEvidenceReport(
+            run_id=run_id,
+            tenant_id=request.tenant_id,
+            repository_id=request.repository_id,
+            project_id=resolved_project_id,
+            pull_request_id=resolved_pr_id,
+            suggestion_id=request.suggestion_id,
+            commit_sha=resolved_commit_sha,
+            verdict=verdict,
+            failed_stage=failed_stage,
+            failure_code=failure_code_val,
+            summary=failure_summary,
+            stage0=stage0_matrix,
+            tiers=tiers_matrix,
+            tier_4_mutation=mutation_matrix,
+            total_duration_ms=total_duration_ms,
+            generated_at=completed_at,
+        )
+        evidence_payload = evidence_report.model_dump(mode="json")
+        resolved_runtime = _resolve_sandbox_runtime(
+            active_runner,
+            stage0_res=stage0_res,
+            mut_res=mut_res,
         )
 
-        for g in stage0_res.gates:
-            db.add(
-                TestResult(
-                    id=uuid.uuid4(),
-                    tenant_id=request.tenant_id,
-                    test_run_id=run_id,
-                    test_name=f"__stage0_{g.gate.value}__",
-                    status=g.status.value,
-                    duration_ms=g.duration_ms,
-                    failure_message=_format_stage0_gate_failure_message(g),
-                    created_at=completed_at,
+        # Phase 3: persist evidence_report, TestResult rows, suggestion status, and atomic OutboxEvent
+        current_stage = "persist_evidence"
+        async with tenant_session_factory(request.tenant_id) as db:
+            await db.execute(
+                update(TestRun)
+                .where(TestRun.tenant_id == request.tenant_id, TestRun.id == run_id)
+                .values(
+                    status=verdict.value,
+                    verdict=verdict.value,
+                    evidence_report=evidence_payload,
+                    commit_sha=resolved_commit_sha,
+                    duration_ms=total_duration_ms,
+                    sandbox_runtime=resolved_runtime,
+                    sandbox_image_digest=pinned.canonical,
+                    exit_code=0 if overall_passed else 1,
+                    failure_code=failure_code_val,
+                    failure_details=None if overall_passed else evidence_payload,
+                    completed_at=completed_at,
                 )
             )
-        if tiered_res is not None:
-            for tier_res in tiered_res.tiers:
+
+            for g in stage0_res.gates:
                 db.add(
                     TestResult(
                         id=uuid.uuid4(),
                         tenant_id=request.tenant_id,
                         test_run_id=run_id,
-                        test_name=f"__{tier_res.tier.value}__",
-                        status=tier_res.status.value,
-                        duration_ms=tier_res.duration_ms,
+                        test_name=f"__stage0_{g.gate.value}__",
+                        status=g.status.value,
+                        duration_ms=g.duration_ms,
+                        failure_message=_format_stage0_gate_failure_message(g),
+                        created_at=completed_at,
+                    )
+                )
+            if tiered_res is not None:
+                for tier_res in tiered_res.tiers:
+                    db.add(
+                        TestResult(
+                            id=uuid.uuid4(),
+                            tenant_id=request.tenant_id,
+                            test_run_id=run_id,
+                            test_name=f"__{tier_res.tier.value}__",
+                            status=tier_res.status.value,
+                            duration_ms=tier_res.duration_ms,
+                            failure_message=(
+                                tier_res.failure_message[:4096]
+                                if tier_res.failure_message
+                                else None
+                            ),
+                            created_at=completed_at,
+                        )
+                    )
+            if mut_res is not None:
+                db.add(
+                    TestResult(
+                        id=uuid.uuid4(),
+                        tenant_id=request.tenant_id,
+                        test_run_id=run_id,
+                        test_name="__tier_4_mutation__",
+                        status=mut_res.status.value,
+                        duration_ms=mut_res.total_duration_ms,
                         failure_message=(
-                            tier_res.failure_message[:4096] if tier_res.failure_message else None
+                            mut_res.failure_message[:4096] if mut_res.failure_message else None
                         ),
                         created_at=completed_at,
                     )
                 )
-        if mut_res is not None:
-            db.add(
-                TestResult(
-                    id=uuid.uuid4(),
+
+            if request.suggestion_id is not None:
+                next_sug_status = (
+                    "VERIFIED" if overall_passed else VerificationVerdict.VERIFICATION_FAILED.value
+                )
+                await db.execute(
+                    update(RefactoringSuggestion)
+                    .where(
+                        RefactoringSuggestion.tenant_id == request.tenant_id,
+                        RefactoringSuggestion.id == request.suggestion_id,
+                    )
+                    .values(status=next_sug_status)
+                )
+
+            if verdict == VerificationVerdict.VERIFICATION_FAILED:
+                outbox_data: dict[str, Any] = {
+                    "project_id": str(resolved_project_id) if resolved_project_id else None,
+                    "run_id": str(run_id),
+                    "pull_request_id": str(resolved_pr_id) if resolved_pr_id else None,
+                    "commit_sha": resolved_commit_sha,
+                    "mutation_score": (mutation_matrix.mutation_score if mutation_matrix else None),
+                    "failed_stage": failed_stage,
+                    "verdict": verdict.value,
+                    "failure_code": failure_code_val,
+                    "summary": failure_summary,
+                }
+                record_outbox_event(
+                    db,
                     tenant_id=request.tenant_id,
-                    test_run_id=run_id,
-                    test_name="__tier_4_mutation__",
-                    status=mut_res.status.value,
-                    duration_ms=mut_res.total_duration_ms,
-                    failure_message=(
-                        mut_res.failure_message[:4096] if mut_res.failure_message else None
-                    ),
-                    created_at=completed_at,
+                    event_type="verification.failed",
+                    aggregate_type="test_run",
+                    aggregate_id=run_id,
+                    project_id=resolved_project_id,
+                    payload=outbox_data,
                 )
-            )
 
-        if request.suggestion_id is not None:
-            next_sug_status = (
-                "VERIFIED" if overall_passed else VerificationVerdict.VERIFICATION_FAILED.value
+            await db.flush()
+        phase3_committed = True
+    except BaseException as exc:
+        if not phase3_committed:
+            logger.exception(
+                "Full verification pipeline run %s aborted unexpectedly at stage %s",
+                run_id,
+                current_stage,
             )
-            await db.execute(
-                update(RefactoringSuggestion)
-                .where(
-                    RefactoringSuggestion.tenant_id == request.tenant_id,
-                    RefactoringSuggestion.id == request.suggestion_id,
-                )
-                .values(status=next_sug_status)
-            )
-
-        if verdict == VerificationVerdict.VERIFICATION_FAILED:
-            outbox_data: dict[str, Any] = {
-                "project_id": str(resolved_project_id) if resolved_project_id else None,
-                "run_id": str(run_id),
-                "pull_request_id": str(resolved_pr_id) if resolved_pr_id else None,
-                "commit_sha": resolved_commit_sha,
-                "mutation_score": (mutation_matrix.mutation_score if mutation_matrix else None),
-                "failed_stage": failed_stage,
-                "verdict": verdict.value,
-                "failure_code": failure_code_val,
-                "summary": failure_summary,
-            }
-            record_outbox_event(
-                db,
+            await _finalize_aborted_test_run(
+                tenant_session_factory=tenant_session_factory,
                 tenant_id=request.tenant_id,
-                event_type="verification.failed",
-                aggregate_type="test_run",
-                aggregate_id=run_id,
+                repository_id=request.repository_id,
+                run_id=run_id,
+                image_digest=pinned.canonical,
+                started_at=started_at,
+                exc=exc,
+                failed_stage=current_stage,
+                sandbox_runtime=_resolve_sandbox_runtime(
+                    active_runner,
+                    stage0_res=stage0_res,
+                    mut_res=mut_res,
+                ),
                 project_id=resolved_project_id,
-                payload=outbox_data,
+                pull_request_id=resolved_pr_id,
+                suggestion_id=request.suggestion_id,
+                commit_sha=resolved_commit_sha,
+                include_evidence=True,
             )
-
-        await db.flush()
+        raise
 
     await publish_final_status_and_pr(
         tenant_id=request.tenant_id,
@@ -1220,6 +1445,12 @@ async def trigger_suggestion_verification(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=str(exc),
             ) from exc
+        except Exception:
+            logger.exception(
+                "Unexpected failure triggering verification for suggestion %s",
+                suggestion_id,
+            )
+            raise
         return await get_verification_run_detail(
             user,
             evidence.run_id,

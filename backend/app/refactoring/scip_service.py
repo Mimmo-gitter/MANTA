@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import logging
@@ -316,9 +316,14 @@ async def shallow_clone_github_repository(
         parent_path.mkdir(parents=True, exist_ok=True)
         tmp_parent = str(parent_path)
 
-    with tempfile.TemporaryDirectory(prefix="manta-scip-clone-", dir=tmp_parent) as tmp_dir:
+    with tempfile.TemporaryDirectory(
+        prefix="manta-scip-clone-",
+        dir=tmp_parent,
+        ignore_cleanup_errors=True,
+    ) as tmp_dir:
         if world_readable:
-            os.chmod(tmp_dir, 0o755)
+            with suppress(OSError):
+                os.chmod(tmp_dir, 0o755)
         clone_dir = Path(tmp_dir) / "repo"
         cloned_exact = False
         if has_target_sha and norm_sha is not None:
@@ -395,17 +400,20 @@ async def shallow_clone_github_repository(
             access_token=access_token,
         )
         if world_readable:
-            os.chmod(clone_dir, 0o755)
+            with suppress(OSError):
+                os.chmod(clone_dir, 0o755)
             for root, dirs, files in os.walk(clone_dir):
                 root_path = Path(root)
                 for dirname in dirs:
                     target_dir = root_path / dirname
                     if not target_dir.is_symlink():
-                        os.chmod(target_dir, target_dir.stat().st_mode | 0o555)
+                        with suppress(OSError):
+                            os.chmod(target_dir, target_dir.stat().st_mode | 0o555)
                 for filename in files:
                     target_file = root_path / filename
                     if not target_file.is_symlink():
-                        os.chmod(target_file, target_file.stat().st_mode | 0o444)
+                        with suppress(OSError):
+                            os.chmod(target_file, target_file.stat().st_mode | 0o444)
         yield clone_dir, (normalize_commit_sha(resolved_head) or norm_sha or ZERO_COMMIT_SHA)
 
 

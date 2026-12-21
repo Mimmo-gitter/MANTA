@@ -366,6 +366,66 @@ async def test_cloud_zdr_llm_fallback_on_overload_and_no_fallback_on_auth_error(
     assert auth_attempts == ["gemini-4-hydrogen"]
 
 
+@pytest.mark.asyncio
+async def test_cloud_zdr_multi_fallback_round_robin_and_404_drop(monkeypatch) -> None:
+    """Comma-separated fallback models retry transient 503 across passes and drop 404 models."""
+    import asyncio as _asyncio
+
+    sleep_calls: list[float] = []
+
+    async def _fast_sleep(delay: float) -> None:
+        sleep_calls.append(delay)
+
+    monkeypatch.setattr(_asyncio, "sleep", _fast_sleep)
+
+    attempts: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        model = body["model"]
+        attempts.append(model)
+        if model == "gemini-primary":
+            return httpx.Response(503, text="high demand", request=request)
+        if model == "gemini-removed":
+            return httpx.Response(404, text="model not found", request=request)
+        # gemini-stable returns 503 on pass 1 and 200 on pass 2
+        if model == "gemini-stable" and attempts.count("gemini-stable") == 1:
+            return httpx.Response(503, text="temporary overload", request=request)
+        return httpx.Response(
+            200,
+            json={
+                "model": model,
+                "choices": [{"message": {"content": '{"ok":true}'}}],
+            },
+            request=request,
+        )
+
+    async with create_ai_client(
+        AI_MODE_CLOUD_ZDR,
+        cloud_base_url="https://llm.example/v1",
+        cloud_api_key="test-key",
+        llm_model="gemini-primary",
+        llm_fallback_model="gemini-removed, gemini-stable, gemini-primary, gemini-stable",
+        transport=httpx.MockTransport(handler),
+    ) as client:
+        assert client.llm_fallback_models == ("gemini-removed", "gemini-stable")
+        assert client.llm_fallback_model == "gemini-removed"
+        result = await client.chat_complete_with_usage([{"role": "user", "content": "ping"}])
+
+    # Pass 1: primary (503) -> removed (404, dropped) -> stable (503)
+    # Pass 2 (after backoff): primary (503) -> stable (200)
+    assert attempts == [
+        "gemini-primary",
+        "gemini-removed",
+        "gemini-stable",
+        "gemini-primary",
+        "gemini-stable",
+    ]
+    assert sleep_calls == [1.0]
+    assert result.model == "gemini-stable"
+    assert result.content == '{"ok":true}'
+
+
 # ---------------------------------------------------------------------------
 # Integration tests: GET / PATCH /api/v1/tenants/settings & ARQ re-embedding
 # ---------------------------------------------------------------------------

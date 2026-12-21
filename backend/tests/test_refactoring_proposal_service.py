@@ -1008,3 +1008,129 @@ async def test_ai_client_factory_enforces_local_only_and_cloud_zdr_policies(
         app.state.jwks_client = orig_jwks
         app.state.refactoring_ai_client = orig_ai
         symbol_graph_registry.clear()
+
+
+@pytest.mark.asyncio
+async def test_cloud_zdr_persistent_503_falls_back_deterministically_unless_disabled_or_401(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Persistent Cloud ZDR 503 degrades gracefully to deterministic SCIP-grounded proposal."""
+    import asyncio as _asyncio
+    from app.refactoring.proposal_service import generate_and_persist_refactoring_proposal
+
+    async def _fast_sleep(_delay: float) -> None:
+        return None
+
+    monkeypatch.setattr(_asyncio, "sleep", _fast_sleep)
+
+    repo_dir = _create_sample_python_repo(tmp_path / "outage_repo")
+    tenant_id = uuid.uuid4()
+    project_id = uuid.uuid4()
+    repo_id = uuid.uuid4()
+    tenant_obj = SimpleNamespace(id=tenant_id, ai_processing_mode=AI_MODE_CLOUD_ZDR)
+    fake_session = _InMemoryRefactoringSession(
+        tenants=[tenant_obj],
+        projects=[],
+        repositories=[],
+        commits=[],
+        scip_indexes=[],
+    )
+
+    async def _always_503(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, text="upstream overloaded", request=request)
+
+    async def _always_401(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, text="invalid api key", request=request)
+
+    # 1. Persistent 503 with fallback enabled -> succeeds with deterministic proposal
+    monkeypatch.setattr(settings, "CLOUD_ZDR_FALLBACK_TO_LOCAL_ON_OUTAGE", True)
+    client_503 = AIClientFactory.create(
+        AI_MODE_CLOUD_ZDR,
+        cloud_base_url="https://llm.example/v1",
+        cloud_api_key="sk-test",
+        llm_model="gemini-primary",
+        llm_fallback_model="gemini-fallback",
+        transport=httpx.MockTransport(_always_503),
+    )
+    try:
+        (
+            _analysis,
+            suggestion,
+            _debt,
+            eff_mode,
+            chunks,
+            _rej,
+        ) = await generate_and_persist_refactoring_proposal(
+            fake_session,  # type: ignore[arg-type]
+            tenant_id=tenant_id,
+            project_id=project_id,
+            repository_id=repo_id,
+            repo_full_name="acme/outage-repo",
+            commit_sha="a" * 40,
+            graph=None,
+            repo_path=repo_dir,
+            target_symbol="calculate_tax",
+            ai_client=client_503,
+        )
+        assert eff_mode == AI_MODE_CLOUD_ZDR
+        assert chunks >= 1
+        assert suggestion.status == "UNVERIFIED"
+        assert "--- " in suggestion.proposed_diff and "@@ " in suggestion.proposed_diff
+        assert "def test_" in suggestion.generated_unit_tests
+    finally:
+        await client_503.aclose()
+
+    # 2. Persistent 503 with fallback disabled -> raises HTTPStatusError
+    monkeypatch.setattr(settings, "CLOUD_ZDR_FALLBACK_TO_LOCAL_ON_OUTAGE", False)
+    client_503_strict = AIClientFactory.create(
+        AI_MODE_CLOUD_ZDR,
+        cloud_base_url="https://llm.example/v1",
+        cloud_api_key="sk-test",
+        llm_model="gemini-primary",
+        transport=httpx.MockTransport(_always_503),
+    )
+    try:
+        with pytest.raises(httpx.HTTPStatusError) as exc_info:
+            await generate_and_persist_refactoring_proposal(
+                fake_session,  # type: ignore[arg-type]
+                tenant_id=tenant_id,
+                project_id=project_id,
+                repository_id=repo_id,
+                repo_full_name="acme/outage-repo",
+                commit_sha="a" * 40,
+                graph=None,
+                repo_path=repo_dir,
+                target_symbol="calculate_tax",
+                ai_client=client_503_strict,
+            )
+        assert exc_info.value.response.status_code == 503
+    finally:
+        await client_503_strict.aclose()
+
+    # 3. Non-transient 401 with fallback enabled -> STILL raises HTTPStatusError
+    monkeypatch.setattr(settings, "CLOUD_ZDR_FALLBACK_TO_LOCAL_ON_OUTAGE", True)
+    client_401 = AIClientFactory.create(
+        AI_MODE_CLOUD_ZDR,
+        cloud_base_url="https://llm.example/v1",
+        cloud_api_key="bad-key",
+        llm_model="gemini-primary",
+        transport=httpx.MockTransport(_always_401),
+    )
+    try:
+        with pytest.raises(httpx.HTTPStatusError) as exc_401:
+            await generate_and_persist_refactoring_proposal(
+                fake_session,  # type: ignore[arg-type]
+                tenant_id=tenant_id,
+                project_id=project_id,
+                repository_id=repo_id,
+                repo_full_name="acme/outage-repo",
+                commit_sha="a" * 40,
+                graph=None,
+                repo_path=repo_dir,
+                target_symbol="calculate_tax",
+                ai_client=client_401,
+            )
+        assert exc_401.value.response.status_code == 401
+    finally:
+        await client_401.aclose()
