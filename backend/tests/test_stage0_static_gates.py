@@ -16,6 +16,7 @@ import pytest
 
 from app.verification import (
     ALL_VERIFICATION_TIERS,
+    DEFAULT_RUFF_IGNORE,
     EphemeralSandboxRunner,
     GateStatus,
     ImagePullPolicy,
@@ -25,11 +26,14 @@ from app.verification import (
     StaticGateName,
     TestRunStatus,
     TierStatus,
+    build_mypy_command,
+    build_ruff_sast_command,
     execute_stage0_verification_run,
     parse_mypy_output,
     parse_offline_cve_output,
     parse_ruff_output,
 )
+from app.verification.service import _resolve_stage0_target_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PINNED_TEST_DIGEST = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -632,3 +636,315 @@ async def test_live_docker_stage0_gates_if_available(tmp_path: Path) -> None:
         )
     )
     assert res.passed is True, res.model_dump_json(indent=2)
+
+
+# ---------------------------------------------------------------------------
+# 4. Regression Tests (Ruff concise/ignore/truncated JSON, Mypy untyped, OSV, scoping)
+# ---------------------------------------------------------------------------
+
+
+def _load_sandbox_module(name: str, rel_path: str) -> Any:
+    script_path = REPO_ROOT / rel_path
+    spec = importlib.util.spec_from_file_location(name, script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_ruff_sast_command_respects_ignores_and_catches_s605(tmp_path: Path) -> None:
+    cmd = build_ruff_sast_command(["app/a.py"])
+    assert "--output-format" in cmd
+    assert cmd[cmd.index("--output-format") + 1] == "concise"
+    assert "--extend-select" in cmd
+    assert "--select" not in cmd
+    assert "--extend-ignore" in cmd
+    assert cmd[cmd.index("--extend-ignore") + 1] == ",".join(DEFAULT_RUFF_IGNORE)
+    assert DEFAULT_RUFF_IGNORE == ("E501", "B008", "S101")
+    assert cmd[-1] == "app/a.py"
+
+    clean_file = tmp_path / "clean_router.py"
+    clean_file.write_text(
+        "def Depends(fn):\n"
+        "    return fn\n\n"
+        "def dep():\n"
+        "    return 1\n\n"
+        "def endpoint(user=Depends(dep)):\n"
+        '    """' + ("x" * 120) + '"""\n'
+        "    assert user == 1\n"
+        "    return user\n",
+        encoding="utf-8",
+    )
+    run_cmd = [
+        sys.executable,
+        "-m",
+        *cmd[:-1],
+        str(clean_file),
+    ]
+    # Replace sandbox cache dir with local tmp dir
+    cache_idx = run_cmd.index("--cache-dir")
+    run_cmd[cache_idx + 1] = str(tmp_path / ".ruff_cache")
+
+    clean_proc = subprocess.run(run_cmd, capture_output=True, text=True, check=False)
+    assert clean_proc.returncode == 0, clean_proc.stdout + clean_proc.stderr
+
+    bad_file = tmp_path / "bad_sast.py"
+    bad_file.write_text("import os\n\nos.system('id')\n", encoding="utf-8")
+    bad_proc = subprocess.run(
+        [*run_cmd[:-1], str(bad_file)], capture_output=True, text=True, check=False
+    )
+    assert bad_proc.returncode == 1
+    findings = parse_ruff_output(bad_proc.stdout, bad_proc.stderr)
+    assert any(f.rule_id == "S605" and f.line == 3 for f in findings), bad_proc.stdout
+
+
+def test_parse_ruff_output_concise_and_truncated_json() -> None:
+    concise = (
+        "/workspace/backend/app/foo.py:12:5: F401 [*] `os` imported but unused\n"
+        "/workspace/backend/app/bar.py:42:9: S605 Starting a process with a shell\n"
+    )
+    concise_findings = parse_ruff_output(concise)
+    assert len(concise_findings) == 2
+    assert concise_findings[0].file_path == "backend/app/foo.py"
+    assert concise_findings[0].line == 12
+    assert concise_findings[0].column == 5
+    assert concise_findings[0].rule_id == "F401"
+    assert concise_findings[1].file_path == "backend/app/bar.py"
+    assert concise_findings[1].rule_id == "S605"
+
+    # Truncated JSON array exceeding capture limit must still yield complete findings
+    truncated_json = (
+        "[\n"
+        "  {\n"
+        '    "code": "S605",\n'
+        '    "filename": "/workspace/a.py",\n'
+        '    "location": {"row": 3, "column": 1},\n'
+        '    "message": "Shell call"\n'
+        "  },\n"
+        "  {\n"
+        '    "code": "S105",\n'
+        '    "filename": "/workspace/b.py",\n'
+        '    "location": {"row": 7, "column": 5},\n'
+        '    "message": "Hardcoded password"\n'
+        "  },\n"
+        '  {"code": "E501", "filename": "/work'
+    )
+    recovered = parse_ruff_output(truncated_json)
+    assert [(f.file_path, f.line, f.rule_id) for f in recovered] == [
+        ("a.py", 3, "S605"),
+        ("b.py", 7, "S105"),
+    ]
+
+
+def test_build_mypy_command_disables_import_untyped() -> None:
+    cmd = build_mypy_command(["backend/app/main.py"])
+    assert "--ignore-missing-imports" in cmd
+    assert "--disable-error-code=import-untyped" in cmd
+    assert cmd[-1] == "backend/app/main.py"
+
+
+def test_offline_cve_db_builder_skips_withdrawn_advisories() -> None:
+    builder = _load_sandbox_module(
+        "build_offline_cve_db_reg", "sandbox/scripts/build_offline_cve_db.py"
+    )
+    records = [
+        {
+            "id": "PYSEC-2022-43162",
+            "withdrawn": "2024-11-22T04:37:05Z",
+            "summary": "Withdrawn redis advisory",
+            "affected": [
+                {
+                    "package": {"ecosystem": "PyPI", "name": "redis"},
+                    "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}],
+                }
+            ],
+        },
+        {
+            "id": "PYSEC-2023-312",
+            "withdrawn": "2025-06-09T16:52:30Z",
+            "summary": "Withdrawn redis advisory",
+            "affected": [
+                {
+                    "package": {"ecosystem": "PyPI", "name": "redis"},
+                    "ranges": [
+                        {
+                            "type": "GIT",
+                            "events": [
+                                {"introduced": "0"},
+                                {"fixed": "46f4ebbe842620f0976a36741a72482620aa4b48"},
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+        {
+            "id": "PYSEC-2023-73",
+            "withdrawn": "2023-06-06T10:37:00Z",
+            "summary": "Withdrawn redis advisory",
+            "affected": [
+                {
+                    "package": {"ecosystem": "PyPI", "name": "redis"},
+                    "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}],
+                }
+            ],
+        },
+        {
+            "id": "GHSA-test-active",
+            "aliases": ["CVE-2026-101918"],
+            "summary": "Active PyJWT advisory",
+            "affected": [
+                {
+                    "package": {"ecosystem": "PyPI", "name": "pyjwt"},
+                    "ranges": [
+                        {
+                            "type": "ECOSYSTEM",
+                            "events": [{"introduced": "0"}, {"fixed": "2.15.0"}],
+                        }
+                    ],
+                }
+            ],
+        },
+    ]
+    indexed = builder.index_advisories_by_package(records)
+    assert "redis" not in indexed
+    assert "pyjwt" in indexed
+    assert [adv["id"] for adv in indexed["pyjwt"]] == ["GHSA-test-active"]
+
+
+@pytest.mark.asyncio
+async def test_offline_cve_cli_and_embedded_script_skip_withdrawn_and_git_only_ranges(
+    tmp_path: Path,
+) -> None:
+    cli_mod = _load_sandbox_module("offline_cve_check_reg", "sandbox/scripts/offline_cve_check.py")
+    db_data = {
+        "redis": [
+            {
+                "id": "PYSEC-2022-43162",
+                "aliases": [],
+                "withdrawn": "2024-11-22T04:37:05Z",
+                "summary": "Withdrawn redis advisory",
+                "severity": [],
+                "ranges": [
+                    {
+                        "type": "GIT",
+                        "events": [
+                            {"introduced": "0"},
+                            {"fixed": "4a7a4e42db8ff757cdf3f4a824f66426036034ef"},
+                        ],
+                    },
+                    {"type": "ECOSYSTEM", "events": [{"introduced": "0"}]},
+                ],
+                "versions": ["4.0.0"],
+            },
+            {
+                "id": "OSV-GIT-ONLY-REDIS",
+                "aliases": [],
+                "summary": "Non-withdrawn advisory with GIT fix and open ECOSYSTEM range",
+                "severity": [],
+                "ranges": [
+                    {
+                        "type": "GIT",
+                        "events": [
+                            {"introduced": "0"},
+                            {"fixed": "4a7a4e42db8ff757cdf3f4a824f66426036034ef"},
+                        ],
+                    },
+                    {"type": "ECOSYSTEM", "events": [{"introduced": "0"}]},
+                ],
+                "versions": ["4.3.0"],
+            },
+        ],
+        "pyjwt": [
+            {
+                "id": "GHSA-42vr-xj54-vc7v",
+                "aliases": ["CVE-2026-101918"],
+                "summary": "PyJWT RecursionError DoS",
+                "severity": [],
+                "ranges": [
+                    {
+                        "type": "ECOSYSTEM",
+                        "events": [{"introduced": "0"}, {"fixed": "2.15.0"}],
+                    }
+                ],
+                "versions": [],
+            }
+        ],
+    }
+    db_path = tmp_path / "osv-pypi.json"
+    db_path.write_text(json.dumps(db_data), encoding="utf-8")
+
+    # Case 1: redis==5.0.3 (not in explicit versions) and pyjwt==2.15.0 -> PASS
+    ws_clean = tmp_path / "ws_clean"
+    ws_clean.mkdir()
+    (ws_clean / "requirements.txt").write_text("redis==5.0.3\npyjwt==2.15.0\n", encoding="utf-8")
+    cli_clean = cli_mod.scan_workspace_dependencies(workspace=ws_clean, db_path=db_path)
+    assert cli_clean["findings"] == []
+
+    ctrl_clean = _Stage0DockerController(
+        run_real_cve_script=True, cve_db_path=db_path, workspace_path=ws_clean
+    )
+    sbx_clean = EphemeralSandboxRunner(verify_local_digest=False, subprocess_exec=ctrl_clean)
+    res_clean = await Stage0StaticGateRunner(runner=sbx_clean).run(_make_request(ws_clean))
+    assert res_clean.passed is True, res_clean.findings
+
+    # Case 2: redis==4.3.0 must flag with fixed_version=None (never Git SHA),
+    # and pyjwt==2.8.0 must flag with fixed_version="2.15.0".
+    ws_vuln = tmp_path / "ws_vuln"
+    ws_vuln.mkdir()
+    (ws_vuln / "requirements.txt").write_text("redis==4.3.0\npyjwt==2.8.0\n", encoding="utf-8")
+    cli_vuln = cli_mod.scan_workspace_dependencies(workspace=ws_vuln, db_path=db_path)
+    by_pkg_cli = {f["package"]: f for f in cli_vuln["findings"]}
+    assert set(by_pkg_cli.keys()) == {"redis", "pyjwt"}
+    assert by_pkg_cli["redis"]["advisory_id"] == "OSV-GIT-ONLY-REDIS"
+    assert by_pkg_cli["redis"]["fixed_version"] is None
+    assert by_pkg_cli["pyjwt"]["fixed_version"] == "2.15.0"
+
+    ctrl_vuln = _Stage0DockerController(
+        run_real_cve_script=True, cve_db_path=db_path, workspace_path=ws_vuln
+    )
+    sbx_vuln = EphemeralSandboxRunner(verify_local_digest=False, subprocess_exec=ctrl_vuln)
+    res_vuln = await Stage0StaticGateRunner(runner=sbx_vuln).run(_make_request(ws_vuln))
+    assert res_vuln.passed is False
+    by_pkg_emb = {f.package_name: f for f in res_vuln.findings}
+    assert set(by_pkg_emb.keys()) == {"redis", "pyjwt"}
+    assert by_pkg_emb["redis"].fixed_version is None
+    assert by_pkg_emb["pyjwt"].fixed_version == "2.15.0"
+
+
+def test_resolve_stage0_target_paths_scopes_to_changed_python_files(tmp_path: Path) -> None:
+    app_dir = tmp_path / "backend" / "app"
+    app_dir.mkdir(parents=True)
+    (app_dir / "changed_a.py").write_text("x = 1\n", encoding="utf-8")
+    (app_dir / "changed_b.py").write_text("y = 2\n", encoding="utf-8")
+    (app_dir / "notes.md").write_text("# readme\n", encoding="utf-8")
+
+    diff = (
+        "diff --git a/backend/app/changed_b.py b/backend/app/changed_b.py\n"
+        "--- a/backend/app/changed_b.py\n"
+        "+++ b/backend/app/changed_b.py\n"
+        "@@ -1 +1 @@\n"
+        "-y = 1\n"
+        "+y = 2\n"
+    )
+    scoped = _resolve_stage0_target_paths(
+        str(tmp_path),
+        ["."],
+        [
+            "backend/app/changed_a.py",
+            "backend/app/missing.py",
+            "backend/app/notes.md",
+            "../../etc/passwd.py",
+        ],
+        diff,
+    )
+    assert scoped == ["backend/app/changed_a.py", "backend/app/changed_b.py"]
+
+    # Explicit target_paths are preserved untouched
+    assert _resolve_stage0_target_paths(
+        str(tmp_path), ["custom/dir"], ["backend/app/changed_a.py"], diff
+    ) == ["custom/dir"]
+
+    # Falls back to ["."] when no existing changed .py files exist
+    assert _resolve_stage0_target_paths(str(tmp_path), ["."], ["backend/app/notes.md"], "") == ["."]

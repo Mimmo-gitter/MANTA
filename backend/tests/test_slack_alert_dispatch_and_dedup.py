@@ -215,7 +215,13 @@ async def test_slack_block_kit_dispatch_within_5s_and_required_payload_fields(
     blocks_json = json.dumps(payload["blocks"])
     assert "Core Payments" in blocks_json
     assert expected_severity in blocks_json
-    assert slack_alerts.build_dashboard_url(PROJECT_ID) in blocks_json
+    expected_alert_type = (
+        "DEPLOYMENT_FAILED"
+        if event_type == "deployment.failed"
+        else str(data.get("risk_type") or "")
+    )
+    assert slack_alerts.build_dashboard_url(PROJECT_ID, expected_alert_type) in blocks_json
+    assert f"/projects/{PROJECT_ID}/dashboard" not in blocks_json
     for token in expected_tokens:
         assert token in blocks_json
 

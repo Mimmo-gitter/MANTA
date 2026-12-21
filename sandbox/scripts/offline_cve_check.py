@@ -138,6 +138,14 @@ def _version_in_range(version_str: str, range_obj: dict[str, Any]) -> tuple[bool
 
 def is_version_affected(version_str: str, advisory: dict[str, Any]) -> tuple[bool, str | None]:
     """Check whether `version_str` matches an OSV advisory's `versions` or `ranges`."""
+    ranges = advisory.get("ranges") or []
+    has_git_fix = any(
+        isinstance(rng, dict)
+        and str(rng.get("type", "")).upper() == "GIT"
+        and any(isinstance(ev, dict) and "fixed" in ev for ev in (rng.get("events") or []))
+        for rng in ranges
+    )
+
     explicit_versions = advisory.get("versions") or []
     for ver in explicit_versions:
         cmp_v = compare_pep440(version_str, str(ver))
@@ -146,11 +154,18 @@ def is_version_affected(version_str: str, advisory: dict[str, Any]) -> tuple[boo
             fix_hint = _extract_first_fixed(advisory)
             return True, fix_hint
 
-    for rng in advisory.get("ranges") or []:
+    for rng in ranges:
         if not isinstance(rng, dict):
             continue
         rng_type = str(rng.get("type", "ECOSYSTEM")).upper()
         if rng_type not in {"ECOSYSTEM", "SEMVER"}:
+            continue
+        events = rng.get("events") or []
+        has_upper_bound = any(
+            isinstance(ev, dict) and ("fixed" in ev or "last_affected" in ev)
+            for ev in events
+        )
+        if not has_upper_bound and has_git_fix:
             continue
         affected, fixed_ver = _version_in_range(version_str, rng)
         if affected:
@@ -162,6 +177,8 @@ def is_version_affected(version_str: str, advisory: dict[str, Any]) -> tuple[boo
 def _extract_first_fixed(advisory: dict[str, Any]) -> str | None:
     for rng in advisory.get("ranges") or []:
         if not isinstance(rng, dict):
+            continue
+        if str(rng.get("type", "ECOSYSTEM")).upper() not in {"ECOSYSTEM", "SEMVER"}:
             continue
         for ev in rng.get("events") or []:
             if isinstance(ev, dict) and "fixed" in ev:
@@ -329,6 +346,8 @@ def scan_workspace_dependencies(
         if not advisories or not entry.candidate_version:
             continue
         for adv in advisories:
+            if adv.get("withdrawn"):
+                continue
             affected, fixed_ver = is_version_affected(entry.candidate_version, adv)
             if not affected:
                 continue

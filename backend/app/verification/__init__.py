@@ -81,6 +81,7 @@ from app.verification.service import (
 )
 from app.verification.static_gates import (
     ALL_VERIFICATION_TIERS,
+    DEFAULT_RUFF_IGNORE,
     DEFAULT_RUFF_SELECT,
     GateStatus,
     Stage0StaticGateRunner,
@@ -122,6 +123,7 @@ __all__ = [
     "DEFAULT_LOCAL_SANDBOX_IMAGE",
     "DEFAULT_MAX_FLAKY_RETRIES",
     "DEFAULT_PER_MUTANT_TIMEOUT_SECONDS",
+    "DEFAULT_RUFF_IGNORE",
     "DEFAULT_RUFF_SELECT",
     "DEFAULT_SANDBOX_TIMEOUT_SECONDS",
     "DiffTargetedMutationEngine",

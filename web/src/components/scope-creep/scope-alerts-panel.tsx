@@ -45,11 +45,11 @@ const PRIMARY_BUTTON =
   "inline-flex h-[34px] items-center justify-center gap-[8px] rounded-[8px] bg-[#00D69B] px-[18px] text-[0.84375rem] font-semibold text-[#06251D] transition-colors hover:bg-[#19E3AA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D69B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#151C28] disabled:cursor-wait disabled:opacity-70";
 
 const COLUMNS = [
-  { key: "key", label: "Issue Key", width: "8%" },
-  { key: "title", label: "Issue Title", width: "16%" },
-  { key: "project", label: "Project", width: "9%" },
-  { key: "sprint", label: "Sprint", width: "8%" },
-  { key: "modified", label: "Modified At", width: "10%" },
+  { key: "key", label: "Issue Key", width: "7%" },
+  { key: "title", label: "Issue Title", width: "15%" },
+  { key: "project", label: "Project", width: "10%" },
+  { key: "sprint", label: "Sprint", width: "11%" },
+  { key: "modified", label: "Modified At", width: "8%" },
   { key: "type", label: "Change Type", width: "10%" },
   { key: "severity", label: "Severity", width: "8%" },
   { key: "verification", label: "Verification", width: "14%" },
@@ -104,7 +104,7 @@ function HeaderRow() {
             key={c.key}
             scope="col"
             className={cn(
-              "px-[10px] py-[13px] text-[0.71875rem] font-semibold uppercase leading-[1rem] tracking-[0.3px] text-[#8B93A7]",
+              "whitespace-nowrap px-[10px] py-[13px] text-[0.71875rem] font-semibold uppercase leading-[1rem] tracking-[0.3px] text-[#8B93A7]",
               c.align === "right" ? "text-right" : "text-left",
             )}
           >
@@ -138,10 +138,11 @@ function Row({
           : "bg-[#1E232F] hover:bg-[#232735]",
       )}
     >
-      <td className="px-3 py-4">
+      <td className="overflow-hidden px-[10px] py-4">
         <span
+          title={item.issue_key}
           className={cn(
-            "whitespace-nowrap font-mono text-[0.6875rem] transition-colors",
+            "block truncate font-mono text-[0.6875rem] transition-colors",
             selected
               ? "text-[#B9C4D8]"
               : "text-[#8B93A7] group-hover:text-[#B9C4D8]",
@@ -151,25 +152,32 @@ function Row({
         </span>
       </td>
 
-      <td className="px-3 py-4 text-sm leading-5 text-[#E5E7EB] [overflow-wrap:anywhere]">
+      <td className="px-[10px] py-4 text-sm leading-5 text-[#E5E7EB] [overflow-wrap:anywhere]">
         {item.issue_title}
       </td>
 
-      <td className="px-3 py-4 text-sm leading-5 text-[#C1C7D4]">
-        {item.project_name}
+      <td className="overflow-hidden px-[10px] py-4 text-sm leading-5 text-[#C1C7D4]">
+        <span className="block truncate" title={item.project_name}>
+          {item.project_name}
+        </span>
       </td>
 
-      <td className="whitespace-nowrap px-3 py-4 font-mono text-[0.6875rem] text-[#8B93A7]">
-        {item.sprint_name ?? "—"}
+      <td className="overflow-hidden px-[10px] py-4 font-mono text-[0.6875rem] text-[#8B93A7]">
+        <span
+          className="block truncate"
+          title={item.sprint_name ?? undefined}
+        >
+          {item.sprint_name ?? "—"}
+        </span>
       </td>
 
-      <td className="whitespace-nowrap px-3 py-4 font-mono text-[0.6875rem] text-[#8B93A7]">
-        <time className="font-mono" dateTime={item.changed_at}>
+      <td className="overflow-hidden whitespace-nowrap px-[10px] py-4 font-mono text-[0.6875rem] text-[#8B93A7]">
+        <time className="block truncate font-mono" dateTime={item.changed_at}>
           {formatTableTimestamp(item.changed_at)}
         </time>
       </td>
 
-      <td className="px-3 py-4 text-[0.78125rem] leading-[1.125rem] text-[#A0A8BA]">
+      <td className="px-[10px] py-4 text-[0.78125rem] leading-[1.125rem] text-[#A0A8BA] [overflow-wrap:anywhere]">
         {item.change_type_label}
         {item.change_types.length > 1 && (
           <span className="ml-[4px] font-mono text-[0.6875rem] text-[#737D92]">
@@ -178,11 +186,11 @@ function Row({
         )}
       </td>
 
-      <td className="px-3 py-4">
+      <td className="px-[10px] py-4">
         <SeverityBadge severity={item.severity} />
       </td>
 
-      <td className="px-3 py-4">
+      <td className="px-[10px] py-4">
         <span className="inline-flex flex-wrap items-center gap-[6px]">
           <VerdictBadge verdict={item.verdict} />
           {(item.stage2_status === "PENDING" ||
@@ -195,11 +203,11 @@ function Row({
         </span>
       </td>
 
-      <td className="px-3 py-4">
+      <td className="px-[10px] py-4">
         <ReviewBadge status={item.review_status} />
       </td>
 
-      <td className="px-3 py-4 text-right">
+      <td className="px-[10px] py-4 text-right">
         <button
           type="button"
           data-testid="scope-inspect"
@@ -358,7 +366,7 @@ export function ScopeAlertsPanel({
   if (state.kind === "loading") {
     body = (
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1120px] table-fixed border-collapse">
+        <table className="w-full min-w-[1240px] table-fixed border-collapse">
           <ColGroup />
           <HeaderRow />
           <SkeletonRows />
@@ -425,7 +433,7 @@ export function ScopeAlertsPanel({
           <table
             data-testid="scope-alerts-table"
             className={cn(
-              "w-full min-w-[960px] table-fixed border-collapse",
+              "w-full min-w-[1240px] table-fixed border-collapse",
               isFetching && "opacity-80",
             )}
           >

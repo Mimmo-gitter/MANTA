@@ -67,9 +67,16 @@ function ScopeCreepContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [filters, setFilters] = useState<ScopeAlertFilters>(
-    DEFAULT_SCOPE_FILTERS,
-  );
+  const projectParam = searchParams.get("project");
+  const initialProjectId =
+    projectParam && UUID_RE.test(projectParam)
+      ? projectParam
+      : DEFAULT_SCOPE_FILTERS.projectId;
+
+  const [filters, setFilters] = useState<ScopeAlertFilters>(() => ({
+    ...DEFAULT_SCOPE_FILTERS,
+    projectId: initialProjectId,
+  }));
   const [searchInput, setSearchInput] = useState("");
   const [view, setView] = useState<DrawerView>("details");
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -81,7 +88,6 @@ function ScopeCreepContent() {
     changeParam && UUID_RE.test(changeParam) ? changeParam : null;
 
   const list = useScopeAlerts(filters, hasAccess);
-  const projectParam = searchParams.get("project");
   const selectedProjectId =
     filters.projectId !== "ALL"
       ? filters.projectId
